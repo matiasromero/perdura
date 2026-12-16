@@ -21,6 +21,7 @@ export default defineConfig({
     : {
         command: `pnpm start --port ${port}`,
         url: `http://localhost:${port}/es/`,
-        reuseExistingServer: !process.env.CI,
+        // Never test a stale server.
+        reuseExistingServer: false,
       },
 });

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { dictionaries, locales, requireLocale } from "@/i18n";
+import { dictionaries, locales, type Locale } from "@/i18n";
 import { repositoryUrl, version } from "@/site";
 import { EventHistory } from "./event-history";
 import styles from "./page.module.css";
@@ -8,7 +8,7 @@ import styles from "./page.module.css";
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]">): Promise<Metadata> {
-  const lang = requireLocale((await params).lang);
+  const lang = (await params).lang as Locale;
   return {
     alternates: {
       canonical: `/${lang}/`,
@@ -18,7 +18,7 @@ export async function generateMetadata({
 }
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
-  const lang = requireLocale((await params).lang);
+  const lang = (await params).lang as Locale;
   const t = dictionaries[lang];
 
   return (
