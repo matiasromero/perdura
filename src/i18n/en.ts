@@ -10,7 +10,14 @@ export const en: Dictionary = {
     "An independent site for learning Temporal.io in English and Spanish, with TypeScript examples you can break.",
   headline: ["The process dies.", "The work goes on."],
   lead: "Learn Temporal from zero to production, with examples you can break.",
+  try: "Go to the practice",
   start: "Read the first lesson",
+  ideaTitle: "First, the idea",
+  idea: "There are five pieces. Above the line is what can die. Below it, what stays saved.",
+  practiceTitle: "Now, the practice: kill the Worker",
+  practice:
+    "A workshop creates a quote, waits 3 days and reminds the customer. Go step by step, kill the Worker whenever you like and predict what runs again.",
+  afterPractice: "When you finish, continue with lesson {number}:",
   path: "Path",
   pathTitle: "The path, from zero to production",
   pathCount: "{total} lessons, {ready} ready. The rest are being written.",
@@ -22,6 +29,15 @@ export const en: Dictionary = {
   source: "Code on GitHub",
   disclaimer:
     "Independent project. Not affiliated with or endorsed by Temporal Technologies.",
+
+  pieces: {
+    worker: "The process that runs your code. It can die at any moment.",
+    workflow:
+      "Your function. It decides the steps and their order: create a quote, wait 3 days and remind the customer.",
+    activity: "Each job the Workflow asks for in the outside world, such as sending that reminder.",
+    service: "Hands out the work and saves every step. It does not run your code.",
+    history: "The list of what already happened. If a Worker dies, another one uses it to continue.",
+  },
 
   lesson: {
     number: "Lesson {number}",
@@ -41,6 +57,7 @@ export const en: Dictionary = {
     label: "Simulator",
     step: "Step {step} of {total}",
     status: {
+      ready: "Worker {worker}, waiting",
       running: "Worker {worker}, running",
       replay: "Worker {worker}, replaying",
       retry: "Worker {worker}, retrying",
@@ -49,6 +66,7 @@ export const en: Dictionary = {
       done: "Finished",
     },
     kill: "Kill the Worker",
+    begin: "Start the repair",
     next: "Next step",
     waitTimer: "Let 3 days pass",
     waitTimeout: "Wait for the timeout",
@@ -65,6 +83,7 @@ export const en: Dictionary = {
     memoryEmpty: "nothing yet",
     runs: "Executions:",
     narration: {
+      "ready-none": "Nothing has happened yet. A Worker is on and the history is empty.",
       "running-quote": "The Worker is running createQuote. The result is not saved yet.",
       "running-wait": "The quote was saved and the 3-day wait started.",
       "running-reminder": "The 3 days went by. The Worker is running remindCustomer.",
@@ -110,6 +129,7 @@ export const en: Dictionary = {
     reading: "Being read",
     attempt: "{activity}, attempt {attempt}",
     pending: { running: "In progress", lost: "No answer", waiting: "Waiting for a Worker" },
+    emptyHistory: "Empty. Every step the service saves will appear here.",
     shown: "Showing {shown} of {total} Events.",
     showAll: "Show all",
     showMain: "Show the main ones",

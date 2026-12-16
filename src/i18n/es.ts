@@ -8,7 +8,14 @@ export const es = {
     "Sitio independiente para aprender Temporal.io en español e inglés, con ejemplos en TypeScript que puedes romper.",
   headline: ["El proceso muere.", "El trabajo sigue."],
   lead: "Aprende Temporal de cero a producción, con ejemplos que puedes romper.",
+  try: "Ir a la práctica",
   start: "Leer la primera lección",
+  ideaTitle: "Primero, la idea",
+  idea: "Son cinco piezas. Sobre la línea está lo que puede morir. Debajo, lo que queda guardado.",
+  practiceTitle: "Ahora, la práctica: mata el Worker",
+  practice:
+    "Un taller crea un presupuesto, espera 3 días y avisa al cliente. Avanza paso a paso, mata el Worker cuando quieras y predice qué se repite.",
+  afterPractice: "Cuando termines, sigue con la lección {number}:",
   path: "Camino",
   pathTitle: "El camino, de cero a producción",
   pathCount: "{total} lecciones, {ready} lista. El resto está en preparación.",
@@ -20,6 +27,15 @@ export const es = {
   source: "Código en GitHub",
   disclaimer:
     "Proyecto independiente. No está afiliado a Temporal Technologies ni cuenta con su respaldo.",
+
+  pieces: {
+    worker: "El proceso que ejecuta tu código. Puede morir en cualquier momento.",
+    workflow:
+      "Tu función. Decide los pasos y su orden: crear un presupuesto, esperar 3 días y avisar al cliente.",
+    activity: "Cada trabajo que el Workflow pide hacia afuera, como enviar ese aviso.",
+    service: "Reparte el trabajo y guarda cada paso. No ejecuta tu código.",
+    history: "La lista de lo que ya pasó. Si un Worker muere, otro la usa para continuar.",
+  },
 
   lesson: {
     number: "Lección {number}",
@@ -39,6 +55,7 @@ export const es = {
     label: "Simulador",
     step: "Paso {step} de {total}",
     status: {
+      ready: "Worker {worker}, esperando",
       running: "Worker {worker}, ejecutando",
       replay: "Worker {worker}, releyendo",
       retry: "Worker {worker}, reintentando",
@@ -47,6 +64,7 @@ export const es = {
       done: "Terminado",
     },
     kill: "Matar el Worker",
+    begin: "Iniciar la reparación",
     next: "Siguiente paso",
     waitTimer: "Dejar pasar 3 días",
     waitTimeout: "Esperar el timeout",
@@ -63,6 +81,8 @@ export const es = {
     memoryEmpty: "nada todavía",
     runs: "Ejecuciones:",
     narration: {
+      "ready-none":
+        "Todavía no pasó nada. Hay un Worker encendido y el historial está vacío.",
       "running-quote": "El Worker ejecuta createQuote. El resultado todavía no está guardado.",
       "running-wait": "El presupuesto quedó guardado y empezó la espera de 3 días.",
       "running-reminder": "Pasaron los 3 días. El Worker ejecuta remindCustomer.",
@@ -115,6 +135,7 @@ export const es = {
     reading: "Se lee ahora",
     attempt: "{activity}, intento {attempt}",
     pending: { running: "En curso", lost: "Sin respuesta", waiting: "Espera un Worker" },
+    emptyHistory: "Vacío. Aquí aparecerá cada paso que el servicio guarde.",
     shown: "Se muestran {shown} de {total} Events.",
     showAll: "Mostrar todos",
     showMain: "Mostrar los principales",

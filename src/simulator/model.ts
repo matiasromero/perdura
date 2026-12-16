@@ -20,7 +20,7 @@ const stages = [
 export type Activity = NonNullable<(typeof stages)[number]["activity"]>;
 
 export type Frame = {
-  kind: "running" | "down" | "idle" | "retry" | "replay" | "done";
+  kind: "ready" | "running" | "down" | "idle" | "retry" | "replay" | "done";
   stage: Crash;
   worker: "A" | "B" | null;
   // Line of the workflow body the Worker is on, from 1.
@@ -51,6 +51,17 @@ export function simulate(crash: Crash): Frame[] {
       runs: activity,
     };
   };
+  // Step 0: nothing has run and nothing is saved.
+  const ready: Frame = {
+    kind: "ready",
+    stage: "none",
+    worker: "A",
+    line: null,
+    saved: 0,
+    reading: null,
+    pending: null,
+    runs: null,
+  };
   const done: Frame = {
     kind: "done",
     stage: crash,
@@ -63,7 +74,7 @@ export function simulate(crash: Crash): Frame[] {
     runs: null,
   };
 
-  if (at < 0) return [running(0, "A"), running(1, "A"), running(2, "A"), done];
+  if (at < 0) return [ready, running(0, "A"), running(1, "A"), running(2, "A"), done];
 
   const { activity, opened, result } = stages[at];
   const down: Frame = {
@@ -105,6 +116,7 @@ export function simulate(crash: Crash): Frame[] {
   );
 
   return [
+    ready,
     ...stages.slice(0, at + 1).map((_, index) => running(index, "A")),
     down,
     idle,
@@ -123,10 +135,10 @@ export function countRuns(frames: Frame[], step: number, activity: Activity) {
 export type Position = { crash: Crash; step: number };
 
 // The position lives in the URL, so it can be shared and survives a language change.
-export function parsePosition(search: string, initialStep: number): Position {
+export function parsePosition(search: string): Position {
   const params = new URLSearchParams(search);
   const crash = String(params.get("crash"));
   const step = Number(params.get("step"));
   const valid = Object.hasOwn(histories, crash) && step in simulate(crash as Crash);
-  return valid ? { crash: crash as Crash, step } : { crash: "none", step: initialStep };
+  return valid ? { crash: crash as Crash, step } : { crash: "none", step: 0 };
 }

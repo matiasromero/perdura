@@ -72,7 +72,8 @@ for (const { path, lang, other, heading } of pages) {
       const page = await context.newPage();
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-      await expect(page.getByRole("row")).toHaveCount(5);
+      await expect(page.getByRole("row")).toHaveCount(1);
+      await expect(page.getByText("Event History", { exact: true })).toBeVisible();
       await expect(page.getByRole("group").getByText(/await sleep/)).toBeVisible();
       await context.close();
     });
@@ -80,9 +81,9 @@ for (const { path, lang, other, heading } of pages) {
 }
 
 test("switching language keeps the page, the section and the simulator step", async ({ page }) => {
-  await page.goto("/es/learn/durable-execution/?crash=quote&step=3#simulator");
+  await page.goto("/es/learn/durable-execution/?crash=quote&step=4#simulator");
   await page.getByRole("link", { name: "EN, English" }).click();
-  await expect(page).toHaveURL(/\/en\/learn\/durable-execution\/\?crash=quote&step=3#simulator$/);
+  await expect(page).toHaveURL(/\/en\/learn\/durable-execution\/\?crash=quote&step=4#simulator$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("Step 4 of 8")).toBeVisible();
   await expect(page.getByRole("link", { name: "EN, English" })).toHaveAttribute(

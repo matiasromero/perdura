@@ -10,15 +10,23 @@ With Temporal it is one function:
 
 <Note>`createQuote` and `remindCustomer` are Activities: ordinary functions that talk to the outside world. `repairWorkflow` is the Workflow: it decides the order.</Note>
 
-The question is what happens if the process dies in the middle. Try it.
+<h2 id="pieces">The pieces</h2>
 
-<h2 id="simulator">Kill the Worker</h2>
+That code needs something to run it and something to remember how far it got. Temporal keeps them apart. Above the line is what can die. Below it, what stays saved.
 
-The Worker is the process that runs your code. Choose when it dies and predict what runs again.
+<Pieces />
+
+<Practice>
+
+<h2 id="simulator">Practice: kill the Worker</h2>
+
+Start a repair, choose when the Worker dies and predict what runs again.
 
 <Simulator />
 
-<h2 id="idea">The idea</h2>
+</Practice>
+
+<h2 id="idea">Why the work goes on</h2>
 
 **Durable Execution** means that progress is recorded outside the process. That record is called the **Event History**, and the Temporal Service keeps it.
 
@@ -41,7 +49,9 @@ We recorded all four situations against a real server: no crash, and a crash at 
 - **Run more than one Worker.** If one dies, another takes the work without waiting for someone to restart it.
 - **Without Workers there are no errors, only silence.** Executions stay saved and wait. You need an alert that says nobody is serving them.
 
-<h2 id="check">Check yourself</h2>
+<Practice>
+
+<h2 id="check">Practice: check what you understood</h2>
 
 <Check question="The Worker dies during the three-day wait. Does the wait start over?">
   No. The Timer lives in the Temporal Service, which recorded when it started. It fires on time even if no Worker is running.
@@ -55,13 +65,7 @@ We recorded all four situations against a real server: no crash, and a crash at 
   When the Worker dies after doing the work and before reporting it. The service only sees that no answer came.
 </Check>
 
-<h2 id="takeaway">Takeaways</h2>
-
-1. State lives in the Event History, not in the Worker.
-2. On recovery, the code runs from the beginning and reads the saved results.
-3. Whatever was not saved runs again, so it must be safe to repeat.
-
-<h2 id="run">Run it</h2>
+<h2 id="run">Practice: run it on your machine</h2>
 
 The full example is in <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24, pnpm and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
@@ -72,3 +76,11 @@ The full example is in <Repository path="examples/typescript">examples/typescrip
 5. Stop the Worker with `Ctrl+C`, wait 30 seconds and start it again.
 
 You will see `remindCustomer`, but not another `createQuote`. The full history is at `http://localhost:8233`.
+
+</Practice>
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. State lives in the Event History, not in the Worker.
+2. On recovery, the code runs from the beginning and reads the saved results.
+3. Whatever was not saved runs again, so it must be safe to repeat.
