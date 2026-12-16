@@ -54,6 +54,16 @@ export const en: Dictionary = {
     history: "The list of what already happened. If a Worker dies, another one uses it to continue.",
   },
 
+  roles: {
+    client: "Lives inside your application. Here, in the workshop's API.",
+    clientCall: "“Start repair 17.”",
+    worker: "Another program of yours, which stays on. It has your code and runs it.",
+    workerCall: "“Is there any work in the taller queue?”",
+    service: "Records what happens and hands out what is left. It does not have your code.",
+    history: "What already happened in each repair.",
+    queue: "The tasks waiting for a Worker. This one is called taller.",
+  },
+
   lesson: {
     number: "Lesson {number}",
     outcome: "After this lesson you can {outcome}",

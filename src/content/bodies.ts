@@ -6,6 +6,8 @@ import DurableExecutionEn from "./lessons/durable-execution.en.mdx";
 import DurableExecutionEs from "./lessons/durable-execution.es.mdx";
 import HalfFinishedProcessEn from "./lessons/half-finished-process.en.mdx";
 import HalfFinishedProcessEs from "./lessons/half-finished-process.es.mdx";
+import WhoDoesWhatEn from "./lessons/who-does-what.en.mdx";
+import WhoDoesWhatEs from "./lessons/who-does-what.es.mdx";
 
 export type LessonBody = {
   // One body per language: a missing translation does not compile.
@@ -23,6 +25,11 @@ export const bodies: Partial<Record<Slug, LessonBody>> = {
   },
   "durable-execution": {
     body: { es: DurableExecutionEs, en: DurableExecutionEn },
+    reviewed: "2026-12-16",
+    tested: true,
+  },
+  "who-does-what": {
+    body: { es: WhoDoesWhatEs, en: WhoDoesWhatEn },
     reviewed: "2026-12-16",
     tested: true,
   },

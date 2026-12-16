@@ -14,7 +14,10 @@ export const levels = [
           "sticky-execution",
         ],
       },
-      { slug: "who-does-what", sources: ["temporal-service", "workers"] },
+      {
+        slug: "who-does-what",
+        sources: ["workers", "task-queue", "encyclopedia/temporal-client", "serverless-workers"],
+      },
       { slug: "when-not-to-use-temporal", sources: ["evaluate/understanding-temporal", "evaluate/features/job-queue"] },
     ],
   },

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Pieces } from "@/components/pieces";
+import { ExampleCode, repairWorkflow } from "@/components/example-code";
+import { Pieces, Roles } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
-import { repairWorkflow, WorkflowCode } from "@/components/workflow-code";
 import { bodies } from "@/content/bodies";
 import type { Slug } from "@/content/lessons";
 import { lessons, readyLessons } from "@/content/path";
@@ -46,11 +46,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const lessonComponents = (t: Dictionary, current: Stage, explanation: string) => ({
   // A lesson is one file. Each page shows the part it is about.
   Stage: ({ name, children }: { name: Stage; children: ReactNode }) => name === current && children,
-  WorkflowCode,
+  ExampleCode,
   Simulator: () => (
     <Simulator t={t.simulator} code={repairWorkflow} explanation={explanation} />
   ),
   Pieces: () => <Pieces t={t.pieces} />,
+  Roles: () => <Roles t={t.roles} />,
   Steps,
   Step,
   Question: (props: Omit<ComponentProps<typeof Question>, "t">) => (
