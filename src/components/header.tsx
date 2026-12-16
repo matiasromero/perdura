@@ -27,7 +27,12 @@ export function Header({
         Perdura
       </Link>
       <nav aria-label={t.mainNav}>
-        <Link href={`/${lang}/#path`}>{t.path}</Link>
+        <Link
+          href={`/${lang}/path/`}
+          aria-current={pathname.endsWith("/path/") ? "page" : undefined}
+        >
+          {t.path}
+        </Link>
       </nav>
       <nav aria-label={t.languageNav} className={styles.languages}>
         {languages.map(({ locale, name }) => {

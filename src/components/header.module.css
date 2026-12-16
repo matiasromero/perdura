@@ -51,7 +51,7 @@
   color: var(--text-secondary);
 }
 
-.header .languages a[aria-current] {
+.header nav a[aria-current] {
   color: var(--text);
   font-weight: 600;
   text-decoration: underline;

@@ -1,0 +1,147 @@
+<Stage name="idea">
+
+<h2 id="problem">Tres pasos, tres días</h2>
+
+Un taller repara equipos. Por cada uno crea un presupuesto, espera tres días y le recuerda al cliente que lo apruebe.
+
+Escrito en una sola función serían tres líneas. Pero ningún proceso vive tres días con seguridad: hay despliegues, reinicios y caídas. Cuando el proceso muere, también se pierde por dónde iba.
+
+<h2 id="split">La solución de siempre</h2>
+
+Por eso el flujo se reparte. Cada parte dura poco y deja anotado en la base de datos hasta dónde llegó:
+
+<Steps>
+  <Step by="Trabajo en una cola" note="status = 'quoted'">
+    Crea el presupuesto.
+  </Step>
+  <Step by="Cron, cada hora" note="lee status y quotedAt">
+    Busca los presupuestos que ya cumplieron tres días.
+  </Step>
+  <Step by="Otro trabajo en la cola" note="status = 'reminded'">
+    Avisa al cliente.
+  </Step>
+</Steps>
+
+Funciona, y seguramente ya escribiste algo así. Pero el orden de los pasos ya no está en ningún lugar del código: hay que deducirlo de dos trabajos, un cron y una columna.
+
+Y esa columna `status` tiene una tarea difícil: decir la verdad aunque el proceso muera en el peor momento.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="predict">Se cortó aquí. ¿Qué pasa después?</h2>
+
+Este es el mismo flujo en código. Léelo y predice qué ocurre en tres situaciones.
+
+```ts
+// Trabajo 1, en la cola
+await createQuote(repair);
+await db.save(repair, {
+  status: 'quoted',
+  quotedAt: new Date(),
+});
+
+// Cron, cada hora
+const due = await db.find({
+  status: 'quoted',
+  olderThan: '3 days',
+});
+await queue.add('remind', due);
+
+// Trabajo 2, en la cola
+await remindCustomer(repair);
+await db.save(repair, {
+  status: 'reminded',
+});
+```
+
+<Question
+  ask="1. El proceso muere después de `createQuote` y antes de `db.save`. La cola reintenta el trabajo 1."
+  options={["Sigue con la espera de tres días.", "Crea un segundo presupuesto.", "No hace nada: el presupuesto ya existe."]}
+  right={2}
+>
+  El presupuesto existe, pero nadie lo anotó. Para la cola, el trabajo 1 no terminó, así que lo ejecuta entero otra vez.
+</Question>
+
+<Question
+  ask="2. El cron estuvo apagado todo el día en que se cumplía la espera. Vuelve al día siguiente."
+  options={["El aviso se pierde.", "La espera empieza de nuevo.", "El aviso sale con un día de atraso."]}
+  right={3}
+>
+  La fecha estaba guardada en `quotedAt`. El cron la encuentra cuando vuelve. Lo que quedó anotado sobrevivió.
+</Question>
+
+<Question
+  ask="3. La cola está lenta. Pasa una hora y el trabajo 2 todavía no empezó. El cron corre otra vez."
+  options={["Agrega el mismo aviso por segunda vez.", "Espera a que termine el primero.", "Marca la reparación como avisada."]}
+  right={1}
+>
+  Para el cron, `status` sigue en `'quoted'`. Nadie anotó que el aviso ya estaba en camino, y el cliente puede recibir dos.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="position">Lo que se pierde es la posición</h2>
+
+En los tres casos el dato importante es el mismo: **en qué punto quedó cada reparación**. Cuando estaba guardado, el flujo siguió. Cuando no, un paso se repitió.
+
+Una cola no resuelve esto. Reintenta **un trabajo**, desde el principio y sin saber qué parte ya se hizo. No conoce el proceso de tres pasos. Coordinarlo es tu tarea.
+
+<h2 id="gap">Hacer y anotar son dos cosas</h2>
+
+Cada paso tiene dos partes: hacer el trabajo y dejar constancia. Si el proceso muere entre las dos, queda hecho y sin anotar.
+
+Cambiar el orden no lo arregla. Si anotas primero y mueres después, queda anotado y sin hacer, que suele ser peor: nadie vuelve a intentarlo.
+
+<h2 id="cost">Lo que termina costando</h2>
+
+Para cubrir esos huecos agregas un estado `reminding`, una fecha por cada paso, una búsqueda de los que quedaron a medias y una regla para no avisar dos veces. Con cada paso nuevo, todo eso crece. Pronto hay más código para recordar la posición que para reparar equipos.
+
+<h2 id="production">En producción</h2>
+
+- **Busca lo que dejó de moverse.** Un proceso a medias no lanza errores. Hace falta una alerta por reparaciones que llevan demasiado tiempo en el mismo `status`.
+- **Haz que cada paso tolere repetirse.** Usa un identificador propio de la reparación, para que crear dos veces el mismo presupuesto dé un solo presupuesto.
+- **No compliques lo que es un solo paso.** Enviar un correo con una cola y reintentos está bien. El problema aparece cuando hay varios pasos y el orden importa.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="¿Por qué reintentar un trabajo de la cola puede repetir algo que ya se hizo?"
+  options={["Porque la cola pierde mensajes.", "Porque la cola no sabe qué parte del trabajo se completó.", "Porque el cron lo agrega otra vez."]}
+  right={2}
+>
+  La cola solo sabe si el trabajo terminó. Si se cortó a la mitad, vuelve a empezar desde la primera línea.
+</Question>
+
+<Question
+  ask="Anotas `'reminded'` antes de enviar el aviso y el proceso muere antes de enviarlo. ¿Qué recibe el cliente?"
+  options={["Un aviso.", "Dos avisos.", "Ninguno."]}
+  right={3}
+>
+  La tabla dice que ya se avisó, así que nadie lo intenta de nuevo. El error queda escondido.
+</Question>
+
+<h2 id="apply">Búscalo en tu sistema</h2>
+
+Piensa en un proceso de tu trabajo que tenga tres pasos o más: un alta, un pago, una importación.
+
+1. ¿Dónde está anotado en qué paso quedó cada caso?
+2. ¿Qué pasa si el proceso muere entre hacer un paso y anotarlo?
+3. ¿Cómo te enteras de que uno se quedó a medias?
+
+Si alguna respuesta es "no lo sé", ese es el problema que resuelve el resto del camino.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Coordinar varios pasos obliga a guardar en qué punto quedó cada uno.
+2. Entre hacer un paso y anotarlo siempre hay un hueco.
+3. Una cola reintenta trabajos, no procesos.
+
+</Stage>

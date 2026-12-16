@@ -23,7 +23,7 @@ pnpm start
 
 ## Grabar los historiales
 
-El simulador del sitio muestra historiales grabados en un servidor real: una ejecución sin caídas y tres con el Worker muerto en momentos distintos. Este comando inicia su propio servidor, los graba en `src/simulator/histories/` y tarda alrededor de un minuto:
+El simulador del sitio muestra historiales grabados en un servidor real: tres ejecuciones, con el Worker muerto en momentos distintos. Este comando inicia su propio servidor, los graba en `src/simulator/histories/` y tarda alrededor de un minuto:
 
 ```bash
 pnpm record

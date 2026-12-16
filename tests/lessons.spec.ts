@@ -3,15 +3,47 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
+const stages = ["", "practice/", "explanation/", "recap/"];
+
+test("the home page says what this is and leads to the first lesson", async ({ page }) => {
+  await page.goto("/es/");
+  await expect(page.getByText(/^Temporal recuerda por dónde iba tu código/)).toBeVisible();
+  await expect(page.getByRole("paragraph").filter({ hasText: /^Proceso/ })).toHaveText([
+    "Proceso A Murió durante la espera. Perdió su memoria.",
+    "Proceso B Retoma en el paso 3. No repite los anteriores.",
+  ]);
+  // What was saved sits below the line, on its own colour.
+  const saved = page.getByRole("main").getByRole("list");
+  await expect(saved.getByRole("listitem")).toHaveText([
+    "Presupuesto creado",
+    "Espera de 3 días cumplida",
+  ]);
+  await expect(saved.locator("..")).toHaveCSS("background-color", "rgb(4, 41, 92)");
+  await expect(saved).toBeInViewport();
+
+  await expect(page.getByText(/^Son 35 lecciones en 7 niveles, 2 listas\./)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver el camino" })).toHaveAttribute(
+    "href",
+    "/es/path/",
+  );
+  await expect(page.getByRole("link", { name: "Matar un proceso ahora" })).toHaveAttribute(
+    "href",
+    "/es/learn/durable-execution/practice/",
+  );
+  await page.getByRole("link", { name: "Empezar la lección 0.1" }).click();
+  await expect(page).toHaveURL(/\/es\/learn\/half-finished-process\/$/);
+});
 
 test("the path lists every lesson and tells what is ready", async ({ page }) => {
-  await page.goto("/es/");
-  const path = page.getByRole("region", { name: "El camino, de cero a producción" });
-  await expect(path.getByText("35 lecciones, 1 lista.")).toBeVisible();
+  await page.goto("/es/path/");
+  await expect(page).toHaveTitle("El camino, de cero a producción · Perdura");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/es\/path\/$/);
+  const path = page.getByRole("main");
+  await expect(path.getByText("35 lecciones, 2 listas.")).toBeVisible();
 
   const levels = path.getByRole("region");
   await expect(levels).toHaveCount(7);
-  await expect(levels.locator("h3")).toHaveText([
+  await expect(levels.getByRole("heading", { level: 2 })).toHaveText([
     "Orientarse",
     "Construir",
     "Resistir",
@@ -20,31 +52,30 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
     "Operar",
     "Diseñar",
   ]);
-  await expect(path.getByText("Nivel 0. 1 de 4 listas")).toBeVisible();
+  await expect(path.getByText("Nivel 0. 2 de 4 listas")).toBeVisible();
   await expect(path.getByText("Nivel 6. 0 de 4 listas")).toBeVisible();
 
   const first = levels.first().getByRole("listitem");
   await expect(first).toContainText(["0.1", "0.2", "0.3", "0.4"]);
   await expect(first).toContainText([
-    "Próximamente",
+    "Disponible",
     "Disponible",
     "Próximamente",
     "Próximamente",
   ]);
+  // Only what can be read now has a summary.
+  await expect(first.getByRole("paragraph")).toHaveCount(2);
   await expect(path.getByRole("listitem")).toHaveCount(35);
-  await expect(path.getByText("Disponible")).toHaveCount(1);
-  await expect(path.locator("li[data-ready=true] a")).toHaveAttribute(
-    "href",
-    "/es/learn/durable-execution/",
-  );
+  await expect(path.getByText("Disponible")).toHaveCount(2);
+  await expect(path.getByRole("listitem").getByRole("paragraph")).toHaveCount(2);
   await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
 });
 
 test("every lesson of the path has a page in both languages", async ({ page, request }) => {
   for (const lang of ["es", "en"]) {
-    await page.goto(`/${lang}/`);
+    await page.goto(`/${lang}/path/`);
     const links = await page
-      .locator("#path li a")
+      .locator("main li a")
       .evaluateAll((elements) => elements.map((link) => (link as HTMLAnchorElement).pathname));
     expect(new Set(links).size).toBe(35);
     for (const link of links) {
@@ -54,83 +85,131 @@ test("every lesson of the path has a page in both languages", async ({ page, req
   }
 });
 
-test("from the home page to the first lesson and back to its level", async ({ page }) => {
-  await page.goto("/es/");
-  await page.getByRole("link", { name: "Leer la primera lección" }).click();
-  await expect(page).toHaveURL(/\/es\/learn\/durable-execution\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Durable Execution en una pantalla",
+test("the stages lead through a lesson, to the next one and back", async ({ page }) => {
+  const main = page.getByRole("main");
+  const index = main.getByRole("navigation", { name: "Etapas de la lección" });
+  const following = main.getByRole("navigation", { name: "Continuar" });
+  const lesson = "/es/learn/half-finished-process/";
+  const at = async (url: string, stage: string) => {
+    await expect(page).toHaveURL(new RegExp(`${url}$`));
+    await expect(index.locator("[aria-current=page]")).toHaveText(stage);
+  };
+
+  await page.goto(lesson);
+  await at(lesson, "Idea");
+  await expect(index.getByRole("link")).toHaveText(["Idea", "Práctica", "Explicación", "Repaso"]);
+  await expect(page.getByText("Lección 0.1")).toBeVisible();
+  await expect(following.getByRole("link")).toHaveText(["Pasar a la práctica"]);
+
+  await following.getByRole("link", { name: "Pasar a la práctica" }).click();
+  await at(`${lesson}practice/`, "Práctica");
+  await expect(page.getByText("Lección 0.1")).toHaveCount(0);
+  await expect(following.getByRole("link")).toHaveText(["Leer la explicación", "Volver a la idea"]);
+
+  await following.getByRole("link", { name: "Leer la explicación" }).click();
+  await at(`${lesson}explanation/`, "Explicación");
+  await expect(following.getByRole("link")).toHaveText(["Ir al repaso", "Volver a la práctica"]);
+
+  await following.getByRole("link", { name: "Ir al repaso" }).click();
+  await at(`${lesson}recap/`, "Repaso");
+  await expect(following.getByRole("link")).toHaveText([
+    "Siguiente lección: 0.2, Durable Execution en una pantalla",
+    "Volver a la explicación",
+    "Ver el camino completo",
+  ]);
+  await following.getByRole("link", { name: "Volver a la explicación" }).click();
+  await at(`${lesson}explanation/`, "Explicación");
+  await index.getByRole("link", { name: "Repaso" }).click();
+
+  await following.getByRole("link", { name: "Siguiente lección" }).click();
+  await at("/es/learn/durable-execution/", "Idea");
+  await index.getByRole("link", { name: "Repaso" }).click();
+  await at("/es/learn/durable-execution/recap/", "Repaso");
+  await expect(following.getByRole("paragraph")).toHaveText(
+    "La lección 0.3, Quién hace qué, está en preparación.",
   );
-  await expect(page.getByText("Lección 0.2")).toBeVisible();
+  await expect(following.getByRole("link")).toHaveText([
+    "Volver a la explicación",
+    "Ver el camino completo",
+  ]);
+
+  await index.getByRole("link", { name: "Idea" }).click();
   await page.getByRole("link", { name: "Orientarse" }).click();
-  await expect(page).toHaveURL(/\/es\/#level-orient$/);
+  await expect(page).toHaveURL(/\/es\/path\/#level-orient$/);
   await expect(page.getByRole("heading", { name: "Orientarse" })).toBeInViewport();
 });
 
-for (const [lang, texts] of Object.entries({
+const durable = {
   es: {
     title: "Durable Execution en una pantalla",
+    stages: ["", "Práctica: ", "Explicación: ", "Repaso: "],
     sections: [
-      "El problema",
-      "Las piezas",
-      "Practica: mata el Worker",
-      "Por qué el trabajo sigue",
-      "En producción",
-      "Practica: comprueba lo que entendiste",
-      "Practica: ejecútalo en tu máquina",
-      "Para llevar",
-      "Fuentes oficiales",
+      ["El mismo taller, en una función", "Las piezas"],
+      ["Mata el Worker"],
+      ["Por qué el trabajo sigue", "En producción"],
+      [
+        "Comprueba lo que entendiste",
+        "Ejecútalo en tu máquina",
+        "Para llevar",
+        "Fuentes oficiales",
+      ],
     ],
     outcome: /^Al terminar podrás explicar/,
-    tested: /SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 16 de diciembre de 2026\. Reportar un error$/,
+    tested:
+      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 16 de diciembre de 2026\. Reportar un error$/,
     report: "Reportar un error",
-    next: /^Sigue la lección 0\.3: Quién hace qué\s*Próximamente$/,
-    path: "Camino",
   },
   en: {
     title: "Durable Execution on one screen",
+    stages: ["", "Practice: ", "Explanation: ", "Recap: "],
     sections: [
-      "The problem",
-      "The pieces",
-      "Practice: kill the Worker",
-      "Why the work goes on",
-      "In production",
-      "Practice: check what you understood",
-      "Practice: run it on your machine",
-      "Takeaways",
-      "Official sources",
+      ["The same workshop, in one function", "The pieces"],
+      ["Kill the Worker"],
+      ["Why the work goes on", "In production"],
+      ["Check what you understood", "Run it on your machine", "Takeaways", "Official sources"],
     ],
     outcome: /^After this lesson you can explain/,
-    tested: /TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 16, 2026\. Report a mistake$/,
+    tested:
+      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 16, 2026\. Report a mistake$/,
     report: "Report a mistake",
-    next: /^Next is lesson 0\.3: Who does what\s*Coming soon$/,
-    path: "Path",
   },
-})) {
+};
+
+for (const [lang, texts] of Object.entries(durable)) {
   const path = `/${lang}/learn/durable-execution/`;
 
-  test(`${path} is a complete lesson`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page).toHaveTitle(`${texts.title} · Perdura`);
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S{3}/);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${path}$`));
-    for (const [hreflang, target] of [
-      ["es", "es"],
-      ["en", "en"],
-      ["x-default", "en"],
-    ])
-      await expect(page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`)).toHaveAttribute(
+  test(`${path} gives each stage its own page`, async ({ page }) => {
+    for (const [index, stage] of stages.entries()) {
+      await page.goto(path + stage);
+      await expect(page).toHaveTitle(`${texts.stages[index]}${texts.title} · Perdura`);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S{3}/);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
-        new RegExp(`/${target}/learn/durable-execution/$`),
+        new RegExp(`${path}${stage}$`),
       );
+      for (const [hreflang, target] of [
+        ["es", "es"],
+        ["en", "en"],
+        ["x-default", "en"],
+      ])
+        await expect(page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`)).toHaveAttribute(
+          "href",
+          new RegExp(`/${target}/learn/durable-execution/${stage}$`),
+        );
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(texts.title);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(texts.sections);
-    await expect(page.getByText(texts.outcome)).toBeVisible();
-    await expect(page.getByRole("group").getByText("workflows.ts")).toBeVisible();
-    await expect(page.getByRole("note")).toHaveCount(2);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(texts.title);
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText(texts.sections[index]);
+      await expect(page.getByText(texts.outcome)).toHaveCount(index === 0 ? 1 : 0);
+      // Only the practice has the colour that means "your turn".
+      await expect(page.getByRole("main")).toHaveCSS(
+        "background-color",
+        stage === "practice/" ? "rgb(224, 239, 250)" : "rgba(0, 0, 0, 0)",
+      );
+    }
+  });
 
-    // The code on the page is the file that runs.
+  test(`${path} shows the code that runs and cites its sources`, async ({ page }) => {
+    await page.goto(path);
     const source = readFileSync("examples/typescript/src/workflows.ts", "utf8");
     const listing = page.getByRole("figure").locator("pre");
     expect(await listing.textContent()).toBe(source);
@@ -141,22 +220,9 @@ for (const [lang, texts] of Object.entries({
       "'10 seconds'",
       "'3 days'",
     ]);
+    await expect(page.getByRole("note")).toHaveCount(1);
 
-    // What the reader does has its own colour, and nothing else does.
-    const sections = await page.getByRole("heading", { level: 2 }).evaluateAll((headings) =>
-      headings.map((heading) => [
-        /^Practi/.test(String(heading.textContent)),
-        getComputedStyle(heading.parentElement as Element).backgroundColor === "rgb(224, 239, 250)",
-      ]),
-    );
-    for (const [practice, coloured] of sections) expect(coloured).toBe(practice);
-
-    const answers = page.locator("main details", { hasNot: page.locator("ol") });
-    await expect(answers).toHaveCount(3);
-    await expect(answers.first().locator("p")).toBeHidden();
-    await answers.first().locator("summary").click();
-    await expect(answers.first().locator("p")).toBeVisible();
-
+    await page.goto(`${path}recap/`);
     await expect(page.getByText(texts.tested)).toBeVisible();
     await expect(
       page.getByRole("link", { name: "docs.temporal.io/workflow-execution" }),
@@ -169,75 +235,101 @@ for (const [lang, texts] of Object.entries({
       "href",
       `${repository}/tree/main/examples/typescript`,
     );
-
-    const following = page.getByRole("main").getByRole("navigation", { name: texts.path });
-    await expect(following.getByRole("paragraph").first()).toHaveText(texts.next);
-    await expect(following.getByRole("link").first()).toHaveAttribute(
-      "href",
-      `/${lang}/learn/who-does-what/`,
-    );
-    await expect(following.getByRole("link").last()).toHaveAttribute("href", `/${lang}/#path`);
   });
 }
 
-test("the home page gives the idea first, then the practice, then the lesson", async ({ page }) => {
-  await page.goto("/es/");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Primero, la idea",
-    "Ahora, la práctica: mata el Worker",
-    "El camino, de cero a producción",
+test("the first lesson draws the split process and does not claim tested code", async ({ page }) => {
+  await page.goto("/es/learn/half-finished-process/");
+  const steps = page.getByRole("main").getByRole("listitem").filter({ has: page.locator("code") });
+  await expect(steps).toHaveText([
+    "Trabajo en una colaCrea el presupuesto.status = 'quoted'",
+    "Cron, cada horaBusca los presupuestos que ya cumplieron tres días.lee status y quotedAt",
+    "Otro trabajo en la colaAvisa al cliente.status = 'reminded'",
   ]);
+  await page.goto("/es/learn/half-finished-process/practice/");
+  // Long lines scroll, so the keyboard has to reach them.
+  await expect(page.locator("pre")).toHaveAttribute("tabindex", "0");
+  await page.goto("/es/learn/half-finished-process/recap/");
+  await expect(page.getByText(/^Revisado el 16 de diciembre de 2026\./)).toBeVisible();
+});
 
-  await page.getByRole("link", { name: "Ir a la práctica" }).click();
-  await expect(page).toHaveURL(/\/es\/#practice$/);
-  const practice = page.getByRole("region", { name: "Ahora, la práctica" });
-  await expect(practice.getByRole("heading")).toBeInViewport();
-  await expect(practice.getByRole("group", { name: "Simulador" })).toBeVisible();
+test("every question has one right answer, and explains it either way", async ({ page }) => {
+  for (const [path, count, right] of [
+    ["/es/learn/half-finished-process/practice/", 3, "Así es."],
+    ["/es/learn/half-finished-process/recap/", 2, "Así es."],
+    ["/es/learn/durable-execution/recap/", 3, "Así es."],
+    ["/en/learn/half-finished-process/practice/", 3, "That's right."],
+    ["/en/learn/half-finished-process/recap/", 2, "That's right."],
+    ["/en/learn/durable-execution/recap/", 3, "That's right."],
+  ] as const) {
+    await page.goto(path);
+    const questions = page.getByRole("group");
+    await expect(questions).toHaveCount(count);
+    for (const question of await questions.all()) {
+      const explanation = question.locator("[aria-live=polite] p");
+      await expect(explanation).toBeHidden();
+      const verdicts = [];
+      for (const option of await question.getByRole("radio").all()) {
+        await option.check();
+        await expect(explanation).toBeVisible();
+        await expect(question.locator("strong:visible")).toHaveCount(1);
+        verdicts.push(await question.locator("strong:visible").textContent());
+      }
+      expect(verdicts).toHaveLength(3);
+      expect(verdicts.filter((verdict) => verdict === right)).toHaveLength(1);
+    }
+    // Each question keeps its own answer.
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(count);
+  }
+});
 
-  await expect(practice.getByText(/^Cuando termines/)).toHaveText(
-    "Cuando termines, sigue con la lección 0.2: Durable Execution en una pantalla",
-  );
-  await practice.getByRole("link").click();
-  await expect(page).toHaveURL(/\/es\/learn\/durable-execution\/$/);
+test("the right answers are the right ones, and names look like code", async ({ page }) => {
+  await page.goto("/es/learn/half-finished-process/practice/");
+  for (const answer of [
+    "Crea un segundo presupuesto.",
+    "El aviso sale con un día de atraso.",
+    "Agrega el mismo aviso por segunda vez.",
+  ])
+    await page.getByRole("radio", { name: answer }).check();
+  await expect(page.locator("strong:visible")).toHaveText(["Así es.", "Así es.", "Así es."]);
+  await expect(page.locator("legend").first().locator("code")).toHaveText([
+    "createQuote",
+    "db.save",
+  ]);
 });
 
 test("the pieces sit on the side of the line where they live", async ({ page }) => {
-  for (const path of ["/es/", "/es/learn/durable-execution/"])
-    for (const width of [320, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(path);
-      const pieces = await page.locator("dt").evaluateAll((terms) =>
-        terms.map((term) => {
-          const navy = "rgb(4, 41, 92)";
-          let parent = term.parentElement;
-          while (parent && getComputedStyle(parent).backgroundColor !== navy)
-            parent = parent.parentElement;
-          return [term.textContent, parent ? "saved" : "can die"];
-        }),
-      );
-      expect(pieces).toEqual([
-        ["Worker", "can die"],
-        ["Workflow", "can die"],
-        ["Activity", "can die"],
-        ["Temporal Service", "saved"],
-        ["Event History", "saved"],
-      ]);
-    }
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/es/learn/durable-execution/");
+    const pieces = await page.locator("dt").evaluateAll((terms) =>
+      terms.map((term) => {
+        const navy = "rgb(4, 41, 92)";
+        let parent = term.parentElement;
+        while (parent && getComputedStyle(parent).backgroundColor !== navy)
+          parent = parent.parentElement;
+        return [term.textContent, parent ? "saved" : "can die"];
+      }),
+    );
+    expect(pieces).toEqual([
+      ["Worker", "can die"],
+      ["Workflow", "can die"],
+      ["Activity", "can die"],
+      ["Temporal Service", "saved"],
+      ["Event History", "saved"],
+    ]);
+  }
 
   const left = async (name: string) =>
     (await page.getByText(name, { exact: true }).first().boundingBox())?.x ?? NaN;
-  // In a lesson the map takes the whole width.
+  // The map takes the whole width.
   expect(await left("Activity")).toBeGreaterThan((await left("Workflow")) + 400);
-
-  // On the home page, the headline and the pieces share the first view.
-  await page.goto("/es/");
-  expect(await left("Worker")).toBeGreaterThan((await left("Temporal Service")) + 400);
-  await expect(page.getByText("Event History", { exact: true })).toBeInViewport();
 });
 
 test("an unwritten lesson says so and offers another way to learn", async ({ page }) => {
   await page.goto("/es/learn/saga/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saga: deshacer en orden");
+  await expect(page).toHaveTitle("Saga: deshacer en orden · Perdura");
   await expect(page.getByText("Lección 2.6")).toBeVisible();
   await expect(page.getByText("Esta lección todavía no está escrita.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
@@ -248,23 +340,29 @@ test("an unwritten lesson says so and offers another way to learn", async ({ pag
     "https://docs.temporal.io/design-patterns/saga-pattern",
   );
   await expect(page.getByRole("link", { name: "Reportar un error" })).toHaveCount(0);
-  const following = page.getByRole("main").getByRole("navigation", { name: "Camino" });
-  await expect(following.getByRole("paragraph").first()).toHaveText(
-    "Lista para leer ahora: Durable Execution en una pantalla",
+  await expect(page.getByRole("navigation", { name: "Etapas de la lección" })).toHaveCount(0);
+
+  const following = page.getByRole("main").getByRole("navigation", { name: "Continuar" });
+  await expect(following.getByRole("paragraph")).toHaveText(
+    "Lista para leer ahora: El proceso que se cae a la mitad",
   );
-  await expect(following.getByRole("link").first()).toHaveAttribute(
-    "href",
-    "/es/learn/durable-execution/",
-  );
+  const links = following.getByRole("link");
+  await expect(links).toHaveCount(2);
+  await expect(links.first()).toHaveAttribute("href", "/es/learn/half-finished-process/");
+  await expect(links.last()).toHaveAttribute("href", "/es/path/");
 });
 
 for (const path of [
-  "/es/learn/durable-execution/",
-  "/en/learn/durable-execution/",
+  "/es/path/",
+  ...["es", "en"].flatMap((lang) =>
+    ["half-finished-process", "durable-execution"].flatMap((slug) =>
+      stages.map((stage) => `/${lang}/learn/${slug}/${stage}`),
+    ),
+  ),
   "/es/learn/saga/",
 ])
-  for (const width of [320, 1440])
-    test(`${path} is accessible and fits at ${width}px`, async ({ page }) => {
+  test(`${path} is accessible and fits on a phone and a desktop`, async ({ page }) => {
+    for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
       const overflow = await page.evaluate(
@@ -272,8 +370,9 @@ for (const path of [
       );
       expect(overflow).toBeLessThanOrEqual(0);
       // On a phone, the text uses the whole width.
-      const text = await page.getByRole("main").getByRole("paragraph").nth(1).boundingBox();
-      if (width === 320) expect(text?.width).toBe(280);
+      const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+      if (width === 320) expect(title?.width).toBe(280);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations).toEqual([]);
-    });
+    }
+  });

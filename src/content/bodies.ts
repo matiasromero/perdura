@@ -4,16 +4,26 @@ import type { Locale } from "@/i18n";
 import type { Slug } from "./lessons";
 import DurableExecutionEn from "./lessons/durable-execution.en.mdx";
 import DurableExecutionEs from "./lessons/durable-execution.es.mdx";
+import HalfFinishedProcessEn from "./lessons/half-finished-process.en.mdx";
+import HalfFinishedProcessEs from "./lessons/half-finished-process.es.mdx";
 
 export type LessonBody = {
   // One body per language: a missing translation does not compile.
   body: Record<Locale, ComponentType<{ components: MDXComponents }>>;
   reviewed: string;
+  // Its code runs in examples/, against the versions in the dictionary.
+  tested: boolean;
 };
 
 export const bodies: Partial<Record<Slug, LessonBody>> = {
+  "half-finished-process": {
+    body: { es: HalfFinishedProcessEs, en: HalfFinishedProcessEn },
+    reviewed: "2026-12-16",
+    tested: false,
+  },
   "durable-execution": {
     body: { es: DurableExecutionEs, en: DurableExecutionEn },
     reviewed: "2026-12-16",
+    tested: true,
   },
 };

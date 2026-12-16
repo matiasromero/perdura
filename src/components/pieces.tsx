@@ -13,11 +13,10 @@ function Piece({ name, children }: { name: string; children: ReactNode }) {
 
 // The concepts, laid out like the simulator: what can die above the line, what
 // the service keeps below it.
-export function Pieces({ t, intro }: { t: Dictionary["pieces"]; intro?: ReactNode }) {
+export function Pieces({ t }: { t: Dictionary["pieces"] }) {
   return (
     <div className={styles.pieces} data-wide="">
-      <div className={styles.top} data-intro={intro !== undefined}>
-        {intro}
+      <div className={styles.top}>
         <dl className={styles.worker}>
           <Piece name="Worker">
             {t.worker}

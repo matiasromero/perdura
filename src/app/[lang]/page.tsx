@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PathList } from "@/components/path-list";
-import { Pieces } from "@/components/pieces";
-import { repairWorkflow } from "@/components/workflow-code";
-import { readyLessons } from "@/content/path";
-import { pathTexts } from "@/content/texts";
+import { lessons, path, readyLessons } from "@/content/path";
+import { lessonPath } from "@/content/stages";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
 import { alternates } from "@/metadata";
-import { Simulator } from "@/simulator/simulator";
 import styles from "./page.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
@@ -18,45 +14,45 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const lang = (await params).lang as Locale;
   const t = dictionaries[lang];
-
-  const first = readyLessons[0];
-  const lesson = `/${lang}/learn/${first.slug}/`;
+  const { first, second, saved, savedTitle } = t.drawing;
 
   return (
     <main id="content">
-      <Pieces
-        t={t.pieces}
-        intro={
-          <>
-            <div className={styles.intro}>
-              <h1>
-                {t.headline.map((sentence) => (
-                  <span key={sentence}>{sentence} </span>
-                ))}
-              </h1>
-              <p>{t.lead}</p>
-              <a href="#practice">{t.try}</a>
-              <Link href={lesson}>{t.start}</Link>
-            </div>
-            <div className={styles.idea}>
-              <h2>{t.ideaTitle}</h2>
-              <p>{t.idea}</p>
-            </div>
-          </>
-        }
-      />
-      <section id="practice" className={styles.practice} aria-labelledby="practice-title">
-        <div className={styles.task}>
-          <h2 id="practice-title">{t.practiceTitle}</h2>
-          <p>{t.practice}</p>
+      <div className={styles.top}>
+        <div className={styles.intro}>
+          <h1>
+            {t.headline.map((sentence) => (
+              <span key={sentence}>{sentence} </span>
+            ))}
+          </h1>
+          <p>{t.lead}</p>
+          <Link href={`/${lang}/${lessonPath(readyLessons[0].slug)}`}>
+            {fill(t.start, { number: readyLessons[0].number })}
+          </Link>
+          <Link href={`/${lang}/${lessonPath("durable-execution", "practice")}`}>{t.try}</Link>
         </div>
-        <Simulator t={t.simulator} code={repairWorkflow} />
-        <p className={styles.after}>
-          {fill(t.afterPractice, { number: first.number })}{" "}
-          <Link href={lesson}>{pathTexts[lang].lessons[first.slug].title}</Link>
-        </p>
-      </section>
-      <PathList lang={lang} />
+        {[first, second].map(({ name, text }) => (
+          <p key={name} className={styles.process}>
+            <strong>{name}</strong> {text}
+          </p>
+        ))}
+      </div>
+      <div className={styles.saved}>
+        <h2>{savedTitle}</h2>
+        <ol>
+          {saved.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </div>
+      <p className={styles.path}>
+        {fill(t.pathSummary, {
+          total: lessons.length,
+          levels: path.length,
+          ready: readyLessons.length,
+        })}{" "}
+        <Link href={`/${lang}/path/`}>{t.seePath}</Link>
+      </p>
     </main>
   );
 }
