@@ -1,0 +1,141 @@
+.path {
+  max-width: calc(var(--content) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: 5rem var(--gutter) 3rem;
+  scroll-margin-top: -2rem;
+}
+
+.path h2 {
+  color: var(--navy);
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+.path > p {
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.level {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  column-gap: clamp(2rem, 5vw, 4rem);
+  margin-top: 3.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.about h3 {
+  margin: 0;
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.about p {
+  margin-top: 0.5rem;
+  line-height: 1.5;
+}
+
+.about .count {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+.level ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 7.5rem;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  padding-block: 0.875rem;
+  border-top: 1px dashed var(--control-border);
+}
+
+.level li:last-child {
+  border-bottom: 1px dashed var(--control-border);
+}
+
+.level li p,
+.status,
+.number {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  text-align: right;
+}
+
+.level li a {
+  color: var(--text-secondary);
+  text-decoration-color: var(--control-border);
+}
+
+.level li a:hover {
+  color: var(--link);
+  text-decoration-color: currentColor;
+}
+
+/* The lesson you can read now: solid lines, white surface, link colour. */
+.level li[data-ready="true"] {
+  margin-inline: -1rem;
+  padding: 1.125rem 1rem;
+  border: 2px solid var(--navy);
+  border-radius: 4px;
+  background: var(--process);
+}
+
+.level li[data-ready="true"] + li {
+  border-top: 0;
+}
+
+.level li[data-ready="true"] a {
+  color: var(--link);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration-color: currentColor;
+}
+
+.level li[data-ready="true"] .status {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 52rem) {
+  .path {
+    padding-top: 3.5rem;
+  }
+
+  .level {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+    margin-top: 3rem;
+  }
+
+  .level li {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+
+  .level li[data-ready="true"] {
+    margin-inline: -0.75rem;
+    padding-inline: 0.625rem;
+  }
+
+  .status {
+    grid-column: 2;
+    text-align: left;
+  }
+}

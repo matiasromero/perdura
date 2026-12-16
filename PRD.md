@@ -136,7 +136,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 - **Orden de construcción:** A, D, C, B. Si hace falta recortar, B y después C pasan a diagramas. A y D no se recortan: D muestra que Temporal no elimina la necesidad de idempotencia.
 - Es una función pura en el navegador: sin red, sin azar y sin reloj real.
-- **Los historiales se graban, no se inventan.** Cada escenario se ejecuta contra un servidor local de Temporal, y un test compara tipos y orden de los Events.
+- **Los historiales se graban, no se inventan.** Cada escenario se ejecuta contra un servidor local de Temporal, y un test comprueba que el simulador muestre los mismos Events, en el mismo orden. Volver a grabarlos en CI queda para la fase 4, porque necesita el CLI de Temporal en la PC.
 - Un texto visible aclara que es una simulación guiada y que el tiempo está comprimido.
 - Los reintentos se muestran como pendientes, nunca como filas del historial.
 
@@ -238,8 +238,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 ```
 app/[lang]/              páginas
 app/api/auth/            login
-content/lessons/         manifiesto, es/ y en/
-content/glossary/
+src/content/             camino, lecciones en MDX y, más adelante, glosario
 src/simulator/           modelo puro, textos por idioma, historiales grabados
 src/db/                  esquema y migraciones
 examples/typescript/     Taller, proyecto real probado en CI

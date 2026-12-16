@@ -1,14 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { version } from "../package.json";
 
 const repository = "https://github.com/matiasromero/perdura";
-
-const workflow = `export async function repairWorkflow(id: string) {
-  const quote = await createQuote(id);
-  await sleep('3 days');
-  await remindCustomer(id, quote);
-}`;
 
 const pages = [
   {
@@ -16,28 +10,16 @@ const pages = [
     lang: "es",
     other: "en",
     heading: "El proceso muere. El trabajo sigue.",
-    history: [
-      ["1", "Empezó la reparación", "WorkflowExecutionStarted", "Iniciado"],
-      ["5", "Se pidió el presupuesto", "ActivityTaskScheduled", "Programado"],
-      ["7", "El presupuesto quedó listo", "ActivityTaskCompleted", "Completado"],
-      ["11", "Empezó la espera de 3 días", "TimerStarted", "Iniciado"],
-    ],
   },
   {
     path: "/en/",
     lang: "en",
     other: "es",
     heading: "The process dies. The work goes on.",
-    history: [
-      ["1", "The repair started", "WorkflowExecutionStarted", "Started"],
-      ["5", "A quote was requested", "ActivityTaskScheduled", "Scheduled"],
-      ["7", "The quote was ready", "ActivityTaskCompleted", "Completed"],
-      ["11", "The 3-day wait started", "TimerStarted", "Started"],
-    ],
   },
 ];
 
-for (const { path, lang, other, heading, history } of pages) {
+for (const { path, lang, other, heading } of pages) {
   test.describe(path, () => {
     test("renders in its language and links its translation", async ({ page, baseURL }) => {
       await page.goto(path);
@@ -65,47 +47,10 @@ for (const { path, lang, other, heading, history } of pages) {
       await expect(language(lang)).toHaveAttribute("aria-current", "true");
       await expect(language(other)).not.toHaveAttribute("aria-current");
 
-      await expect(page.getByRole("main").getByRole("link")).toHaveAttribute("href", repository);
-      const release = page.getByRole("contentinfo").getByRole("link");
+      const [source, release] = await page.getByRole("contentinfo").getByRole("link").all();
+      await expect(source).toHaveAttribute("href", repository);
       await expect(release).toHaveText(new RegExp(` ${version}$`));
       await expect(release).toHaveAttribute("href", `${repository}/releases`);
-    });
-
-    test("shows the workflow and its saved history", async ({ page }) => {
-      await page.goto(path);
-      const code = await page.locator("pre code > span").allTextContents();
-      expect(code.join("\n")).toBe(workflow);
-
-      const rows = await page.locator("tbody tr").evaluateAll((elements) =>
-        elements.map((row) => {
-          const [id, event, state] = row.querySelectorAll("td");
-          return [
-            id.textContent,
-            event.querySelector("span")?.textContent,
-            event.querySelector("code")?.textContent,
-            state.textContent,
-          ];
-        }),
-      );
-      expect(rows).toEqual(history);
-
-      // Long names wrap between words, never inside one.
-      await expect(page.locator("tbody code").first()).toHaveJSProperty(
-        "innerHTML",
-        "Workflow<wbr>Execution<wbr>Started",
-      );
-    });
-
-    test("gives each state its own icon", async ({ page }) => {
-      await page.goto(path);
-      const icons = await page.locator("tbody svg").evaluateAll((elements) =>
-        elements.map((icon) => [
-          icon.querySelector("circle")?.getAttribute("fill"),
-          ...[...icon.querySelectorAll("path")].map((shape) => shape.getAttribute("fill")),
-        ]),
-      );
-      const started = ["none", "currentColor"];
-      expect(icons).toEqual([started, ["none"], ["currentColor", "none"], started]);
     });
 
     for (const width of [320, 1440]) {
@@ -128,20 +73,42 @@ for (const { path, lang, other, heading, history } of pages) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
       await expect(page.getByRole("row")).toHaveCount(5);
+      await expect(page.getByRole("group").getByText(/await sleep/)).toBeVisible();
       await context.close();
     });
   });
 }
 
-test("switching language updates the page and its lang attribute", async ({ page }) => {
-  await page.goto("/es/");
-  await page.getByRole("link", { name: "English" }).click();
-  await expect(page).toHaveURL(/\/en\/$/);
+test("switching language keeps the page, the section and the simulator step", async ({ page }) => {
+  await page.goto("/es/learn/durable-execution/?crash=quote&step=3#simulator");
+  await page.getByRole("link", { name: "EN, English" }).click();
+  await expect(page).toHaveURL(/\/en\/learn\/durable-execution\/\?crash=quote&step=3#simulator$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("link", { name: "English" })).toHaveAttribute(
+  await expect(page.getByText("Step 4 of 8")).toBeVisible();
+  await expect(page.getByRole("link", { name: "EN, English" })).toHaveAttribute(
     "aria-current",
     "true",
   );
+  await expect(page.getByRole("link", { name: "ES, Español" })).toHaveAttribute(
+    "href",
+    "/es/learn/durable-execution/",
+  );
+});
+
+test("the header leads to the content, the home page and the path", async ({ page }) => {
+  await page.goto("/es/learn/saga/");
+  const skip = page.getByRole("link", { name: "Ir al contenido" });
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveAttribute("href", "#content");
+  await expect(page.locator("main#content")).toHaveCount(1);
+
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Perdura" })).toHaveAttribute("href", "/es/");
+  await expect(header.getByRole("navigation", { name: "Idioma" }).getByRole("link")).toHaveCount(2);
+  await header.getByRole("navigation", { name: "Principal" }).getByRole("link").click();
+  await expect(page).toHaveURL(/\/es\/#path$/);
+  await expect(page.getByRole("heading", { name: "El camino" })).toBeInViewport();
 });
 
 for (const [header, destination] of [
@@ -160,8 +127,10 @@ for (const [header, destination] of [
   });
 }
 
-for (const path of ["/xx/", "/es/no-existe/", "/a/b/c/"]) {
+for (const path of ["/xx/", "/es/no-existe/", "/es/learn/no-existe/", "/a/b/c/"]) {
   test(`${path} is a bilingual 404`, async ({ page }) => {
+    // Mutation tests skip prerendering, where Next.js learns which pages exist.
+    test.skip(process.env.MUTATION === "1" && ["/xx/", "/es/learn/no-existe/"].includes(path));
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Esta página no existe" })).toBeVisible();
