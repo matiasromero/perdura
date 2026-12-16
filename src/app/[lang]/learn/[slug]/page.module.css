@@ -5,13 +5,26 @@
   padding-block: 2.5rem 3rem;
 }
 
-.lesson > * {
+/* The practice crosses the page too, on its own colour, and keeps the columns. */
+.practice {
+  display: grid;
+  grid-template-columns: subgrid;
+  margin-top: 3.5rem;
+  padding-bottom: 3.5rem;
+  background: var(--tint);
+}
+
+:is(.lesson, .practice) > * {
   grid-column: 2;
 }
 
-.lesson > :global([data-simulator]) {
+.lesson > .practice,
+:is(.lesson, .practice) > :global([data-wide]) {
   grid-column: 1 / -1;
-  margin-top: 1.5rem;
+}
+
+.lesson > :global([data-wide]) {
+  margin-top: 1.75rem;
 }
 
 .lesson h1 {
@@ -30,11 +43,7 @@
   scroll-margin-top: 1rem;
 }
 
-.lesson > p,
-.lesson > ul,
-.lesson > ol,
-.lesson > figure,
-.lesson > [role="note"] {
+:is(.lesson, .practice) > :is(p, ul, ol, figure, [role="note"]) {
   margin-top: 1.25rem;
 }
 
@@ -51,12 +60,16 @@
   margin-top: 0.625rem;
 }
 
-.lesson > :is(p, ul, ol, details) code {
+:is(.lesson, .practice) > :is(p, ul, ol, details) code {
   padding: 0.1em 0.3em;
   border-radius: 3px;
   background: var(--tint);
   font-size: 0.9375em;
   overflow-wrap: anywhere;
+}
+
+.practice > :is(p, ul, ol, details) code {
+  background: var(--process);
 }
 
 .lesson > .location {
@@ -82,7 +95,7 @@
 .check {
   margin-top: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--control-border);
 }
 
 .check summary {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Pieces } from "@/components/pieces";
 import { repairWorkflow, WorkflowCode } from "@/components/workflow-code";
 import { bodies } from "@/content/bodies";
 import type { Slug } from "@/content/lessons";
@@ -36,7 +37,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // What a lesson can use in its MDX, besides plain Markdown.
 const lessonComponents = (t: Dictionary) => ({
   WorkflowCode,
-  Simulator: () => <Simulator t={t.simulator} code={repairWorkflow} initialStep={0} />,
+  Simulator: () => <Simulator t={t.simulator} code={repairWorkflow} />,
+  Pieces: () => <Pieces t={t.pieces} />,
+  // Everything the reader does, apart from what they read.
+  Practice: ({ children }: { children: ReactNode }) => (
+    <div className={styles.practice}>{children}</div>
+  ),
   Note: ({ children }: { children: ReactNode }) => <div role="note">{children}</div>,
   Check: ({ question, children }: { question: string; children: ReactNode }) => (
     <details className={styles.check}>

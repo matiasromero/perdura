@@ -1,6 +1,7 @@
 .intro {
+  grid-row: 1 / 3;
   align-self: center;
-  padding-bottom: 3rem;
+  padding-block: 2.5rem 3rem;
 }
 
 .intro h1 {
@@ -24,12 +25,67 @@
 
 .intro a {
   display: inline-block;
-  margin-top: 1.25rem;
+  margin: 1.25rem 1.5rem 0 0;
+  padding-block: 0.5rem;
+  font-weight: 600;
+}
+
+.intro a[href^="#"] {
+  padding-inline: 1.25rem;
+  border-radius: 4px;
+  background: var(--navy);
+  color: #fff;
+  text-decoration: none;
+}
+
+.intro a[href^="#"]:hover {
+  background: var(--link);
+}
+
+.idea {
+  padding-block: 1.5rem 1.25rem;
+}
+
+:is(.idea, .task) h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.idea p {
+  margin-top: 0.5rem;
+  line-height: 1.5;
+}
+
+/* This colour means "your turn", here and in the lessons. */
+.practice {
+  padding-block: 3.5rem;
+  background: var(--tint);
+}
+
+.task,
+.after {
+  max-width: calc(var(--content) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.task p {
+  max-width: 62ch;
+  margin-top: 0.75rem;
+}
+
+.after {
+  margin-top: 1.5rem;
+}
+
+.after a {
   font-weight: 600;
 }
 
 @media (max-width: 52rem) {
   .intro {
-    padding-bottom: 2rem;
+    grid-row: auto;
+    padding-block: 1.5rem 1rem;
   }
 }

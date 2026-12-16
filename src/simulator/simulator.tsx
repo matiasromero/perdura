@@ -116,12 +116,16 @@ function History({ t, crash, frame }: { t: Texts; crash: Crash; frame: Frame }) 
             )}
           </tbody>
         </table>
-        <p>
-          {fill(t.shown, { shown: rows.length, total: saved.length })}{" "}
-          <button type="button" className={styles.toggle} onClick={() => setShowAll(!showAll)}>
-            {showAll ? t.showMain : t.showAll}
-          </button>
-        </p>
+        {saved.length === 0 ? (
+          <p>{t.emptyHistory}</p>
+        ) : (
+          <p>
+            {fill(t.shown, { shown: rows.length, total: saved.length })}{" "}
+            <button type="button" className={styles.toggle} onClick={() => setShowAll(!showAll)}>
+              {showAll ? t.showMain : t.showAll}
+            </button>
+          </p>
+        )}
         <p>{t.note}</p>
       </div>
     </div>
@@ -131,16 +135,12 @@ function History({ t, crash, frame }: { t: Texts; crash: Crash; frame: Frame }) 
 export function Simulator({
   t,
   code,
-  initialStep,
-  intro,
 }: {
   t: Texts;
   // Lines of repairWorkflow, already highlighted.
   code: ReactNode[];
-  initialStep: number;
-  intro?: ReactNode;
 }) {
-  const [{ crash, step }, go] = usePosition(initialStep);
+  const [{ crash, step }, go] = usePosition();
   const [answer, setAnswer] = useState<boolean | null>(null);
 
   const frames = simulate(crash);
@@ -153,6 +153,7 @@ export function Simulator({
   const knowsQuote = (line ?? 0) > 1 || kind === "replay";
 
   const nextLabel =
+    (kind === "ready" && t.begin) ||
     (kind === "down" && (frame.pending ? t.waitTimeout : t.waitTimer)) ||
     (kind === "idle" && t.startWorker) ||
     (last ? t.restart : t.next);
@@ -170,9 +171,8 @@ export function Simulator({
   };
 
   return (
-    <div className={styles.simulator} data-simulator="">
-      <div className={styles.top} data-intro={intro !== undefined}>
-        {intro}
+    <div className={styles.simulator} data-wide="">
+      <div className={styles.top}>
         <div className={styles.stage} role="group" aria-label={t.label}>
           <div className={styles.guide}>
             <p className={styles.narration} aria-live="polite">
@@ -191,7 +191,7 @@ export function Simulator({
               <button type="button" aria-disabled={step === 0} onClick={back}>
                 {t.back}
               </button>
-              <span>{fill(t.step, { step: step + 1, total: frames.length })}</span>
+              <span>{fill(t.step, { step, total: frames.length - 1 })}</span>
             </div>
             <p className={styles.runs}>
               {t.runs}{" "}
