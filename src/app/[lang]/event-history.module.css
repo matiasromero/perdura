@@ -1,0 +1,122 @@
+.saved {
+  border-top: 2px solid var(--text);
+  background: var(--saved);
+  color: var(--saved-text);
+  font-weight: 450;
+  letter-spacing: 0.005em;
+}
+
+.saved :focus-visible {
+  outline-color: var(--amber);
+}
+
+.inner {
+  max-width: calc(var(--content) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: 2rem var(--gutter) 2.5rem;
+}
+
+.inner h2 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.inner table {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.inner th {
+  padding: 0.5rem 1rem 0.5rem 0;
+  color: var(--saved-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.inner td {
+  padding: 0.625rem 1rem 0.625rem 0;
+  border-top: 1px solid var(--saved-divider);
+  vertical-align: baseline;
+}
+
+.inner :is(th, td):first-child {
+  width: 3.5rem;
+}
+
+.inner :is(th, td):last-child {
+  width: 10rem;
+  padding-right: 0;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 0 1.5rem;
+  align-items: baseline;
+}
+
+.event code {
+  color: var(--saved-text-secondary);
+  font-size: 0.9375rem;
+}
+
+.state {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.state svg {
+  flex: none;
+  transform: translateY(0.125rem);
+}
+
+.state svg[data-state="started"] {
+  color: var(--saved-started);
+}
+
+.state svg[data-state="scheduled"] {
+  color: var(--saved-scheduled);
+}
+
+.state svg[data-state="completed"] {
+  color: var(--saved-completed);
+}
+
+.inner p {
+  margin-top: 1.25rem;
+  color: var(--saved-text-secondary);
+  font-size: 1rem;
+}
+
+@media (max-width: 52rem) {
+  .inner :is(th, td) {
+    padding-right: 0.75rem;
+  }
+
+  .inner :is(th, td):first-child {
+    width: 2.25rem;
+  }
+
+  .inner :is(th, td):last-child {
+    width: 7.25rem;
+  }
+
+  .inner table {
+    font-size: 1rem;
+  }
+
+  .event {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event code {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+}

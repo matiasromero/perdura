@@ -224,12 +224,13 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 | Base de datos | Neon Postgres, desde Vercel Marketplace | Postgres administrado y conectado a Vercel |
 | Acceso a datos | Drizzle | Esquema y migraciones en TypeScript |
 | Búsqueda | Pagefind | Índice estático por idioma. Hay que validar temprano su integración con Next.js |
-| Hosting | Vercel | Un deploy de preview por pull request |
+| Hosting | Vercel | Solo `main` publica. Las demás ramas no generan builds |
 
 - **Las lecciones se generan como páginas estáticas.** Solo el login y el progreso usan servidor. El estado de la cuenta se carga aparte y no demora la lectura.
 - **Datos:** las tablas de Better Auth más `lesson_progress (user_id, lesson_id, completed_at)`, con una fila por persona y lección.
 - **Seguridad:** cada lectura o escritura toma la persona de la sesión del servidor, nunca de un id enviado por el navegador. Los secretos viven en variables de entorno de Vercel.
-- **Login en previews:** Google exige registrar cada dirección de retorno. Se prueba en local, en producción y en un preview con dirección fija.
+- **Ramas y versiones:** se trabaja sobre `development`, y cada merge a `main` publica una versión nueva, visible en el pie. El flujo completo está en el [README](README.md#ramas-y-versiones).
+- **Login sin previews:** como no hay deploys de preview, el login con Google se prueba en local y en producción.
 - **Costo de elegir Next.js:** en nuestra prueba, una página mínima cargó unos 136 kB de JavaScript, contra 0 kB con Astro. Se acepta para tener cuentas y contenido en un solo lugar.
 - **Node 24** para el sitio y los ejemplos. El SDK de Temporal admite oficialmente 20, 22 y 24.
 

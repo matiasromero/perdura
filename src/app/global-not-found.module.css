@@ -1,0 +1,19 @@
+.main {
+  display: grid;
+  gap: 3rem;
+  max-width: calc(40rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: clamp(3rem, 12vh, 8rem) var(--gutter);
+}
+
+.main :is(h1, h2) {
+  color: var(--navy);
+  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+.main p {
+  margin: 0.75rem 0 1rem;
+}

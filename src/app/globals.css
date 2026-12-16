@@ -1,0 +1,85 @@
+/* "La línea". A dark blue surface means "persisted by the service" and nothing
+   else. Primary buttons are the only exception. See PRD.md, section 7. */
+:root {
+  color-scheme: light;
+
+  --page: #f5fafd;
+  --process: #ffffff;
+  --tint: #e0effa;
+  --text: #091c38;
+  --text-secondary: #3e546e;
+  --navy: #04295c;
+  --link: #094d9d;
+  --amber: #fbc952;
+  --control-border: #5f7d9d;
+  --hairline: #ccd9e5;
+
+  --saved: #04295c;
+  --saved-text: #f1f8fd;
+  --saved-text-secondary: #b3cee7;
+  --saved-divider: #2f517e;
+  --saved-scheduled: #d4e0eb;
+  --saved-started: #71c9fa;
+  --saved-completed: #8cf0bc;
+
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --content: 75rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-color: var(--control-border) var(--page);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+p,
+table,
+pre {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-heading), sans-serif;
+  text-wrap: balance;
+}
+
+code {
+  font-family: var(--font-code), monospace;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
