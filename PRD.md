@@ -1,0 +1,332 @@
+# PRD: Perdura
+
+Sitio web independiente para aprender Temporal.io, de cero a producción, con ejemplos que se pueden romper.
+
+- **Estado:** borrador para aprobar
+- **Fecha:** 2026-12-16
+- **Detalle y fuentes:** [docs/research/](docs/research/). Si un informe contradice este documento, vale este documento. En particular, el informe de UX recomendaba Astro y rechazaba las cuentas; las dos cosas cambiaron después.
+
+## 1. Resumen
+
+Un desarrollador backend entiende Temporal cuando ve que un Worker muere, otro vuelve a ejecutar el código desde la primera línea y la tarjeta no se cobra de nuevo. Perdura muestra eso en la portada y construye el resto del camino encima.
+
+| Decisión | Definición |
+|---|---|
+| Nombre | Perdura |
+| Audiencia | Desarrolladores backend que no conocen Temporal, pero ya usan APIs, colas o cron |
+| Idiomas | Español neutro (tú) e inglés desde el lanzamiento. Términos de Temporal y código en inglés |
+| Código | Solo TypeScript |
+| Alcance de la v1 | Camino completo de 35 lecciones visible, 12 terminadas |
+| Cuentas | Opcionales, con Google. Todo se lee sin cuenta |
+| Diseño | Dirección C, "La línea". Solo modo claro |
+| Stack | Next.js, MDX, Better Auth, Neon Postgres, Vercel |
+| Repositorio | `perdura`, público. Código MIT, lecciones CC BY 4.0 |
+| Dirección web | Subdominio gratuito de `vercel.app` |
+
+## 2. Problema y oportunidad
+
+- Coordinar procesos de varios pasos con colas, cron y columnas `status` es frágil. Temporal lo resuelve, pero exige un modelo mental nuevo.
+- El material oficial es bueno, pero está repartido entre documentación, cursos, tutoriales y demos.
+- No encontramos un recorrido gratuito, ordenado y en TypeScript en español. En inglés la ventaja es menor: hay que ganar por recorrido y práctica, no por cobertura.
+- Muchos tutoriales enseñan prácticas ya reemplazadas (ver sección 9).
+
+**Perdura no reemplaza la documentación oficial.** Enseña una idea por lección y enlaza a la fuente para el detalle.
+
+## 3. Objetivos
+
+Al terminar las lecciones de la v1, la persona puede:
+
+1. Explicar dónde vive el estado cuando un proceso muere y qué se vuelve a ejecutar.
+2. Escribir un Workflow con Activities que se pueden reintentar sin duplicar su efecto.
+3. Elegir timeouts, reintentos y compensaciones con criterio.
+4. Definir las primeras alertas de un sistema con Temporal.
+
+**Fuera de alcance en la v1:** ejecutar código en el navegador, tutor de IA, comentarios, certificados, puntos o rachas, otros SDKs, otros proveedores de login, modo oscuro, aplicación móvil y pagos.
+
+## 4. El camino
+
+Siete niveles, 35 lecciones y unas 27,5 horas. Las horas son una estimación sin probar con alumnos, y no se publican hasta medirlas.
+
+| Nivel | La persona puede | Lecciones | Listas en la v1 |
+|---|---|---|---|
+| 0. Orientarse | Decidir si un problema necesita Temporal | 4 | 3 |
+| 1. Construir | Ejecutar un Workflow y explicar qué hizo | 4 | 3 |
+| 2. Resistir | Soportar fallos sin duplicar efectos | 6 | 5 |
+| 3. Esperar | Modelar procesos de días, con personas y mensajes | 6 | 0 |
+| 4. Cambiar | Modificar código con ejecuciones en curso | 5 | 0 |
+| 5. Operar | Desplegar, monitorear y recuperar en producción | 6 | 1 |
+| 6. Diseñar | Definir la arquitectura para varios equipos | 4 | 0 |
+
+Cada nivel cierra con un ejercicio y una prueba de salida. Se muestra como "nivel completado", nunca como certificación. En la v1 se publican los del nivel 1 y los del nivel 2, limitados a las lecciones listas.
+
+### Lecciones de la v1
+
+| # | Lección | Idea única | Visual |
+|---|---|---|---|
+| 0.1 | El proceso que se cae a la mitad | Coordinar pasos obliga a guardar en qué punto quedó cada uno | Diagrama |
+| 0.2 | Durable Execution en una pantalla | El progreso queda registrado fuera del proceso | Simulador A |
+| 0.3 | Quién hace qué | Client pide, Service registra y reparte, Worker ejecuta | Diagrama |
+| 1.1 | Tu primer Workflow | Un servidor local, un Worker y un Client alcanzan | Código |
+| 1.2 | El Workflow decide, la Activity actúa | Separar coordinación de efectos define el diseño | Comparación |
+| 1.3 | Leer un Event History | Cada paso deja un rastro que explica la ejecución | Simulador B |
+| 2.1 | Replay y determinismo | El código debe pedir los mismos pasos en el mismo orden | Simulador C |
+| 2.2 | Los timeouts responden preguntas distintas | Cada timeout detecta una clase de problema | Diagrama |
+| 2.3 | Reintentar o rendirse | Lo transitorio se reintenta, lo permanente se corta | Código |
+| 2.4 | Idempotencia | Una Activity puede ejecutarse más de una vez | Simulador D |
+| 2.6 | Saga: deshacer en orden | Cada paso con efecto registra cómo compensarse | Código y diagrama |
+| 5.3 | Las primeras cinco alertas | Se empieza por lo que detiene ejecuciones | Tabla |
+
+Las 11 primeras se pueden seguir en orden, sin depender de una lección pendiente. Quedan para la segunda entrega la 0.4 (cuándo no usar Temporal), la 1.4 (Workflow Id) y la 2.5 (Heartbeat). La 5.3 se adelanta para que el sitio salga con contenido de telemetría: se escribe para quien terminó el nivel 2 y resume lo que haga falta de los niveles intermedios.
+
+### Dónde vive cada tema pedido
+
+| Tema | v1 | Después |
+|---|---|---|
+| Conceptos | Niveles 0 y 1, glosario | Nivel 3 |
+| Separación de responsabilidades | 0.3, 1.2 | 5.1 y 5.2 (aplicación y plataforma), 6.1 y 6.2 (equipos) |
+| Resiliencia | 2.1 a 2.4, 2.6 | 2.5, 4.5 |
+| Telemetría | 5.3 | 5.4 (logs, trazas, búsqueda), 5.5 (cuellos de botella) |
+| Producción | Bloque "En producción" de cada lección donde aplique, 5.3 | Niveles 4 y 5 |
+| Diferencias entre versiones | Página de versiones | 4.4 (Worker Versioning) |
+
+### Caminos por rol
+
+Los roles filtran el mismo camino; no hay recorridos separados. El filtro llega después de la v1.
+
+- **Backend:** niveles 0 a 3.
+- **Senior:** niveles 0 a 4, más 5.3 y 5.4.
+- **Plataforma o SRE:** 0, 1, 2.1, 2.2, 4.4, 4.5 y 5 completo; luego 6.1 y 6.3.
+- **Arquitectura:** 0 a 3, 4.3, 4.4, 5.1, 5.6 y 6 completo.
+
+### Sistema de ejemplo: Taller
+
+Un servicio de reparación de dispositivos que crece con el camino:
+
+recibir → diagnosticar → copiar datos → presupuestar → esperar aprobación → comprar repuesto → reparar → cobrar → avisar → entregar
+
+Dura días, espera a personas, depende de un proveedor y a veces hay que deshacer pasos. Ningún concepto queda forzado y no repite los ejemplos oficiales de pedidos, viajes o suscripciones.
+
+## 5. Funcionalidades de la v1
+
+| Funcionalidad | Problema que resuelve |
+|---|---|
+| **Camino visible** en la portada, con su estado por lección | "No sé por dónde empezar ni cuánto falta" |
+| **12 lecciones** en dos idiomas | Aprender en orden |
+| **Simulador** con Event History y fallas | "No entiendo qué significa que el código sobreviva" |
+| **Preguntas de predicción**, sin puntaje | Creer que se entendió |
+| **Progreso** en el navegador, y en la cuenta si la hay | "¿Dónde había quedado?" |
+| **Cuenta con Google**, opcional | Seguir en otro dispositivo |
+| **Glosario** | Vocabulario nuevo en cadena |
+| **Búsqueda** por idioma | Encontrar una respuesta puntual |
+| **Hoja de timeouts y retries** | Duda recurrente al programar |
+| **Página de versiones** | "¿Este ejemplo vale para mi versión?" |
+| **Ejemplos ejecutables** en el mismo repositorio | Pasar de leer a programar |
+| **Reportar un error**, con un issue prellenado | Corregir contenido |
+
+### Simulador
+
+Un solo componente con cuatro zonas: código, Worker, Event History y mundo exterior. La persona decide cuándo falla, predice qué va a pasar y lo comprueba.
+
+| Escenario | Qué hace la persona | Lección |
+|---|---|---|
+| A. Matar el Worker | Elige el momento de la caída y levanta otro | Portada y 0.2 |
+| B. Predecir el siguiente Event | Responde antes de avanzar | 1.3 |
+| C. Cambiar el orden | Intercambia dos pasos con una ejecución abierta | 2.1 |
+| D. Perder la respuesta | Corta la red después del cobro, con y sin clave de idempotencia | 2.4 |
+
+- **Orden de construcción:** A, D, C, B. Si hace falta recortar, B y después C pasan a diagramas. A y D no se recortan: D muestra que Temporal no elimina la necesidad de idempotencia.
+- Es una función pura en el navegador: sin red, sin azar y sin reloj real.
+- **Los historiales se graban, no se inventan.** Cada escenario se ejecuta contra un servidor local de Temporal, y un test compara tipos y orden de los Events.
+- Un texto visible aclara que es una simulación guiada y que el tiempo está comprimido.
+- Los reintentos se muestran como pendientes, nunca como filas del historial.
+
+### Cuentas y progreso
+
+1. Sin cuenta, el progreso queda en el navegador y la interfaz lo dice: "Guardado en este navegador".
+2. Al entrar con Google, las lecciones completadas del navegador se suman a las de la cuenta. La primera vez no se pierde ninguna de las dos partes.
+3. Con sesión iniciada, la cuenta es la fuente de verdad y la interfaz dice "Guardado en tu cuenta".
+4. El progreso se guarda por id de lección, no por idioma ni por URL.
+5. Si la base de datos no responde, las lecciones se leen igual y el cambio se conserva en el navegador hasta poder guardarlo.
+6. Al cerrar sesión se borra la copia local de esa cuenta, porque el dispositivo puede ser compartido.
+
+**Privacidad**
+
+- A Google solo se le piden `openid`, `email` y `profile`.
+- Se guarda nombre, correo, foto, identificador de Google, sesiones y progreso, nunca con fines publicitarios.
+- Better Auth guarda por defecto la IP y el navegador de cada sesión, y los tokens de Google sin cifrar. El sitio no los necesita: hay que configurarlo para no guardarlos y comprobarlo con un test.
+- La persona puede borrar su cuenta desde el sitio, con todos sus datos.
+- Hay una página de privacidad en los dos idiomas antes de activar el login.
+
+### Lecciones próximas
+
+- Aparecen en el camino con título, resumen y el texto "Próximamente". Sin candados, sin fechas prometidas y sin contar en el progreso.
+- Enlazan a una página corta: qué se podrá hacer, dónde aprenderlo hoy en la documentación oficial y cuál es la lección lista más cercana.
+- Los números dicen la verdad: "35 lecciones, 12 listas".
+
+## 6. Estructura y flujos
+
+```
+/                                      redirige a /es/ o /en/ según el navegador
+/{lang}/                               simulador y camino completo
+/{lang}/learn/{slug}/                  lección, lista o próxima
+/{lang}/reference/                     índice de referencia
+/{lang}/reference/glossary/
+/{lang}/reference/timeouts-and-retries/
+/{lang}/reference/versions/
+/{lang}/account/                       progreso, cerrar sesión, borrar cuenta
+/{lang}/about/                         autoría, independencia y mantenimiento
+/{lang}/privacy/
+```
+
+- **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar.
+- **Idiomas:** el slug es el mismo en inglés para los dos. Cambiar de idioma conserva la lección, la sección y el paso del simulador. Solo `/` redirige. Cada página declara su par con `hreflang`.
+- **Traducciones:** una lección lista existe en los dos idiomas o el build falla.
+
+| Quién llega | Flujo |
+|---|---|
+| Primera visita | Portada → mata el Worker → predice → "Empezar la lección 1" |
+| Vuelve a estudiar | Portada → "Continuar: lección X" |
+| Busca un dato | Búsqueda → hoja de referencia en la sección exacta → fuente oficial |
+| Viene de Google a mitad del camino | Lección con su ubicación, requisitos resumidos y enlace al inicio |
+| Completa una lección sin cuenta | Se guarda en el navegador → invitación discreta a entrar, que se puede descartar |
+
+**Anatomía de una lección** (8 a 12 minutos, hasta 700 palabras por idioma): ubicación → resultado esperado → el problema con lo que ya usas → predicción o demo → la idea → el código → en producción → comprobar → para llevar → ejecutarlo → fuentes, versión probada y fecha → siguiente. Los bloques que no aportan se omiten.
+
+## 7. Diseño
+
+**La línea.** Una línea horizontal divide la pantalla. Arriba, en claro, está lo que muere con el Worker. Abajo, en azul oscuro, lo que el servicio guardó.
+
+**Regla central: una superficie azul oscura significa "guardado" y nada más.** No se usa en banners, encabezados, pie de página ni secciones de relleno. La única excepción son los botones principales. El progreso sigue la misma regla: una lección completada se vuelve azul porque quedó guardada.
+
+| Rol | Color |
+|---|---|
+| Fondo | `#F5FAFD` |
+| Worker y código | `#FFFFFF` |
+| Texto | `#091C38` |
+| Azul oscuro, lo guardado | `#04295C` |
+| Enlace | `#094D9D` |
+| Ámbar, línea en ejecución | `#FBC952`, solo como relleno |
+
+- **Tipografías:** Schibsted Grotesk en títulos, Atkinson Hyperlegible Next en lectura y Atkinson Hyperlegible Mono en código. Las tres tienen licencia SIL OFL 1.1 y se alojan en el propio sitio.
+- **Lectura:** cuerpo de 18/29 px y hasta 68 caracteres por línea.
+- **Estados:** siempre con icono, texto y trazo. El color nunca es la única señal.
+- **Movimiento:** una sola secuencia, caída y replay, iniciada por la persona. Con movimiento reducido avanza paso a paso.
+
+**Prohibido:** degradados, grillas de tarjetas iguales, terminales falsas, emoji como iconos, aparición al hacer scroll, candados, rachas o medallas, y cualquier logo, color o tipografía de la marca Temporal. La paleta completa, los contrastes y la lista entera están en [04-direccion-visual.md](docs/research/04-direccion-visual.md).
+
+## 8. Arquitectura
+
+| Pieza | Elección | Motivo |
+|---|---|---|
+| Framework | Next.js 16, App Router | Contenido estático y cuentas en un mismo proyecto |
+| Contenido | MDX tipado, con un manifiesto único de lecciones | El build rechaza lecciones sin traducción, fuentes o versión |
+| Login | Better Auth, solo con Google | Usuarios y progreso quedan en nuestra base, sin otro proveedor |
+| Base de datos | Neon Postgres, desde Vercel Marketplace | Postgres administrado y conectado a Vercel |
+| Acceso a datos | Drizzle | Esquema y migraciones en TypeScript |
+| Búsqueda | Pagefind | Índice estático por idioma. Hay que validar temprano su integración con Next.js |
+| Hosting | Vercel | Un deploy de preview por pull request |
+
+- **Las lecciones se generan como páginas estáticas.** Solo el login y el progreso usan servidor. El estado de la cuenta se carga aparte y no demora la lectura.
+- **Datos:** las tablas de Better Auth más `lesson_progress (user_id, lesson_id, completed_at)`, con una fila por persona y lección.
+- **Seguridad:** cada lectura o escritura toma la persona de la sesión del servidor, nunca de un id enviado por el navegador. Los secretos viven en variables de entorno de Vercel.
+- **Login en previews:** Google exige registrar cada dirección de retorno. Se prueba en local, en producción y en un preview con dirección fija.
+- **Costo de elegir Next.js:** en nuestra prueba, una página mínima cargó unos 136 kB de JavaScript, contra 0 kB con Astro. Se acepta para tener cuentas y contenido en un solo lugar.
+- **Node 24** para el sitio y los ejemplos. El SDK de Temporal admite oficialmente 20, 22 y 24.
+
+```
+app/[lang]/              páginas
+app/api/auth/            login
+content/lessons/         manifiesto, es/ y en/
+content/glossary/
+src/simulator/           modelo puro, textos por idioma, historiales grabados
+src/db/                  esquema y migraciones
+examples/typescript/     Taller, proyecto real probado en CI
+docs/research/           informes que respaldan este PRD
+```
+
+## 9. Versiones de Temporal
+
+Referencia al 2026-12-16: Server 1.32.3, CLI 1.10.2, UI 2.60.1 y SDK de TypeScript 1.28.0.
+
+| Muchos tutoriales dicen | Hoy |
+|---|---|
+| Versionar con conjuntos de Build ID | Worker Deployments. Lo anterior se elimina en Server 1.33 |
+| Patching es la única forma de cambiar un Workflow | Worker Versioning es la opción recomendada por defecto |
+| Toda Activity necesita un Workflow | Existen las Standalone Activities |
+| Signal más Query para pedir y responder | Update y Update-with-Start |
+| `cronSchedule` | Schedules |
+| Docker `auto-setup` y `tctl` | `temporal server start-dev` y `temporal` |
+| Elasticsearch para buscar ejecuciones | Alcanza con MySQL o PostgreSQL |
+
+- Cada lección muestra la versión probada y la fecha de revisión.
+- Todo lo que no es estable lleva una etiqueta: Public Preview, Pre-release o Experimental.
+- **Cuidado con la telemetría:** los dos paquetes de OpenTelemetry para TypeScript producen historiales incompatibles, y el más nuevo es experimental.
+- **Cuidado con un error común:** en TypeScript, `Date.now()` no rompe el replay, porque el SDK lo vuelve determinista. El determinismo se enseña cambiando el orden de los pasos.
+
+## 10. Requisitos de calidad
+
+| Área | Requisito |
+|---|---|
+| Exactitud | Todos los ejemplos compilan y pasan sus tests en CI. Las lecciones importan el código de ahí |
+| Accesibilidad | WCAG 2.2 AA, cero errores de axe, simulador usable con teclado y lector de pantalla |
+| Rendimiento | LCP hasta 2,5 s, INP hasta 200 ms y CLS hasta 0,1, en el percentil 75 |
+| JavaScript | Hasta 170 kB comprimidos en una lección y 210 kB con simulador. Se ajusta al medir el primer prototipo |
+| Sin JavaScript | La lección se lee completa, y el simulador tiene su versión en texto |
+| Pantallas | Sin pérdida de contenido desde 320 px, revisado en los dos idiomas |
+| Buscadores | Título, descripción y `hreflang` en cada página lista. Las próximas no se indexan |
+| Cuentas | Tests de inicio de sesión, unión del progreso, acceso a datos ajenos, datos guardados y borrado de cuenta |
+
+## 11. Cómo sabremos si funciona
+
+**Antes de lanzar:** cinco desarrolladores de la audiencia, al menos dos por idioma, usan el simulador sin ayuda. Cuatro de cinco deben explicar dónde vive el estado, qué se vuelve a ejecutar y por qué hace falta idempotencia.
+
+**Primeros 90 días** (hipótesis, sin datos previos):
+
+| Métrica | Meta |
+|---|---|
+| Visitas a la lección 1 sobre visitas a la portada | 30 % |
+| Visitas a la lección 3 sobre visitas a la lección 1 | 35 % |
+| Errores técnicos reportados y corregidos en 7 días | 100 % |
+| Cuentas con tres o más lecciones completadas | Sin meta, se observa |
+
+Se usa Vercel Web Analytics, sin cookies de terceros. El plan gratuito no mide eventos propios, así que el uso del simulador se evalúa con personas.
+
+## 12. Plan
+
+| Fase | Entrega | Se cierra cuando |
+|---|---|---|
+| 1. Base | Proyecto, dos idiomas, tokens de diseño, CI, repositorio y primer deploy | Una página de prueba está publicada en los dos idiomas |
+| 2. Prueba de la idea | Portada, camino, simulador A y lección 0.2 | Se entiende sin ayuda en celular y escritorio |
+| 3. Cuentas | Login con Google, progreso, borrado de cuenta y privacidad | Pasan los tests de cuentas |
+| 4. Contenido | Las otras 11 lecciones, simuladores D, C y B, ejemplos y referencia | Los ejemplos pasan en CI y todo está en dos idiomas |
+| 5. Lanzamiento | Revisión con cinco personas, accesibilidad y rendimiento | Se cumplen las secciones 10 y 11 |
+
+La fase 2 va antes que las cuentas y el contenido porque valida lo más incierto: si el simulador enseña.
+
+**Siguientes entregas:** completar los niveles 0 a 2 → nivel 3 → niveles 4 y 5 → nivel 6.
+
+## 13. Riesgos
+
+| Riesgo | Respuesta |
+|---|---|
+| El simulador enseña algo falso | Historiales grabados de un servidor real y comparados en CI |
+| Dos idiomas duplican el trabajo: 12 lecciones son 24 textos | Lecciones cortas, código único y manifiesto compartido |
+| El contenido envejece | Versión y fecha por lección, y revisión mensual |
+| Parece un sitio oficial | Nombre propio y aviso visible: "Proyecto independiente. No está afiliado a Temporal Technologies" |
+| Se filtran datos personales | Datos mínimos, acceso por sesión y borrado de cuenta |
+| La banda azul pierde su significado | Se revisa la regla de la sección 7 en cada cambio visual |
+
+## 14. Pendientes
+
+**Necesitan una acción de Matías**
+
+1. Crear las credenciales de Google (OAuth) y cargarlas en Vercel, antes de la fase 3.
+2. Aceptar los términos de Neon en Vercel, si los pide, antes de la fase 3.
+3. Conseguir a alguien con Temporal en producción que revise la lección 5.3 y, más adelante, los niveles 5 y 6.
+4. Definir quién hace la revisión mensual de versiones y traducciones.
+
+**A confirmar**
+
+- El subdominio. `perdura.vercel.app` está ocupado; `perdura-learn.vercel.app` no respondía el 2026-12-16.
+- Si "Perdura" ya es una marca registrada. Los dominios .com, .dev, .io, .app y .org están tomados, y en GitHub existe una organización `perdura`.
+- El plan gratuito de Vercel es solo para uso personal o no comercial. Si el sitio genera ingresos, hay que cambiar de plan.
