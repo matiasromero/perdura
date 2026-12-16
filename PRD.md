@@ -167,7 +167,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 ```
 /                                      redirige a /es/ o /en/ según el navegador
-/{lang}/                               simulador y camino completo
+/{lang}/                               la idea, la práctica y el camino completo
 /{lang}/learn/{slug}/                  lección, lista o próxima
 /{lang}/reference/                     índice de referencia
 /{lang}/reference/glossary/
@@ -184,13 +184,13 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 | Quién llega | Flujo |
 |---|---|
-| Primera visita | Portada → mata el Worker → predice → "Empezar la lección 1" |
+| Primera visita | Portada → la idea, en cinco piezas → práctica desde el paso 0: mata el Worker y predice → primera lección |
 | Vuelve a estudiar | Portada → "Continuar: lección X" |
 | Busca un dato | Búsqueda → hoja de referencia en la sección exacta → fuente oficial |
 | Viene de Google a mitad del camino | Lección con su ubicación, requisitos resumidos y enlace al inicio |
 | Completa una lección sin cuenta | Se guarda en el navegador → invitación discreta a entrar, que se puede descartar |
 
-**Anatomía de una lección** (8 a 12 minutos, hasta 700 palabras por idioma): ubicación → resultado esperado → el problema con lo que ya usas → predicción o demo → la idea → el código → en producción → comprobar → para llevar → ejecutarlo → fuentes, versión probada y fecha → siguiente. Los bloques que no aportan se omiten.
+**Anatomía de una lección** (8 a 12 minutos, hasta 700 palabras por idioma): ubicación → resultado esperado → el problema con lo que ya usas → las piezas → práctica: predecir en la demo → por qué funciona → en producción → práctica: comprobar y ejecutarlo → para llevar → fuentes, versión probada y fecha → siguiente. Los bloques que no aportan se omiten.
 
 ## 7. Diseño
 
@@ -198,10 +198,13 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 **Regla central: una superficie azul oscura significa "guardado" y nada más.** No se usa en banners, encabezados, pie de página ni secciones de relleno. La única excepción son los botones principales. El progreso sigue la misma regla: una lección completada se vuelve azul porque quedó guardada.
 
+**Primero la idea, después la práctica.** El mapa de piezas tiene la misma forma que el simulador: lo que puede morir arriba, lo guardado abajo. Las secciones donde la persona hace algo, y solo esas, van sobre fondo celeste y con un título que dice «Practica». El simulador empieza en el paso 0, sin nada ejecutado.
+
 | Rol | Color |
 |---|---|
 | Fondo | `#F5FAFD` |
 | Worker y código | `#FFFFFF` |
+| Celeste, práctica | `#E0EFFA` |
 | Texto | `#091C38` |
 | Azul oscuro, lo guardado | `#04295C` |
 | Enlace | `#094D9D` |

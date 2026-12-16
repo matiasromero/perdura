@@ -38,6 +38,13 @@ const replaying = "Worker B, releyendo";
 const retrying = "Worker B, reintentando";
 const next = s.next;
 
+const ready: Step = {
+  text: "ready-none",
+  status: "Worker A, esperando",
+  saved: 0,
+  runs: [0, 0],
+  next: s.begin,
+};
 const runningQuote: Step = {
   text: "running-quote",
   status: A,
@@ -70,12 +77,14 @@ const done = { status: "Terminado", saved: 22, next: s.restart };
 
 const scenarios: Record<keyof typeof histories, Step[]> = {
   none: [
+    ready,
     runningQuote,
     runningWait,
     runningReminder,
     { ...done, text: "done-none", runs: [1, 1] },
   ],
   wait: [
+    ready,
     runningQuote,
     runningWait,
     { text: "down-wait", status: "Sin Worker", saved: 11, runs: [1, 0], next: s.waitTimer },
@@ -104,6 +113,7 @@ const scenarios: Record<keyof typeof histories, Step[]> = {
     { ...done, text: "done-wait", runs: [1, 1] },
   ],
   quote: [
+    ready,
     runningQuote,
     {
       text: "down-quote",
@@ -144,6 +154,7 @@ const scenarios: Record<keyof typeof histories, Step[]> = {
     { ...done, text: "done-quote", runs: [2, 1] },
   ],
   reminder: [
+    ready,
     runningQuote,
     runningWait,
     runningReminder,
@@ -219,13 +230,18 @@ function expectedRows(crash: keyof typeof histories, step: Step) {
   return step.pending ? [...saved, step.pending] : saved;
 }
 
-async function expectStep(page: Page, crash: keyof typeof histories, index: number) {
+async function expectStep(
+  page: Page,
+  crash: keyof typeof histories,
+  index: number,
+  allRows = true,
+) {
   const steps = scenarios[crash];
   const step = steps[index];
   await expect(narration(page)).toHaveText(
     s.narration[step.text as keyof typeof s.narration],
   );
-  await expect(page.getByText(`Paso ${index + 1} de ${steps.length}`)).toBeVisible();
+  await expect(page.getByText(`Paso ${index} de ${steps.length - 1}`)).toBeVisible();
   await expect(panel(page).getByText(step.status, { exact: true })).toBeVisible();
   await expect(page.locator("[data-active=true]")).toHaveText(step.line ? [code[step.line]] : []);
   await expect(
@@ -238,7 +254,7 @@ async function expectStep(page: Page, crash: keyof typeof histories, index: numb
   const memory = page.getByText(step.memory ? "quote = 'quote-17'" : s.memoryEmpty);
   await expect(memory).toBeVisible({ visible: working });
 
-  expect(await rows(page)).toEqual(expectedRows(crash, step));
+  if (allRows) expect(await rows(page)).toEqual(expectedRows(crash, step));
   await expect(page.locator("tr[data-reading=true] td:first-child")).toHaveText(
     step.reading ? [String(step.reading)] : [],
   );
@@ -250,13 +266,13 @@ for (const crash of ["none", "quote", "wait", "reminder"] as const) {
     const killAt = steps.findIndex((step) => step.text.startsWith("down")) - 1;
 
     await page.goto(lesson);
-    await button(page, s.showAll).click();
     for (let index = 0; index < steps.length; index++) {
       const name = index <= killAt ? "none" : crash;
+      if (index === 1) await button(page, s.showAll).click();
       if (name === crash) await expectStep(page, crash, index);
       await expect(button(page, s.kill)).toHaveAttribute(
         "aria-disabled",
-        String(name !== "none" || steps[index].text.startsWith("done")),
+        String(name !== "none" || /^(ready|done)/.test(steps[index].text)),
       );
       if (index === killAt) await button(page, s.kill).click();
       else if (index < steps.length - 1) await button(page, steps[index].next).click();
@@ -272,9 +288,10 @@ test("the saved section does not move when the Worker dies", async ({ page }) =>
     for (const width of [320, 375, 840, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const [crash, step] of [
-        ["quote", 0],
-        ["wait", 1],
-        ["reminder", 2],
+        ["none", 0],
+        ["quote", 1],
+        ["wait", 2],
+        ["reminder", 3],
       ] as const) {
         const top = () =>
           page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
@@ -289,7 +306,7 @@ test("the saved section does not move when the Worker dies", async ({ page }) =>
 });
 
 test("hides internal Events until asked", async ({ page }) => {
-  await page.goto("/es/?crash=none&step=3");
+  await page.goto("/es/?crash=none&step=4");
   const ids = () => page.locator("tbody td:first-child").allTextContents();
   expect(await ids()).toEqual(["1", "5", "7", "11", "12", "16", "18", "22"]);
   await expect(page.getByText("Se muestran 8 de 22 Events. Mostrar todos")).toBeVisible();
@@ -304,9 +321,9 @@ test("hides internal Events until asked", async ({ page }) => {
 
 test.describe("prediction", () => {
   for (const [step, crash, activity, right] of [
-    [0, "quote", "createQuote", "Sí"],
-    [1, "wait", "createQuote", "No"],
-    [2, "reminder", "remindCustomer", "Sí"],
+    [1, "quote", "createQuote", "Sí"],
+    [2, "wait", "createQuote", "No"],
+    [3, "reminder", "remindCustomer", "Sí"],
   ] as const) {
     test(`is judged after a crash in "${crash}"`, async ({ page }) => {
       const wrong = right === "Sí" ? "No" : "Sí";
@@ -341,7 +358,7 @@ test.describe("prediction", () => {
   }
 
   test("can be skipped, and is asked again in the next run", async ({ page }) => {
-    await page.goto(`${lesson}?crash=none&step=1`);
+    await page.goto(`${lesson}?crash=none&step=2`);
     await button(page, s.kill).click();
     await button(page, "No").click();
     await button(page, s.back).click();
@@ -354,31 +371,32 @@ test.describe("prediction", () => {
 });
 
 test("going back undoes the crash only when it passes it", async ({ page }) => {
-  await page.goto(`${lesson}?crash=wait&step=3`);
+  await page.goto(`${lesson}?crash=wait&step=4`);
   await button(page, s.back).click();
-  await expect(page).toHaveURL(/\?crash=wait&step=2$/);
+  await expect(page).toHaveURL(/\?crash=wait&step=3$/);
   await button(page, s.back).click();
-  await expect(page).toHaveURL(/\?crash=none&step=1$/);
+  await expect(page).toHaveURL(/\?crash=none&step=2$/);
+  await button(page, s.back).click();
   await button(page, s.back).click();
   await expect(page).toHaveURL(/\?crash=none&step=0$/);
 
   const back = button(page, s.back);
   await expect(back).toHaveAttribute("aria-disabled", "true");
   await back.click({ force: true });
-  await expect(narration(page)).toHaveText(s.narration["running-quote"]);
-  await button(page, s.next).click();
+  await expect(narration(page)).toHaveText(s.narration["ready-none"]);
+  await button(page, s.begin).click();
   await expect(back).toHaveAttribute("aria-disabled", "false");
 });
 
 test("a used kill button does nothing and keeps the focus", async ({ page }) => {
-  await page.goto("/es/");
+  await page.goto("/es/?crash=none&step=2");
   const kill = button(page, s.kill);
   await kill.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\?crash=wait&step=2$/);
+  await expect(page).toHaveURL(/\?crash=wait&step=3$/);
   await expect(kill).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\?crash=wait&step=2$/);
+  await expect(page).toHaveURL(/\?crash=wait&step=3$/);
 
   // The hidden code leaves the tab order while there is no Worker.
   await expect(page.locator("pre")).not.toHaveAttribute("tabindex");
@@ -388,49 +406,52 @@ test("a used kill button does nothing and keeps the focus", async ({ page }) => 
 });
 
 test("a shared link can point to a step before the crash", async ({ page }) => {
-  await page.goto("/es/?crash=wait&step=0");
+  await page.goto("/es/?crash=wait&step=1");
   await expect(page.getByText(A)).toBeVisible();
 });
 
-test("starts where each page needs it, and ignores a broken URL", async ({ page }) => {
-  for (const query of ["", "?crash=nope&step=1", "?crash=toString&step=1", "?crash=none&step=4"]) {
-    await page.goto(`/es/${query}`);
-    await expect(page.getByText("Paso 2 de 4")).toBeVisible();
-    await page.goto(`${lesson}${query}`);
-    await expect(page.getByText("Paso 1 de 4")).toBeVisible();
-  }
-  await page.goto("/es/?crash=reminder&step=9");
+test("starts at step 0 with nothing done, and ignores a broken URL", async ({ page }) => {
+  const queries = ["", "?crash=nope&step=1", "?crash=toString&step=1", "?crash=none&step=5"];
+  for (const path of ["/es/", lesson])
+    for (const query of queries) {
+      await page.goto(path + query);
+      await expectStep(page, "none", 0);
+      await expect(page.getByText(s.emptyHistory)).toBeVisible();
+      await expect(button(page, s.showAll)).toHaveCount(0);
+    }
+  await button(page, s.begin).click();
+  await expectStep(page, "none", 1, false);
+  await expect(page.getByText(s.emptyHistory)).toHaveCount(0);
+
+  await page.goto("/es/?crash=reminder&step=10");
   await expect(page.getByText("Paso 10 de 10")).toBeVisible();
 });
 
-test("the home page also restarts from the first step and stops there", async ({ page }) => {
-  await page.goto("/es/?crash=none&step=3");
+test("the home page also restarts from step 0 and stops there", async ({ page }) => {
+  await page.goto("/es/?crash=none&step=4");
   await button(page, s.restart).click();
-  await expect(page.getByText("Paso 1 de 4")).toBeVisible();
+  await expect(page.getByText("Paso 0 de 4")).toBeVisible();
+  await button(page, s.kill).click({ force: true });
   await button(page, s.back).click({ force: true });
-  await expect(page.getByText("Paso 1 de 4")).toBeVisible();
+  await expect(page.getByText("Paso 0 de 4")).toBeVisible();
 });
 
 test("puts the controls next to what they explain", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const left = async (selector: string) =>
-    (await page.locator(selector).first().boundingBox())?.x ?? NaN;
-
-  // Home: the headline on one side, controls and code on the other.
-  await page.goto("/es/");
-  expect(await left("[aria-live=polite]")).toBeGreaterThan((await left("h1")) + 400);
-  expect(await left("pre")).toBeCloseTo(await left("[aria-live=polite]"), -1);
-
-  // Lesson: controls on one side, code on the other.
-  await page.goto(lesson);
-  expect(await left("[data-simulator] pre")).toBeGreaterThan(
-    (await left("[aria-live=polite]")) + 400,
-  );
+  const left = async (selector: string) => (await page.locator(selector).boundingBox())?.x ?? NaN;
+  for (const path of ["/es/", lesson]) {
+    await page.goto(path);
+    expect(await left("[role=group] pre")).toBeGreaterThan(
+      (await left("[aria-live=polite]")) + 400,
+    );
+  }
 });
 
 test("an empty process looks empty, and one button stands out", async ({ page }) => {
   const navy = "rgb(4, 41, 92)";
   await page.goto("/es/");
+  await expect(button(page, s.begin)).toHaveCSS("background-color", navy);
+  await page.goto("/es/?crash=none&step=2");
   const process = page.locator("[data-empty]");
   await expect(process).toHaveCSS("border-left-style", "solid");
   await expect(button(page, s.kill)).toHaveCSS("background-color", navy);
@@ -443,7 +464,7 @@ test("an empty process looks empty, and one button stands out", async ({ page })
 });
 
 test("speaks English too", async ({ page }) => {
-  await page.goto("/en/?crash=reminder&step=5");
+  await page.goto("/en/?crash=reminder&step=6");
   await expect(narration(page)).toHaveText(en.simulator.narration["retry-reminder"]);
   await expect(page.getByText("Worker B, retrying")).toBeVisible();
   await expect(page.getByText("remindCustomer, attempt 2")).toBeVisible();
@@ -451,7 +472,7 @@ test("speaks English too", async ({ page }) => {
 });
 
 test("sets names of code in the code font", async ({ page }) => {
-  await page.goto("/es/?crash=quote&step=3");
+  await page.goto("/es/?crash=quote&step=4");
   await expect(narration(page).locator("code")).toHaveText(["createQuote"]);
   // Long names wrap between words, never inside one.
   await expect(page.locator("tbody div code").first()).toHaveJSProperty(
@@ -461,7 +482,7 @@ test("sets names of code in the code font", async ({ page }) => {
 });
 
 test("gives each state its own icon", async ({ page }) => {
-  await page.goto("/es/?crash=wait&step=6");
+  await page.goto("/es/?crash=wait&step=7");
   const icons = await page.locator("tbody svg").evaluateAll((elements) =>
     elements.map((icon) => [
       icon.querySelector("circle")?.getAttribute("fill"),

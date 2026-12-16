@@ -5,14 +5,7 @@
   padding: 1.5rem var(--gutter) 0;
 }
 
-.top[data-intro="true"] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: clamp(2rem, 5vw, 4rem);
-  align-items: end;
-}
-
-.top[data-intro="false"] .stage {
+.stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   column-gap: clamp(2rem, 5vw, 4rem);
@@ -61,7 +54,7 @@
 
 .controls button:hover,
 .empty button:hover {
-  background: var(--tint);
+  background: var(--page);
 }
 
 .controls button:first-child,
@@ -413,8 +406,7 @@
 }
 
 @media (max-width: 52rem) {
-  .top[data-intro],
-  .top[data-intro] .stage {
+  .stage {
     grid-template-columns: minmax(0, 1fr);
   }
 

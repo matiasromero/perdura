@@ -10,7 +10,7 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(changed, onChange);
 }
 
-export function usePosition(initialStep: number) {
+export function usePosition() {
   const search = useSyncExternalStore(
     subscribe,
     () => window.location.search,
@@ -22,5 +22,5 @@ export function usePosition(initialStep: number) {
     window.history.replaceState(null, "", `?crash=${crash}&step=${step}`);
     window.dispatchEvent(new Event(changed));
   };
-  return [parsePosition(search, initialStep), go] as const;
+  return [parsePosition(search), go] as const;
 }

@@ -72,12 +72,13 @@ for (const [lang, texts] of Object.entries({
     title: "Durable Execution en una pantalla",
     sections: [
       "El problema",
-      "Mata el Worker",
-      "La idea",
+      "Las piezas",
+      "Practica: mata el Worker",
+      "Por qué el trabajo sigue",
       "En producción",
-      "Comprueba",
+      "Practica: comprueba lo que entendiste",
+      "Practica: ejecútalo en tu máquina",
       "Para llevar",
-      "Ejecútalo",
       "Fuentes oficiales",
     ],
     outcome: /^Al terminar podrás explicar/,
@@ -90,12 +91,13 @@ for (const [lang, texts] of Object.entries({
     title: "Durable Execution on one screen",
     sections: [
       "The problem",
-      "Kill the Worker",
-      "The idea",
+      "The pieces",
+      "Practice: kill the Worker",
+      "Why the work goes on",
       "In production",
-      "Check yourself",
+      "Practice: check what you understood",
+      "Practice: run it on your machine",
       "Takeaways",
-      "Run it",
       "Official sources",
     ],
     outcome: /^After this lesson you can explain/,
@@ -140,7 +142,16 @@ for (const [lang, texts] of Object.entries({
       "'3 days'",
     ]);
 
-    const answers = page.locator("main > details");
+    // What the reader does has its own colour, and nothing else does.
+    const sections = await page.getByRole("heading", { level: 2 }).evaluateAll((headings) =>
+      headings.map((heading) => [
+        /^Practi/.test(String(heading.textContent)),
+        getComputedStyle(heading.parentElement as Element).backgroundColor === "rgb(224, 239, 250)",
+      ]),
+    );
+    for (const [practice, coloured] of sections) expect(coloured).toBe(practice);
+
+    const answers = page.locator("main details", { hasNot: page.locator("ol") });
     await expect(answers).toHaveCount(3);
     await expect(answers.first().locator("p")).toBeHidden();
     await answers.first().locator("summary").click();
@@ -168,6 +179,61 @@ for (const [lang, texts] of Object.entries({
     await expect(following.getByRole("link").last()).toHaveAttribute("href", `/${lang}/#path`);
   });
 }
+
+test("the home page gives the idea first, then the practice, then the lesson", async ({ page }) => {
+  await page.goto("/es/");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Primero, la idea",
+    "Ahora, la práctica: mata el Worker",
+    "El camino, de cero a producción",
+  ]);
+
+  await page.getByRole("link", { name: "Ir a la práctica" }).click();
+  await expect(page).toHaveURL(/\/es\/#practice$/);
+  const practice = page.getByRole("region", { name: "Ahora, la práctica" });
+  await expect(practice.getByRole("heading")).toBeInViewport();
+  await expect(practice.getByRole("group", { name: "Simulador" })).toBeVisible();
+
+  await expect(practice.getByText(/^Cuando termines/)).toHaveText(
+    "Cuando termines, sigue con la lección 0.2: Durable Execution en una pantalla",
+  );
+  await practice.getByRole("link").click();
+  await expect(page).toHaveURL(/\/es\/learn\/durable-execution\/$/);
+});
+
+test("the pieces sit on the side of the line where they live", async ({ page }) => {
+  for (const path of ["/es/", "/es/learn/durable-execution/"])
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const pieces = await page.locator("dt").evaluateAll((terms) =>
+        terms.map((term) => {
+          const navy = "rgb(4, 41, 92)";
+          let parent = term.parentElement;
+          while (parent && getComputedStyle(parent).backgroundColor !== navy)
+            parent = parent.parentElement;
+          return [term.textContent, parent ? "saved" : "can die"];
+        }),
+      );
+      expect(pieces).toEqual([
+        ["Worker", "can die"],
+        ["Workflow", "can die"],
+        ["Activity", "can die"],
+        ["Temporal Service", "saved"],
+        ["Event History", "saved"],
+      ]);
+    }
+
+  const left = async (name: string) =>
+    (await page.getByText(name, { exact: true }).first().boundingBox())?.x ?? NaN;
+  // In a lesson the map takes the whole width.
+  expect(await left("Activity")).toBeGreaterThan((await left("Workflow")) + 400);
+
+  // On the home page, the headline and the pieces share the first view.
+  await page.goto("/es/");
+  expect(await left("Worker")).toBeGreaterThan((await left("Temporal Service")) + 400);
+  await expect(page.getByText("Event History", { exact: true })).toBeInViewport();
+});
 
 test("an unwritten lesson says so and offers another way to learn", async ({ page }) => {
   await page.goto("/es/learn/saga/");
