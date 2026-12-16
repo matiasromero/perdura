@@ -52,6 +52,16 @@ export const es = {
     history: "La lista de lo que ya pasó. Si un Worker muere, otro la usa para continuar.",
   },
 
+  roles: {
+    client: "Vive dentro de tu aplicación. Aquí, en la API del taller.",
+    clientCall: "“Empieza la reparación 17.”",
+    worker: "Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.",
+    workerCall: "“¿Hay trabajo en la cola taller?”",
+    service: "Anota lo que pasa y reparte lo que falta. No tiene tu código.",
+    history: "Lo que ya pasó en cada reparación.",
+    queue: "Las tareas que esperan un Worker. Esta se llama taller.",
+  },
+
   lesson: {
     number: "Lección {number}",
     outcome: "Al terminar podrás {outcome}",

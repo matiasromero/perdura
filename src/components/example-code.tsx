@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
-import styles from "./workflow-code.module.css";
+import styles from "./example-code.module.css";
 
-// The lessons show the file that runs in examples/, never a copy.
-const source = readFileSync("examples/typescript/src/workflows.ts", "utf8").trimEnd();
+// The lessons show the files that run in examples/, never a copy.
+const files = {
+  "client.ts": readFileSync("examples/typescript/src/client.ts", "utf8"),
+  "worker.ts": readFileSync("examples/typescript/src/worker.ts", "utf8"),
+  "workflows.ts": readFileSync("examples/typescript/src/workflows.ts", "utf8"),
+};
 
-const lines = source.split("\n");
+const linesOf = (file: keyof typeof files) => files[file].trimEnd().split("\n");
 
 const token = /(\b(?:import|type|from|const|export|async|function|await|typeof)\b)|('[^']*')/;
 
@@ -18,19 +22,20 @@ function Line({ text }: { text: string }) {
 }
 
 // Only the Workflow function, one node per line.
-export const repairWorkflow = lines
-  .slice(lines.findIndex((line) => line.startsWith("export")))
+const workflow = linesOf("workflows.ts");
+export const repairWorkflow = workflow
+  .slice(workflow.findIndex((line) => line.startsWith("export")))
   .map((line, index) => <Line key={index} text={line} />);
 
-export function WorkflowCode() {
+export function ExampleCode({ file }: { file: keyof typeof files }) {
   return (
     <figure className={styles.figure}>
       <figcaption>
-        <code>workflows.ts</code>
+        <code>{file}</code>
       </figcaption>
-      <pre tabIndex={0} aria-label="workflows.ts">
+      <pre tabIndex={0} aria-label={file}>
         <code>
-          {lines.map((line, index) => (
+          {linesOf(file).map((line, index) => (
             <span key={index}>
               <Line text={line} />
               {"\n"}
