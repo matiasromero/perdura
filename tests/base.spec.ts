@@ -2,14 +2,44 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { version } from "../package.json";
 
+const repository = "https://github.com/matiasromero/perdura";
+
+const workflow = `export async function repairWorkflow(id: string) {
+  const quote = await createQuote(id);
+  await sleep('3 days');
+  await remindCustomer(id, quote);
+}`;
+
 const pages = [
-  { path: "/es/", lang: "es", heading: "El proceso muere. El trabajo sigue." },
-  { path: "/en/", lang: "en", heading: "The process dies. The work goes on." },
+  {
+    path: "/es/",
+    lang: "es",
+    other: "en",
+    heading: "El proceso muere. El trabajo sigue.",
+    history: [
+      ["1", "Empezó la reparación", "WorkflowExecutionStarted", "Iniciado"],
+      ["5", "Se pidió el presupuesto", "ActivityTaskScheduled", "Programado"],
+      ["7", "El presupuesto quedó listo", "ActivityTaskCompleted", "Completado"],
+      ["11", "Empezó la espera de 3 días", "TimerStarted", "Iniciado"],
+    ],
+  },
+  {
+    path: "/en/",
+    lang: "en",
+    other: "es",
+    heading: "The process dies. The work goes on.",
+    history: [
+      ["1", "The repair started", "WorkflowExecutionStarted", "Started"],
+      ["5", "A quote was requested", "ActivityTaskScheduled", "Scheduled"],
+      ["7", "The quote was ready", "ActivityTaskCompleted", "Completed"],
+      ["11", "The 3-day wait started", "TimerStarted", "Started"],
+    ],
+  },
 ];
 
-for (const { path, lang, heading } of pages) {
+for (const { path, lang, other, heading, history } of pages) {
   test.describe(path, () => {
-    test("renders in its language and links its translation", async ({ page }) => {
+    test("renders in its language and links its translation", async ({ page, baseURL }) => {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
@@ -18,12 +48,64 @@ for (const { path, lang, heading } of pages) {
         page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
-        new RegExp(`^https?://[^/]+${path}$`),
+        process.env.BASE_URL ? `${baseURL}${path}` : `http://localhost:3000${path}`,
       );
       await expect(alternate("es")).toHaveAttribute("href", /\/es\/$/);
       await expect(alternate("en")).toHaveAttribute("href", /\/en\/$/);
       await expect(alternate("x-default")).toHaveCount(1);
-      await expect(page.getByRole("contentinfo")).toContainText(version);
+      // Until launch, search engines must stay out.
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+    });
+
+    test("marks the current language and links to GitHub", async ({ page }) => {
+      await page.goto(path);
+      const language = (code: string) =>
+        page.getByRole("link", { name: new RegExp(`^${code.toUpperCase()}, `) });
+      await expect(language(lang)).toHaveText(lang.toUpperCase());
+      await expect(language(lang)).toHaveAttribute("aria-current", "true");
+      await expect(language(other)).not.toHaveAttribute("aria-current");
+
+      await expect(page.getByRole("main").getByRole("link")).toHaveAttribute("href", repository);
+      const release = page.getByRole("contentinfo").getByRole("link");
+      await expect(release).toHaveText(new RegExp(` ${version}$`));
+      await expect(release).toHaveAttribute("href", `${repository}/releases`);
+    });
+
+    test("shows the workflow and its saved history", async ({ page }) => {
+      await page.goto(path);
+      const code = await page.locator("pre code > span").allTextContents();
+      expect(code.join("\n")).toBe(workflow);
+
+      const rows = await page.locator("tbody tr").evaluateAll((elements) =>
+        elements.map((row) => {
+          const [id, event, state] = row.querySelectorAll("td");
+          return [
+            id.textContent,
+            event.querySelector("span")?.textContent,
+            event.querySelector("code")?.textContent,
+            state.textContent,
+          ];
+        }),
+      );
+      expect(rows).toEqual(history);
+
+      // Long names wrap between words, never inside one.
+      await expect(page.locator("tbody code").first()).toHaveJSProperty(
+        "innerHTML",
+        "Workflow<wbr>Execution<wbr>Started",
+      );
+    });
+
+    test("gives each state its own icon", async ({ page }) => {
+      await page.goto(path);
+      const icons = await page.locator("tbody svg").evaluateAll((elements) =>
+        elements.map((icon) => [
+          icon.querySelector("circle")?.getAttribute("fill"),
+          ...[...icon.querySelectorAll("path")].map((shape) => shape.getAttribute("fill")),
+        ]),
+      );
+      const started = ["none", "currentColor"];
+      expect(icons).toEqual([started, ["none"], ["currentColor", "none"], started]);
     });
 
     for (const width of [320, 1440]) {

@@ -25,6 +25,16 @@ pnpm lint && pnpm typecheck && pnpm build && pnpm test
 
 `pnpm test` usa el build de producción. Para probar un sitio publicado: `BASE_URL=https://... pnpm test`.
 
+Solo hay dos clases de tests: e2e con Playwright, y mutation tests con Stryker, que cambian el código a propósito y comprueban que los e2e lo detecten:
+
+```bash
+pnpm test:mutation
+```
+
+Tarda varios minutos y modifica los archivos de `src/` mientras corre; al terminar los restaura. No edites código mientras tanto. El CI los ejecuta en cada PR a `main`.
+
+El CI corre en una [PC propia](.github/runner/README.md).
+
 Los textos están en `src/i18n/`. TypeScript avisa si falta una traducción.
 
 ## Ramas y versiones

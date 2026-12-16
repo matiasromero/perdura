@@ -2,10 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   trailingSlash: true,
-  experimental: {
-    // The root layout lives under [lang], so unmatched URLs need their own document.
-    globalNotFound: true,
-  },
+  // Mutated code does not type-check. `pnpm typecheck` covers the real one.
+  // Stryker disable next-line all
+  typescript: { ignoreBuildErrors: process.env.MUTATION === "1" },
   async redirects() {
     return [
       {
