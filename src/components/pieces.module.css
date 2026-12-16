@@ -22,13 +22,6 @@
   padding-inline: var(--gutter);
 }
 
-.top[data-intro="true"] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: clamp(2rem, 5vw, 4rem);
-  align-items: end;
-}
-
 /* Rests on the line, like the process in the simulator. */
 .worker {
   padding: 1.25rem 1.25rem 1.5rem;
@@ -58,10 +51,4 @@
   color: var(--saved-text);
   font-weight: 450;
   letter-spacing: 0.005em;
-}
-
-@media (max-width: 52rem) {
-  .top[data-intro="true"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

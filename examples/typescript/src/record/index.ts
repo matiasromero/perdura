@@ -13,7 +13,7 @@ const { EventType } = proto.temporal.api.enums.v1;
 const address = 'localhost:7333';
 const output = new URL('../../../../src/simulator/histories/', import.meta.url);
 
-const crashes = ['none', 'quote', 'wait', 'reminder'] as const;
+const crashes = ['quote', 'wait', 'reminder'] as const;
 type Crash = (typeof crashes)[number];
 
 async function connect() {
@@ -74,7 +74,7 @@ async function record(client: Client, crash: Crash) {
     await kill(worker);
   }
   if (crash === 'quote' || crash === 'reminder') await wait(12_000); // Start-To-Close Timeout
-  if (crash !== 'none') worker = await startWorker(taskQueue);
+  worker = await startWorker(taskQueue);
 
   await handle.result();
   const history = (await handle.fetchHistory()).events ?? [];

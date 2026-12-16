@@ -1,22 +1,18 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { countRuns, histories, simulate, type Crash, type Frame } from "./model";
+import { crashes, histories, simulate, type Crash, type Frame } from "./model";
 import styles from "./simulator.module.css";
 import { usePosition } from "./use-position";
 
 type Texts = Dictionary["simulator"];
 type EventState = keyof Texts["states"];
 
-const activities = ["createQuote", "remindCustomer"] as const;
-
 // Events that only matter to the service. Shown on request.
 const internal = /WorkflowTask|ActivityTaskStarted/;
-
-const narrate = (t: Texts, { kind, stage }: Frame) =>
-  t.narration[`${kind}-${stage}` as keyof Texts["narration"]];
 
 // Sets Activity names in the code font.
 function WithCode({ text }: { text: string }) {
@@ -37,6 +33,13 @@ function EventType({ name }: { name: string }) {
       ))}
     </code>
   );
+}
+
+type RecordedEvent = (typeof histories)[Crash][number];
+
+function eventText(t: Texts, event: RecordedEvent) {
+  const activity = "activity" in event ? ` ${event.activity}` : "";
+  return t.events[`${event.type}${activity}` as keyof Texts["events"]];
 }
 
 function StateIcon({ state }: { state: EventState | "Pending" }) {
@@ -79,15 +82,15 @@ function History({ t, crash, frame }: { t: Texts; crash: Crash; frame: Frame }) 
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ id, type, ...event }) => {
-              const activity = "activity" in event ? ` ${event.activity}` : "";
+            {rows.map((event) => {
+              const { id, type } = event;
               const state = type.split(/(?=[A-Z])/).at(-1) as EventState;
               return (
                 <tr key={id} data-reading={id === frame.reading}>
                   <td>{id}</td>
                   <td>
                     <div className={styles.event}>
-                      <span>{t.events[`${type}${activity}` as keyof Texts["events"]]}</span>
+                      <span>{eventText(t, event)}</span>
                       <EventType name={type} />
                     </div>
                   </td>
@@ -132,74 +135,181 @@ function History({ t, crash, frame }: { t: Texts; crash: Crash; frame: Frame }) 
   );
 }
 
+// The only way forward from each step: what the reader does, or lets happen.
+function actionFor(t: Texts, crash: Crash, frames: Frame[], step: number, tried: Crash[]) {
+  const { kind, stage, worker, pending } = frames[step];
+  const { again, follow, ...actions } = t.actions;
+  if (kind === "done") {
+    // The next crash nobody tried yet, in order. After the last one, the explanation.
+    const following = [...crashes.slice(crashes.indexOf(crash)), ...crashes].find(
+      (other) => !tried.includes(other),
+    );
+    return following ? { label: again[following], hint: again.hint, following } : actions.explain;
+  }
+  if (kind === "ready") return actions.begin;
+  if (kind === "idle") return actions.start;
+  if (kind === "saved" || kind === "replay") {
+    // Replay and new work must not look the same.
+    const next = frames[step + 1].kind;
+    const hint = next === "replay" ? follow.saved : next === "done" ? follow.end : follow.fresh;
+    return { label: follow.label, hint };
+  }
+  if (worker === "A" && stage === crash) return actions.kill;
+  if (pending === null) return actions.timer;
+  const { label, hint } = kind === "down" ? actions.timeout : actions.finish;
+  return { label: fill(label, pending), hint: fill(hint, pending) };
+}
+
+// Crashes finished since the page was loaded: going to the explanation and back keeps them.
+const finished = new Set<Crash>();
+
 export function Simulator({
   t,
   code,
+  explanation,
 }: {
   t: Texts;
+  // Where to go after trying every crash.
+  explanation: string;
   // Lines of repairWorkflow, already highlighted.
   code: ReactNode[];
 }) {
   const [{ crash, step }, go] = usePosition();
-  const [answer, setAnswer] = useState<boolean | null>(null);
+  const [prediction, setPrediction] = useState<boolean | null>(null);
+  const [tried, setTried] = useState(() => [...finished]);
+  const id = useId();
 
   const frames = simulate(crash);
   const frame = frames[step];
   const { kind, worker, line } = frame;
-  const canKill = kind === "running" && crash === "none";
-  const last = step === frames.length - 1;
-  const crashed = frames.findIndex((other) => other.kind === "down");
-  const asked = frame.pending?.activity ?? "createQuote";
-  const knowsQuote = (line ?? 0) > 1 || kind === "replay";
+  const last = frames.length - 1;
+  const asks = kind === "down" && prediction === null;
+  const activity = frame.pending?.activity ?? "createQuote";
+  const knowsQuote = (line ?? 0) > 1 || kind === "replay" || kind === "done";
+  const seen = step === last ? [...tried, crash] : tried;
+  const action = actionFor(t, crash, frames, step, seen);
+  // On a phone the history is below the fold: this says what changed in it.
+  const latest = histories[crash]
+    .slice(0, frame.reading ?? frame.saved)
+    .findLast(({ type }) => !internal.test(type));
 
-  const nextLabel =
-    (kind === "ready" && t.begin) ||
-    (kind === "down" && (frame.pending ? t.waitTimeout : t.waitTimer)) ||
-    (kind === "idle" && t.startWorker) ||
-    (last ? t.restart : t.next);
+  // A press can remove the control that had the focus: it moves to the next one.
+  const main = useRef<HTMLElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (pressed.current) main.current?.focus();
+    pressed.current = false;
+  });
 
-  const kill = () => {
-    if (!canKill) return;
-    setAnswer(null);
-    go({ crash: frame.stage, step: step + 1 });
+  const choose = (other: Crash) => {
+    setPrediction(null);
+    go({ crash: other, step: 0 });
   };
-  const next = () => (last ? go({ crash: "none", step: 0 }) : go({ crash, step: step + 1 }));
+  const forward = () => {
+    pressed.current = true;
+    if ("following" in action) return choose(action.following);
+    if (step + 1 === last) {
+      finished.add(crash);
+      setTried([...finished]);
+    }
+    go({ crash, step: step + 1 });
+  };
   const back = () => {
-    if (step === 0) return;
-    // Going back past the crash undoes it, so another moment can be chosen.
-    go({ crash: step <= crashed ? "none" : crash, step: step - 1 });
+    pressed.current = step === 1;
+    go({ crash, step: step - 1 });
+  };
+  const predict = (answer: boolean) => {
+    pressed.current = true;
+    setPrediction(answer);
   };
 
   return (
     <div className={styles.simulator} data-wide="">
-      <div className={styles.top}>
-        <div className={styles.stage} role="group" aria-label={t.label}>
+      <div className={styles.top} role="group" aria-label={t.label}>
+        <fieldset className={styles.moments}>
+          <legend>{t.choose}</legend>
+          <p>{t.chooseHint}</p>
+          {crashes.map((moment) => (
+            <label key={moment}>
+              <input
+                type="radio"
+                name={id}
+                checked={moment === crash}
+                onChange={() => choose(moment)}
+              />
+              <span>
+                <WithCode text={t.moments[moment]} />
+                <small>
+                  <WithCode
+                    text={
+                      seen.includes(moment) ? t.results[moment] : t.untried
+                    }
+                  />
+                </small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <div className={styles.stage}>
           <div className={styles.guide}>
             <p className={styles.narration} aria-live="polite">
-              {answer !== null && step === crashed + 2 && (
-                <strong>{answer === (kind === "retry") ? t.right : t.wrong} </strong>
+              {prediction !== null && frames[step - 1]?.kind === "idle" && (
+                <strong>{prediction === (crash !== "wait") ? t.right : t.wrong} </strong>
               )}
-              <WithCode text={narrate(t, frame)} />
+              <WithCode text={t.stories[crash][step]} />
             </p>
-            <div className={styles.controls}>
-              <button type="button" aria-disabled={!canKill} onClick={kill}>
-                {t.kill}
-              </button>
-              <button type="button" onClick={next} data-main={!canKill}>
-                {nextLabel}
-              </button>
-              <button type="button" aria-disabled={step === 0} onClick={back}>
-                {t.back}
-              </button>
-              <span>{fill(t.step, { step, total: frames.length - 1 })}</span>
+            <p className={styles.latest}>
+              {frame.reading ? t.reading : t.latest}:{" "}
+              {latest ? `${eventText(t, latest)} (Event ${latest.id})` : t.nothing}
+            </p>
+            <div className={styles.action}>
+              {asks ? (
+                <fieldset ref={main as RefObject<HTMLFieldSetElement>} tabIndex={-1}>
+                  <legend>
+                    <WithCode text={fill(t.question, { activity })} />
+                  </legend>
+                  <button type="button" onClick={() => predict(true)}>
+                    {t.yes}
+                  </button>
+                  <button type="button" onClick={() => predict(false)}>
+                    {t.no}
+                  </button>
+                </fieldset>
+              ) : (
+                <>
+                  <p id={`${id}-hint`}>
+                    {kind === "down" && `${prediction ? t.predicted.yes : t.predicted.no} `}
+                    <WithCode text={action.hint} />
+                  </p>
+                  {action === t.actions.explain ? (
+                    <Link
+                      href={explanation}
+                      ref={main as RefObject<HTMLAnchorElement>}
+                      aria-describedby={`${id}-hint`}
+                    >
+                      {action.label}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      ref={main as RefObject<HTMLButtonElement>}
+                      aria-describedby={`${id}-hint`}
+                      onClick={forward}
+                    >
+                      {action.label}
+                    </button>
+                  )}
+                </>
+              )}
             </div>
-            <p className={styles.runs}>
-              {t.runs}{" "}
-              {activities.map((activity) => (
-                <span key={activity}>
-                  <code>{activity}</code> <b>{countRuns(frames, step, activity)}</b>
-                </span>
-              ))}
+            <p className={styles.position}>
+              <span>{fill(t.step, { step, total: last })}</span>
+              {step > 0 && (
+                <button type="button" onClick={back}>
+                  {t.back}
+                </button>
+              )}
             </p>
           </div>
 
@@ -220,31 +330,10 @@ export function Simulator({
                   </code>
                 </pre>
                 <p>
-                  {t.memory} {knowsQuote ? <code>quote = &apos;quote-17&apos;</code> : t.memoryEmpty}
+                  {t.memory} {knowsQuote ? <code>quote = &apos;quote-17&apos;</code> : t.nothing}
                 </p>
               </div>
-              {worker === null && (
-                <div className={styles.empty}>
-                  <p>{t.empty}</p>
-                  {kind === "down" && (
-                    <fieldset>
-                      <legend>
-                        <WithCode text={fill(t.question, { activity: asked })} />
-                      </legend>
-                      {[true, false].map((value) => (
-                        <button
-                          key={String(value)}
-                          type="button"
-                          aria-pressed={answer === value}
-                          onClick={() => setAnswer(value)}
-                        >
-                          {value ? t.yes : t.no}
-                        </button>
-                      ))}
-                    </fieldset>
-                  )}
-                </div>
-              )}
+              {worker === null && <p className={styles.empty}>{t.empty}</p>}
             </div>
           </div>
         </div>
@@ -255,9 +344,9 @@ export function Simulator({
       <details className={styles.transcript}>
         <summary>{t.transcript}</summary>
         <ol>
-          {simulate("wait").map((other, index) => (
+          {t.stories.wait.map((text, index) => (
             <li key={index}>
-              <WithCode text={narrate(t, other)} />
+              <WithCode text={text} />
             </li>
           ))}
         </ol>

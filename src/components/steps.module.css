@@ -1,0 +1,67 @@
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 2.5rem;
+  width: 100%;
+  max-width: calc(var(--content) + 2 * var(--gutter));
+  margin-inline: auto;
+  list-style: none;
+}
+
+.steps.steps {
+  padding-inline: var(--gutter);
+}
+
+.steps.steps li {
+  display: grid;
+  position: relative;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  margin: 0;
+}
+
+.job {
+  padding: 1rem 1.125rem 1.25rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--process);
+  line-height: 1.5;
+}
+
+.job strong {
+  display: block;
+}
+
+/* What the step leaves in the table, hanging from it. */
+.steps code {
+  justify-self: start;
+  margin-left: 1.125rem;
+  padding: 1.5rem 0 0.25rem 1rem;
+  border-left: 1px solid var(--control-border);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.steps li + li::before {
+  position: absolute;
+  top: 1rem;
+  right: calc(100% + 0.75rem);
+  width: 1rem;
+  color: var(--text-secondary);
+  content: "→" / "";
+}
+
+@media (max-width: 52rem) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .steps.steps li + li {
+    margin-top: 1.25rem;
+  }
+
+  .steps li + li::before {
+    display: none;
+  }
+}

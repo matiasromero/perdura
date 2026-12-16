@@ -1,11 +1,10 @@
 .path {
   max-width: calc(var(--content) + 2 * var(--gutter));
   margin-inline: auto;
-  padding: 5rem var(--gutter) 3rem;
-  scroll-margin-top: -2rem;
+  padding: 2.5rem var(--gutter) 3rem;
 }
 
-.path h2 {
+.path h1 {
   color: var(--navy);
   font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
   font-weight: 800;
@@ -23,12 +22,10 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
   column-gap: clamp(2rem, 5vw, 4rem);
   margin-top: 3.5rem;
-  scroll-margin-top: 1rem;
 }
 
-.about h3 {
-  margin: 0;
-  font-family: var(--font-heading), sans-serif;
+.about h2 {
+  scroll-margin-top: 1rem;
   font-size: 1.5rem;
   font-weight: 800;
   line-height: 1.2;
@@ -102,6 +99,11 @@
   border-top: 0;
 }
 
+/* Neighbours share one border. */
+.level li[data-ready="true"] + li[data-ready="true"] {
+  margin-top: -2px;
+}
+
 .level li[data-ready="true"] a {
   color: var(--link);
   font-size: 1.25rem;
@@ -115,10 +117,6 @@
 }
 
 @media (max-width: 52rem) {
-  .path {
-    padding-top: 3.5rem;
-  }
-
   .level {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 1.25rem;
