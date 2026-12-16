@@ -23,6 +23,7 @@ export const en: Dictionary = {
     quoteCompleted: "The quote was ready",
     timerStarted: "The 3-day wait started",
   },
+  version: "Version",
   disclaimer:
     "Independent project. Not affiliated with or endorsed by Temporal Technologies.",
 };

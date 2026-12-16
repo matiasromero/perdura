@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { dictionaries, locales, requireLocale } from "@/i18n";
-import { repositoryUrl } from "@/site";
+import { repositoryUrl, version } from "@/site";
 import { EventHistory } from "./event-history";
 import styles from "./page.module.css";
 
@@ -90,6 +90,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
       <footer className={styles.footer}>
         <p>{t.disclaimer}</p>
+        <a href={`${repositoryUrl}/releases`}>
+          {t.version} {version}
+        </a>
       </footer>
     </>
   );

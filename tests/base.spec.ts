@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { version } from "../package.json";
 
 const pages = [
   { path: "/es/", lang: "es", heading: "El proceso muere. El trabajo sigue." },
@@ -22,6 +23,7 @@ for (const { path, lang, heading } of pages) {
       await expect(alternate("es")).toHaveAttribute("href", /\/es\/$/);
       await expect(alternate("en")).toHaveAttribute("href", /\/en\/$/);
       await expect(alternate("x-default")).toHaveCount(1);
+      await expect(page.getByRole("contentinfo")).toContainText(version);
     });
 
     for (const width of [320, 1440]) {

@@ -1,3 +1,7 @@
+import { version } from "../package.json";
+
+export { version };
+
 const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export const siteUrl = productionHost

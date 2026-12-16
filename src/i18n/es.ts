@@ -21,6 +21,7 @@ export const es = {
     quoteCompleted: "El presupuesto quedó listo",
     timerStarted: "Empezó la espera de 3 días",
   },
+  version: "Versión",
   disclaimer:
     "Proyecto independiente. No está afiliado a Temporal Technologies ni cuenta con su respaldo.",
 };
