@@ -1,0 +1,151 @@
+/* One column of text. The simulator crosses the whole page. */
+.lesson {
+  display: grid;
+  grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, 42rem) minmax(var(--gutter), 1fr);
+  padding-block: 2.5rem 3rem;
+}
+
+.lesson > * {
+  grid-column: 2;
+}
+
+.lesson > :global([data-simulator]) {
+  grid-column: 1 / -1;
+  margin-top: 1.5rem;
+}
+
+.lesson h1 {
+  color: var(--navy);
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+.lesson h2 {
+  margin-top: 3.5rem;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+  font-weight: 800;
+  line-height: 1.2;
+  scroll-margin-top: 1rem;
+}
+
+.lesson > p,
+.lesson > ul,
+.lesson > ol,
+.lesson > figure,
+.lesson > [role="note"] {
+  margin-top: 1.25rem;
+}
+
+.lesson :is(ul, ol) {
+  margin-bottom: 0;
+  padding-left: 1.5rem;
+}
+
+.lesson li a {
+  overflow-wrap: anywhere;
+}
+
+.lesson li + li {
+  margin-top: 0.625rem;
+}
+
+.lesson > :is(p, ul, ol, details) code {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--tint);
+  font-size: 0.9375em;
+  overflow-wrap: anywhere;
+}
+
+.lesson > .location {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+.lesson > .outcome {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.lesson > [role="note"] {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.check {
+  margin-top: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.check summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check p {
+  margin-top: 0.5rem;
+  padding-left: 1.125rem;
+}
+
+.lesson > .unwritten {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px dashed var(--control-border);
+  font-weight: 600;
+}
+
+.lesson > .tested {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+.following {
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--text);
+}
+
+.following p + p {
+  margin-top: 0.5rem;
+}
+
+.following span {
+  margin-left: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+@media (min-width: 70rem) {
+  /* Room for notes, so the text lines up with the header and the simulator. */
+  .lesson {
+    grid-template-columns:
+      minmax(var(--gutter), 1fr) minmax(0, 42rem) minmax(0, 33rem)
+      minmax(var(--gutter), 1fr);
+  }
+
+  .lesson h1 {
+    grid-column: 2 / 4;
+  }
+
+  /* Wide enough for the longest line of code. */
+  .lesson > figure {
+    margin-right: -5.5rem;
+  }
+
+  /* Notes sit in the margin and take no room in the text column. */
+  .lesson > [role="note"] {
+    grid-column: 3;
+    position: relative;
+    top: 1.25rem;
+    height: 0;
+    margin: 0 0 0 7rem;
+  }
+}

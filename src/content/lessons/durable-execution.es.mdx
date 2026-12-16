@@ -1,0 +1,74 @@
+<h2 id="problem">El problema</h2>
+
+Un taller repara equipos. Por cada uno crea un presupuesto, espera tres días y le recuerda al cliente que lo apruebe. Son tres pasos.
+
+Ningún proceso vive tres días con seguridad: hay despliegues, reinicios y caídas. Por eso este flujo suele repartirse entre una cola, un cron y una columna `status` que anota en qué paso quedó cada reparación. La lógica de tres pasos termina en cuatro lugares.
+
+Con Temporal es una función:
+
+<WorkflowCode />
+
+<Note>`createQuote` y `remindCustomer` son Activities: funciones comunes que hablan con el mundo exterior. `repairWorkflow` es el Workflow: decide el orden.</Note>
+
+La pregunta es qué pasa si el proceso muere en el medio. Pruébalo.
+
+<h2 id="simulator">Mata el Worker</h2>
+
+El Worker es el proceso que ejecuta tu código. Elige en qué momento muere y predice qué se repite.
+
+<Simulator />
+
+<h2 id="idea">La idea</h2>
+
+**Durable Execution** significa que el progreso queda registrado fuera del proceso. Ese registro se llama **Event History** y lo guarda el Temporal Service.
+
+Temporal no guarda una copia de la memoria ni la línea en la que ibas. Guarda lo que ya pasó: "se pidió el presupuesto", "el presupuesto es `quote-17`", "empezó una espera de tres días".
+
+Cuando otro Worker toma la ejecución, corre la función **desde la primera línea**. Cada vez que el código pide algo que ya está en el historial, recibe el resultado guardado y sigue. Esto se llama **replay**. Al llegar a un paso sin resultado, el trabajo vuelve a ser nuevo.
+
+De ahí sale una sola regla:
+
+- **Si el resultado quedó guardado, la Activity no se repite.**
+- **Si el Worker murió antes de informarlo, se ejecuta otra vez.** El servicio no sabe si llegó a hacer algo. Espera el timeout, 10 segundos en este código, y lo intenta de nuevo.
+
+Grabamos las cuatro situaciones contra un servidor real: sin caída y con una caída en cada paso. Los cuatro historiales tienen los mismos 22 Events en el mismo orden. Solo cambia el número de intento de la Activity que se cortó.
+
+<Note>Si otro Worker responde a los pocos segundos de la caída, el historial puede sumar un `WorkflowTaskTimedOut`. El servicio todavía esperaba al Worker anterior.</Note>
+
+<h2 id="production">En producción</h2>
+
+- **Las Activities tienen que tolerar repetirse.** Si el Worker muere después de cobrar y antes de informarlo, el cobro corre dos veces. Temporal no puede evitarlo; una clave de idempotencia, sí.
+- **Ejecuta más de un Worker.** Si uno muere, otro toma el trabajo sin esperar a que alguien lo reinicie.
+- **Sin Workers no hay errores, hay silencio.** Las ejecuciones siguen guardadas y esperan. Hace falta una alerta que avise que nadie las atiende.
+
+<h2 id="check">Comprueba</h2>
+
+<Check question="El Worker muere durante la espera de tres días. ¿La espera empieza de nuevo?">
+  No. El Timer vive en el Temporal Service, que registró cuándo empezó. Vence a su hora aunque no haya ningún Worker encendido.
+</Check>
+
+<Check question="Durante el replay, ¿el cliente recibe otro presupuesto?">
+  No. El código vuelve a pasar por `createQuote`, pero recibe el resultado del Event 7. La Activity no se ejecuta.
+</Check>
+
+<Check question="¿Cuándo se ejecuta dos veces una Activity que terminó bien?">
+  Cuando el Worker muere después de hacer el trabajo y antes de informarlo. El servicio solo ve que no hubo respuesta.
+</Check>
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. El estado vive en el Event History, no en el Worker.
+2. Al recuperarse, el código se ejecuta desde el principio y lee los resultados guardados.
+3. Lo que no llegó a guardarse se repite, así que debe poder repetirse.
+
+<h2 id="run">Ejecútalo</h2>
+
+El ejemplo completo está en <Repository path="examples/typescript">examples/typescript</Repository>. Necesitas Node.js 24, pnpm y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Inicia un servidor local con `temporal server start-dev`.
+2. En `src/workflows.ts`, cambia `'3 days'` por `'30 seconds'`.
+3. Ejecuta `pnpm install` y luego `pnpm worker`.
+4. En otra terminal, ejecuta `pnpm start`. El Worker muestra `createQuote`.
+5. Detén el Worker con `Ctrl+C`, espera 30 segundos y vuelve a iniciarlo.
+
+Verás `remindCustomer`, pero no otro `createQuote`. El historial completo aparece en `http://localhost:8233`.

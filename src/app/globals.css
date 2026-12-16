@@ -17,7 +17,9 @@
   --saved: #04295c;
   --saved-text: #f1f8fd;
   --saved-text-secondary: #b3cee7;
+  --saved-active: #163a6b;
   --saved-divider: #2f517e;
+  --saved-control: #6f96bf;
   --saved-scheduled: #d4e0eb;
   --saved-started: #71c9fa;
   --saved-completed: #8cf0bc;
@@ -37,6 +39,11 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+button {
+  font: inherit;
+  color: inherit;
+}
+
 body {
   margin: 0;
   background: var(--page);
@@ -48,6 +55,7 @@ body {
 
 h1,
 h2,
+h3,
 p,
 table,
 pre {

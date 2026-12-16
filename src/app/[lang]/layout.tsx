@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
+import { Footer } from "@/components/footer";
+import { Header } from "@/components/header";
 import { fontVariables } from "@/fonts";
-import { dictionaries, locales, requireLocale } from "@/i18n";
+import { dictionaries, locales, type Locale } from "@/i18n";
 import { siteUrl } from "@/site";
 import "../globals.css";
 
 // Any other first segment is a 404, served by global-not-found.
+// Stryker disable next-line all: Next.js reads this value without running the code.
 export const dynamicParams = false;
 
-export function generateStaticParams() {
-  return locales.map((lang) => ({ lang }));
-}
+// Stryker disable next-line all: mutation tests skip prerendering, the only user of this.
+export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 
 export async function generateMetadata({
   params,
 }: LayoutProps<"/[lang]">): Promise<Metadata> {
-  const lang = requireLocale((await params).lang);
+  const lang = (await params).lang as Locale;
   const { title, description } = dictionaries[lang];
   return {
     metadataBase: new URL(siteUrl),
     title,
     description,
-    // Remove at launch: the site has no lessons yet.
+    // Remove at launch, except for lessons that are not written yet.
     robots: { index: false },
   };
 }
@@ -29,10 +31,22 @@ export default async function RootLayout({
   children,
   params,
 }: LayoutProps<"/[lang]">) {
-  const lang = requireLocale((await params).lang);
+  const lang = (await params).lang as Locale;
+  const { skip, mainNav, path, languageNav } = dictionaries[lang];
   return (
     <html lang={lang} className={fontVariables}>
-      <body>{children}</body>
+      <body>
+        <Header
+          lang={lang}
+          t={{ skip, mainNav, path, languageNav }}
+          languages={locales.map((locale) => ({
+            locale,
+            name: dictionaries[locale].languageName,
+          }))}
+        />
+        {children}
+        <Footer t={dictionaries[lang]} />
+      </body>
     </html>
   );
 }
