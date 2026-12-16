@@ -1,0 +1,30 @@
+.figure {
+  margin: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--process);
+}
+
+.figure figcaption {
+  padding: 0.625rem 1.25rem;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.figure pre {
+  overflow-x: auto;
+  padding: 1rem 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.667;
+}
+
+.figure b {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.figure i {
+  color: var(--link);
+  font-style: normal;
+}

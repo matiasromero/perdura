@@ -37,6 +37,10 @@ jobs:
             exit 1
           fi
       - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+        working-directory: examples/typescript
+      - run: pnpm typecheck
+        working-directory: examples/typescript
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
@@ -50,7 +54,7 @@ jobs:
           retention-days: 7
 
   mutation:
-    # Slow, so only before a release or on demand.
+    # Before a release, only what changed since the last one. On demand, everything.
     if: github.event_name == 'workflow_dispatch' || (github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository)
     needs: e2e
     runs-on: [self-hosted, Linux, X64, perdura-linux]
@@ -59,6 +63,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -66,6 +71,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium
       - run: pnpm test:mutation
+        env:
+          MUTATION_BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

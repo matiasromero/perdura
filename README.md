@@ -2,7 +2,7 @@
 
 Sitio web para aprender [Temporal.io](https://temporal.io) de cero a producción, en español e inglés, con ejemplos en TypeScript.
 
-**Estado:** en construcción. Está lista la base: portada provisional en dos idiomas, estilos, pruebas y CI. Todavía no hay lecciones.
+**Estado:** en construcción. Se puede usar el simulador, ver el camino completo y leer la primera lección, en los dos idiomas. Las otras 34 lecciones están en preparación.
 
 - [PRD.md](PRD.md): qué se construye y por qué
 - [PRODUCT.md](PRODUCT.md): resumen del producto para el trabajo de diseño
@@ -28,14 +28,26 @@ pnpm lint && pnpm typecheck && pnpm build && pnpm test
 Solo hay dos clases de tests: e2e con Playwright, y mutation tests con Stryker, que cambian el código a propósito y comprueban que los e2e lo detecten:
 
 ```bash
-pnpm test:mutation
+pnpm test:mutation:changed
 ```
 
-Tarda varios minutos y modifica los archivos de `src/` mientras corre; al terminar los restaura. No edites código mientras tanto. El CI los ejecuta en cada PR a `main`.
+Ese comando prueba solo los archivos que cambiaron desde `origin/development` y suele tardar uno o dos minutos. `pnpm test:mutation` prueba todo, en unos 10 minutos. Los dos trabajan sobre una copia, así que puedes seguir editando.
+
+El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre lo que cambió desde la última versión.
 
 El CI corre en una [PC propia](.github/runner/README.md).
 
-Los textos están en `src/i18n/`. TypeScript avisa si falta una traducción.
+| Qué | Dónde |
+|---|---|
+| Textos de la interfaz | `src/i18n/` |
+| Camino: niveles, lecciones y sus fuentes | `src/content/` |
+| Lecciones | `src/content/lessons/`, un archivo MDX por idioma |
+| Simulador | `src/simulator/` |
+| Código que muestran las lecciones | [`examples/typescript/`](examples/typescript/README.md) |
+
+Para publicar una lección, escribe sus dos archivos MDX y agrégala en `src/content/bodies.ts`. TypeScript avisa si falta una traducción.
+
+Los historiales del simulador se graban en un servidor real de Temporal. Si cambia el Workflow del ejemplo, hay que [grabarlos de nuevo](examples/typescript/README.md#grabar-los-historiales).
 
 ## Ramas y versiones
 
@@ -64,6 +76,6 @@ La regla de Vercel está en [vercel.json](vercel.json).
 
 - Código y resto del repositorio: [MIT](LICENSE)
 - Tipografías, en `src/fonts/`: SIL Open Font License 1.1, con su texto junto a cada archivo
-- Lecciones, en `content/`: [CC BY 4.0](LICENSE-CONTENT)
+- Lecciones, en `src/content/`: [CC BY 4.0](LICENSE-CONTENT)
 
 Proyecto independiente. No está afiliado a Temporal Technologies ni cuenta con su respaldo.
