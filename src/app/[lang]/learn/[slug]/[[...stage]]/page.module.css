@@ -5,25 +5,17 @@
   padding-block: 2.5rem 3rem;
 }
 
-/* The practice crosses the page too, on its own colour, and keeps the columns. */
-.practice {
-  display: grid;
-  grid-template-columns: subgrid;
-  margin-top: 3.5rem;
-  padding-bottom: 3.5rem;
+/* This colour means "your turn". */
+.lesson[data-stage="practice"] {
   background: var(--tint);
 }
 
-:is(.lesson, .practice) > * {
+.lesson > * {
   grid-column: 2;
 }
 
-.lesson > .practice,
-:is(.lesson, .practice) > :global([data-wide]) {
-  grid-column: 1 / -1;
-}
-
 .lesson > :global([data-wide]) {
+  grid-column: 1 / -1;
   margin-top: 1.75rem;
 }
 
@@ -43,7 +35,7 @@
   scroll-margin-top: 1rem;
 }
 
-:is(.lesson, .practice) > :is(p, ul, ol, figure, [role="note"]) {
+.lesson > :is(p, ul, ol, figure, pre, [role="note"]) {
   margin-top: 1.25rem;
 }
 
@@ -60,7 +52,7 @@
   margin-top: 0.625rem;
 }
 
-:is(.lesson, .practice) > :is(p, ul, ol, details) code {
+.lesson > :is(p, ul, ol:not([data-wide])) code {
   padding: 0.1em 0.3em;
   border-radius: 3px;
   background: var(--tint);
@@ -68,7 +60,7 @@
   overflow-wrap: anywhere;
 }
 
-.practice > :is(p, ul, ol, details) code {
+.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide])) code {
   background: var(--process);
 }
 
@@ -92,20 +84,68 @@
   line-height: 1.5;
 }
 
-.check {
-  margin-top: 1rem;
-  padding-bottom: 1rem;
+.lesson > pre {
+  overflow-x: auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--process);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+}
+
+/* Once inside the lesson, its title only says where you are. */
+.lesson:not([data-stage="idea"]) h1 {
+  font-size: 1.25rem;
+  letter-spacing: 0;
+}
+
+.stages {
+  margin-top: 1.5rem;
+}
+
+.stages ol {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0;
   border-bottom: 1px solid var(--control-border);
+  counter-reset: stage;
+  list-style: none;
 }
 
-.check summary {
-  font-weight: 600;
-  cursor: pointer;
+.lesson .stages li {
+  margin: 0 0 -1px;
+  counter-increment: stage;
 }
 
-.check p {
-  margin-top: 0.5rem;
-  padding-left: 1.125rem;
+.stages a {
+  display: block;
+  padding-block: 0.625rem;
+  border-bottom: 3px solid transparent;
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.stages a::before {
+  content: counter(stage) " ";
+}
+
+.stages a:hover {
+  color: var(--link);
+  border-color: var(--control-border);
+}
+
+.stages a[aria-current] {
+  border-color: var(--navy);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.lesson .stages + h2 {
+  margin-top: 2.25rem;
 }
 
 .lesson > .unwritten {
@@ -121,19 +161,55 @@
 }
 
 .following {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+  align-items: center;
   margin-top: 3.5rem;
   padding-top: 1.5rem;
   border-top: 2px solid var(--text);
 }
 
-.following p + p {
-  margin-top: 0.5rem;
+.following p {
+  flex-basis: 100%;
 }
 
-.following span {
-  margin-left: 0.75rem;
-  color: var(--text-secondary);
-  font-size: 1rem;
+.following .forward {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid var(--navy);
+  border-radius: 4px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.following .forward:hover {
+  border-color: var(--link);
+  background: var(--link);
+}
+
+/* In the practice, the main button is the simulator's. */
+.lesson[data-stage="practice"] .forward {
+  background: none;
+  color: var(--navy);
+}
+
+.lesson[data-stage="practice"] .forward:hover {
+  color: var(--link);
+}
+
+@media (max-width: 28rem) {
+  .stages ol {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  .stages ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 70rem) {
@@ -149,7 +225,7 @@
   }
 
   /* Wide enough for the longest line of code. */
-  .lesson > figure {
+  .lesson > :is(figure, pre) {
     margin-right: -5.5rem;
   }
 

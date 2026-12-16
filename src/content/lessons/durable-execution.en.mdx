@@ -1,14 +1,14 @@
-<h2 id="problem">The problem</h2>
+<Stage name="idea">
 
-A workshop repairs devices. For each one it creates a quote, waits three days and reminds the customer to approve it. Three steps.
+<h2 id="problem">The same workshop, in one function</h2>
 
-No process is sure to live for three days: there are deploys, restarts and crashes. So this flow usually ends up split between a queue, a cron job and a `status` column that notes which step each repair reached. Three steps of logic end up in four places.
+In the previous lesson, three steps ended up split between two jobs, a cron and a `status` column. All of it to remember how far each repair got.
 
-With Temporal it is one function:
+**Temporal** is a service that saves that position for you. The process becomes one function again, even if it takes three days:
 
 <WorkflowCode />
 
-<Note>`createQuote` and `remindCustomer` are Activities: ordinary functions that talk to the outside world. `repairWorkflow` is the Workflow: it decides the order.</Note>
+<Note>`createQuote` and `remindCustomer` are ordinary functions that talk to the outside world. `startToCloseTimeout` is how long each one has to answer.</Note>
 
 <h2 id="pieces">The pieces</h2>
 
@@ -16,21 +16,25 @@ That code needs something to run it and something to remember how far it got. Te
 
 <Pieces />
 
-<Practice>
+</Stage>
 
-<h2 id="simulator">Practice: kill the Worker</h2>
+<Stage name="practice">
 
-Start a repair, choose when the Worker dies and predict what runs again.
+<h2 id="simulator">Kill the Worker</h2>
+
+The workshop creates a quote, waits three days and reminds the customer. Halfway through, you are going to kill the Worker, which is the process that runs that code. Start with the wait, predict what runs again and then compare it with the other two moments.
 
 <Simulator />
 
-</Practice>
+</Stage>
+
+<Stage name="explanation">
 
 <h2 id="idea">Why the work goes on</h2>
 
 **Durable Execution** means that progress is recorded outside the process. That record is called the **Event History**, and the Temporal Service keeps it.
 
-Temporal does not save a copy of the memory or the line you were on. It saves what already happened: "a quote was requested", "the quote is `quote-17`", "a three-day wait started".
+Temporal does not save a copy of the memory or the line you were on. It saves what already happened: "a quote was requested", "the quote is `quote-17`", "a three-day wait started". That is enough to get back to the same point.
 
 When another Worker takes over the execution, it runs the function **from the first line**. Every time the code asks for something already in the history, it gets the saved result and moves on. This is called **replay**. When it reaches a step without a result, the work is new again.
 
@@ -39,48 +43,63 @@ One rule follows from that:
 - **If the result was saved, the Activity does not run again.**
 - **If the Worker died before reporting it, it runs once more.** The service does not know whether it managed to do anything. It waits for the timeout, 10 seconds in this code, and tries again.
 
-We recorded all four situations against a real server: no crash, and a crash at each step. The four histories have the same 22 Events in the same order. Only the attempt number changes, on the Activity that was cut off.
+What you saw in the practice are executions recorded on a real server. The histories have the same 22 Events, whenever the Worker dies. Only the attempt number changes, on the Activity that was cut off.
 
 <Note>If another Worker answers within seconds of the crash, the history can gain a `WorkflowTaskTimedOut`. The service was still waiting for the previous Worker.</Note>
 
 <h2 id="production">In production</h2>
 
-- **Activities must tolerate running again.** If the Worker dies after charging a card and before reporting it, the charge runs twice. Temporal cannot prevent that; an idempotency key can.
+- **Activities must tolerate running again.** If the Worker dies after charging a card and before reporting it, the charge runs twice. Temporal cannot prevent that. An idempotency key can: an identifier that lets the payment system recognise a charge it already made.
 - **Run more than one Worker.** If one dies, another takes the work without waiting for someone to restart it.
 - **Without Workers there are no errors, only silence.** Executions stay saved and wait. You need an alert that says nobody is serving them.
 
-<Practice>
+</Stage>
 
-<h2 id="check">Practice: check what you understood</h2>
+<Stage name="recap">
 
-<Check question="The Worker dies during the three-day wait. Does the wait start over?">
-  No. The Timer lives in the Temporal Service, which recorded when it started. It fires on time even if no Worker is running.
-</Check>
+<h2 id="check">Check what you understood</h2>
 
-<Check question="During replay, does the customer get another quote?">
-  No. The code goes through `createQuote` again, but it receives the result from Event 7. The Activity does not run.
-</Check>
+<Question
+  ask="The Worker dies during the three-day wait. What happens to the wait?"
+  options={["It starts over.", "It goes on and ends on time.", "It pauses until there is a Worker."]}
+  right={2}
+>
+  The Timer lives in the Temporal Service, which recorded when it started. It fires on time even if no Worker is running.
+</Question>
 
-<Check question="When does an Activity that finished its work run twice?">
-  When the Worker dies after doing the work and before reporting it. The service only sees that no answer came.
-</Check>
+<Question
+  ask="During replay, the code goes through `createQuote` again. What does it get?"
+  options={["A new quote.", "An error, because it already ran.", "The result saved in the history."]}
+  right={3}
+>
+  It gets the result from Event 7. The Activity does not run, and the customer gets no second quote.
+</Question>
 
-<h2 id="run">Practice: run it on your machine</h2>
+<Question
+  ask="An Activity finished its work and still runs again. When did the Worker die?"
+  options={["After doing the work and before reporting it.", "After the result was saved.", "Before starting the work."]}
+  right={1}
+>
+  The service only sees that no answer came. That is why an Activity must be repeatable.
+</Question>
 
-The full example is in <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24, pnpm and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+<h2 id="run">Run it on your machine</h2>
 
-1. Start a local server with `temporal server start-dev`.
-2. In `src/workflows.ts`, change `'3 days'` to `'30 seconds'`.
-3. Run `pnpm install` and then `pnpm worker`.
-4. In another terminal, run `pnpm start`. The Worker prints `createQuote`.
-5. Stop the Worker with `Ctrl+C`, wait 30 seconds and start it again.
+This is optional, and easier on a computer. The full example is in <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24, pnpm and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository and go to `examples/typescript`.
+2. Start a local server with `temporal server start-dev`.
+3. In `src/workflows.ts`, change `'3 days'` to `'30 seconds'`.
+4. Run `pnpm install` and then `pnpm worker`.
+5. In another terminal, run `pnpm start`. The Worker prints `createQuote`.
+6. Stop the Worker with `Ctrl+C`, wait 30 seconds and start it again.
 
 You will see `remindCustomer`, but not another `createQuote`. The full history is at `http://localhost:8233`.
-
-</Practice>
 
 <h2 id="takeaway">Takeaways</h2>
 
 1. State lives in the Event History, not in the Worker.
 2. On recovery, the code runs from the beginning and reads the saved results.
 3. Whatever was not saved runs again, so it must be safe to repeat.
+
+</Stage>

@@ -8,7 +8,7 @@ Sitio web independiente para aprender Temporal.io, de cero a producción, con ej
 
 ## 1. Resumen
 
-Un desarrollador backend entiende Temporal cuando ve que un Worker muere, otro vuelve a ejecutar el código desde la primera línea y la tarjeta no se cobra de nuevo. Perdura muestra eso en la portada y construye el resto del camino encima.
+Un desarrollador backend entiende Temporal cuando ve que un Worker muere, otro vuelve a ejecutar el código desde la primera línea y la tarjeta no se cobra de nuevo. Perdura dibuja eso en la portada, deja provocarlo en la segunda lección y construye el resto del camino encima.
 
 | Decisión | Definición |
 |---|---|
@@ -110,8 +110,8 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 
 | Funcionalidad | Problema que resuelve |
 |---|---|
-| **Camino visible** en la portada, con su estado por lección | "No sé por dónde empezar ni cuánto falta" |
-| **12 lecciones** en dos idiomas | Aprender en orden |
+| **Camino visible**, en su propia página, con el estado de cada lección | "No sé por dónde empezar ni cuánto falta" |
+| **12 lecciones** en dos idiomas, cada una en cuatro etapas | Aprender en orden, sin mezclar teoría y práctica |
 | **Simulador** con Event History y fallas | "No entiendo qué significa que el código sobreviva" |
 | **Preguntas de predicción**, sin puntaje | Creer que se entendió |
 | **Progreso** en el navegador, y en la cuenta si la hay | "¿Dónde había quedado?" |
@@ -127,9 +127,18 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 
 Un solo componente con cuatro zonas: código, Worker, Event History y mundo exterior. La persona decide cuándo falla, predice qué va a pasar y lo comprueba.
 
+**Cómo se maneja.** Estas reglas valen para los cuatro escenarios:
+
+1. Primero se elige la falla y después se recorre. Cambiarla empieza otra ejecución.
+2. Hay un solo botón para avanzar, y su texto dice qué va a pasar. "Matar" e "Iniciar" son acciones de la persona. "Dejar que…" y "Dejar pasar…" son cosas que hacen el código, el tiempo o el servicio.
+3. Una frase sobre el botón agrega lo que el texto no alcanza a decir: qué se pierde, quién cuenta el tiempo, qué es un timeout.
+4. Retroceder solo muestra el paso anterior. Nunca deshace la falla ni cambia el total de pasos.
+5. Al ocurrir la falla, la pregunta ocupa el lugar del botón. Cualquier respuesta deja seguir.
+6. Al terminar, el resultado queda anotado junto a la falla elegida y el botón propone una que falte probar. Después de la última lleva a la explicación. La lección está en comparar.
+
 | Escenario | Qué hace la persona | Lección |
 |---|---|---|
-| A. Matar el Worker | Elige el momento de la caída y levanta otro | Portada y 0.2 |
+| A. Matar el Worker | Elige el momento de la caída y levanta otro | 0.2 |
 | B. Predecir el siguiente Event | Responde antes de avanzar | 1.3 |
 | C. Cambiar el orden | Intercambia dos pasos con una ejecución abierta | 2.1 |
 | D. Perder la respuesta | Corta la red después del cobro, con y sin clave de idempotencia | 2.4 |
@@ -167,8 +176,12 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 ```
 /                                      redirige a /es/ o /en/ según el navegador
-/{lang}/                               la idea, la práctica y el camino completo
-/{lang}/learn/{slug}/                  lección, lista o próxima
+/{lang}/                               qué es esto y por dónde empezar
+/{lang}/path/                          las 35 lecciones
+/{lang}/learn/{slug}/                  etapa 1, idea. Única página de una lección próxima
+/{lang}/learn/{slug}/practice/         etapa 2
+/{lang}/learn/{slug}/explanation/      etapa 3
+/{lang}/learn/{slug}/recap/            etapa 4
 /{lang}/reference/                     índice de referencia
 /{lang}/reference/glossary/
 /{lang}/reference/timeouts-and-retries/
@@ -179,18 +192,31 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 ```
 
 - **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar.
-- **Idiomas:** el slug es el mismo en inglés para los dos. Cambiar de idioma conserva la lección, la sección y el paso del simulador. Solo `/` redirige. Cada página declara su par con `hreflang`.
+- **Idiomas:** el slug es el mismo en inglés para los dos. Cambiar de idioma conserva la lección, la etapa y el paso del simulador. Solo `/` redirige. Cada página declara su par con `hreflang`.
 - **Traducciones:** una lección lista existe en los dos idiomas o el build falla.
 
 | Quién llega | Flujo |
 |---|---|
-| Primera visita | Portada → la idea, en cinco piezas → práctica desde el paso 0: mata el Worker y predice → primera lección |
+| Primera visita | Portada → lección 0.1, el problema sin Temporal → lección 0.2, las piezas y el simulador |
+| Quiere ver la demo ya | Portada → "Matar un proceso ahora" → práctica de la 0.2 |
 | Vuelve a estudiar | Portada → "Continuar: lección X" |
 | Busca un dato | Búsqueda → hoja de referencia en la sección exacta → fuente oficial |
-| Viene de Google a mitad del camino | Lección con su ubicación, requisitos resumidos y enlace al inicio |
+| Viene de Google a mitad del camino | Etapa con el título de la lección y el índice de las cuatro |
 | Completa una lección sin cuenta | Se guarda en el navegador → invitación discreta a entrar, que se puede descartar |
 
-**Anatomía de una lección** (8 a 12 minutos, hasta 700 palabras por idioma): ubicación → resultado esperado → el problema con lo que ya usas → las piezas → práctica: predecir en la demo → por qué funciona → en producción → práctica: comprobar y ejecutarlo → para llevar → fuentes, versión probada y fecha → siguiente. Los bloques que no aportan se omiten.
+**Anatomía de una lección** (8 a 12 minutos, unas 700 palabras por idioma). Todas tienen las mismas cuatro etapas, cada una en su página:
+
+| Etapa | Para qué | Qué lleva |
+|---|---|---|
+| 1. Idea | Conocer el problema y las piezas | Ubicación, resultado esperado, la situación y el visual principal |
+| 2. Práctica | Hacer una sola cosa | El simulador, o preguntas de predicción sobre el código o el diagrama |
+| 3. Explicación | Ponerle nombre a lo que pasó | La regla, sus límites y el bloque "En producción" |
+| 4. Repaso | Comprobarlo y guardarlo | Preguntas, ejercicio propio, ideas para llevar, fuentes, versión probada y fecha |
+
+- **La práctica va antes que la explicación completa.** La idea da lo justo para entender qué se está por hacer. La explicación se apoya en algo que la persona acaba de ver.
+- **Son páginas y no pestañas:** se pueden enlazar, funcionan sin JavaScript y el botón Atrás hace lo esperado. También permiten ver en qué etapa se van los lectores. Si muchos se van entre etapas, se vuelven a unir en una página sin reescribir nada, porque la lección es un solo archivo.
+- **Nada se enseña dos veces.** El taller y el problema se presentan en la 0.1. Las piezas y el simulador, en la 0.2.
+- Los controles para cambiar de etapa nombran su destino ("Leer la explicación"), para no confundirse con los del simulador.
 
 ## 7. Diseño
 
@@ -198,7 +224,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 **Regla central: una superficie azul oscura significa "guardado" y nada más.** No se usa en banners, encabezados, pie de página ni secciones de relleno. La única excepción son los botones principales. El progreso sigue la misma regla: una lección completada se vuelve azul porque quedó guardada.
 
-**Primero la idea, después la práctica.** El mapa de piezas tiene la misma forma que el simulador: lo que puede morir arriba, lo guardado abajo. Las secciones donde la persona hace algo, y solo esas, van sobre fondo celeste y con un título que dice «Practica». El simulador empieza en el paso 0, sin nada ejecutado.
+**El celeste significa "te toca".** Es el fondo de la etapa de práctica y de ninguna otra. El mapa de piezas tiene la misma forma que el simulador: lo que puede morir arriba, lo guardado abajo. El simulador empieza en el paso 0, sin nada ejecutado, y su parte guardada no se mueve mientras se recorre.
 
 | Rol | Color |
 |---|---|
@@ -289,6 +315,7 @@ Referencia al 2026-12-16: Server 1.32.3, CLI 1.10.2, UI 2.60.1 y SDK de TypeScri
 | Métrica | Meta |
 |---|---|
 | Visitas a la lección 1 sobre visitas a la portada | 30 % |
+| Visitas al repaso sobre visitas a la idea, en la misma lección | Sin meta, se observa |
 | Visitas a la lección 3 sobre visitas a la lección 1 | 35 % |
 | Errores técnicos reportados y corregidos en 7 días | 100 % |
 | Cuentas con tres o más lecciones completadas | Sin meta, se observa |
@@ -300,9 +327,9 @@ Se usa Vercel Web Analytics, sin cookies de terceros. El plan gratuito no mide e
 | Fase | Entrega | Se cierra cuando |
 |---|---|---|
 | 1. Base | Proyecto, dos idiomas, tokens de diseño, CI, repositorio y primer deploy | Una página de prueba está publicada en los dos idiomas |
-| 2. Prueba de la idea | Portada, camino, simulador A y lección 0.2 | Se entiende sin ayuda en celular y escritorio |
+| 2. Prueba de la idea | Portada, camino, simulador A y lecciones 0.1 y 0.2 | Se entiende sin ayuda en celular y escritorio |
 | 3. Cuentas | Login con Google, progreso, borrado de cuenta y privacidad | Pasan los tests de cuentas |
-| 4. Contenido | Las otras 11 lecciones, simuladores D, C y B, ejemplos y referencia | Los ejemplos pasan en CI y todo está en dos idiomas |
+| 4. Contenido | Las otras 10 lecciones, simuladores D, C y B, ejemplos y referencia | Los ejemplos pasan en CI y todo está en dos idiomas |
 | 5. Lanzamiento | Revisión con cinco personas, accesibilidad y rendimiento | Se cumplen las secciones 10 y 11 |
 
 La fase 2 va antes que las cuentas y el contenido porque valida lo más incierto: si el simulador enseña.

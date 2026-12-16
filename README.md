@@ -2,7 +2,7 @@
 
 Sitio web para aprender [Temporal.io](https://temporal.io) de cero a producción, en español e inglés, con ejemplos en TypeScript.
 
-**Estado:** en construcción. Se puede usar el simulador, ver el camino completo y leer la primera lección, en los dos idiomas. Las otras 34 lecciones están en preparación.
+**Estado:** en construcción. Se puede ver el camino completo, leer las dos primeras lecciones y usar el simulador, en los dos idiomas. Las otras 33 lecciones están en preparación.
 
 - [PRD.md](PRD.md): qué se construye y por qué
 - [PRODUCT.md](PRODUCT.md): resumen del producto para el trabajo de diseño
