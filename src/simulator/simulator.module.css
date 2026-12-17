@@ -190,7 +190,7 @@
 .workers,
 .line {
   display: grid;
-  grid-template-columns: 1.125rem 1.125rem minmax(0, 1fr);
+  grid-template-columns: 1.125rem var(--second, 1.125rem) minmax(0, 1fr);
   padding-inline: 0.75rem 1.25rem;
 }
 
@@ -214,8 +214,41 @@
   line-height: 1.75;
 }
 
+/* The second column says which Event each line left, or is compared with. */
+.simulator[data-scenario="change"] {
+  --second: 2rem;
+}
+
+.simulator[data-scenario="change"] .workers span {
+  width: auto;
+  text-align: left;
+}
+
 .line {
   position: relative;
+  min-height: 1.75em;
+}
+
+.line > span:nth-child(2) {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Next to the lines that are not as they were. */
+.changed {
+  border-left: 3px solid var(--link);
+}
+
+.line .changed {
+  position: absolute;
+  top: 0.125em;
+  bottom: 0.125em;
+  left: calc(0.75rem + 1.125rem + var(--second));
+}
+
+.legend .changed {
+  margin-right: 0.375rem;
 }
 
 /* A long line goes on below, further in. */
@@ -392,6 +425,16 @@
 .inner tr[data-reading="true"] {
   background: var(--saved-active);
   outline: 2px solid var(--amber);
+  outline-offset: -1px;
+}
+
+/* The place where the code and the history meet, or part ways. */
+.inner tr[data-same] {
+  background: var(--saved-active);
+}
+
+.inner tr[data-same="false"] {
+  outline: 2px dashed var(--amber);
   outline-offset: -1px;
 }
 
@@ -572,6 +615,10 @@
 
   .memory :is(code, small) {
     font-size: 0.875rem;
+  }
+
+  .line {
+    min-height: 1.6em;
   }
 
   .line svg {

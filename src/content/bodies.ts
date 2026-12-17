@@ -10,6 +10,8 @@ import HalfFinishedProcessEn from "./lessons/half-finished-process.en.mdx";
 import HalfFinishedProcessEs from "./lessons/half-finished-process.es.mdx";
 import ReadAnEventHistoryEn from "./lessons/read-an-event-history.en.mdx";
 import ReadAnEventHistoryEs from "./lessons/read-an-event-history.es.mdx";
+import ReplayAndDeterminismEn from "./lessons/replay-and-determinism.en.mdx";
+import ReplayAndDeterminismEs from "./lessons/replay-and-determinism.es.mdx";
 import WhoDoesWhatEn from "./lessons/who-does-what.en.mdx";
 import WhoDoesWhatEs from "./lessons/who-does-what.es.mdx";
 import WorkflowsAndActivitiesEn from "./lessons/workflows-and-activities.en.mdx";
@@ -51,6 +53,11 @@ export const bodies: Partial<Record<Slug, LessonBody>> = {
   },
   "read-an-event-history": {
     body: { es: ReadAnEventHistoryEs, en: ReadAnEventHistoryEn },
+    reviewed: "2026-12-17",
+    tested: true,
+  },
+  "replay-and-determinism": {
+    body: { es: ReplayAndDeterminismEs, en: ReplayAndDeterminismEn },
     reviewed: "2026-12-17",
     tested: true,
   },

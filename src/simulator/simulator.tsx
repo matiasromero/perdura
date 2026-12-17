@@ -13,20 +13,29 @@ import {
 } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { crashes, histories, marksAt, simulate, type Crash, type Frame, type Mark } from "./model";
+import type { Action, Frame, Mark, RecordedEvent, Scenario } from "./scenario";
 import styles from "./simulator.module.css";
 import { usePosition } from "./use-position";
 
-type Texts = Dictionary["simulator"];
-type EventState = keyof Texts["states"];
+type Common = Dictionary["simulator"];
+type EventState = keyof Common["states"];
+
+// What every scenario says in its own words.
+type Texts = Omit<Common, "moments" | "results" | "status" | "stories" | "actions"> & {
+  moments: Record<string, string>;
+  results: Record<string, string>;
+  status: Record<string, string>;
+  stories: Record<string, string[]>;
+  actions: { again: Record<string, string>; explain: Action };
+};
 
 // Events that only matter to the service. Shown on request.
-const internal = /WorkflowTask|ActivityTaskStarted/;
+const internal = /WorkflowTask(?!Failed)|ActivityTaskStarted/;
 
 // Sets Activity names in the code font.
 function WithCode({ text }: { text: string }) {
   return text
-    .split(/(createQuote|remindCustomer)/)
+    .split(/(createQuote|remindCustomer|notifyShop)/)
     .map((part, index) => (index % 2 ? <code key={index}>{part}</code> : part));
 }
 
@@ -44,10 +53,8 @@ function EventType({ name }: { name: string }) {
   );
 }
 
-type RecordedEvent = (typeof histories)[Crash][number];
-
 function eventText(t: Texts, event: RecordedEvent) {
-  const activity = "activity" in event ? ` ${event.activity}` : "";
+  const activity = event.activity ? ` ${event.activity}` : "";
   return t.events[`${event.type}${activity}` as keyof Texts["events"]];
 }
 
@@ -65,6 +72,7 @@ function StateIcon({ state }: { state: EventState | "Pending" }) {
         fill={closed ? "currentColor" : "none"}
       />
       {state === "Started" && <path d="M8 2a6 6 0 0 0 0 12Z" fill="currentColor" />}
+      {state === "Failed" && <path d="m5.5 5.5 5 5m0-5-5 5" stroke="currentColor" strokeWidth="1.75" />}
       {closed && (
         <path d="m5 8.2 2.1 2.1L11 6.2" fill="none" stroke="var(--saved)" strokeWidth="1.75" />
       )}
@@ -95,17 +103,17 @@ function MarkIcon({ mark, label, fresh }: { mark: Mark; label?: string; fresh?: 
 }
 
 // The Event that keeps what createQuote returned.
-const quoteOf = (crash: Crash) => histories[crash].find((event) => "result" in event)!;
+const quoteOf = (history: RecordedEvent[]) => history.find((event) => event.result)!;
 
 function History({
   t,
-  crash,
+  history,
   frame,
   before,
   settle,
 }: {
   t: Texts;
-  crash: Crash;
+  history: RecordedEvent[];
   frame: Frame;
   // How many Events there were, when the rest must be seen arriving.
   before: number;
@@ -113,9 +121,9 @@ function History({
   settle: () => void;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const saved = histories[crash].slice(0, frame.saved);
+  const saved = history.slice(0, frame.saved);
   const rows = saved.filter(({ type }) => showAll || !internal.test(type));
-  const { pending } = frame;
+  const { pending, compared } = frame;
   const toggle = () => {
     settle();
     setShowAll(!showAll);
@@ -136,19 +144,21 @@ function History({
           <tbody>
             {rows.map((event) => {
               const { id, type } = event;
+              const same = id === compared?.id ? compared.same : undefined;
               const state = type.split(/(?=[A-Z])/).at(-1) as EventState;
               return (
                 <tr
                   key={id}
                   data-reading={id === frame.reading}
-                  data-new={id <= before ? undefined : id > quoteOf(crash).id ? "next" : "saved"}
+                  data-same={same}
+                  data-new={id <= before ? undefined : id > quoteOf(history).id ? "next" : "saved"}
                 >
                   <td>{id}</td>
                   <td>
                     <div className={styles.event}>
                       <span>{eventText(t, event)}</span>
                       <EventType name={type} />
-                      {"result" in event && (
+                      {event.result && (
                         <span>
                           {t.result} <code data-stop="stored">&apos;{event.result}&apos;</code>
                         </span>
@@ -157,8 +167,12 @@ function History({
                   </td>
                   <td>
                     <span className={styles.state}>
-                      <StateIcon state={state} />
-                      {id === frame.reading ? t.reading : t.states[state]}
+                      <StateIcon state={same === false ? "Failed" : state} />
+                      {same !== undefined
+                        ? t.compared[same ? "same" : "different"]
+                        : id === frame.reading
+                          ? t.reading
+                          : t.states[state]}
                     </span>
                   </td>
                 </tr>
@@ -200,66 +214,53 @@ function History({
   );
 }
 
-// The only way forward from each step: what the reader does, or lets happen.
-function actionFor(t: Texts, crash: Crash, frames: Frame[], step: number, tried: Crash[]) {
-  const { kind, stage, worker, pending } = frames[step];
-  const { again, follow, ...actions } = t.actions;
-  if (kind === "done") {
-    // The next crash nobody tried yet, in order. After the last one, the explanation.
-    const following = [...crashes.slice(crashes.indexOf(crash)), ...crashes].find(
-      (other) => !tried.includes(other),
-    );
-    return following ? { label: again[following], hint: again.hint, following } : actions.explain;
-  }
-  if (kind === "ready") return actions.begin;
-  if (kind === "idle") return actions.start;
-  if (kind === "saved" || kind === "replay") {
-    // Replay and new work must not look the same.
-    const next = frames[step + 1].kind;
-    const hint = next === "replay" ? follow.saved : next === "done" ? follow.end : follow.fresh;
-    return { label: follow.label, hint };
-  }
-  if (worker === "A" && stage === crash) return actions.kill;
-  if (pending === null) return actions.timer;
-  const { label, hint } = kind === "down" ? actions.timeout : actions.finish;
-  return { label: fill(label, pending), hint: fill(hint, pending) };
-}
+// Choices finished since the page was loaded: going to the explanation and back keeps them.
+// No two scenarios have a choice with the same name.
+const finished = new Set<string>();
 
-// Crashes finished since the page was loaded: going to the explanation and back keeps them.
-const finished = new Set<Crash>();
-
-export function Simulator({
+// Goes through an execution step by step, above and below the line. Each scenario
+// says what can be chosen and what happens then.
+export function Simulator<Choice extends string, F extends Frame>({
   t,
-  code,
+  scenario,
   explanation,
 }: {
   t: Texts;
-  // Where to go after trying every crash.
+  scenario: Scenario<Choice, F>;
+  // Where to go after trying every choice.
   explanation: string;
-  // Lines of repairWorkflow, already highlighted.
-  code: ReactNode[];
 }) {
-  const [{ crash, step }, go] = usePosition();
+  const choices = Object.keys(scenario.histories) as Choice[];
+  const [{ choice, step }, go] = usePosition(scenario);
   const [prediction, setPrediction] = useState<boolean | null>(null);
   const [tried, setTried] = useState(() => [...finished]);
   const id = useId();
 
-  const frames = simulate(crash);
+  const history = scenario.histories[choice];
+  const frames = scenario.simulate(choice);
   const frame = frames[step];
   const { kind, worker, line, quote } = frame;
   const last = frames.length - 1;
-  const asks = kind === "down" && prediction === null;
+  const asks = frame.asks && prediction === null;
   const activity = frame.pending?.activity ?? "createQuote";
-  const seen = step === last ? [...tried, crash] : tried;
-  const action = actionFor(t, crash, frames, step, seen);
-  const marks = marksAt(frames, step);
+  const seen: string[] = step === last ? [...tried, choice] : tried;
+  // After the end, the next choice nobody tried yet, in order. Then, the explanation.
+  const following = [...choices.slice(choices.indexOf(choice)), ...choices].find(
+    (other) => !seen.includes(other),
+  );
+  const { again, explain } = t.actions;
+  const action =
+    step < last
+      ? scenario.actionFor(frames, step)
+      : following
+        ? { label: again[following], hint: again.hint }
+        : explain;
 
   // Only a press that goes forward moves anything. The page already shows the
   // result of the step: the motion, all in CSS, tells how it came to be.
   const [moving, setMoving] = useState(false);
   const previous = moving ? frames[step - 1] : null;
-  const marked = marksAt(frames, step - 1);
-  const stored = quoteOf(crash);
+  const stored = quoteOf(history);
   const value = `'${stored.result}'`;
   // The value goes down when it is saved, and up when a Worker gets it.
   const flight =
@@ -291,30 +292,30 @@ export function Simulator({
     pressed.current = false;
   });
 
-  const choose = (other: Crash) => {
+  const choose = (other: Choice) => {
     setPrediction(null);
     setMoving(false);
-    go({ crash: other, step: 0 });
+    go({ choice: other, step: 0 });
   };
   const forward = () => {
     pressed.current = true;
-    if ("following" in action) return choose(action.following);
+    if (step === last) return choose(following!);
     if (step + 1 === last) {
-      finished.add(crash);
+      finished.add(choice);
       setTried([...finished]);
     }
     // From here on, the code and the history have to be seen together.
-    if (kind === "ready") {
+    if (step === 0) {
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       story.current!.scrollIntoView({ behavior: still ? "instant" : "smooth" });
     }
     setMoving(true);
-    go({ crash, step: step + 1 });
+    go({ choice, step: step + 1 });
   };
   const back = () => {
     pressed.current = step === 1;
     setMoving(false);
-    go({ crash, step: step - 1 });
+    go({ choice, step: step - 1 });
   };
   const predict = (answer: boolean) => {
     pressed.current = true;
@@ -327,6 +328,7 @@ export function Simulator({
       data-wide=""
       ref={root}
       data-kind={kind}
+      data-scenario={scenario.param}
       data-moving={moving || undefined}
       data-flight={flight || undefined}
     >
@@ -334,12 +336,12 @@ export function Simulator({
         <fieldset className={styles.moments}>
           <legend>{t.choose}</legend>
           <p>{t.chooseHint}</p>
-          {crashes.map((moment) => (
+          {choices.map((moment) => (
             <label key={moment}>
               <input
                 type="radio"
                 name={id}
-                checked={moment === crash}
+                checked={moment === choice}
                 onChange={() => choose(moment)}
               />
               <span>
@@ -359,10 +361,10 @@ export function Simulator({
         <div className={styles.stage}>
           <div className={styles.guide}>
             <p className={styles.narration} aria-live="polite" ref={story}>
-              {prediction !== null && frames[step - 1]?.kind === "idle" && (
-                <strong>{prediction === (crash !== "wait") ? t.right : t.wrong} </strong>
+              {prediction !== null && frame.answer !== undefined && (
+                <strong>{prediction === frame.answer ? t.right : t.wrong} </strong>
               )}
-              <WithCode text={t.stories[crash][step]} />
+              <WithCode text={t.stories[choice][step]} />
             </p>
             <div className={styles.controls}>
               <div className={styles.action}>
@@ -381,10 +383,10 @@ export function Simulator({
                 ) : (
                   <>
                     <p id={`${id}-hint`}>
-                      {kind === "down" && `${prediction ? t.predicted.yes : t.predicted.no} `}
+                      {frame.asks && `${prediction ? t.predicted.yes : t.predicted.no} `}
                       <WithCode text={action.hint} />
                     </p>
-                    {action === t.actions.explain ? (
+                    {action === explain ? (
                       <Link
                         href={explanation}
                         ref={main as RefObject<HTMLAnchorElement>}
@@ -422,30 +424,33 @@ export function Simulator({
               <span>{fill(t.status[kind], { worker: String(worker) })}</span>
             </div>
             <p className={styles.workers} aria-hidden="true">
-              <span>A</span>
-              <span>B</span>
+              {scenario.heads.map((head) => (
+                <span key={head}>{head}</span>
+              ))}
             </p>
             <pre aria-label="workflows.ts">
               <code>
-                {code.map((content, index) => (
+                {scenario.code(frame).map((content, index) => (
                   <span
                     key={index}
                     className={styles.line}
-                    data-active={index === line ? (kind === "replay" ? "read" : "new") : undefined}
+                    data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
                   >
-                    {(["A", "B"] as const).map((name) => {
-                      const mark = marks[name][index];
-                      return mark ? (
+                    {scenario.gutter(frames, step, index).map((note, column) =>
+                      note?.mark ? (
                         <MarkIcon
-                          key={`${name} ${mark}`}
-                          mark={mark}
-                          label={`Worker ${name}: ${t.marks[mark]}`}
-                          fresh={moving && mark !== marked[name][index]}
+                          key={note.key}
+                          mark={note.mark}
+                          label={note.label}
+                          fresh={
+                            moving &&
+                            note.key !== scenario.gutter(frames, step - 1, index)[column]?.key
+                          }
                         />
                       ) : (
-                        <span key={name} />
-                      );
-                    })}
+                        <span key={column}>{note?.text}</span>
+                      ),
+                    )}
                     <span data-stop={index === 1 ? "source" : undefined}>{content}</span>
                   </span>
                 ))}
@@ -457,6 +462,7 @@ export function Simulator({
                   <MarkIcon mark={mark} /> {t.marks[mark]}
                 </span>
               ))}
+              {scenario.legend}
             </p>
             <p className={styles.memory}>
               {t.memory}{" "}
@@ -467,7 +473,7 @@ export function Simulator({
                   </s>{" "}
                 </>
               )}
-              {worker === null && <span>{t.lost}</span>}
+              {(worker === null || quote === "lost") && <span>{t.lost}</span>}
               {worker !== null && quote === null && t.nothing}
               {quote === "known" && (
                 <>
@@ -484,7 +490,7 @@ export function Simulator({
 
       <History
         t={t}
-        crash={crash}
+        history={history}
         frame={frame}
         before={previous?.saved ?? Infinity}
         settle={() => setMoving(false)}
@@ -499,7 +505,7 @@ export function Simulator({
       <details className={styles.transcript}>
         <summary>{t.transcript}</summary>
         <ol>
-          {t.stories[crash].map((text, index) => (
+          {t.stories[choice].map((text, index) => (
             <li key={index}>
               <WithCode text={text} />
             </li>

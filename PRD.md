@@ -139,10 +139,10 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 | Escenario | Qué hace la persona | Lección |
 |---|---|---|
 | A. Matar el Worker | Elige el momento de la caída y levanta otro | 0.2 |
-| C. Cambiar el orden | Intercambia dos pasos con una ejecución abierta | 2.1 |
+| C. Cambiar el código | Publica uno de tres cambios con una ejecución abierta. Solo cambiar el orden la deja trabada | 2.1 |
 | D. Perder la respuesta | Corta la red después del cobro, con y sin clave de idempotencia | 2.4 |
 
-- **Orden de construcción:** A, D, C. Si hace falta recortar, C pasa a un diagrama. A y D no se recortan: D muestra que Temporal no elimina la necesidad de idempotencia.
+- **Orden de construcción:** A, C, D. Los tres comparten controles, movimiento e historial, y cada uno agrega su modelo y sus textos. D no se recorta: muestra que Temporal no elimina la necesidad de idempotencia.
 - **Predecir el siguiente Event**, que iba a ser el escenario B, se hace en la 1.3 con historiales grabados y preguntas. No hay nada que animar y la página no suma JavaScript.
 - Es una función pura en el navegador: sin red, sin azar y sin reloj real.
 - **Los historiales se graban, no se inventan.** Cada escenario se ejecuta contra un servidor local de Temporal, y un test comprueba que el simulador muestre los mismos Events, en el mismo orden. Volver a grabarlos en CI queda para la fase 4, porque necesita el CLI de Temporal en la PC.
@@ -276,6 +276,7 @@ examples/typescript/     Taller, proyecto real probado en CI
 examples/first-workflow/ el proyecto mínimo de la lección 1.1
 examples/workflows-and-activities/ la comparación de la lección 1.2
 examples/read-an-event-history/ los historiales de la lección 1.3
+examples/replay-and-determinism/ los cambios de código de la lección 2.1
 docs/research/           informes que respaldan este PRD
 ```
 
