@@ -4,9 +4,11 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { EventHistory } from "@/components/event-history";
 import { Compare, ExampleCode, repairVersions, repairWorkflow } from "@/components/example-code";
-import { Pieces, Roles } from "@/components/pieces";
+import { Option, Options } from "@/components/options";
+import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
+import { Moment, Span, Timeline, Track } from "@/components/timeline";
 import type { Slug } from "@/content/lessons";
 import { lessons } from "@/content/path";
 import { lessonPath, stages, type Stage } from "@/content/stages";
@@ -63,8 +65,20 @@ const lessonComponents = (t: Dictionary, current: Stage, explanation: string) =>
   EventHistory: (props: Omit<ComponentProps<typeof EventHistory>, "t">) => (
     <EventHistory t={t.history} {...props} />
   ),
-  Pieces: () => <Pieces t={t.pieces} />,
-  Roles: () => <Roles t={t.roles} />,
+  Diagram,
+  Programs,
+  Program,
+  Service,
+  Piece,
+  Call,
+  Timeline: (props: Omit<ComponentProps<typeof Timeline>, "t">) => (
+    <Timeline t={t.timeline} {...props} />
+  ),
+  Track: (props: Omit<ComponentProps<typeof Track>, "t">) => <Track t={t.timeline} {...props} />,
+  Span: (props: Omit<ComponentProps<typeof Span>, "t">) => <Span t={t.timeline} {...props} />,
+  Moment,
+  Options,
+  Option,
   Steps,
   Step,
   Question: (props: Omit<ComponentProps<typeof Question>, "t">) => (

@@ -10,7 +10,23 @@ To ask for it, your API uses a **Client**, an object from the Temporal SDK that 
 
 Above the line are your programs. Below it, the service that connects them. Notice who calls whom.
 
-<Roles />
+<Diagram>
+  <Programs>
+    <Program name="Client">
+      Lives inside your application. Here, in the workshop's API.
+      <Call>“Start repair 17.”</Call>
+    </Program>
+    <Program name="Worker">
+      Another program of yours, which stays on. It has your code and runs it.
+      <Call>“Is there any work in the taller queue?”</Call>
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Records what happens and hands out what is left. It does not have your code.
+    <Piece name="Event History">What already happened in each repair.</Piece>
+    <Piece name="Task Queue">The tasks waiting for a Worker. This one is called taller.</Piece>
+  </Service>
+</Diagram>
 
 The other new piece is the **Task Queue**: the queue where tasks wait for a Worker. The Event History says what already happened. The Task Queue, what is left to do.
 

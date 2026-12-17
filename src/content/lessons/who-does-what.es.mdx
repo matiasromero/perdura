@@ -10,7 +10,23 @@ Para pedirla usa un **Client**, un objeto del SDK de Temporal que sabe hablar co
 
 Sobre la línea están tus programas. Debajo, el servicio que los conecta. Fíjate en quién llama a quién.
 
-<Roles />
+<Diagram>
+  <Programs>
+    <Program name="Client">
+      Vive dentro de tu aplicación. Aquí, en la API del taller.
+      <Call>“Empieza la reparación 17.”</Call>
+    </Program>
+    <Program name="Worker">
+      Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.
+      <Call>“¿Hay trabajo en la cola taller?”</Call>
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Anota lo que pasa y reparte lo que falta. No tiene tu código.
+    <Piece name="Event History">Lo que ya pasó en cada reparación.</Piece>
+    <Piece name="Task Queue">Las tareas que esperan un Worker. Esta se llama taller.</Piece>
+  </Service>
+</Diagram>
 
 La otra pieza nueva es la **Task Queue**: la cola donde las tareas esperan un Worker. El Event History dice lo que ya pasó. La Task Queue, lo que falta hacer.
 

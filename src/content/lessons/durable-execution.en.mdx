@@ -14,7 +14,19 @@ In the previous lesson, three steps ended up split between two jobs, a cron and 
 
 That code needs something to run it and something to remember how far it got. Temporal keeps them apart. Above the line is what can die. Below it, what stays saved.
 
-<Pieces />
+<Diagram>
+  <Programs>
+    <Program name="Worker">
+      The process that runs your code. It can die at any moment.
+      <Piece name="Workflow">Your function. It decides the steps and their order: create a quote, wait 3 days and remind the customer.</Piece>
+      <Piece name="Activity">Each job the Workflow asks for in the outside world, such as sending that reminder.</Piece>
+    </Program>
+  </Programs>
+  <Service>
+    <Piece name="Temporal Service">Hands out the work and saves every step. It does not run your code.</Piece>
+    <Piece name="Event History">The list of what already happened. If a Worker dies, another one uses it to continue.</Piece>
+  </Service>
+</Diagram>
 
 </Stage>
 
@@ -42,6 +54,53 @@ One rule follows from that:
 
 - **If the result was saved, the Activity does not run again.**
 - **If the Worker died before reporting it, it runs once more.** The service does not know whether it managed to do anything. It waits for the timeout, 10 seconds in this code, and tries again.
+
+<Options ask="When does Worker A die?">
+  <Option name="After reporting the result">
+
+    The result of `createQuote` is already in the Event History. No Worker runs it again.
+
+    <Timeline title="`createQuote`, with 10 seconds to answer" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={1} as="done">creates the quote and reports it</Span>
+      </Track>
+      <Moment at={3}>Worker A dies</Moment>
+      <Track name="Worker B">
+        <Span from={3} to={15} as="wait">nothing to repeat</Span>
+      </Track>
+      <Track name="Start-To-Close" saved>
+        <Span from={0} to={1} as="done">attempt 1, result saved</Span>
+      </Track>
+      <Track name="Event History" saved>
+        <Span from={1} to={1} as="done">`ActivityTaskCompleted`</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="Before reporting it">
+
+    The service does not know what happened. It waits the 10 seconds, lets 1 more go by and hands it to Worker B. The quote is created twice.
+
+    <Timeline title="`createQuote`, with 10 seconds to answer" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={1} as="lost">creates the quote, but does not report it</Span>
+      </Track>
+      <Moment at={1}>Worker A dies</Moment>
+      <Track name="Worker B">
+        <Span from={11} to={12} as="done">creates it again</Span>
+      </Track>
+      <Track name="Start-To-Close" saved>
+        <Span from={0} to={10} as="failed">attempt 1, time runs out</Span>
+        <Span from={10} to={11} as="wait">waits before retrying</Span>
+        <Span from={11} to={12} as="done">attempt 2, result saved</Span>
+      </Track>
+      <Track name="Event History" saved>
+        <Span from={12} to={12} as="done">`ActivityTaskCompleted`</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+</Options>
 
 What you saw in the practice are executions recorded on a real server. The histories have the same 22 Events, whenever the Worker dies. Only the attempt number changes, on the Activity that was cut off.
 
