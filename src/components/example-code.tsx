@@ -2,25 +2,12 @@ import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
 import styles from "./example-code.module.css";
 
-// The lessons show the files that run in examples/, never a copy.
-const files = {
-  "client.ts": readFileSync("examples/typescript/src/client.ts", "utf8"),
-  "worker.ts": readFileSync("examples/typescript/src/worker.ts", "utf8"),
-  "workflows.ts": readFileSync("examples/typescript/src/workflows.ts", "utf8"),
-  "first-workflow/activities.ts": readFileSync("examples/first-workflow/activities.ts", "utf8"),
-  "first-workflow/client.ts": readFileSync("examples/first-workflow/client.ts", "utf8"),
-  "first-workflow/worker.ts": readFileSync("examples/first-workflow/worker.ts", "utf8"),
-  "first-workflow/workflows.ts": readFileSync("examples/first-workflow/workflows.ts", "utf8"),
-  "read-an-event-history/workflows.ts": readFileSync("examples/read-an-event-history/workflows.ts", "utf8"),
-  "replay-and-determinism/workflows.ts": readFileSync("examples/replay-and-determinism/workflows.ts", "utf8"),
-  "replay-and-determinism/longer-wait.ts": readFileSync("examples/replay-and-determinism/changes/longer-wait.ts", "utf8"),
-  "replay-and-determinism/new-step.ts": readFileSync("examples/replay-and-determinism/changes/new-step.ts", "utf8"),
-  "replay-and-determinism/reorder.ts": readFileSync("examples/replay-and-determinism/changes/reorder.ts", "utf8"),
-  "workflows-and-activities/activities.ts": readFileSync("examples/workflows-and-activities/activities.ts", "utf8"),
-  "workflows-and-activities/workflows.ts": readFileSync("examples/workflows-and-activities/workflows.ts", "utf8"),
-};
-
-const linesOf = (file: keyof typeof files) => files[file].trimEnd().split("\n");
+// The lessons show the files that run in examples/, never a copy. `file` is a
+// path inside it, read while the pages are built. They are all static, so the
+// server never needs examples/, and Turbopack must not trace it, node_modules
+// included.
+const linesOf = (file: string) =>
+  readFileSync(/* turbopackIgnore: true */ `examples/${file}`, "utf8").trimEnd().split("\n");
 
 const token = /(\b(?:import|type|from|const|export|async|function|await|typeof)\b)|('[^']*')/;
 
@@ -33,25 +20,34 @@ function Line({ text }: { text: string }) {
   });
 }
 
-// The lines of one function of a file.
-function functionIn(file: keyof typeof files, name: string) {
+// The lines of one top-level declaration of a file: from where it starts to its
+// closing line at column 0, or to that same line. Any name of a destructuring
+// finds it.
+function declarationIn(file: string, name: string) {
   const lines = linesOf(file);
-  const start = lines.findIndex((line) => line.startsWith(`export async function ${name}(`));
-  return lines.slice(start, lines.indexOf("}", start) + 1);
+  const declares = new RegExp(
+    `^(export )?(async )?(function|class|interface|type|const) ({[^}]*\\b)?${name}\\b`,
+  );
+  const start = lines.findIndex((line) => declares.test(line));
+  // Stryker disable next-line all: only a lesson that does not build has this.
+  if (start < 0) throw new Error(`examples/${file} has no top-level declaration of ${name}.`);
+  // The next line at column 0 that does not close it, or the end of the file.
+  const end = [...lines, "."].findIndex((line, index) => index > start && /^[^\s)\]}]/.test(line));
+  return lines.slice(start, end).join("\n").trimEnd().split("\n");
 }
 
 // The Workflow of a simulator, one node per line.
-const linesFor = (file: keyof typeof files) =>
-  functionIn(file, "repairWorkflow").map((line, index) => <Line key={index} text={line} />);
+const linesFor = (file: string) =>
+  declarationIn(file, "repairWorkflow").map((line, index) => <Line key={index} text={line} />);
 
-export const repairWorkflow = linesFor("workflows.ts");
+export const repairWorkflow = linesFor("typescript/src/workflows.ts");
 
 // The same one, and the changes the reader can deploy.
 export const repairVersions = {
   current: linesFor("replay-and-determinism/workflows.ts"),
-  reorder: linesFor("replay-and-determinism/reorder.ts"),
-  "longer-wait": linesFor("replay-and-determinism/longer-wait.ts"),
-  "new-step": linesFor("replay-and-determinism/new-step.ts"),
+  reorder: linesFor("replay-and-determinism/changes/reorder.ts"),
+  "longer-wait": linesFor("replay-and-determinism/changes/longer-wait.ts"),
+  "new-step": linesFor("replay-and-determinism/changes/new-step.ts"),
 };
 
 // Two listings to read one against the other.
@@ -63,10 +59,10 @@ export function Compare({ children }: { children: ReactNode }) {
   );
 }
 
-// A whole file, or only one function of it.
-export function ExampleCode({ file, only }: { file: keyof typeof files; only?: string }) {
+// A whole file, or only one top-level declaration of it.
+export function ExampleCode({ file, only }: { file: string; only?: string }) {
   const name = file.split("/").at(-1);
-  const lines = only ? functionIn(file, only) : linesOf(file);
+  const lines = only ? declarationIn(file, only) : linesOf(file);
   return (
     <figure className={styles.figure}>
       <figcaption>

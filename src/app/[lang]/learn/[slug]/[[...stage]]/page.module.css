@@ -187,13 +187,6 @@
   margin-top: 2.25rem;
 }
 
-.lesson > .unwritten {
-  margin-top: 2rem;
-  padding-top: 2rem;
-  border-top: 1px dashed var(--control-border);
-  font-weight: 600;
-}
-
 .lesson > .tested {
   color: var(--text-secondary);
   font-size: 1rem;

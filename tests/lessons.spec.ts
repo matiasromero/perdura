@@ -1,9 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { levels } from "../src/content/lessons";
+import { pathEn } from "../src/content/path.en";
+import { pathEs } from "../src/content/path.es";
 import { expect, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
 const stages = ["", "practice/", "explanation/", "recap/"];
+// Every lesson of the path, in order, with its number.
+const lessons = levels.flatMap((level, levelNumber) =>
+  level.lessons.map((lesson, index) => ({ ...lesson, number: `${levelNumber}.${index + 1}` })),
+);
 
 test("the home page says what this is and leads to the first lesson", async ({ page }) => {
   await page.goto("/es/");
@@ -21,7 +29,7 @@ test("the home page says what this is and leads to the first lesson", async ({ p
   await expect(saved.locator("..")).toHaveCSS("background-color", "rgb(4, 41, 92)");
   await expect(saved).toBeInViewport();
 
-  await expect(page.getByText(/^Son 35 lecciones en 7 niveles, 7 listas\./)).toBeVisible();
+  await expect(page.getByText(/^Son 35 lecciones en 7 niveles\. Cada una/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Ver el camino" })).toHaveAttribute(
     "href",
     "/es/path/",
@@ -34,12 +42,12 @@ test("the home page says what this is and leads to the first lesson", async ({ p
   await expect(page).toHaveURL(/\/es\/learn\/half-finished-process\/$/);
 });
 
-test("the path lists every lesson and tells what is ready", async ({ page }) => {
+test("the path lists every lesson with its summary", async ({ page }) => {
   await page.goto("/es/path/");
   await expect(page).toHaveTitle("El camino, de cero a producción · Perdura");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/es\/path\/$/);
   const path = page.getByRole("main");
-  await expect(path.getByText("35 lecciones, 7 listas.")).toBeVisible();
+  await expect(path.getByText("35 lecciones en 7 niveles.", { exact: true })).toBeVisible();
 
   const levels = path.getByRole("region");
   await expect(levels).toHaveCount(7);
@@ -52,25 +60,26 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
     "Operar",
     "Diseñar",
   ]);
-  await expect(path.getByText("Nivel 0. 3 de 4 listas")).toBeVisible();
-  await expect(path.getByText("Nivel 1. 3 de 4 listas")).toBeVisible();
-  await expect(path.getByText("Nivel 2. 1 de 6 listas")).toBeVisible();
-  await expect(path.getByText("Nivel 6. 0 de 4 listas")).toBeVisible();
-
-  const first = levels.first().getByRole("listitem");
-  await expect(first).toContainText(["0.1", "0.2", "0.3", "0.4"]);
-  await expect(first).toContainText([
-    "Disponible",
-    "Disponible",
-    "Disponible",
-    "Próximamente",
+  await expect(levels.getByRole("paragraph").filter({ hasText: /^Nivel/ })).toHaveText([
+    "Nivel 0. 4 lecciones",
+    "Nivel 1. 4 lecciones",
+    "Nivel 2. 6 lecciones",
+    "Nivel 3. 6 lecciones",
+    "Nivel 4. 5 lecciones",
+    "Nivel 5. 6 lecciones",
+    "Nivel 6. 4 lecciones",
   ]);
-  // Only what can be read now has a summary.
-  await expect(first.getByRole("paragraph")).toHaveCount(3);
-  await expect(path.getByRole("listitem")).toHaveCount(35);
-  await expect(path.getByText("Disponible")).toHaveCount(7);
-  await expect(path.getByRole("listitem").getByRole("paragraph")).toHaveCount(7);
+
+  // Every lesson can be read, so none says it: its number, its title and its idea.
+  await expect(path.getByRole("listitem")).toHaveText(
+    lessons.map(({ slug, number }) => `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}`),
+  );
   await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
+  // Without a column of states, the summary reaches the end of the list.
+  const item = path.getByRole("listitem").first();
+  const summary = (await item.getByRole("paragraph").boundingBox())!;
+  const list = (await item.locator("..").boundingBox())!;
+  expect(Math.round(summary.x + summary.width)).toBe(Math.round(list.x + list.width));
 });
 
 test("every lesson of the path has a page in both languages", async ({ page, request }) => {
@@ -79,7 +88,7 @@ test("every lesson of the path has a page in both languages", async ({ page, req
     const links = await page
       .locator("main li a")
       .evaluateAll((elements) => elements.map((link) => (link as HTMLAnchorElement).pathname));
-    expect(new Set(links).size).toBe(35);
+    expect(links).toEqual(lessons.map(({ slug }) => `/${lang}/learn/${slug}/`));
     for (const link of links) {
       const response = await request.get(link);
       expect(response.status(), link).toBe(200);
@@ -125,52 +134,67 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
 
   await following.getByRole("link", { name: "Siguiente lección" }).click();
   await at("/es/learn/durable-execution/", "Idea");
-  // 0.4 is not written yet, so 0.3 leads to the next one that is.
-  const tested = page.getByText(/^Probado con el SDK de TypeScript 1\.28\.0/);
-  await page.goto("/es/learn/who-does-what/recap/");
-  await expect(tested).toBeVisible();
-  await following
-    .getByRole("link", { name: "Siguiente lección: 1.1, Tu primer Workflow" })
-    .click();
-  await at("/es/learn/first-workflow/", "Idea");
-  await index.getByRole("link", { name: "Repaso" }).click();
-  await at("/es/learn/first-workflow/recap/", "Repaso");
-  await expect(tested).toBeVisible();
-  await following
-    .getByRole("link", { name: "Siguiente lección: 1.2, El Workflow decide, la Activity actúa" })
-    .click();
-  await at("/es/learn/workflows-and-activities/", "Idea");
-  await index.getByRole("link", { name: "Repaso" }).click();
-  await at("/es/learn/workflows-and-activities/recap/", "Repaso");
-  await expect(tested).toBeVisible();
-  await following
-    .getByRole("link", { name: "Siguiente lección: 1.3, Leer un Event History" })
-    .click();
-  await at("/es/learn/read-an-event-history/", "Idea");
-  await index.getByRole("link", { name: "Repaso" }).click();
-  await at("/es/learn/read-an-event-history/recap/", "Repaso");
-  await expect(tested).toBeVisible();
-  await following
-    .getByRole("link", { name: "Siguiente lección: 2.1, Replay y determinismo" })
-    .click();
-  await at("/es/learn/replay-and-determinism/", "Idea");
-  // The last one written says what comes next, without a link.
-  await index.getByRole("link", { name: "Repaso" }).click();
-  await at("/es/learn/replay-and-determinism/recap/", "Repaso");
-  await expect(tested).toBeVisible();
-  await expect(following.getByRole("paragraph")).toHaveText(
-    "La lección 2.2, Los timeouts responden preguntas distintas, está en preparación.",
-  );
-  await expect(following.getByRole("link")).toHaveText([
-    "Volver a la explicación",
-    "Ver el camino completo",
-  ]);
 
-  await index.getByRole("link", { name: "Idea" }).click();
+  // A lesson leads to its level in the path.
+  await page.goto("/es/learn/saga/");
   await page.getByRole("link", { name: "Resistir" }).click();
   await expect(page).toHaveURL(/\/es\/path\/#level-endure$/);
   await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();
 });
+
+// What each recap says around the lesson, in both languages.
+const recap = {
+  es: {
+    texts: pathEs,
+    tested: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3. ",
+    reviewed: "Revisado el",
+    report: "Reportar un error",
+    following: "Continuar",
+    next: "Siguiente lección",
+    last: "Esta fue la última lección del camino.",
+    back: ["Volver a la explicación", "Ver el camino completo"],
+  },
+  en: {
+    texts: pathEn,
+    tested: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3. ",
+    reviewed: "Reviewed on",
+    report: "Report a mistake",
+    following: "Continue",
+    next: "Next lesson",
+    last: "This was the last lesson of the path.",
+    back: ["Back to the explanation", "See the full path"],
+  },
+};
+
+for (const [index, { slug, number, reviewed, tested }] of lessons.entries()) {
+  const next = lessons[index + 1];
+  test(`the recap of ${number} says when it was checked and leads to ${next ? next.number : "the end"}`, async ({
+    page,
+  }) => {
+    for (const [lang, t] of Object.entries(recap)) {
+      await page.goto(`/${lang}/learn/${slug}/recap/`);
+      const date = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" });
+      await expect(
+        page.getByRole("paragraph").filter({ has: page.getByRole("link", { name: t.report }) }),
+      ).toHaveText(`${tested ? t.tested : ""}${t.reviewed} ${date.format(new Date(reviewed))}. ${t.report}`);
+
+      const following = page.getByRole("main").getByRole("navigation", { name: t.following });
+      if (next) {
+        const label = `${t.next}: ${next.number}, ${t.texts.lessons[next.slug].title}`;
+        await expect(following.getByRole("link")).toHaveText([label, ...t.back]);
+        await expect(following.getByRole("link", { name: label })).toHaveAttribute(
+          "href",
+          `/${lang}/learn/${next.slug}/`,
+        );
+        await expect(following.getByRole("paragraph")).toHaveCount(0);
+      } else {
+        // The end of the path: nothing comes next, and the way back stays.
+        await expect(following.getByRole("paragraph")).toHaveText(t.last);
+        await expect(following.getByRole("link")).toHaveText(t.back);
+      }
+    }
+  });
+}
 
 const durable = {
   es: {
@@ -527,33 +551,25 @@ test("lesson 2.1 shows the open repair's code and the error that names its Event
   }
 });
 
-test("every question has one right answer, and explains it either way", async ({ page }) => {
-  for (const [path, count, right] of [
-    ["/es/learn/half-finished-process/practice/", 3, "Así es."],
-    ["/es/learn/half-finished-process/recap/", 2, "Así es."],
-    ["/es/learn/durable-execution/recap/", 3, "Así es."],
-    ["/es/learn/who-does-what/practice/", 3, "Así es."],
-    ["/es/learn/who-does-what/recap/", 3, "Así es."],
-    ["/es/learn/first-workflow/practice/", 3, "Así es."],
-    ["/es/learn/first-workflow/recap/", 3, "Así es."],
-    ["/es/learn/workflows-and-activities/practice/", 3, "Así es."],
-    ["/es/learn/workflows-and-activities/recap/", 3, "Así es."],
-    ["/es/learn/read-an-event-history/practice/", 3, "Así es."],
-    ["/es/learn/read-an-event-history/recap/", 3, "Así es."],
-    ["/es/learn/replay-and-determinism/recap/", 3, "Así es."],
-    ["/en/learn/replay-and-determinism/recap/", 3, "That's right."],
-    ["/en/learn/read-an-event-history/practice/", 3, "That's right."],
-    ["/en/learn/read-an-event-history/recap/", 3, "That's right."],
-    ["/en/learn/workflows-and-activities/practice/", 3, "That's right."],
-    ["/en/learn/workflows-and-activities/recap/", 3, "That's right."],
-    ["/en/learn/half-finished-process/practice/", 3, "That's right."],
-    ["/en/learn/half-finished-process/recap/", 2, "That's right."],
-    ["/en/learn/durable-execution/recap/", 3, "That's right."],
-    ["/en/learn/who-does-what/practice/", 3, "That's right."],
-    ["/en/learn/who-does-what/recap/", 3, "That's right."],
-    ["/en/learn/first-workflow/practice/", 3, "That's right."],
-    ["/en/learn/first-workflow/recap/", 3, "That's right."],
-  ] as const) {
+// Every page with questions, and how many it has, read from the lessons themselves.
+const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
+  const [slug, lang] = file.split(".");
+  return readFileSync(`src/content/lessons/${file}`, "utf8")
+    .split('<Stage name="')
+    .slice(1)
+    .map((part) => {
+      const stage = part.slice(0, part.indexOf('"'));
+      return {
+        path: `/${lang}/learn/${slug}/${stage === "idea" ? "" : `${stage}/`}`,
+        count: part.split("<Question").length - 1,
+        right: lang === "es" ? "Así es." : "That's right.",
+      };
+    })
+    .filter(({ count }) => count > 0);
+});
+
+for (const { path, count, right } of questionPages)
+  test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
     const questions = page.getByRole("group");
     await expect(questions).toHaveCount(count);
@@ -572,8 +588,7 @@ test("every question has one right answer, and explains it either way", async ({
     }
     // Each question keeps its own answer.
     await expect(page.getByRole("radio", { checked: true })).toHaveCount(count);
-  }
-});
+  });
 
 test("the right answers are the right ones, and names look like code", async ({ page }) => {
   for (const [path, answers] of [
@@ -689,59 +704,35 @@ test("the pieces sit on the side of the line where they live", async ({ page }) 
   expect(await left("Activity")).toBeGreaterThan((await left("Workflow")) + 400);
 });
 
-test("an unwritten lesson says so and offers another way to learn", async ({ page }) => {
-  await page.goto("/es/learn/saga/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saga: deshacer en orden");
-  await expect(page).toHaveTitle("Saga: deshacer en orden · Perdura");
-  await expect(page.getByText("Lección 2.6")).toBeVisible();
-  await expect(page.getByText("Esta lección todavía no está escrita.")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Dónde aprenderlo hoy, en la documentación oficial",
-  ]);
-  await expect(page.getByRole("main").getByRole("listitem").getByRole("link")).toHaveAttribute(
-    "href",
-    "https://docs.temporal.io/design-patterns/saga-pattern",
-  );
-  await expect(page.getByRole("link", { name: "Reportar un error" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Etapas de la lección" })).toHaveCount(0);
+// Each page loads once at the width of a phone, and is measured again after a
+// resize to a desktop. Axe takes most of the time, and half of it goes to the
+// blank page it opens to merge the results of cross-origin frames. The site has
+// none, so legacy mode runs the same rules without that page. It goes away in
+// @axe-core/playwright 5: then, drop it.
+async function fits(page: Page, path: string) {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(path);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
+    // On a phone, the text uses the whole width.
+    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+    if (width === 320) expect(title?.width, path).toBe(280);
+    const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+    expect(violations, `${path} at ${width}px`).toEqual([]);
+  }
+}
 
-  const following = page.getByRole("main").getByRole("navigation", { name: "Continuar" });
-  await expect(following.getByRole("paragraph")).toHaveText(
-    "Lista para leer ahora: El proceso que se cae a la mitad",
-  );
-  const links = following.getByRole("link");
-  await expect(links).toHaveCount(2);
-  await expect(links.first()).toHaveAttribute("href", "/es/learn/half-finished-process/");
-  await expect(links.last()).toHaveAttribute("href", "/es/path/");
-});
+for (const path of ["/es/path/", "/en/path/"])
+  test(`${path} is accessible and fits on a phone and a desktop`, ({ page }) => fits(page, path));
 
-for (const path of [
-  "/es/path/",
-  ...["es", "en"].flatMap((lang) =>
-    [
-      "half-finished-process",
-      "durable-execution",
-      "who-does-what",
-      "first-workflow",
-      "workflows-and-activities",
-      "read-an-event-history",
-      "replay-and-determinism",
-    ].flatMap((slug) => stages.map((stage) => `/${lang}/learn/${slug}/${stage}`)),
-  ),
-  "/es/learn/saga/",
-])
-  test(`${path} is accessible and fits on a phone and a desktop`, async ({ page }) => {
-    for (const width of [320, 1440]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(path);
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(0);
-      // On a phone, the text uses the whole width.
-      const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-      if (width === 320) expect(title?.width).toBe(280);
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations).toEqual([]);
-    }
+for (const { slug, number } of lessons)
+  test(`${number} is accessible and fits on a phone and a desktop, in every stage and language`, async ({
+    page,
+  }) => {
+    for (const lang of ["es", "en"])
+      for (const stage of stages) await fits(page, `/${lang}/learn/${slug}/${stage}`);
   });

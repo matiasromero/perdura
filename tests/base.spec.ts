@@ -144,8 +144,6 @@ const unknown = [
   "/xx/",
   "/es/learn/no-existe/",
   "/es/learn/durable-execution/no-existe/",
-  // Only written lessons have stages.
-  "/es/learn/saga/practice/",
 ];
 for (const path of ["/es/no-existe/", "/a/b/c/", ...unknown]) {
   test(`${path} is a bilingual 404`, async ({ page }) => {
