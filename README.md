@@ -2,7 +2,7 @@
 
 Sitio web para aprender [Temporal.io](https://temporal.io) de cero a producción, en español e inglés, con ejemplos en TypeScript.
 
-**Estado:** en construcción. Se puede ver el camino completo, leer cuatro lecciones y usar el simulador, en los dos idiomas. Las otras 31 están en preparación.
+**Estado:** en construcción. Se puede ver el camino completo, leer cinco lecciones y usar el simulador, en los dos idiomas. Las otras 30 están en preparación.
 
 - [PRD.md](PRD.md): qué se construye y por qué
 - [PRODUCT.md](PRODUCT.md): resumen del producto para el trabajo de diseño
@@ -43,7 +43,7 @@ El CI corre en una [PC propia](.github/runner/README.md).
 | Camino: niveles, lecciones y sus fuentes | `src/content/` |
 | Lecciones | `src/content/lessons/`, un archivo MDX por idioma |
 | Simulador | `src/simulator/` |
-| Código que muestran las lecciones | [`examples/typescript/`](examples/typescript/README.md) y [`examples/first-workflow/`](examples/first-workflow/README.md) |
+| Código que muestran las lecciones | [`examples/typescript/`](examples/typescript/README.md), [`examples/first-workflow/`](examples/first-workflow/README.md) y [`examples/workflows-and-activities/`](examples/workflows-and-activities/README.md) |
 
 Para publicar una lección, escribe sus dos archivos MDX y agrégala en `src/content/bodies.ts`. TypeScript avisa si falta una traducción.
 

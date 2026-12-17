@@ -1,0 +1,176 @@
+<Stage name="idea">
+
+<h2 id="same-code">El mismo código, en dos lugares</h2>
+
+El taller busca el precio de un arreglo, pide el repuesto y le avisa al cliente con un mensaje de texto. Si el arreglo cuesta más de 200 USD, no conviene hacerlo.
+
+Estas dos funciones hacen eso, y su cuerpo es igual línea por línea. La primera es un Workflow. La segunda, una Activity.
+
+<Compare>
+  <ExampleCode file="workflows-and-activities/workflows.ts" only="repairWorkflow" />
+  <ExampleCode file="workflows-and-activities/activities.ts" only="handleRepair" />
+</Compare>
+
+Lo que cambia es qué significa cada llamada:
+
+- **En `repairWorkflow`**, cada función es una Activity aparte. El Workflow se la pide al servicio, que guarda su resultado.
+- **En `handleRepair`**, son llamadas comunes de JavaScript. Para el servicio, todo el cuerpo es un solo paso.
+
+Las dos funcionan cuando nada falla. La diferencia aparece cuando algo sale mal.
+
+<h2 id="split">Decidir y actuar</h2>
+
+- **El Workflow decide:** qué paso sigue, si vale la pena hacerlo, cuánto esperar. Aquí va `if (price > 200)`.
+- **La Activity actúa:** llama a otra API, escribe en una base de datos, envía un mensaje.
+
+Para ubicar una línea, pregúntate: **¿toca algo fuera de mi programa?** Si la respuesta es sí, va en una Activity.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="predict">El mensaje falla. ¿Qué se repite?</h2>
+
+Hoy el servicio de mensajes anda mal: `textCustomer` falla en los dos primeros intentos y funciona en el tercero. Cuando una Activity falla, el servicio la intenta otra vez.
+
+<ExampleCode file="workflows-and-activities/activities.ts" />
+
+<ExampleCode file="workflows-and-activities/workflows.ts" />
+
+<Question
+  ask="1. Ejecutas `oneStepWorkflow`, que llama a `handleRepair`. ¿Cuántas veces se pide el repuesto?"
+  options={["Una.", "Dos.", "Tres."]}
+  right={3}
+>
+  El reintento empieza por la primera línea de la Activity. Son tres intentos de `handleRepair` y tres repuestos, aunque solo fallaba el mensaje.
+</Question>
+
+<Question
+  ask="2. Ahora ejecutas `repairWorkflow`. ¿Cuántas veces se pide el repuesto?"
+  options={["Una.", "Tres.", "Ninguna, hasta que salga el mensaje."]}
+  right={1}
+>
+  `orderPart` terminó y su resultado quedó guardado. El servicio solo vuelve a intentar `textCustomer`.
+</Question>
+
+<Question
+  ask="3. En `repairWorkflow`, cambias `orderPart(device)` por un `fetch` a la API del proveedor. ¿Qué pasa al ejecutarlo?"
+  options={["Funciona igual que antes.", "Se detiene ahí hasta que corrijas el código.", "La ejecución termina con un error."]}
+  right={2}
+>
+  El Workflow corre aislado, y ahí `fetch` no existe. El Worker muestra `fetch is not defined` y la ejecución queda abierta. Si corriges el código y reinicias el Worker, sigue donde estaba, sin buscar el precio de nuevo.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="retry">Una Activity se reintenta entera</h2>
+
+<table>
+  <caption>Veces que se ejecutó cada función, con dos fallos del mensaje</caption>
+  <thead>
+    <tr>
+      <th scope="col">Función</th>
+      <th scope="col">Todo en una Activity</th>
+      <th scope="col">Una Activity por acción</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row"><code>findPrice</code></th>
+      <td>3</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>orderPart</code></th>
+      <td>3</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>textCustomer</code></th>
+      <td>3</td>
+      <td>3</td>
+    </tr>
+  </tbody>
+</table>
+
+El servicio no mira dentro de una Activity: sabe si terminó o no. Como `handleRepair` no había terminado, empezó de nuevo.
+
+Por eso una Activity no es solo una función auxiliar. **Es la unidad que el servicio guarda y reintenta.** Al separar dos acciones, eliges qué se puede repetir sin la otra.
+
+<h2 id="visible">Lo que separas queda a la vista</h2>
+
+El mensaje sigue fallando y alguien pregunta si el repuesto ya está pedido. Con `repairWorkflow`, el historial responde: `orderPart` está completada. Con `handleRepair`, solo dice que hay una Activity pendiente.
+
+<h2 id="isolated">Por qué el Workflow corre aislado</h2>
+
+Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la primera línea. Si esa función pidiera el repuesto por su cuenta, lo pediría otra vez. Por eso el SDK no le da acceso a lo de afuera:
+
+- **No hay red ni disco.** `fetch` no existe.
+- **No hay módulos de Node.js.** Si el archivo importa uno, el Worker no arranca. De las Activities se importan solo los tipos, con `import type`.
+
+<Note>`Date` y `Math.random()` sí se pueden usar. Dentro de un Workflow, el SDK los cambia por versiones que dan lo mismo si el código se vuelve a ejecutar.</Note>
+
+<h2 id="production">En producción</h2>
+
+- **Separa lo que no quieres repetir.** Si dos acciones van en la misma Activity y falla la segunda, la primera ocurre otra vez.
+- **No hagas una Activity por línea.** Cada una agrega Events y viajes al servicio. Los cálculos simples quedan en el Workflow, y varias lecturas seguidas pueden ir juntas: repetirlas no cambia nada.
+- **Lleva el cálculo pesado a una Activity,** aunque no toque nada de afuera. Un Workflow que calcula durante segundos puede fallar y demora a los demás.
+- **Separar no evita todos los duplicados.** Si el Worker muere después de pedir el repuesto y antes de informarlo, `orderPart` también se repite. Cómo resolverlo es el tema de la lección 2.4.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Quieres redondear el precio a la decena antes de usarlo. ¿Dónde va ese cálculo?"
+  options={["En una Activity nueva.", "En el Workflow.", "En el Client."]}
+  right={2}
+>
+  No toca nada fuera del programa y es inmediato. Una Activity solo agregaría un viaje al servicio.
+</Question>
+
+<Question
+  ask="Una Activity cobra la reparación y después envía el recibo. El envío falla. ¿Qué hace el reintento?"
+  options={["Cobra otra vez.", "Solo envía el recibo.", "Nada: el cobro ya está guardado."]}
+  right={1}
+>
+  El servicio no sabe que el cobro salió bien: para él, la Activity no terminó. Cobrar y enviar el recibo deberían ser dos Activities.
+</Question>
+
+<Question
+  ask="¿Qué distingue a una Activity de una función auxiliar?"
+  options={["Corre en el Temporal Service.", "No puede fallar.", "El servicio guarda su resultado y la reintenta por separado."]}
+  right={3}
+>
+  Su código corre en tu Worker, como el resto, y puede fallar. Lo que cambia es que el servicio sabe si terminó.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/workflows-and-activities">examples/workflows-and-activities</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otra terminal, inicia el Worker con `node worker.ts`. Ahí vas a ver cada función que se ejecuta.
+3. En una tercera, ejecuta `node client.ts oneStepWorkflow`. El Worker muestra `orderPart` tres veces, entre los avisos de los dos fallos.
+4. Ejecuta `node client.ts repairWorkflow`. Ahora `orderPart` aparece una sola vez.
+
+<h2 id="extend">Cambia una decisión</h2>
+
+El taller quiere avisarle al cliente también cuando el arreglo no conviene.
+
+1. En `repairWorkflow`, llama a `textCustomer` antes de devolver `'not worth it'`.
+2. Reinicia el Worker y ejecuta `node client.ts repairWorkflow laptop`.
+
+Tiene que mostrar `not worth it`. En `http://localhost:8233`, la ejecución tiene 17 Events; sin el cambio serían 11. No tocaste ninguna Activity: cambió la decisión, no las acciones.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. El Workflow decide los pasos. Lo que toca el mundo exterior va en una Activity.
+2. Una Activity se reintenta entera. Lo que no quieres repetir va en otra.
+3. Cada Activity es un paso que el historial puede mostrar.
+
+</Stage>
