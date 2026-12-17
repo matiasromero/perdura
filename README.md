@@ -43,7 +43,7 @@ El CI corre en una [PC propia](.github/runner/README.md).
 | Camino: niveles, lecciones y sus fuentes | `src/content/` |
 | Lecciones | `src/content/lessons/`, un archivo MDX por idioma |
 | Simulador | `src/simulator/` |
-| Código que muestran las lecciones | [`examples/typescript/`](examples/typescript/README.md) |
+| Código que muestran las lecciones | [`examples/typescript/`](examples/typescript/README.md) y [`examples/first-workflow/`](examples/first-workflow/README.md) |
 
 Para publicar una lección, escribe sus dos archivos MDX y agrégala en `src/content/bodies.ts`. TypeScript avisa si falta una traducción.
 

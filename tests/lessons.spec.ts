@@ -21,7 +21,7 @@ test("the home page says what this is and leads to the first lesson", async ({ p
   await expect(saved.locator("..")).toHaveCSS("background-color", "rgb(4, 41, 92)");
   await expect(saved).toBeInViewport();
 
-  await expect(page.getByText(/^Son 35 lecciones en 7 niveles, 2 listas\./)).toBeVisible();
+  await expect(page.getByText(/^Son 35 lecciones en 7 niveles, 4 listas\./)).toBeVisible();
   await expect(page.getByRole("link", { name: "Ver el camino" })).toHaveAttribute(
     "href",
     "/es/path/",
@@ -39,7 +39,7 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
   await expect(page).toHaveTitle("El camino, de cero a producción · Perdura");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/es\/path\/$/);
   const path = page.getByRole("main");
-  await expect(path.getByText("35 lecciones, 2 listas.")).toBeVisible();
+  await expect(path.getByText("35 lecciones, 4 listas.")).toBeVisible();
 
   const levels = path.getByRole("region");
   await expect(levels).toHaveCount(7);
@@ -52,7 +52,8 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
     "Operar",
     "Diseñar",
   ]);
-  await expect(path.getByText("Nivel 0. 2 de 4 listas")).toBeVisible();
+  await expect(path.getByText("Nivel 0. 3 de 4 listas")).toBeVisible();
+  await expect(path.getByText("Nivel 1. 1 de 4 listas")).toBeVisible();
   await expect(path.getByText("Nivel 6. 0 de 4 listas")).toBeVisible();
 
   const first = levels.first().getByRole("listitem");
@@ -60,14 +61,14 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
   await expect(first).toContainText([
     "Disponible",
     "Disponible",
-    "Próximamente",
+    "Disponible",
     "Próximamente",
   ]);
   // Only what can be read now has a summary.
-  await expect(first.getByRole("paragraph")).toHaveCount(2);
+  await expect(first.getByRole("paragraph")).toHaveCount(3);
   await expect(path.getByRole("listitem")).toHaveCount(35);
-  await expect(path.getByText("Disponible")).toHaveCount(2);
-  await expect(path.getByRole("listitem").getByRole("paragraph")).toHaveCount(2);
+  await expect(path.getByText("Disponible")).toHaveCount(4);
+  await expect(path.getByRole("listitem").getByRole("paragraph")).toHaveCount(4);
   await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
 });
 
@@ -123,10 +124,20 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
 
   await following.getByRole("link", { name: "Siguiente lección" }).click();
   await at("/es/learn/durable-execution/", "Idea");
+  // 0.4 is not written yet, so 0.3 leads to the next one that is.
+  const tested = page.getByText(/^Probado con el SDK de TypeScript 1\.28\.0/);
+  await page.goto("/es/learn/who-does-what/recap/");
+  await expect(tested).toBeVisible();
+  await following
+    .getByRole("link", { name: "Siguiente lección: 1.1, Tu primer Workflow" })
+    .click();
+  await at("/es/learn/first-workflow/", "Idea");
+  // The last one written says what comes next, without a link.
   await index.getByRole("link", { name: "Repaso" }).click();
-  await at("/es/learn/durable-execution/recap/", "Repaso");
+  await at("/es/learn/first-workflow/recap/", "Repaso");
+  await expect(tested).toBeVisible();
   await expect(following.getByRole("paragraph")).toHaveText(
-    "La lección 0.3, Quién hace qué, está en preparación.",
+    "La lección 1.2, El Workflow decide, la Activity actúa, está en preparación.",
   );
   await expect(following.getByRole("link")).toHaveText([
     "Volver a la explicación",
@@ -134,9 +145,9 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   ]);
 
   await index.getByRole("link", { name: "Idea" }).click();
-  await page.getByRole("link", { name: "Orientarse" }).click();
-  await expect(page).toHaveURL(/\/es\/path\/#level-orient$/);
-  await expect(page.getByRole("heading", { name: "Orientarse" })).toBeInViewport();
+  await page.getByRole("link", { name: "Construir" }).click();
+  await expect(page).toHaveURL(/\/es\/path\/#level-build$/);
+  await expect(page.getByRole("heading", { name: "Construir" })).toBeInViewport();
 });
 
 const durable = {
@@ -253,14 +264,93 @@ test("the first lesson draws the split process and does not claim tested code", 
   await expect(page.getByText(/^Revisado el 16 de diciembre de 2026\./)).toBeVisible();
 });
 
+test("the programs sit above the line, and both call the service", async ({ page }) => {
+  for (const [lang, calls] of [
+    ["es", ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola taller?”"]],
+    ["en", ["“Start repair 17.”", "“Is there any work in the taller queue?”"]],
+  ] as const)
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/learn/who-does-what/`);
+      await expect(page.locator("dt")).toHaveText([
+        "Client",
+        "Worker",
+        "Temporal Service",
+        "Event History",
+        "Task Queue",
+      ]);
+      await expect(page.locator("dd p")).toHaveText([...calls]);
+      // Drawn arrows, pointing at the line. They say nothing to a screen reader.
+      await expect(page.locator("dd p svg[aria-hidden=true]")).toHaveCount(2);
+
+      const line = (await page.getByText("Temporal Service", { exact: true }).boundingBox())!;
+      const [client, worker] = await Promise.all(
+        calls.map(async (call) => (await page.getByText(call).boundingBox())!),
+      );
+      expect(worker.y).toBeLessThan(line.y);
+      // Side by side with room for it, and one above the other without it.
+      if (width === 1440) expect(client.y).toBe(worker.y);
+      else expect(client.y).toBeLessThan(worker.y - 100);
+    }
+});
+
+test("the practice of 0.3 shows the two programs that run", async ({ page }) => {
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/who-does-what/practice/`);
+    await expect(page.locator("figcaption")).toHaveText(["client.ts", "worker.ts"]);
+    for (const file of ["client.ts", "worker.ts"]) {
+      const listing = page.locator(`pre[aria-label="${file}"]`);
+      expect(await listing.textContent()).toBe(
+        readFileSync(`examples/typescript/src/${file}`, "utf8"),
+      );
+      // The name they share, which the questions are about.
+      await expect(listing.locator("i").filter({ hasText: /^'taller'$/ })).toHaveCount(1);
+    }
+  }
+});
+
+test("lesson 1.1 shows the four files of its project", async ({ page }) => {
+  for (const lang of ["es", "en"])
+    for (const [stage, files] of [
+      ["", ["activities.ts", "workflows.ts"]],
+      ["practice/", ["worker.ts", "client.ts"]],
+    ] as const) {
+      await page.goto(`/${lang}/learn/first-workflow/${stage}`);
+      await expect(page.locator("figcaption")).toHaveText([...files]);
+      for (const file of files)
+        expect(await page.locator(`pre[aria-label="${file}"]`).textContent()).toBe(
+          readFileSync(`examples/first-workflow/${file}`, "utf8"),
+        );
+    }
+  // What the lesson installs is what the project declares.
+  const { dependencies } = JSON.parse(readFileSync("examples/first-workflow/package.json", "utf8"));
+  await expect(page.locator("pre").first()).toContainText(
+    Object.entries(dependencies)
+      .map((dependency) => `npm install ${dependency.join("@")}\n`)
+      .join(""),
+  );
+  await expect(page.getByRole("link", { name: "the complete project" })).toHaveAttribute(
+    "href",
+    `${repository}/tree/main/examples/first-workflow`,
+  );
+});
+
 test("every question has one right answer, and explains it either way", async ({ page }) => {
   for (const [path, count, right] of [
     ["/es/learn/half-finished-process/practice/", 3, "Así es."],
     ["/es/learn/half-finished-process/recap/", 2, "Así es."],
     ["/es/learn/durable-execution/recap/", 3, "Así es."],
+    ["/es/learn/who-does-what/practice/", 3, "Así es."],
+    ["/es/learn/who-does-what/recap/", 3, "Así es."],
+    ["/es/learn/first-workflow/practice/", 3, "Así es."],
+    ["/es/learn/first-workflow/recap/", 3, "Así es."],
     ["/en/learn/half-finished-process/practice/", 3, "That's right."],
     ["/en/learn/half-finished-process/recap/", 2, "That's right."],
     ["/en/learn/durable-execution/recap/", 3, "That's right."],
+    ["/en/learn/who-does-what/practice/", 3, "That's right."],
+    ["/en/learn/who-does-what/recap/", 3, "That's right."],
+    ["/en/learn/first-workflow/practice/", 3, "That's right."],
+    ["/en/learn/first-workflow/recap/", 3, "That's right."],
   ] as const) {
     await page.goto(path);
     const questions = page.getByRole("group");
@@ -284,14 +374,48 @@ test("every question has one right answer, and explains it either way", async ({
 });
 
 test("the right answers are the right ones, and names look like code", async ({ page }) => {
-  await page.goto("/es/learn/half-finished-process/practice/");
-  for (const answer of [
-    "Crea un segundo presupuesto.",
-    "El aviso sale con un día de atraso.",
-    "Agrega el mismo aviso por segunda vez.",
-  ])
-    await page.getByRole("radio", { name: answer }).check();
-  await expect(page.locator("strong:visible")).toHaveText(["Así es.", "Así es.", "Así es."]);
+  for (const [path, answers] of [
+    [
+      "/es/learn/who-does-what/practice/",
+      [
+        "Termina bien y la reparación queda pedida.",
+        "La reparación sigue esperando y no aparece ningún error.",
+        "El Worker, en cuanto pregunta.",
+      ],
+    ],
+    [
+      "/es/learn/who-does-what/recap/",
+      [
+        "Donde corre el Worker.",
+        "Sigue: el pedido ya está guardado.",
+        "Sí: es él quien se conecta al servicio.",
+      ],
+    ],
+    [
+      "/es/learn/first-workflow/practice/",
+      ["85 USD.", "Se queda esperando hasta que enciendas el Worker.", "Ninguna."],
+    ],
+    [
+      "/es/learn/first-workflow/recap/",
+      [
+        "Un servidor de desarrollo, un Worker y un Client.",
+        "Porque no ejecuta la Activity: pide que se ejecute.",
+        "Que el servidor esté encendido.",
+      ],
+    ],
+    [
+      "/es/learn/half-finished-process/practice/",
+      [
+        "Crea un segundo presupuesto.",
+        "El aviso sale con un día de atraso.",
+        "Agrega el mismo aviso por segunda vez.",
+      ],
+    ],
+  ] as const) {
+    await page.goto(path);
+    for (const answer of answers) await page.getByRole("radio", { name: answer }).check();
+    await expect(page.locator("fieldset strong:visible")).toHaveText(Array(3).fill("Así es."));
+  }
   await expect(page.locator("legend").first().locator("code")).toHaveText([
     "createQuote",
     "db.save",
@@ -355,8 +479,8 @@ test("an unwritten lesson says so and offers another way to learn", async ({ pag
 for (const path of [
   "/es/path/",
   ...["es", "en"].flatMap((lang) =>
-    ["half-finished-process", "durable-execution"].flatMap((slug) =>
-      stages.map((stage) => `/${lang}/learn/${slug}/${stage}`),
+    ["half-finished-process", "durable-execution", "who-does-what", "first-workflow"].flatMap(
+      (slug) => stages.map((stage) => `/${lang}/learn/${slug}/${stage}`),
     ),
   ),
   "/es/learn/saga/",

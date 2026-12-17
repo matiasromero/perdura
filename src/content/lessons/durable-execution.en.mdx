@@ -6,7 +6,7 @@ In the previous lesson, three steps ended up split between two jobs, a cron and 
 
 **Temporal** is a service that saves that position for you. The process becomes one function again, even if it takes three days:
 
-<WorkflowCode />
+<ExampleCode file="workflows.ts" />
 
 <Note>`createQuote` and `remindCustomer` are ordinary functions that talk to the outside world. `startToCloseTimeout` is how long each one has to answer.</Note>
 
