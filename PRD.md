@@ -239,7 +239,9 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 - **Tipografías:** Schibsted Grotesk en títulos, Atkinson Hyperlegible Next en lectura y Atkinson Hyperlegible Mono en código. Las tres tienen licencia SIL OFL 1.1 y se alojan en el propio sitio.
 - **Lectura:** cuerpo de 18/29 px y hasta 68 caracteres por línea.
 - **Estados:** siempre con icono, texto y trazo. El color nunca es la única señal.
-- **Movimiento:** una sola secuencia, caída y replay, iniciada por la persona. Con movimiento reducido avanza paso a paso.
+- **Movimiento:** un solo gesto, el dato que cruza la línea. Baja cuando se guarda y sube cuando un Worker lo lee. Siempre lo inicia la persona, dura menos de segundo y medio y no se repite solo. Con movimiento reducido, cada paso aparece completo.
+- **Qué se anima:** solo el código que se ejecuta en un simulador. El código para leer o copiar queda quieto. Se hace con CSS: una biblioteca 3D como three.js suma más de 130 kB y convierte el código en una imagen.
+- **Marcas junto al código:** una columna por Worker dice qué ejecutó, qué leyó del historial y dónde murió. Ejecutar se ve con relleno ámbar y releer, solo con un borde.
 
 **Prohibido:** degradados, grillas de tarjetas iguales, terminales falsas, emoji como iconos, aparición al hacer scroll, candados, rachas o medallas, y cualquier logo, color o tipografía de la marca Temporal. La paleta completa, los contrastes y la lista entera están en [04-direccion-visual.md](docs/research/04-direccion-visual.md).
 
