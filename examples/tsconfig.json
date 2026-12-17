@@ -1,0 +1,16 @@
+{
+  // The options of typescript/tsconfig.json, for every example at once.
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    // Each file is a module, even without import or export: examples repeat names.
+    "moduleDetection": "force"
+  },
+  "include": ["**/*.ts"]
+}

@@ -15,10 +15,11 @@ const nameOf = (eventType: string) =>
 
 for (const device of ['laptop', 'phone', 'tablet', 'console']) {
   const command = ['workflow', 'show', '--workflow-id', `repair-${device}`, '--output', 'json'];
-  const { events } = JSON.parse(
+  // The CLI's JSON, as it comes: each kind of Event has its own attributes.
+  const { events }: { events: Record<string, any>[] } = JSON.parse(
     execFileSync(process.env.TEMPORAL_CLI ?? 'temporal', command, { encoding: 'utf8' }),
   );
-  const about = events.map((event) => event[Object.keys(event).find((key) => key.endsWith('Attributes'))]);
+  const about = events.map((event) => event[Object.keys(event).find((key) => key.endsWith('Attributes'))!]);
   const rows = events.map(({ eventId, eventType }, index) => {
     const { activityType, scheduledEventId, attempt, input, result, failure, startToFireTimeout } =
       about[index];

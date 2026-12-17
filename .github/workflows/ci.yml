@@ -37,10 +37,11 @@ jobs:
             exit 1
           fi
       - run: pnpm install --frozen-lockfile
+      # One install for every example: versions, imports and types.
       - run: pnpm install --frozen-lockfile
-        working-directory: examples/typescript
+        working-directory: examples
       - run: pnpm typecheck
-        working-directory: examples/typescript
+        working-directory: examples
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build

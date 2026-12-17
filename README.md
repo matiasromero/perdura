@@ -49,6 +49,22 @@ Para publicar una lección, escribe sus dos archivos MDX y agrégala en `src/con
 
 Los historiales del simulador se graban en un servidor real de Temporal. Si cambia el Workflow del ejemplo, hay que [grabarlos de nuevo](examples/typescript/README.md#grabar-los-historiales). Los de las lecciones 1.3 y 2.1 tienen su propio script, en [`examples/read-an-event-history/`](examples/read-an-event-history/README.md) y [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md).
 
+### Ejemplos
+
+Cada lección tiene su proyecto en `examples/<slug>/`, con un `package.json` de versiones fijas. El lector abre solo esa carpeta, corre `npm install` y sigue la lección.
+
+`examples/` es además un proyecto privado que solo sirve para comprobarlos. Tiene todos los paquetes que usa algún ejemplo, con las mismas versiones. Node y TypeScript buscan `node_modules` en las carpetas de arriba, así que con esa instalación puedes comprobar y ejecutar cualquier ejemplo:
+
+```bash
+cd examples
+pnpm install
+pnpm typecheck
+```
+
+`pnpm typecheck` revisa primero que cada ejemplo pida solo paquetes que están en `examples/package.json`, con la misma versión, y que importe solo lo que pide. Después revisa los tipos de todos los ejemplos, en modo estricto. El CI lo corre en cada PR.
+
+Si un ejemplo necesita un paquete nuevo, agrégalo con la misma versión en su `package.json` y en `examples/package.json`, y corre `pnpm install` en `examples/`. `examples/typescript` sigue siendo un proyecto aparte, con su propia instalación.
+
 ## Ramas y versiones
 
 | Rama | Para qué | ¿Publica en Vercel? |
