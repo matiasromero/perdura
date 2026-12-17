@@ -29,7 +29,9 @@ test("the home page says what this is and leads to the first lesson", async ({ p
   await expect(saved.locator("..")).toHaveCSS("background-color", "rgb(4, 41, 92)");
   await expect(saved).toBeInViewport();
 
-  await expect(page.getByText(/^Son 35 lecciones en 7 niveles\. Cada una/)).toBeVisible();
+  await expect(page.getByText(/^Son 35 lecciones/)).toHaveText(
+    "Son 35 lecciones en 7 niveles. Cada una tiene cuatro etapas: idea, práctica, explicación y repaso. Ver el camino",
+  );
   await expect(page.getByRole("link", { name: "Ver el camino" })).toHaveAttribute(
     "href",
     "/es/path/",
@@ -51,6 +53,7 @@ test("the path lists every lesson with its summary", async ({ page }) => {
 
   const levels = path.getByRole("region");
   await expect(levels).toHaveCount(7);
+  await expect(levels.first()).toHaveAccessibleName("Orientarse");
   await expect(levels.getByRole("heading", { level: 2 })).toHaveText([
     "Orientarse",
     "Construir",
@@ -192,6 +195,10 @@ for (const [index, { slug, number, reviewed, tested }] of lessons.entries()) {
         await expect(following.getByRole("paragraph")).toHaveText(t.last);
         await expect(following.getByRole("link")).toHaveText(t.back);
       }
+      await expect(following.getByRole("link", { name: t.back[1] })).toHaveAttribute(
+        "href",
+        `/${lang}/path/`,
+      );
     }
   });
 }
