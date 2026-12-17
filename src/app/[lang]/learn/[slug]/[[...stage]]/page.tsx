@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // What a lesson can use in its MDX, besides plain Markdown.
-const lessonComponents = (t: Dictionary, current: Stage, explanation: string) => ({
+const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanation: string) => ({
   // A lesson is one file. Each page shows the part it is about.
   Stage: ({ name, children }: { name: Stage; children: ReactNode }) => name === current && children,
   ExampleCode,
@@ -85,6 +85,13 @@ const lessonComponents = (t: Dictionary, current: Stage, explanation: string) =>
     <Question t={t.question} {...props} />
   ),
   Note: ({ children }: { children: ReactNode }) => <div role="note">{children}</div>,
+  // Another lesson, by its number: a link, so it cannot point at the wrong one.
+  Lesson: ({ to, children }: { to: Slug; children?: ReactNode }) => (
+    <Link href={`/${lang}/${lessonPath(to)}`}>
+      {children ??
+        fill(t.lesson.reference, { number: lessons.find(({ slug }) => slug === to)!.number })}
+    </Link>
+  ),
   Repository: ({ path, children }: { path: string; children: ReactNode }) => (
     <a href={`${repositoryUrl}/tree/main/${path}`}>{children}</a>
   ),
@@ -132,7 +139,9 @@ export default async function LessonPage({ params }: Props) {
           ))}
         </ol>
       </nav>
-      <Body components={lessonComponents(t, stage, `/${lang}/${lessonPath(slug, "explanation")}`)} />
+      <Body
+        components={lessonComponents(lang, t, stage, `/${lang}/${lessonPath(slug, "explanation")}`)}
+      />
 
       {stage === "recap" && (
         <>

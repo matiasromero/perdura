@@ -69,7 +69,7 @@ Predice cada resultado y después compruébalo.
   options={["Falla enseguida.", "Termina sin mostrar nada.", "Se queda esperando hasta que enciendas el Worker."]}
   right={3}
 >
-  El pedido espera en la Task Queue, como en la lección 0.3. La diferencia está en el Client: este usa `execute`, que no termina hasta tener el resultado.
+  El pedido espera en la Task Queue, como en la <Lesson to="who-does-what" />. La diferencia está en el Client: este usa `execute`, que no termina hasta tener el resultado.
 </Question>
 
 <Question
@@ -89,7 +89,7 @@ Predice cada resultado y después compruébalo.
 - **`proxyActivities`** no trae la función. Crea un sustituto que, al llamarlo, le pide al servicio que alguien ejecute `createQuote`. Por eso `workflows.ts` solo importa los tipos de `activities.ts`.
 - **`workflowsPath`** es una ruta y no un `import`. El Worker empaqueta ese archivo y lo ejecuta aislado, sin acceso a la red ni al disco. Un Workflow decide; lo que toca el mundo exterior va en una Activity.
 - **`activities`** sí se importa. Son funciones comunes de Node.js, con acceso a todo.
-- **`execute`** inicia la ejecución y espera el resultado. `start`, el que viste en la lección 0.3, solo la inicia.
+- **`execute`** inicia la ejecución y espera el resultado. `start`, el que viste en la <Lesson to="who-does-what" />, solo la inicia.
 - **`workflowId`** le da un nombre. Mientras `quote-1` siga abierta, no se puede iniciar otra igual.
 
 <Note>`Connection.connect()` y el Worker buscan el servicio en `localhost:7233` si no les dices otra cosa. Ahí escucha el servidor de desarrollo.</Note>

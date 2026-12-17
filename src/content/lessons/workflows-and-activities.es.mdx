@@ -117,7 +117,7 @@ Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la p
 - **Separa lo que no quieres repetir.** Si dos acciones van en la misma Activity y falla la segunda, la primera ocurre otra vez.
 - **No hagas una Activity por línea.** Cada una agrega Events y viajes al servicio. Los cálculos simples quedan en el Workflow, y varias lecturas seguidas pueden ir juntas: repetirlas no cambia nada.
 - **Lleva el cálculo pesado a una Activity,** aunque no toque nada de afuera. Un Workflow que calcula durante segundos puede fallar y demora a los demás.
-- **Separar no evita todos los duplicados.** Si el Worker muere después de pedir el repuesto y antes de informarlo, `orderPart` también se repite. Cómo resolverlo es el tema de la lección 2.4.
+- **Separar no evita todos los duplicados.** Si el Worker muere después de pedir el repuesto y antes de informarlo, `orderPart` también se repite. Cómo resolverlo es el tema de la <Lesson to="idempotency" />.
 
 </Stage>
 

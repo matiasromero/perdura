@@ -558,6 +558,24 @@ test("lesson 2.1 shows the open repair's code and the error that names its Event
   }
 });
 
+test("a lesson names another one by its number, as a link to it", async ({ page }) => {
+  // In the middle of a sentence it has the dictionary's words. At its start, the lesson's own.
+  for (const [path, name, target] of [
+    ["/es/learn/replay-and-determinism/", "lección 0.2", "/es/learn/durable-execution/"],
+    ["/en/learn/replay-and-determinism/", "lesson 0.2", "/en/learn/durable-execution/"],
+    ["/es/learn/workflows-and-activities/explanation/", "lección 2.4", "/es/learn/idempotency/"],
+    ["/en/learn/workflows-and-activities/explanation/", "Lesson 2.4", "/en/learn/idempotency/"],
+  ]) {
+    await page.goto(path);
+    const link = page.getByRole("main").getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", target);
+    await expect(link.locator("..")).toContainText(name);
+  }
+  await page.getByRole("link", { name: "Lesson 2.4", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/learn\/idempotency\/$/);
+  await expect(page.getByText("Lesson 2.4", { exact: true })).toBeVisible();
+});
+
 // Every page with questions, and how many it has, read from the lessons themselves.
 const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
   const [slug, lang] = file.split(".");

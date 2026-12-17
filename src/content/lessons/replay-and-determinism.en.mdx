@@ -6,7 +6,7 @@ A repair can take weeks. Meanwhile, the shop deploys new versions of this code:
 
 <ExampleCode file="replay-and-determinism/workflows.ts" only="repairWorkflow" />
 
-In lesson 0.2 you saw **replay**: when a Worker picks up a repair, it runs the function from the first line and takes the results from the history. For that, the code has to match what already happened.
+In <Lesson to="durable-execution" /> you saw **replay**: when a Worker picks up a repair, it runs the function from the first line and takes the results from the history. For that, the code has to match what already happened.
 
 <h2 id="compare">How they are compared</h2>
 
@@ -132,8 +132,8 @@ HistoryEvent(id: 11, TimerStarted)
 
 <h2 id="production">In production</h2>
 
-- **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. Lesson 4.2 is about doing it in CI.
-- **If the change breaks, separate the executions.** With **patching**, the open ones keep the steps they had and the new ones use the current steps. Lesson 4.3 is about it.
+- **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. <Lesson to="replay-in-ci">Lesson 4.2</Lesson> is about doing it in CI.
+- **If the change breaks, separate the executions.** With **patching**, the open ones keep the steps they had and the new ones use the current steps. <Lesson to="patching">Lesson 4.3</Lesson> is about it.
 - **Set an alert.** A stuck execution shows as open, like a healthy one. The metric `temporal_workflow_task_execution_failed`, with `failure_reason=NonDeterminismError`, tells them apart.
 
 </Stage>
@@ -143,7 +143,7 @@ HistoryEvent(id: 11, TimerStarted)
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="You deploy a change on Monday and all looks well. On Thursday, several repairs get stuck. Why not until Thursday?"
+  ask="You deploy a change on Monday and all looks well. On Thursday, several repairs get stuck. Why on Thursday and not on Monday?"
   options={["Because a Worker picked them up on Thursday.", "Because the new code takes time to reach the service.", "Because the service checks for changes every three days."]}
   right={1}
 >

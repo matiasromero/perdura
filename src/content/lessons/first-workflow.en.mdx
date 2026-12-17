@@ -69,7 +69,7 @@ Predict each result, and then check it.
   options={["It fails right away.", "It ends without printing anything.", "It keeps waiting until you start the Worker."]}
   right={3}
 >
-  The request waits in the Task Queue, as in lesson 0.3. The difference is the Client: this one uses `execute`, which does not end until it has the result.
+  The request waits in the Task Queue, as in <Lesson to="who-does-what" />. The difference is the Client: this one uses `execute`, which does not end until it has the result.
 </Question>
 
 <Question
@@ -89,7 +89,7 @@ Predict each result, and then check it.
 - **`proxyActivities`** does not bring the function. It creates a stand-in that, when called, asks the service to have someone run `createQuote`. That is why `workflows.ts` only imports the types of `activities.ts`.
 - **`workflowsPath`** is a path, not an `import`. The Worker bundles that file and runs it isolated, with no access to the network or the disk. A Workflow decides; whatever touches the outside world goes in an Activity.
 - **`activities`** is imported. They are ordinary Node.js functions, with access to everything.
-- **`execute`** starts the execution and waits for the result. `start`, the one you saw in lesson 0.3, only starts it.
+- **`execute`** starts the execution and waits for the result. `start`, the one you saw in <Lesson to="who-does-what" />, only starts it.
 - **`workflowId`** gives it a name. While `quote-1` is open, you cannot start another one like it.
 
 <Note>`Connection.connect()` and the Worker look for the service at `localhost:7233` unless you tell them otherwise. That is where the development server listens.</Note>

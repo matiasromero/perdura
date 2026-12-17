@@ -6,7 +6,7 @@ Una reparación puede durar semanas. Mientras tanto, el taller publica versiones
 
 <ExampleCode file="replay-and-determinism/workflows.ts" only="repairWorkflow" />
 
-En la lección 0.2 viste el **replay**: cuando un Worker retoma una reparación, ejecuta la función desde la primera línea y toma los resultados del historial. Para eso, el código tiene que coincidir con lo que ya pasó.
+En la <Lesson to="durable-execution" /> viste el **replay**: cuando un Worker retoma una reparación, ejecuta la función desde la primera línea y toma los resultados del historial. Para eso, el código tiene que coincidir con lo que ya pasó.
 
 <h2 id="compare">Cómo se comparan</h2>
 
@@ -132,8 +132,8 @@ HistoryEvent(id: 11, TimerStarted)
 
 <h2 id="production">En producción</h2>
 
-- **Prueba cada cambio con historiales reales.** `Worker.runReplayHistory` ejecuta el código nuevo contra un historial guardado y avisa si no coincide. Ponerlo en CI es el tema de la lección 4.2.
-- **Si el cambio rompe, separa las ejecuciones.** Con **patching**, las abiertas siguen con los pasos de antes y las nuevas usan los de ahora. Es el tema de la lección 4.3.
+- **Prueba cada cambio con historiales reales.** `Worker.runReplayHistory` ejecuta el código nuevo contra un historial guardado y avisa si no coincide. Ponerlo en CI es el tema de la <Lesson to="replay-in-ci" />.
+- **Si el cambio rompe, separa las ejecuciones.** Con **patching**, las abiertas siguen con los pasos de antes y las nuevas usan los de ahora. Es el tema de la <Lesson to="patching" />.
 - **Pon una alerta.** Una ejecución trabada figura como abierta, igual que una sana. La métrica `temporal_workflow_task_execution_failed`, con `failure_reason=NonDeterminismError`, las distingue.
 
 </Stage>
@@ -143,7 +143,7 @@ HistoryEvent(id: 11, TimerStarted)
 <h2 id="check">Comprueba lo que entendiste</h2>
 
 <Question
-  ask="Publicas un cambio el lunes y todo parece bien. El jueves, varias reparaciones se traban. ¿Por qué recién el jueves?"
+  ask="Publicas un cambio el lunes y todo parece bien. El jueves, varias reparaciones se traban. ¿Por qué el jueves y no el lunes?"
   options={["Porque un Worker las retomó el jueves.", "Porque el código nuevo tarda en llegar al servicio.", "Porque el servicio revisa los cambios cada tres días."]}
   right={1}
 >

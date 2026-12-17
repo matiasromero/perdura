@@ -52,6 +52,7 @@ export const es = {
 
   lesson: {
     number: "Lección {number}",
+    reference: "lección {number}",
     outcome: "Al terminar podrás {outcome}",
     tested: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3.",
     reviewed: "Revisado el {date}.",
