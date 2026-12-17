@@ -42,7 +42,15 @@ export const levels = [
           "encyclopedia/application-failures",
         ],
       },
-      { slug: "read-an-event-history", sources: ["workflow-execution/event", "references/events"] },
+      {
+        slug: "read-an-event-history",
+        sources: [
+          "workflow-execution/event",
+          "references/events",
+          "workflow-execution/limits",
+          "cli/command-reference/workflow",
+        ],
+      },
       { slug: "workflow-id", sources: ["workflow-execution/workflowid-runid"] },
     ],
   },

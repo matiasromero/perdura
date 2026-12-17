@@ -1,0 +1,155 @@
+/* Dark blue: this is what the service saved. */
+.history {
+  margin: 0;
+  padding-bottom: 0.5rem;
+  border-radius: 4px;
+  background: var(--saved);
+  color: var(--saved-text);
+  font-weight: 450;
+  letter-spacing: 0.005em;
+}
+
+.history figcaption {
+  padding: 0.625rem 1.25rem;
+  color: var(--saved-text-secondary);
+  font-size: 0.9375rem;
+}
+
+.history table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
+.history :is(th, td) {
+  padding: 0.4375rem 1.25rem 0.4375rem 0;
+  border-top: 1px solid var(--saved-divider);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.history th {
+  color: var(--saved-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.history :is(th, td):first-child {
+  position: relative;
+  width: 3.75rem;
+  padding-left: 1.25rem;
+}
+
+.history td:nth-child(2) {
+  width: 17.5rem;
+}
+
+.history code {
+  font-size: 0.9375em;
+  overflow-wrap: anywhere;
+}
+
+.history:not([data-explained]) td:last-child > * + * {
+  margin-left: 0.75rem;
+}
+
+/* The Worker's turns say nothing about the repair: they step back. */
+.history tr[data-turn="true"] {
+  color: var(--saved-text-secondary);
+}
+
+/* One line for the execution and another for the step, from the Event that
+   opens it to the one that closes it. */
+.history[data-explained] :is(th, td):first-child {
+  width: 5.25rem;
+  padding-left: 3rem;
+}
+
+.history i {
+  position: absolute;
+  top: -1px;
+  bottom: 0;
+  left: 1rem;
+  width: 0.5rem;
+  border: 0 solid var(--saved-completed);
+  border-left-width: 2px;
+}
+
+.history i + i {
+  left: 1.875rem;
+}
+
+.history i:not([data-line]) {
+  display: none;
+}
+
+.history i[data-line="start"] {
+  top: 1.125rem;
+  border-top-width: 2px;
+}
+
+.history i[data-line="end"] {
+  bottom: auto;
+  height: 1.25rem;
+  border-bottom-width: 2px;
+}
+
+.history i[data-line="open"] {
+  border-left-style: dashed;
+}
+
+@media (max-width: 40rem) {
+  .history thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .history tr {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    border-top: 1px solid var(--saved-divider);
+  }
+
+  .history[data-explained] tr {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+  }
+
+  .history td,
+  .history td:nth-child(2) {
+    width: auto;
+    padding: 0.4375rem 0.75rem 0.4375rem 0;
+    border: 0;
+  }
+
+  .history td:first-child {
+    grid-row: 1 / 3;
+    width: auto;
+    padding-left: 0.75rem;
+  }
+
+  .history[data-explained] td:first-child {
+    width: auto;
+    padding-left: 2.375rem;
+  }
+
+  .history td:nth-child(2):not(:last-child) {
+    padding-bottom: 0;
+  }
+
+  .history td:nth-child(3) {
+    padding-top: 0;
+  }
+
+  .history i {
+    left: 0.625rem;
+  }
+
+  .history i + i {
+    left: 1.375rem;
+  }
+}

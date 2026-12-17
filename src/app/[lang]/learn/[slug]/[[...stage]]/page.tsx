@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { EventHistory } from "@/components/event-history";
 import { Compare, ExampleCode, repairWorkflow } from "@/components/example-code";
 import { Pieces, Roles } from "@/components/pieces";
 import { Question } from "@/components/question";
@@ -50,6 +51,9 @@ const lessonComponents = (t: Dictionary, current: Stage, explanation: string) =>
   Compare,
   Simulator: () => (
     <Simulator t={t.simulator} code={repairWorkflow} explanation={explanation} />
+  ),
+  EventHistory: (props: Omit<ComponentProps<typeof EventHistory>, "t">) => (
+    <EventHistory t={t.history} {...props} />
   ),
   Pieces: () => <Pieces t={t.pieces} />,
   Roles: () => <Roles t={t.roles} />,

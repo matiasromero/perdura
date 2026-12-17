@@ -1,0 +1,19 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted","value":"phone"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskCompleted"},
+  {"id":5,"type":"ActivityTaskScheduled","activity":"findPrice","value":"phone"},
+  {"id":6,"type":"ActivityTaskStarted","activity":"findPrice","attempt":1},
+  {"id":7,"type":"ActivityTaskCompleted","activity":"findPrice","value":85},
+  {"id":8,"type":"WorkflowTaskScheduled"},
+  {"id":9,"type":"WorkflowTaskStarted"},
+  {"id":10,"type":"WorkflowTaskCompleted"},
+  {"id":11,"type":"ActivityTaskScheduled","activity":"orderPart","value":"phone"},
+  {"id":12,"type":"ActivityTaskStarted","activity":"orderPart","attempt":1},
+  {"id":13,"type":"ActivityTaskCompleted","activity":"orderPart","value":"part-phone"},
+  {"id":14,"type":"WorkflowTaskScheduled"},
+  {"id":15,"type":"WorkflowTaskStarted"},
+  {"id":16,"type":"WorkflowTaskCompleted"},
+  {"id":17,"type":"TimerStarted","wait":"2 days"}
+]

@@ -1,0 +1,19 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted","value":"console"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskCompleted"},
+  {"id":5,"type":"ActivityTaskScheduled","activity":"findPrice","value":"console"},
+  {"id":6,"type":"ActivityTaskStarted","activity":"findPrice","attempt":1},
+  {"id":7,"type":"ActivityTaskCompleted","activity":"findPrice","value":85},
+  {"id":8,"type":"WorkflowTaskScheduled"},
+  {"id":9,"type":"WorkflowTaskStarted"},
+  {"id":10,"type":"WorkflowTaskCompleted"},
+  {"id":11,"type":"ActivityTaskScheduled","activity":"orderPart","value":"console"},
+  {"id":12,"type":"ActivityTaskStarted","activity":"orderPart","attempt":1},
+  {"id":13,"type":"ActivityTaskFailed","activity":"orderPart","failure":"Part discontinued"},
+  {"id":14,"type":"WorkflowTaskScheduled"},
+  {"id":15,"type":"WorkflowTaskStarted"},
+  {"id":16,"type":"WorkflowTaskCompleted"},
+  {"id":17,"type":"WorkflowExecutionFailed","failure":"Part discontinued"}
+]
