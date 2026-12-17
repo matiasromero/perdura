@@ -24,7 +24,15 @@ export const levels = [
   {
     id: "build",
     lessons: [
-      { slug: "first-workflow", sources: ["develop/typescript/set-up-your-local-typescript"] },
+      {
+        slug: "first-workflow",
+        sources: [
+          "develop/typescript/set-up-your-local-typescript",
+          "develop/typescript/workers/run-worker-process",
+          "develop/typescript/client/temporal-client",
+          "cli/setup-cli",
+        ],
+      },
       { slug: "workflows-and-activities", sources: ["workflow-definition", "activities"] },
       { slug: "read-an-event-history", sources: ["workflow-execution/event", "references/events"] },
       { slug: "workflow-id", sources: ["workflow-execution/workflowid-runid"] },

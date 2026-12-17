@@ -75,7 +75,8 @@ export default async function LessonPage({ params }: Props) {
   const position = stages.indexOf(stage);
   const previousStage = stages[position - 1];
   const nextStage = stages[position + 1];
-  const next = lessons[index + 1];
+  // Skips what is not written yet, unless nothing else is ready.
+  const next = lessons.slice(index + 1).find(({ ready }) => ready) ?? lessons[index + 1];
   const firstReady = readyLessons[0];
 
   return (

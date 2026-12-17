@@ -6,6 +6,10 @@ const files = {
   "client.ts": readFileSync("examples/typescript/src/client.ts", "utf8"),
   "worker.ts": readFileSync("examples/typescript/src/worker.ts", "utf8"),
   "workflows.ts": readFileSync("examples/typescript/src/workflows.ts", "utf8"),
+  "first-workflow/activities.ts": readFileSync("examples/first-workflow/activities.ts", "utf8"),
+  "first-workflow/client.ts": readFileSync("examples/first-workflow/client.ts", "utf8"),
+  "first-workflow/worker.ts": readFileSync("examples/first-workflow/worker.ts", "utf8"),
+  "first-workflow/workflows.ts": readFileSync("examples/first-workflow/workflows.ts", "utf8"),
 };
 
 const linesOf = (file: keyof typeof files) => files[file].trimEnd().split("\n");
@@ -28,12 +32,13 @@ export const repairWorkflow = workflow
   .map((line, index) => <Line key={index} text={line} />);
 
 export function ExampleCode({ file }: { file: keyof typeof files }) {
+  const name = file.replace("first-workflow/", "");
   return (
     <figure className={styles.figure}>
       <figcaption>
-        <code>{file}</code>
+        <code>{name}</code>
       </figcaption>
-      <pre tabIndex={0} aria-label={file}>
+      <pre tabIndex={0} aria-label={name}>
         <code>
           {linesOf(file).map((line, index) => (
             <span key={index}>
