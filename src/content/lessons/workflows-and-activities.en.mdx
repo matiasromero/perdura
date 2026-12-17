@@ -1,0 +1,176 @@
+<Stage name="idea">
+
+<h2 id="same-code">The same code, in two places</h2>
+
+The workshop finds the price of a repair, orders the part and sends the customer a text message. If the repair costs more than 200 USD, it is not worth doing.
+
+These two functions do exactly that, and their bodies match line by line. The first one is a Workflow. The second one is an Activity.
+
+<Compare>
+  <ExampleCode file="workflows-and-activities/workflows.ts" only="repairWorkflow" />
+  <ExampleCode file="workflows-and-activities/activities.ts" only="handleRepair" />
+</Compare>
+
+What changes is the meaning of each call:
+
+- **In `repairWorkflow`**, each function is a separate Activity. The Workflow requests it from the service, which saves its result.
+- **In `handleRepair`**, they are ordinary JavaScript calls. To the service, the whole body is a single step.
+
+Both work when nothing fails. The difference shows when something goes wrong.
+
+<h2 id="split">Deciding and acting</h2>
+
+- **The Workflow decides:** which step comes next, whether it is worth doing, how long to wait. This is where `if (price > 200)` goes.
+- **The Activity acts:** it calls another API, writes to a database, sends a message.
+
+To place a line of code, ask yourself: **does it touch anything outside my program?** If it does, it goes in an Activity.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="predict">The text message fails. What runs again?</h2>
+
+The text service is having a bad day: `textCustomer` fails on the first two attempts and works on the third. When an Activity fails, the service tries it again.
+
+<ExampleCode file="workflows-and-activities/activities.ts" />
+
+<ExampleCode file="workflows-and-activities/workflows.ts" />
+
+<Question
+  ask="1. You run `oneStepWorkflow`, which calls `handleRepair`. How many times is the part ordered?"
+  options={["Once.", "Twice.", "Three times."]}
+  right={3}
+>
+  A retry starts at the first line of the Activity. Three attempts of `handleRepair` mean three parts, even though only the message was failing.
+</Question>
+
+<Question
+  ask="2. Now you run `repairWorkflow`. How many times is the part ordered?"
+  options={["Once.", "Three times.", "Never, until the message goes out."]}
+  right={1}
+>
+  `orderPart` finished and its result was saved. The service only tries `textCustomer` again.
+</Question>
+
+<Question
+  ask="3. In `repairWorkflow`, you replace `orderPart(device)` with a `fetch` to the supplier's API. What happens when you run it?"
+  options={["It works as before.", "It stops there until you fix the code.", "The execution ends with an error."]}
+  right={2}
+>
+  The Workflow runs in isolation, and `fetch` does not exist there. The Worker shows `fetch is not defined` and the execution stays open. If you fix the code and restart the Worker, it goes on from where it was, without finding the price again.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="retry">An Activity is retried as a whole</h2>
+
+<table>
+  <caption>Times each function ran, with two failed messages</caption>
+  <thead>
+    <tr>
+      <th scope="col">Function</th>
+      <th scope="col">All in one Activity</th>
+      <th scope="col">One Activity per action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row"><code>findPrice</code></th>
+      <td>3</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>orderPart</code></th>
+      <td>3</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>textCustomer</code></th>
+      <td>3</td>
+      <td>3</td>
+    </tr>
+  </tbody>
+</table>
+
+The service does not look inside an Activity: it knows whether it finished or not. `handleRepair` had not finished, so it started over.
+
+That is why an Activity is more than a helper function. **It is the unit the service saves and retries.** By separating two actions, you choose what can run again without the other.
+
+<h2 id="visible">What you separate can be seen</h2>
+
+The message is still failing and someone asks whether the part has been ordered. With `repairWorkflow`, the history answers: `orderPart` is completed. With `handleRepair`, it only says that an Activity is pending.
+
+<h2 id="isolated">Why the Workflow runs in isolation</h2>
+
+When a Worker dies, the next one runs the Workflow function from its first line. If that function ordered the part itself, it would order it again. So the SDK gives it no access to the outside:
+
+- **No network and no disk.** `fetch` does not exist.
+- **No Node.js modules.** If the file imports one, the Worker does not start. From the Activities, only the types are imported, with `import type`.
+
+<Note>You can use `Date` and `Math.random()`. Inside a Workflow, the SDK swaps them for versions that give the same values if the code runs again.</Note>
+
+<h2 id="production">In production</h2>
+
+- **Separate what you do not want to repeat.** If two actions share an Activity and the second one fails, the first one happens again.
+- **Do not write an Activity per line.** Each one adds Events and trips to the service. Simple calculations stay in the Workflow, and several reads in a row can go together: repeating them changes nothing.
+- **Move heavy computing to an Activity,** even if it touches nothing outside. A Workflow that computes for seconds can fail, and it delays the others.
+- **Separating does not prevent every duplicate.** If the Worker dies after ordering the part and before reporting it, `orderPart` runs again too. Lesson 2.4 is about solving that.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="You want to round the price to the nearest ten before using it. Where does that go?"
+  options={["In a new Activity.", "In the Workflow.", "In the Client."]}
+  right={2}
+>
+  It touches nothing outside the program and takes no time. An Activity would only add a trip to the service.
+</Question>
+
+<Question
+  ask="An Activity charges for the repair and then sends the receipt. Sending it fails. What does the retry do?"
+  options={["It charges again.", "It only sends the receipt.", "Nothing: the charge is already saved."]}
+  right={1}
+>
+  The service does not know the charge went through: as far as it can tell, the Activity did not finish. Charging and sending the receipt should be two Activities.
+</Question>
+
+<Question
+  ask="What sets an Activity apart from a helper function?"
+  options={["It runs in the Temporal Service.", "It cannot fail.", "The service saves its result and retries it separately."]}
+  right={3}
+>
+  Its code runs in your Worker, like the rest, and it can fail. What changes is that the service knows whether it finished.
+</Question>
+
+<h2 id="run">Try it on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/workflows-and-activities">examples/workflows-and-activities</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, start the Worker with `node worker.ts`. It shows every function that runs.
+3. In a third one, run `node client.ts oneStepWorkflow`. The Worker shows `orderPart` three times, among the warnings of the two failures.
+4. Run `node client.ts repairWorkflow`. Now `orderPart` appears only once.
+
+<h2 id="extend">Change a decision</h2>
+
+The workshop wants to text the customer even when the repair is not worth it.
+
+1. In `repairWorkflow`, call `textCustomer` before returning `'not worth it'`.
+2. Restart the Worker and run `node client.ts repairWorkflow laptop`.
+
+It should show `not worth it`. At `http://localhost:8233`, the execution has 17 Events; without the change there would be 11. You did not touch any Activity: the decision changed, not the actions.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. The Workflow decides the steps. Whatever touches the outside world goes in an Activity.
+2. An Activity is retried as a whole. What you do not want to repeat goes in another one.
+3. Each Activity is a step that the history can show.
+
+</Stage>

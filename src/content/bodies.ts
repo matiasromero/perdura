@@ -10,6 +10,8 @@ import HalfFinishedProcessEn from "./lessons/half-finished-process.en.mdx";
 import HalfFinishedProcessEs from "./lessons/half-finished-process.es.mdx";
 import WhoDoesWhatEn from "./lessons/who-does-what.en.mdx";
 import WhoDoesWhatEs from "./lessons/who-does-what.es.mdx";
+import WorkflowsAndActivitiesEn from "./lessons/workflows-and-activities.en.mdx";
+import WorkflowsAndActivitiesEs from "./lessons/workflows-and-activities.es.mdx";
 
 export type LessonBody = {
   // One body per language: a missing translation does not compile.
@@ -38,6 +40,11 @@ export const bodies: Partial<Record<Slug, LessonBody>> = {
   "first-workflow": {
     body: { es: FirstWorkflowEs, en: FirstWorkflowEn },
     reviewed: "2026-12-16",
+    tested: true,
+  },
+  "workflows-and-activities": {
+    body: { es: WorkflowsAndActivitiesEs, en: WorkflowsAndActivitiesEn },
+    reviewed: "2026-12-17",
     tested: true,
   },
 };

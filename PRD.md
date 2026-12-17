@@ -274,6 +274,7 @@ src/simulator/           modelo puro, textos por idioma, historiales grabados
 src/db/                  esquema y migraciones
 examples/typescript/     Taller, proyecto real probado en CI
 examples/first-workflow/ el proyecto mínimo de la lección 1.1
+examples/workflows-and-activities/ la comparación de la lección 1.2
 docs/research/           informes que respaldan este PRD
 ```
 

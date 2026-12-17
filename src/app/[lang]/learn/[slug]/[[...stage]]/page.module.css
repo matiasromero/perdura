@@ -35,7 +35,7 @@
   scroll-margin-top: 1rem;
 }
 
-.lesson > :is(p, ul, ol, figure, pre, [role="note"]) {
+.lesson > :is(p, ul, ol, figure, pre, table, [role="note"]) {
   margin-top: 1.25rem;
 }
 
@@ -92,6 +92,36 @@
   background: var(--process);
   font-size: 0.9375rem;
   line-height: 1.75;
+}
+
+.lesson > table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.4;
+}
+
+.lesson > table caption {
+  padding-bottom: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  text-align: left;
+}
+
+.lesson > table :is(th, td) {
+  padding: 0.625rem 0.75rem 0.625rem 0;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: inherit;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.lesson > table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.lesson > table thead th {
+  border-color: var(--control-border);
+  font-weight: 600;
 }
 
 /* Once inside the lesson, its title only says where you are. */
@@ -207,6 +237,10 @@
 }
 
 @media (max-width: 24rem) {
+  .lesson > table code {
+    font-size: 0.875rem;
+  }
+
   .stages ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
