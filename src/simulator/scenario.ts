@@ -1,0 +1,66 @@
+import type { ReactNode } from "react";
+
+export type Mark = "now" | "ran" | "read" | "died";
+
+export type RecordedEvent = {
+  id: number;
+  type: string;
+  activity?: string;
+  // What an Activity returned.
+  result?: string;
+};
+
+// What the simulator shows at each step, whatever the scenario.
+export type Frame = {
+  kind: string;
+  worker: "A" | "B" | "C" | null;
+  // Line of the workflow body the Worker is on, from 1.
+  line: number | null;
+  // How many Events the service has saved.
+  saved: number;
+  // Event that replay is reading.
+  reading: number | null;
+  // Event that replay compares with what the code asks for.
+  compared?: { id: number; same: boolean };
+  pending: { activity: string; attempt: number; state: "running" | "lost" | "waiting" | "failing" } | null;
+  // The variable of the workflow: in the Worker's memory, gone with it, or not there yet.
+  quote: "known" | "lost" | null;
+  // Here the reader predicts, and here they learn the right answer.
+  asks?: boolean;
+  answer?: boolean;
+};
+
+export type Action = { label: string; hint: string };
+
+// What the reader can choose, and how each choice goes.
+export type Scenario<Choice extends string, F extends Frame> = {
+  // Its name in the URL.
+  param: string;
+  // In the order the simulator suggests trying them.
+  histories: Record<Choice, RecordedEvent[]>;
+  simulate: (choice: Choice) => F[];
+  // The only way forward from each step but the last.
+  actionFor: (frames: F[], step: number) => Action;
+  code: (frame: F) => ReactNode[];
+  // Above the two columns next to the code, and what they say about each line.
+  heads: [string, string];
+  gutter: (frames: F[], step: number, line: number) => Note[];
+  // Explains something else about the code, after the marks.
+  legend?: ReactNode;
+};
+
+export type Note = { key: string; mark?: Mark; label?: string; text?: string } | null;
+
+export type Position<Choice extends string> = { choice: Choice; step: number };
+
+// The position lives in the URL, so it can be shared and survives a language change.
+export function parsePosition<Choice extends string, F extends Frame>(
+  { param, histories, simulate }: Pick<Scenario<Choice, F>, "param" | "histories" | "simulate">,
+  search: string,
+): Position<Choice> {
+  const params = new URLSearchParams(search);
+  const choice = String(params.get(param)) as Choice;
+  const step = Number(params.get("step"));
+  const valid = Object.hasOwn(histories, choice) && step in simulate(choice);
+  return valid ? { choice, step } : { choice: Object.keys(histories)[0] as Choice, step: 0 };
+}

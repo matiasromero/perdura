@@ -57,7 +57,15 @@ export const levels = [
   {
     id: "endure",
     lessons: [
-      { slug: "replay-and-determinism", sources: ["workflow-definition", "encyclopedia/event-history/event-history-typescript"] },
+      {
+        slug: "replay-and-determinism",
+        sources: [
+          "workflow-definition",
+          "encyclopedia/event-history/event-history-typescript",
+          "troubleshooting/execution-failures",
+          "develop/typescript/best-practices/testing-suite",
+        ],
+      },
       { slug: "timeouts", sources: ["encyclopedia/detecting-activity-failures"] },
       { slug: "retries", sources: ["encyclopedia/retry-policies"] },
       { slug: "idempotency", sources: ["activity-definition"] },

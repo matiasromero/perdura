@@ -714,6 +714,13 @@ test("puts the process next to the story, and looks empty without a Worker", asy
   await expect(process).toHaveCSS("border-left-style", "dashed");
 });
 
+test("the prediction is not asked again once Worker B retries", async ({ page }) => {
+  await page.goto(at("reminder", 6));
+  await expect(page.getByText("Worker B, reintentando")).toBeVisible();
+  await expect(button(page, s.back)).toBeVisible();
+  await expect(button(page, s.yes)).toHaveCount(0);
+});
+
 test("speaks English too", async ({ page }) => {
   await page.goto("/en/learn/durable-execution/practice/?crash=reminder&step=6");
   await expect(narration(page)).toHaveText(en.simulator.stories.reminder[6]);
