@@ -3,7 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { EventHistory } from "@/components/event-history";
-import { Compare, ExampleCode, repairVersions, repairWorkflow } from "@/components/example-code";
+import {
+  chargeVersions,
+  Compare,
+  ExampleCode,
+  repairVersions,
+  repairWorkflow,
+} from "@/components/example-code";
 import { Option, Options } from "@/components/options";
 import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
@@ -18,6 +24,7 @@ import { fill } from "@/i18n/fill";
 import { alternates } from "@/metadata";
 import { ChangeSimulator } from "@/simulator/change";
 import { CrashSimulator } from "@/simulator/crash";
+import { LostAnswerSimulator } from "@/simulator/lost-answer";
 import { repositoryUrl } from "@/site";
 import styles from "./page.module.css";
 
@@ -59,6 +66,13 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
     <ChangeSimulator
       t={{ ...t.simulator, ...t.change }}
       code={repairVersions}
+      explanation={explanation}
+    />
+  ),
+  LostAnswerSimulator: () => (
+    <LostAnswerSimulator
+      t={{ ...t.simulator, ...t.lostAnswer }}
+      code={chargeVersions}
       explanation={explanation}
     />
   ),

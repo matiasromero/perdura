@@ -36,9 +36,9 @@ function declarationIn(file: string, name: string) {
   return lines.slice(start, end).join("\n").trimEnd().split("\n");
 }
 
-// The Workflow of a simulator, one node per line.
-const linesFor = (file: string) =>
-  declarationIn(file, "repairWorkflow").map((line, index) => <Line key={index} text={line} />);
+// The Workflow of a simulator, or another function it shows, one node per line.
+const linesFor = (file: string, name = "repairWorkflow") =>
+  declarationIn(file, name).map((line, index) => <Line key={index} text={line} />);
 
 export const repairWorkflow = linesFor("typescript/src/workflows.ts");
 
@@ -48,6 +48,12 @@ export const repairVersions = {
   reorder: linesFor("replay-and-determinism/changes/reorder.ts"),
   "longer-wait": linesFor("replay-and-determinism/changes/longer-wait.ts"),
   "new-step": linesFor("replay-and-determinism/changes/new-step.ts"),
+};
+
+// The Activity that charges a repair, without and with an idempotency key.
+export const chargeVersions = {
+  plain: linesFor("idempotency/activities.ts", "chargeCard"),
+  keyed: linesFor("idempotency/changes/with-key.ts", "chargeCard"),
 };
 
 // Two listings to read one against the other.
