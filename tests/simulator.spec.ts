@@ -27,7 +27,9 @@ type Step = {
   saved: number;
   reading?: number;
   pending?: [string, string];
-  memory?: boolean;
+  quote?: "known" | "lost";
+  // What crosses the line when a press leads here.
+  flight?: "save" | "recall" | "save recall";
   press: string;
   hint?: string;
 };
@@ -55,7 +57,7 @@ const runningWait: Step = {
   status: A,
   line: 2,
   saved: 11,
-  memory: true,
+  quote: "known",
   press: "Dejar pasar los 3 días",
   hint: "Los 3 días los cuenta el servicio, no el Worker.",
 };
@@ -64,7 +66,7 @@ const runningReminder: Step = {
   line: 3,
   saved: 16,
   pending: ["remindCustomer, intento 1", "En curso"],
-  memory: true,
+  quote: "known",
   press: "Dejar que remindCustomer termine",
 };
 const kill = { press: "Matar el Worker A", hint: "Dejará de ejecutar el código y perderá su memoria." };
@@ -82,7 +84,7 @@ const replay = (line: number, reading: number, saved: number): Step => ({
   line,
   saved,
   reading,
-  memory: true,
+  quote: "known",
   ...follow,
 });
 // After replay, what comes is new, and the hint says so.
@@ -91,20 +93,21 @@ const end = { hint: "Ya no quedan pasos: la función termina." };
 const done = {
   status: "Terminado",
   saved: 22,
-  memory: true,
+  quote: "known" as const,
   hint: "Es el mismo código, pero no siempre se repite lo mismo.",
 };
 
 // An Activity cut off: the timeout, attempt 2 and, at last, a saved result.
-const cut = (activity: string, saved: number): Step[] => [
+const cut = (activity: string, saved: number, quote?: "lost"): Step[] => [
   {
     ...down,
+    quote,
     saved,
     pending: [`${activity}, intento 1`, "Sin respuesta"],
     press: "Dejar pasar los 10 segundos",
     hint: `${activity} tiene 10 segundos para responder. Ese plazo es su timeout.`,
   },
-  { ...down, saved, pending: [`${activity}, intento 2`, "Espera un Worker"], ...start },
+  { ...down, quote, saved, pending: [`${activity}, intento 2`, "Espera un Worker"], ...start },
   {
     status: "Worker B, reintentando",
     saved,
@@ -118,15 +121,16 @@ const scenarios: Record<Crash, Step[]> = {
   wait: [
     ready,
     runningQuote,
-    { ...runningWait, ...kill },
+    { ...runningWait, ...kill, flight: "save recall" },
     {
       ...down,
+      quote: "lost",
       saved: 11,
       press: "Dejar pasar los 3 días",
       hint: "Los 3 días los cuenta el servicio, no el Worker.",
     },
-    { ...down, saved: 13, ...start },
-    replay(1, 7, 14),
+    { ...down, quote: "lost", saved: 13, ...start },
+    { ...replay(1, 7, 14), flight: "recall" },
     { ...replay(2, 12, 14), ...fresh },
     { ...runningReminder, status: B },
     { ...done, press: "Probar la caída durante createQuote" },
@@ -134,8 +138,13 @@ const scenarios: Record<Crash, Step[]> = {
   quote: [
     ready,
     { ...runningQuote, ...kill },
-    ...cut("createQuote", 5),
-    { ...replay(1, 7, 9), ...fresh },
+    ...cut("createQuote", 5).with(3, {
+      status: "Worker B, esperando",
+      saved: 7,
+      flight: "save",
+      ...follow,
+    }),
+    { ...replay(1, 7, 9), ...fresh, flight: "recall" },
     { ...runningWait, status: B },
     { ...runningReminder, status: B },
     { ...done, press: "Probar la caída durante remindCustomer" },
@@ -143,16 +152,57 @@ const scenarios: Record<Crash, Step[]> = {
   reminder: [
     ready,
     runningQuote,
-    runningWait,
+    { ...runningWait, flight: "save recall" },
     { ...runningReminder, ...kill },
-    ...cut("remindCustomer", 16),
-    replay(1, 7, 20),
+    ...cut("remindCustomer", 16, "lost"),
+    { ...replay(1, 7, 20), flight: "recall" },
     replay(2, 12, 20),
     { ...replay(3, 18, 20), ...end },
     { ...done, press: "Probar la caída durante la espera" },
   ],
 };
 const crashes = Object.keys(scenarios) as Crash[];
+
+// What each Worker did by each step, on the three lines that do something.
+const marks: Record<Crash, [string, string][]> = {
+  wait: [
+    ["", ""],
+    ["en curso", ""],
+    ["ejecutado, en curso", ""],
+    ["ejecutado, murió", ""],
+    ["ejecutado, murió", ""],
+    ["ejecutado, murió", "leído del historial"],
+    ["ejecutado, murió", "leído del historial, leído del historial"],
+    ["ejecutado, murió", "leído del historial, leído del historial, en curso"],
+    ["ejecutado, murió", "leído del historial, leído del historial, ejecutado"],
+  ],
+  quote: [
+    ["", ""],
+    ["en curso", ""],
+    ["murió", ""],
+    ["murió", ""],
+    ["murió", "en curso"],
+    ["murió", "ejecutado"],
+    ["murió", "ejecutado"],
+    ["murió", "ejecutado, en curso"],
+    ["murió", "ejecutado, ejecutado, en curso"],
+    ["murió", "ejecutado, ejecutado, ejecutado"],
+  ],
+  reminder: [
+    ["", ""],
+    ["en curso", ""],
+    ["ejecutado, en curso", ""],
+    ["ejecutado, ejecutado, en curso", ""],
+    ["ejecutado, ejecutado, murió", ""],
+    ["ejecutado, ejecutado, murió", ""],
+    ["ejecutado, ejecutado, murió", "-, -, en curso"],
+    ["ejecutado, ejecutado, murió", "-, -, ejecutado"],
+    ["ejecutado, ejecutado, murió", "leído del historial, -, ejecutado"],
+    ["ejecutado, ejecutado, murió", "leído del historial, leído del historial, ejecutado"],
+    ["ejecutado, ejecutado, murió", "leído del historial, leído del historial, ejecutado"],
+    ["ejecutado, ejecutado, murió", "leído del historial, leído del historial, ejecutado"],
+  ],
+};
 const crashedAt = { wait: 3, quote: 2, reminder: 4 };
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -164,6 +214,46 @@ const moments = (page: Page) => page.getByRole("group", { name: "¿Cuándo muere
 
 // Every button that can be pressed, apart from the ones in the history.
 const buttons = (page: Page) => simulator(page).getByRole("button");
+
+// Reads the marks next to the code, one list for each Worker.
+const marksOf = (page: Page) =>
+  page.locator("pre code > span").evaluateAll((lines) =>
+    ["A", "B"].map((name) =>
+      lines
+        .slice(1, 4)
+        .map(
+          (line) =>
+            line
+              .querySelector(`svg[role=img][aria-label^="Worker ${name}: "]`)
+              ?.getAttribute("aria-label")
+              ?.slice(10) ?? "-",
+        )
+        .join(", ")
+        .replace(/(, -|^-)+$/, ""),
+    ),
+  );
+
+// Starting scrolls smoothly: waits until the story is at the top, and still.
+const topOf = (page: Page) =>
+  narration(page).evaluate((element) => element.getBoundingClientRect().top);
+async function arrive(page: Page) {
+  let before = Infinity;
+  await expect
+    .poll(
+      async () => {
+        const now = await topOf(page);
+        const still = now === before && now < 30;
+        before = now;
+        return still;
+      },
+      { intervals: [100] },
+    )
+    .toBe(true);
+}
+
+// The simulator, with what the last press put in motion.
+const stage = (page: Page) => page.locator("[data-kind]");
+const token = (page: Page) => stage(page).locator("> code");
 
 // Reads the saved section as plain rows.
 const rows = (page: Page) =>
@@ -206,15 +296,22 @@ for (const crash of crashes) {
       await expect(narration(page)).toContainText(s.stories[crash][index]);
       await expect(page.getByText(`Paso ${index} de ${steps.length - 1}`)).toBeVisible();
       await expect(simulator(page).getByText(step.status, { exact: true })).toBeVisible();
-      await expect(page.locator("[data-active=true]")).toHaveText(
-        step.line ? [code[step.line]] : [],
+      // Running and reading a saved result do not look the same.
+      await expect(page.locator("[data-active]")).toHaveText(step.line ? [code[step.line]] : []);
+      if (step.line)
+        await expect(page.locator("[data-active]")).toHaveAttribute(
+          "data-active",
+          step.reading ? "read" : "new",
+        );
+      expect(await marksOf(page)).toEqual(marks[crash][index]);
+      const value = "quote = 'quote-17'";
+      const empty = step.status === "Sin Worker" ? "se perdió" : "nada todavía";
+      await expect(page.getByText("Memoria:")).toHaveText(
+        `Memoria: ${step.quote === "known" ? `${value} del Event 7` : step.quote ? `${value} se perdió` : empty}`,
       );
-      const working = step.status !== "Sin Worker";
-      await expect(page.getByText(s.empty)).toBeVisible({ visible: !working });
-      await expect(page.getByText("En memoria:")).toBeVisible({ visible: working });
-      await expect(page.getByText("En memoria:")).toHaveText(
-        `En memoria: ${step.memory ? "quote = 'quote-17'" : "nada todavía"}`,
-      );
+      await expect(page.locator("s")).toHaveText(step.quote === "lost" ? [value] : []);
+      await expect(token(page)).toHaveText(step.flight ? ["'quote-17'"] : []);
+      if (step.flight) await expect(stage(page)).toHaveAttribute("data-flight", step.flight);
       expect(await rows(page)).toEqual(expectedRows(crash, step));
       await expect(page.locator("tr[data-reading=true] td:first-child")).toHaveText(
         step.reading ? [String(step.reading)] : [],
@@ -368,13 +465,10 @@ test("the keyboard alone goes through a crash", async ({ page }) => {
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(button(page, "Dejar pasar los 3 días")).toBeFocused();
-  // The hidden code leaves the tab order while there is no Worker.
-  await expect(page.locator("pre")).not.toHaveAttribute("tabindex");
   await page.keyboard.press("Enter");
   await expect(button(page, start.press)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(button(page, follow.press)).toBeFocused();
-  await expect(page.locator("pre")).toHaveAttribute("tabindex", "0");
 
   // Going back keeps the focus where it was.
   await back(page).focus();
@@ -405,6 +499,8 @@ for (const path of [practice, practice.replace("es", "en")])
     const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
     const presses = Object.values(scenarios).flat().length + crashes.length - 1;
 
+    // Only where things end up matters here.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [320, 375, 840, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
@@ -419,22 +515,156 @@ for (const path of [practice, practice.replace("es", "en")])
     }
   });
 
-test("on a phone, the last saved Event is next to the story", async ({ page }) => {
-  const latest = page.getByText(/^(Último guardado|Se lee ahora):/);
-  await page.goto(at("wait", 2));
-  await expect(latest).toBeHidden();
-
+test("on a phone, the story, the code and the history are seen together", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [step, text] of [
-    [0, "Último guardado: nada todavía"],
-    [1, "Último guardado: Se pidió el presupuesto (Event 5)"],
-    [4, "Último guardado: Pasaron los 3 días (Event 12)"],
-    [5, "Se lee ahora: El presupuesto quedó listo (Event 7)"],
-  ] as const) {
-    await page.goto(at("wait", step));
-    await expect(latest).toHaveText(text);
-    await expect(latest).toBeVisible();
+  await page.goto(practice);
+  await button(page, ready.press).click();
+  await arrive(page);
+  await button(page, "Dejar que createQuote termine").click();
+  await button(page, kill.press).click();
+  await button(page, "No").click();
+  for (const press of ["Dejar pasar los 3 días", start.press]) await button(page, press).click();
+
+  // From top to bottom, with nothing over what matters.
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  const parts = ["[aria-live=polite]", "pre", "tr[data-reading=true]"];
+  const tops = [];
+  for (const part of parts) {
+    const { y, height } = await box(part);
+    tops.push(y, y + height);
   }
+  const { y } = (await button(page, follow.press).boundingBox())!;
+  tops.push(y);
+  expect(tops).toEqual(tops.toSorted((one, other) => one - other));
+  expect(tops[0]).toBeGreaterThanOrEqual(0);
+  expect(y).toBeLessThan(844);
+});
+
+// Every animation that has not finished, by name, with when it starts.
+const motion = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSAnimation)
+      .map((animation) => {
+        animation.pause();
+        const { target } = animation.effect as KeyframeEffect;
+        return {
+          name: animation.animationName.replace(/^.*__/, ""),
+          delay: Number(animation.effect!.getTiming().delay),
+          of: target?.getAttribute("data-mark") ?? target?.querySelector("td")?.textContent,
+        };
+      }),
+  );
+
+test.describe("motion", () => {
+  test("the value goes down when it is saved, and only then comes up", async ({ page }) => {
+    await page.goto(at("wait", 1));
+    await button(page, "Dejar que createQuote termine").click();
+    const all = await motion(page);
+    const when = (of: string) => all.find((animation) => animation.of === of)!.delay;
+    expect(all.filter(({ of }) => !of).length).toBeGreaterThan(0);
+    // Saved, and then the code goes on.
+    expect(when("7")).toBe(when("ran"));
+    expect(when("now")).toBeGreaterThan(when("ran"));
+    expect(when("11")).toBeGreaterThan(when("7"));
+    // What was already there stays still.
+    expect(all.filter(({ of }) => of === "1" || of === "5")).toEqual([]);
+
+    // The path starts at the call, stops at the Event and ends in memory.
+    const path = await token(page).evaluate((element) => {
+      const root = element.parentElement!.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return ["source", "stored", "memory"].map((stop) => {
+        const { left, top } = document
+          .querySelector(`[data-stop=${stop}]`)!
+          .getBoundingClientRect();
+        const [x, y] = style.getPropertyValue(`--${stop}`).split(" ").map(parseFloat);
+        return [Math.round(x + root.left - left), Math.round(y + root.top - top)];
+      });
+    });
+    expect(path.flat().every((distance) => Math.abs(distance) <= 1)).toBe(true);
+  });
+
+  test("a new Worker only reads: nothing goes down", async ({ page }) => {
+    await page.goto(at("wait", 4));
+    await button(page, start.press).click();
+    await expect(stage(page)).toHaveAttribute("data-flight", "recall");
+    const all = await motion(page);
+    expect(all.filter(({ of }) => of).map(({ of }) => of)).toEqual(["read"]);
+  });
+
+  test("the crash moves nothing that was saved", async ({ page }) => {
+    await page.goto(at("wait", 2));
+    await button(page, kill.press).click();
+    await expect(page.locator("[data-mark=died][data-new]")).toHaveCount(1);
+    await expect(page.locator("tr[data-new]")).toHaveCount(0);
+  });
+
+  test("an attempt arrives after what the code does", async ({ page }) => {
+    await page.goto(at("quote", 2));
+    await button(page, "Sí").click();
+    // Answering is not a step: nothing moves.
+    await expect(stage(page)).not.toHaveAttribute("data-moving");
+    await button(page, "Dejar pasar los 10 segundos").click();
+    await expect(page.locator("tr[data-new]")).toHaveText([/intento 2/]);
+    await expect(page.locator("tr[data-new]")).toHaveAttribute("data-new", "next");
+  });
+
+  test("only a press that goes forward moves anything", async ({ page }) => {
+    const still = async () => {
+      await expect(stage(page)).not.toHaveAttribute("data-moving");
+      await expect(page.locator("[data-new]")).toHaveCount(0);
+      await expect(token(page)).toHaveCount(0);
+    };
+    await page.goto(at("wait", 2));
+    await still();
+    await back(page).click();
+    await still();
+    await button(page, "Dejar que createQuote termine").click();
+    await expect(stage(page)).toHaveAttribute("data-moving");
+    await expect(page.locator("tr[data-new=saved]")).toHaveCount(1);
+    await expect(page.locator("tr[data-new=next]")).toHaveCount(1);
+    // Rows that are asked for were already there.
+    await button(page, s.showAll).click();
+    await still();
+    await button(page, kill.press).click();
+    await moments(page).getByRole("radio", { name: "Durante createQuote" }).check();
+    await still();
+    await button(page, ready.press).click();
+    await back(page).click();
+    await still();
+  });
+
+  test("with reduced motion, each step is simply there", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(practice);
+    await page.evaluate(() => scrollTo(0, 0));
+    await button(page, ready.press).click();
+    // No smooth scrolling either.
+    expect(await topOf(page)).toBeLessThan(30);
+    await button(page, "Dejar que createQuote termine").click();
+    expect(await motion(page)).toEqual([]);
+    await expect(token(page)).toBeHidden();
+    await expect(page.getByText("Memoria:")).toContainText("quote-17");
+  });
+});
+
+test("starting brings the code and the history into view", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(practice);
+  expect(await topOf(page)).toBeGreaterThan(100);
+  await button(page, ready.press).click();
+  // Not at once: the reader sees where the page goes.
+  expect(await topOf(page)).toBeGreaterThan(30);
+  await arrive(page);
+  await expect(page.locator("tbody tr").last()).toBeInViewport({ ratio: 1 });
+
+  // After that, the page stays where the reader left it.
+  await page.evaluate(() => scrollBy({ top: -60, behavior: "instant" }));
+  const left = await topOf(page);
+  await button(page, "Dejar que createQuote termine").click();
+  expect(await topOf(page)).toBe(left);
 });
 
 test("hides internal Events until asked", async ({ page }) => {
@@ -504,6 +734,24 @@ test("sets names of code in the code font", async ({ page }) => {
   );
 });
 
+test("shows the value each Event keeps, as it was recorded", async ({ page }) => {
+  await page.goto(at("wait", 8));
+  const kept = histories.wait.filter((event) => "result" in event);
+  expect(kept.map(({ id, result }) => [id, result])).toEqual([[7, "quote-17"]]);
+  await expect(page.locator("tr", { hasText: "Resultado:" })).toHaveText([
+    /^7El presupuesto quedó listo.*Resultado: 'quote-17'Completado$/,
+  ]);
+});
+
+test("says what each mark next to the code means", async ({ page }) => {
+  await page.goto(practice);
+  const legend = page.locator("span:has(> [data-mark][aria-hidden])");
+  await expect(legend).toHaveText(["en curso", "ejecutado", "leído del historial", "murió"]);
+  // Each one with its own shape.
+  const drawings = await legend.locator("svg").evaluateAll((all) => all.map((svg) => svg.innerHTML));
+  expect(new Set(drawings).size).toBe(4);
+});
+
 test("gives each state its own icon", async ({ page }) => {
   await page.goto(at("wait", 7));
   const icons = await page.locator("tbody svg").evaluateAll((elements) =>
@@ -532,4 +780,6 @@ test("can be read as text", async ({ page }) => {
   const transcript = page.getByRole("group").filter({ hasText: s.transcript });
   await transcript.getByText(s.transcript).click();
   await expect(transcript.getByRole("listitem")).toHaveText(s.stories.wait);
+  await moments(page).getByRole("radio", { name: "Durante remindCustomer" }).check();
+  await expect(transcript.getByRole("listitem")).toHaveText(s.stories.reminder);
 });

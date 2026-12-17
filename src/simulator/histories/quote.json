@@ -5,7 +5,7 @@
   {"id":4,"type":"WorkflowTaskCompleted"},
   {"id":5,"type":"ActivityTaskScheduled","activity":"createQuote"},
   {"id":6,"type":"ActivityTaskStarted","activity":"createQuote","attempt":2},
-  {"id":7,"type":"ActivityTaskCompleted","activity":"createQuote"},
+  {"id":7,"type":"ActivityTaskCompleted","activity":"createQuote","result":"quote-17"},
   {"id":8,"type":"WorkflowTaskScheduled"},
   {"id":9,"type":"WorkflowTaskStarted"},
   {"id":10,"type":"WorkflowTaskCompleted"},
