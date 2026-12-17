@@ -21,7 +21,7 @@ test("the home page says what this is and leads to the first lesson", async ({ p
   await expect(saved.locator("..")).toHaveCSS("background-color", "rgb(4, 41, 92)");
   await expect(saved).toBeInViewport();
 
-  await expect(page.getByText(/^Son 35 lecciones en 7 niveles, 5 listas\./)).toBeVisible();
+  await expect(page.getByText(/^Son 35 lecciones en 7 niveles, 6 listas\./)).toBeVisible();
   await expect(page.getByRole("link", { name: "Ver el camino" })).toHaveAttribute(
     "href",
     "/es/path/",
@@ -39,7 +39,7 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
   await expect(page).toHaveTitle("El camino, de cero a producción · Perdura");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/es\/path\/$/);
   const path = page.getByRole("main");
-  await expect(path.getByText("35 lecciones, 5 listas.")).toBeVisible();
+  await expect(path.getByText("35 lecciones, 6 listas.")).toBeVisible();
 
   const levels = path.getByRole("region");
   await expect(levels).toHaveCount(7);
@@ -53,7 +53,7 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
     "Diseñar",
   ]);
   await expect(path.getByText("Nivel 0. 3 de 4 listas")).toBeVisible();
-  await expect(path.getByText("Nivel 1. 2 de 4 listas")).toBeVisible();
+  await expect(path.getByText("Nivel 1. 3 de 4 listas")).toBeVisible();
   await expect(path.getByText("Nivel 6. 0 de 4 listas")).toBeVisible();
 
   const first = levels.first().getByRole("listitem");
@@ -67,8 +67,8 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
   // Only what can be read now has a summary.
   await expect(first.getByRole("paragraph")).toHaveCount(3);
   await expect(path.getByRole("listitem")).toHaveCount(35);
-  await expect(path.getByText("Disponible")).toHaveCount(5);
-  await expect(path.getByRole("listitem").getByRole("paragraph")).toHaveCount(5);
+  await expect(path.getByText("Disponible")).toHaveCount(6);
+  await expect(path.getByRole("listitem").getByRole("paragraph")).toHaveCount(6);
   await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
 });
 
@@ -139,12 +139,19 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
     .getByRole("link", { name: "Siguiente lección: 1.2, El Workflow decide, la Activity actúa" })
     .click();
   await at("/es/learn/workflows-and-activities/", "Idea");
-  // The last one written says what comes next, without a link.
   await index.getByRole("link", { name: "Repaso" }).click();
   await at("/es/learn/workflows-and-activities/recap/", "Repaso");
   await expect(tested).toBeVisible();
+  await following
+    .getByRole("link", { name: "Siguiente lección: 1.3, Leer un Event History" })
+    .click();
+  await at("/es/learn/read-an-event-history/", "Idea");
+  // The last one written says what comes next, without a link.
+  await index.getByRole("link", { name: "Repaso" }).click();
+  await at("/es/learn/read-an-event-history/recap/", "Repaso");
+  await expect(tested).toBeVisible();
   await expect(following.getByRole("paragraph")).toHaveText(
-    "La lección 1.3, Leer un Event History, está en preparación.",
+    "La lección 1.4, Workflow Id: la identidad del proceso, está en preparación.",
   );
   await expect(following.getByRole("link")).toHaveText([
     "Volver a la explicación",
@@ -393,6 +400,101 @@ test("lesson 1.2 counts what ran in each version", async ({ page }) => {
   }
 });
 
+const historyOf = (device: string): { id: number; type: string }[] =>
+  JSON.parse(readFileSync(`src/content/histories/${device}.json`, "utf8"));
+
+test("lesson 1.3 explains a history and joins what opens with what closes", async ({ page }) => {
+  for (const [path, device, header, texts] of [
+    [
+      "/es/learn/read-an-event-history/",
+      "laptop",
+      "Qué dice",
+      ["Empezó la reparación: laptop", "findPrice devolvió 240", "Terminó y devolvió not worth it"],
+    ],
+    [
+      "/en/learn/read-an-event-history/",
+      "laptop",
+      "What it says",
+      ["The repair started: laptop", "findPrice returned 240", "It finished and returned not worth it"],
+    ],
+    [
+      "/es/learn/read-an-event-history/explanation/",
+      "tablet",
+      "Qué dice",
+      ["Se pidió orderPart", "Siguen abiertas la ejecución y orderPart."],
+    ],
+    [
+      "/en/learn/read-an-event-history/explanation/",
+      "tablet",
+      "What it says",
+      ["orderPart was requested", "The execution and orderPart are still open."],
+    ],
+  ] as const) {
+    await page.goto(path);
+    const table = page.getByRole("table", { name: `repair-${device}` });
+    await expect(table.getByRole("columnheader")).toHaveText(["ID", "Event", header]);
+    const rows = table.locator("tbody tr");
+    const events = historyOf(device);
+    const open = device === "tablet";
+    await expect(rows).toHaveCount(events.length + (open ? 1 : 0));
+    await expect(rows.locator("td:nth-child(2):not([colspan])")).toHaveText(
+      events.map(({ type }) => type),
+    );
+    await expect(rows.locator("td:first-child")).toHaveText([
+      ...events.map(({ id }) => String(id)),
+      ...(open ? [""] : []),
+    ]);
+    for (const text of texts) await expect(table.getByText(text, { exact: true })).toBeVisible();
+
+    // The first line is the execution's. The second, the step's.
+    const parts = await rows.evaluateAll((all) =>
+      all.map((row) => [...row.querySelectorAll("i")].map((line) => line.dataset.line ?? "").join(" ")),
+    );
+    const middle = Array(3).fill("middle ");
+    const step = ["middle start", "middle middle", "middle end"];
+    expect(parts).toEqual(
+      open
+        ? ["start ", ...middle, ...step, ...middle, "middle start", "open open"]
+        : ["start ", ...middle, ...step, ...middle, "end "],
+    );
+  }
+});
+
+test("the practice of 1.3 shows three histories and does not give the answer away", async ({
+  page,
+}) => {
+  await page.goto("/es/learn/read-an-event-history/practice/");
+  await expect(page.locator("figcaption")).toHaveText([
+    "workflows.ts",
+    "repair-phone",
+    "repair-tablet",
+    "repair-console",
+  ]);
+  const workflow = await page.locator("pre").textContent();
+  expect(readFileSync("examples/read-an-event-history/workflows.ts", "utf8")).toContain(workflow);
+
+  for (const device of ["phone", "tablet", "console"]) {
+    const table = page.getByRole("table", { name: `repair-${device}` });
+    await expect(table.getByRole("columnheader")).toHaveText(["ID", "Event", "Datos"]);
+    const events = historyOf(device);
+    await expect(table.locator("tbody td:nth-child(2)")).toHaveText(events.map(({ type }) => type));
+    await expect(table.locator("i")).toHaveCount(0);
+    // The turns of the Worker step back, and only them.
+    await expect(table.locator("tbody tr").first()).toHaveCSS("color", "rgb(241, 248, 253)");
+    const dimmed = table.locator("tr[data-turn=true]");
+    await expect(dimmed).toHaveCount(events.filter(({ type }) => /^WorkflowTask/.test(type)).length);
+    await expect(dimmed.first()).toHaveCSS("color", "rgb(179, 206, 231)");
+  }
+  const data = (device: string) =>
+    page.getByRole("table", { name: `repair-${device}` }).locator("tbody td:nth-child(3)");
+  await expect(data("phone").nth(4)).toHaveText("findPrice phone");
+  await expect(data("phone").nth(5)).toHaveText("findPrice intento 1");
+  await expect(data("phone").nth(6)).toHaveText("findPrice 85");
+  await expect(data("phone").last()).toHaveText("2 days");
+  await expect(data("console").nth(12)).toHaveText("orderPart Part discontinued");
+  await expect(data("console").last()).toHaveText("Part discontinued");
+});
+
 test("every question has one right answer, and explains it either way", async ({ page }) => {
   for (const [path, count, right] of [
     ["/es/learn/half-finished-process/practice/", 3, "Así es."],
@@ -404,6 +506,10 @@ test("every question has one right answer, and explains it either way", async ({
     ["/es/learn/first-workflow/recap/", 3, "Así es."],
     ["/es/learn/workflows-and-activities/practice/", 3, "Así es."],
     ["/es/learn/workflows-and-activities/recap/", 3, "Así es."],
+    ["/es/learn/read-an-event-history/practice/", 3, "Así es."],
+    ["/es/learn/read-an-event-history/recap/", 3, "Así es."],
+    ["/en/learn/read-an-event-history/practice/", 3, "That's right."],
+    ["/en/learn/read-an-event-history/recap/", 3, "That's right."],
     ["/en/learn/workflows-and-activities/practice/", 3, "That's right."],
     ["/en/learn/workflows-and-activities/recap/", 3, "That's right."],
     ["/en/learn/half-finished-process/practice/", 3, "That's right."],
@@ -475,6 +581,22 @@ test("the right answers are the right ones, and names look like code", async ({ 
         "En el Workflow.",
         "Cobra otra vez.",
         "El servicio guarda su resultado y la reintenta por separado.",
+      ],
+    ],
+    [
+      "/es/learn/read-an-event-history/practice/",
+      [
+        "TimerFired, cuando pasen los dos días.",
+        "Que orderPart no terminó.",
+        "El repuesto ya no se fabrica.",
+      ],
+    ],
+    [
+      "/es/learn/read-an-event-history/recap/",
+      [
+        "Nada: está esperando.",
+        "Tres intentos no salieron bien y el cuarto sí.",
+        "Que haya un Worker encendido en esa Task Queue.",
       ],
     ],
     [
@@ -560,6 +682,7 @@ for (const path of [
       "who-does-what",
       "first-workflow",
       "workflows-and-activities",
+      "read-an-event-history",
     ].flatMap((slug) => stages.map((stage) => `/${lang}/learn/${slug}/${stage}`)),
   ),
   "/es/learn/saga/",

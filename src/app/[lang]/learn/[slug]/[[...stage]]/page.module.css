@@ -39,6 +39,11 @@
   margin-top: 1.25rem;
 }
 
+/* A question belongs to what is above it. */
+.lesson > fieldset:has(+ figure) {
+  margin-bottom: 2.25rem;
+}
+
 .lesson :is(ul, ol) {
   margin-bottom: 0;
   padding-left: 1.5rem;
@@ -113,6 +118,10 @@
   font-weight: inherit;
   text-align: left;
   vertical-align: bottom;
+}
+
+.lesson > table tbody :is(th, td) {
+  vertical-align: baseline;
 }
 
 .lesson > table :is(th, td):last-child {
