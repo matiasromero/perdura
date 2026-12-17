@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 const mutation = process.env.MUTATION === "1";
 const mutant = process.env.__STRYKER_ACTIVE_MUTANT__;
 // Browsers block some ports below 10081, and systems hand out those above 32767.
-const port = mutant ? 20000 + Number(mutant) : 3210;
+const port = mutant ? 20000 + Number(mutant) : Number(process.env.PORT ?? 3210);
 
 // Starts with the tests most likely to notice the mutant, to finish sooner.
 const inSimulator =
