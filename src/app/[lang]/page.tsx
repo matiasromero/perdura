@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { lessons, path, readyLessons } from "@/content/path";
+import { lessons, path } from "@/content/path";
 import { lessonPath } from "@/content/stages";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
@@ -26,8 +26,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             ))}
           </h1>
           <p>{t.lead}</p>
-          <Link href={`/${lang}/${lessonPath(readyLessons[0].slug)}`}>
-            {fill(t.start, { number: readyLessons[0].number })}
+          <Link href={`/${lang}/${lessonPath(lessons[0].slug)}`}>
+            {fill(t.start, { number: lessons[0].number })}
           </Link>
           <Link href={`/${lang}/${lessonPath("durable-execution", "practice")}`}>{t.try}</Link>
         </div>
@@ -46,11 +46,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </ol>
       </div>
       <p className={styles.path}>
-        {fill(t.pathSummary, {
-          total: lessons.length,
-          levels: path.length,
-          ready: readyLessons.length,
-        })}{" "}
+        {fill(t.pathSummary, { total: lessons.length, levels: path.length })}{" "}
         <Link href={`/${lang}/path/`}>{t.seePath}</Link>
       </p>
     </main>

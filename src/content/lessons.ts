@@ -1,12 +1,20 @@
-// The whole path, in order. Titles and summaries live in path.{es,en}.ts.
-// A lesson becomes "ready" only when it exists in both languages: see bodies.ts.
+// The whole path, in order. Titles and summaries live in path.{es,en}.ts, and
+// each lesson in lessons/<slug>.{es,en}.mdx. `tested`: its code runs in
+// examples/, against the versions in the dictionary.
 export const levels = [
   {
     id: "orient",
     lessons: [
-      { slug: "half-finished-process", sources: ["evaluate/why-temporal"] },
+      {
+        slug: "half-finished-process",
+        reviewed: "2026-12-16",
+        tested: false,
+        sources: ["evaluate/why-temporal"],
+      },
       {
         slug: "durable-execution",
+        reviewed: "2026-12-16",
+        tested: true,
         sources: [
           "workflow-execution",
           "encyclopedia/event-history/event-history-typescript",
@@ -16,9 +24,16 @@ export const levels = [
       },
       {
         slug: "who-does-what",
+        reviewed: "2026-12-16",
+        tested: true,
         sources: ["workers", "task-queue", "encyclopedia/temporal-client", "serverless-workers"],
       },
-      { slug: "when-not-to-use-temporal", sources: ["evaluate/understanding-temporal", "evaluate/features/job-queue"] },
+      {
+        slug: "when-not-to-use-temporal",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["evaluate/understanding-temporal", "evaluate/features/job-queue"],
+      },
     ],
   },
   {
@@ -26,6 +41,8 @@ export const levels = [
     lessons: [
       {
         slug: "first-workflow",
+        reviewed: "2026-12-16",
+        tested: true,
         sources: [
           "develop/typescript/set-up-your-local-typescript",
           "develop/typescript/workers/run-worker-process",
@@ -35,6 +52,8 @@ export const levels = [
       },
       {
         slug: "workflows-and-activities",
+        reviewed: "2026-12-17",
+        tested: true,
         sources: [
           "workflow-definition",
           "activity-definition",
@@ -44,6 +63,8 @@ export const levels = [
       },
       {
         slug: "read-an-event-history",
+        reviewed: "2026-12-17",
+        tested: true,
         sources: [
           "workflow-execution/event",
           "references/events",
@@ -51,7 +72,12 @@ export const levels = [
           "cli/command-reference/workflow",
         ],
       },
-      { slug: "workflow-id", sources: ["workflow-execution/workflowid-runid"] },
+      {
+        slug: "workflow-id",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["workflow-execution/workflowid-runid"],
+      },
     ],
   },
   {
@@ -59,6 +85,8 @@ export const levels = [
     lessons: [
       {
         slug: "replay-and-determinism",
+        reviewed: "2026-12-17",
+        tested: true,
         sources: [
           "workflow-definition",
           "encyclopedia/event-history/event-history-typescript",
@@ -66,52 +94,182 @@ export const levels = [
           "develop/typescript/best-practices/testing-suite",
         ],
       },
-      { slug: "timeouts", sources: ["encyclopedia/detecting-activity-failures"] },
-      { slug: "retries", sources: ["encyclopedia/retry-policies"] },
-      { slug: "idempotency", sources: ["activity-definition"] },
-      { slug: "heartbeat", sources: ["encyclopedia/detecting-activity-failures"] },
-      { slug: "saga", sources: ["design-patterns/saga-pattern"] },
+      {
+        slug: "timeouts",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["encyclopedia/detecting-activity-failures"],
+      },
+      {
+        slug: "retries",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["encyclopedia/retry-policies"],
+      },
+      {
+        slug: "idempotency",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["activity-definition"],
+      },
+      {
+        slug: "heartbeat",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["encyclopedia/detecting-activity-failures"],
+      },
+      {
+        slug: "saga",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["design-patterns/saga-pattern"],
+      },
     ],
   },
   {
     id: "wait",
     lessons: [
-      { slug: "durable-timers", sources: ["workflow-execution/timers-delays", "develop/typescript/workflows/timers"] },
-      { slug: "signal-query-update", sources: ["encyclopedia/workflow-message-passing", "develop/typescript/workflows/message-passing"] },
-      { slug: "cancel-or-terminate", sources: ["develop/typescript/workflows/cancellation"] },
-      { slug: "schedules", sources: ["schedule", "develop/typescript/workflows/schedules"] },
-      { slug: "child-workflows", sources: ["child-workflows"] },
-      { slug: "continue-as-new", sources: ["workflow-execution/continue-as-new"] },
+      {
+        slug: "durable-timers",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["workflow-execution/timers-delays", "develop/typescript/workflows/timers"],
+      },
+      {
+        slug: "signal-query-update",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["encyclopedia/workflow-message-passing", "develop/typescript/workflows/message-passing"],
+      },
+      {
+        slug: "cancel-or-terminate",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["develop/typescript/workflows/cancellation"],
+      },
+      {
+        slug: "schedules",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["schedule", "develop/typescript/workflows/schedules"],
+      },
+      {
+        slug: "child-workflows",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["child-workflows"],
+      },
+      {
+        slug: "continue-as-new",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["workflow-execution/continue-as-new"],
+      },
     ],
   },
   {
     id: "change",
     lessons: [
-      { slug: "test-days-in-seconds", sources: ["develop/typescript/best-practices/testing-suite"] },
-      { slug: "replay-in-ci", sources: ["develop/safe-deployments"] },
-      { slug: "patching", sources: ["patching", "develop/typescript/workflows/versioning"] },
-      { slug: "worker-versioning", sources: ["production-deployment/worker-deployments/worker-versioning"] },
-      { slug: "recover-from-a-bad-deploy", sources: ["develop/safe-deployments"] },
+      {
+        slug: "test-days-in-seconds",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["develop/typescript/best-practices/testing-suite"],
+      },
+      {
+        slug: "replay-in-ci",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["develop/safe-deployments"],
+      },
+      {
+        slug: "patching",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["patching", "develop/typescript/workflows/versioning"],
+      },
+      {
+        slug: "worker-versioning",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["production-deployment/worker-deployments/worker-versioning"],
+      },
+      {
+        slug: "recover-from-a-bad-deploy",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["develop/safe-deployments"],
+      },
     ],
   },
   {
     id: "operate",
     lessons: [
-      { slug: "cloud-or-self-hosted", sources: ["evaluate/features/cloud-vs-self-hosted-features"] },
-      { slug: "production-workers", sources: ["best-practices/worker", "develop/typescript/workers/run-worker-process"] },
-      { slug: "first-five-alerts", sources: ["best-practices/worker-alerting", "references/sdk-metrics"] },
-      { slug: "find-and-follow", sources: ["search-attribute", "develop/typescript/platform/observability"] },
-      { slug: "bottlenecks", sources: ["develop/worker-performance"] },
-      { slug: "data-size-and-privacy", sources: ["workflow-execution/limits", "payload-codec"] },
+      {
+        slug: "cloud-or-self-hosted",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["evaluate/features/cloud-vs-self-hosted-features"],
+      },
+      {
+        slug: "production-workers",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["best-practices/worker", "develop/typescript/workers/run-worker-process"],
+      },
+      {
+        slug: "first-five-alerts",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["best-practices/worker-alerting", "references/sdk-metrics"],
+      },
+      {
+        slug: "find-and-follow",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["search-attribute", "develop/typescript/platform/observability"],
+      },
+      {
+        slug: "bottlenecks",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["develop/worker-performance"],
+      },
+      {
+        slug: "data-size-and-privacy",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["workflow-execution/limits", "payload-codec"],
+      },
     ],
   },
   {
     id: "design",
     lessons: [
-      { slug: "namespaces-and-task-queues", sources: ["best-practices/managing-namespace", "task-queue"] },
-      { slug: "nexus", sources: ["nexus"] },
-      { slug: "volume", sources: ["develop/task-queue-priority-fairness"] },
-      { slug: "architecture-review", sources: ["design-patterns", "best-practices/pre-production-testing"] },
+      {
+        slug: "namespaces-and-task-queues",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["best-practices/managing-namespace", "task-queue"],
+      },
+      {
+        slug: "nexus",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["nexus"],
+      },
+      {
+        slug: "volume",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["develop/task-queue-priority-fairness"],
+      },
+      {
+        slug: "architecture-review",
+        reviewed: "2026-12-17",
+        tested: true,
+        sources: ["design-patterns", "best-practices/pre-production-testing"],
+      },
     ],
   },
 ] as const;

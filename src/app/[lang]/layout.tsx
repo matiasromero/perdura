@@ -22,7 +22,7 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title,
     description,
-    // Remove at launch, except for lessons that are not written yet.
+    // Remove at launch.
     robots: { index: false },
   };
 }
