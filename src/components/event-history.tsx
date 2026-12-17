@@ -1,60 +1,130 @@
+import { Fragment, type CSSProperties } from "react";
 import type { Dictionary } from "@/i18n";
-import consoleHistory from "@/content/histories/console.json";
-import laptop from "@/content/histories/laptop.json";
-import phone from "@/content/histories/phone.json";
-import tablet from "@/content/histories/tablet.json";
 import styles from "./event-history.module.css";
-
-// Recorded on a real server: see examples/read-an-event-history/record.ts.
-const histories = { console: consoleHistory, laptop, phone, tablet };
 
 type Texts = Dictionary["history"];
 type RecordedEvent = {
   id: number;
   type: string;
-  activity?: string;
-  attempt?: number;
+  name?: string;
   value?: string | number;
   failure?: string;
+  timeout?: string;
+  attempt?: number;
   wait?: string;
+  opener?: number;
 };
 
-const closes = /(ExecutionCompleted|ActivityTaskCompleted)$/;
+// Recorded on a real server with examples/record-history.ts. A lesson names
+// its file, so there is no list to keep.
+// Stryker disable all: Turbopack reads these arguments as it builds, so they
+// cannot change while it runs.
+const histories = import.meta.glob<RecordedEvent[]>("../content/histories/*/*.json", {
+  eager: true,
+  import: "default",
+});
+// Stryker restore all
 
-// Which part of the line of its step an Event is.
-function partOf({ type }: RecordedEvent) {
-  if (/(ExecutionStarted|ActivityTaskScheduled)$/.test(type)) return "start";
-  return closes.test(type) ? "end" : "middle";
+// What opens a step: the execution, an Activity, a Timer, a child Workflow, a
+// Signal or a cancellation sent to another Workflow, a Nexus operation, an
+// Update. \b leaves out a child's Events, which say "ChildWorkflowExecution".
+const opens =
+  /\bWorkflowExecutionStarted|(?<!WorkflowTask)Scheduled|TimerStarted|Initiated|UpdateAccepted/;
+// What closes the execution, whose line opens with the first Event. Again,
+// not a child or another Workflow: "SignalExternalWorkflowExecutionFailed".
+const ends = /\bWorkflowExecution(Completed|Failed|TimedOut|Canceled|Terminated|ContinuedAsNew)/;
+// What belongs to a step without closing it.
+const continues = /Started|(Task|Operation)CancelRequest/;
+
+// Where each row meets each line: the execution's first, and then one for each
+// step, from the Event that opens it to the one that closes it. A step takes
+// the first line that is free.
+function linesOf(events: RecordedEvent[]) {
+  // The Event that opened each line, or 0 when it is free.
+  const open: number[] = [];
+  const rows = events.map(({ id, type, opener }) => {
+    const parts: (string | undefined)[] = open.map((line) => (line ? "middle" : undefined));
+    // -1 when it closes nothing: no line reads that index.
+    const closed = open.indexOf(ends.test(type) ? 1 : (opener ?? -1));
+    if (!continues.test(type)) {
+      parts[closed] = "end";
+      open[closed] = 0;
+    }
+    if (opens.test(type)) {
+      const free = [...open, 0].indexOf(0);
+      parts[free] = "start";
+      open[free] = id;
+    }
+    return parts;
+  });
+  return { rows, open };
 }
 
-// "{activity} returned {value}", with what the Event says set as code.
-function Sentence({ text, event }: { text: string; event: RecordedEvent }) {
+function Lines({ parts, count }: { parts: (string | undefined)[]; count: number }) {
+  return (
+    <span className={styles.lines}>
+      {Array.from({ length: count }, (_, line) => (
+        <i key={line} data-line={parts[line]} />
+      ))}
+    </span>
+  );
+}
+
+// "{name} returned {value}", with what the Event says set as code. A part in
+// brackets needs what it names: "It started[: {value}]".
+function Sentence({
+  text,
+  event,
+}: {
+  text: string;
+  event: { [key: string]: string | number | undefined };
+}) {
   return text
+    .replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]/g, (_, part, key) => (key in event ? part : ""))
     .split(/\{(\w+)\}/)
-    .map((part, index) =>
-      index % 2 ? <code key={index}>{event[part as keyof RecordedEvent]}</code> : part,
-    );
+    .map((part, index) => (index % 2 ? <code key={index}>{event[part]}</code> : part));
+}
+
+// A history may have any Event, and each one needs its text.
+function textOf(t: Texts, type: string) {
+  const text = (t.events as Record<string, string | undefined>)[type];
+  // Stryker disable next-line all: only a build that is about to fail gets here.
+  if (!text) throw new Error(`EventHistory: ${type} has no text in history.events of src/i18n`);
+  return text;
 }
 
 // What was saved, as the service shows it. Explained: each Event in plain words,
-// and a line from what opens a step to what closes it.
+// and a line from what opens each step to what closes it. Brief: without the
+// Worker's turns.
 export function EventHistory({
   t,
   of,
+  caption,
   explained,
+  brief,
 }: {
   t: Texts;
-  of: keyof typeof histories;
+  of: `${string}/${string}`;
+  caption?: string;
   explained?: boolean;
+  brief?: boolean;
 }) {
-  const events: RecordedEvent[] = histories[of];
-  const last = events[events.length - 1];
+  const recorded = histories[`../content/histories/${of}.json`];
+  // Stryker disable next-line all: only a build that is about to fail gets here.
+  if (!recorded) throw new Error(`EventHistory: no history at src/content/histories/${of}.json`);
+  const events = recorded.filter(({ type }) => !(brief && type.startsWith("WorkflowTask")));
+  const { rows, open } = linesOf(events);
+  const file = of.split("/")[1];
+  // Each piece of data the Event has, an em space apart.
+  const data = `[{name}\u2003][${t.attempt}\u2003][{value}\u2003][{failure}\u2003][{timeout}\u2003][{wait}]`;
   return (
-    <figure className={styles.history} data-explained={explained}>
-      <figcaption>
-        <code>repair-{of}</code>
-      </figcaption>
-      <table aria-label={`repair-${of}`}>
+    <figure
+      className={styles.history}
+      data-explained={explained}
+      style={{ "--lines": open.length } as CSSProperties}
+    >
+      <figcaption>{caption ?? <code>{file}</code>}</figcaption>
+      <table aria-label={caption ?? file}>
         <thead>
           <tr>
             <th scope="col">{t.columns.id}</th>
@@ -63,52 +133,54 @@ export function EventHistory({
           </tr>
         </thead>
         <tbody>
-          {events.map((event) => (
-            <tr key={event.id} data-turn={event.type.startsWith("WorkflowTask")}>
-              <td>
-                {explained && (
-                  <>
-                    <i data-line={event.type.startsWith("WorkflowExecution") ? partOf(event) : "middle"} />
-                    <i data-line={event.activity && partOf(event)} />
-                  </>
-                )}
-                {event.id}
-              </td>
-              <td>
-                <code>
-                  {event.type.split(/(?=[A-Z])/).flatMap((word) => [<wbr key={word} />, word])}
-                </code>
-              </td>
-              <td>
-                {explained ? (
-                  <Sentence text={t.events[event.type as keyof Texts["events"]]} event={event} />
-                ) : (
-                  <>
-                    {event.activity && <code>{event.activity}</code>}{" "}
-                    {event.attempt && (
-                      <span>
-                        <Sentence text={t.attempt} event={event} />
-                      </span>
-                    )}
-                    <code>{event.value ?? event.failure ?? event.wait}</code>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-          {explained && !closes.test(last.type) && (
+          {events.map((event, index) => {
+            const says = textOf(t, event.type);
+            return (
+              <tr key={event.id} data-turn={event.type.startsWith("WorkflowTask")}>
+                <td>
+                  {explained && <Lines parts={rows[index]} count={open.length} />}
+                  {event.id}
+                </td>
+                <td>
+                  <code>
+                    {event.type
+                      .split(/(?=[A-Z])/)
+                      .flatMap((word, part) => [<wbr key={part} />, word])}
+                  </code>
+                </td>
+                <td>
+                  <Sentence text={explained ? says : data} event={event} />
+                </td>
+              </tr>
+            );
+          })}
+          {explained && open[0] ? (
             <tr>
               <td>
-                <i data-line="open" />
-                <i data-line="open" />
+                <Lines
+                  parts={open.map((line) => (line ? "open" : undefined))}
+                  count={open.length}
+                />
               </td>
               <td colSpan={2}>
-                <Sentence text={t.open} event={last} />
+                {t.open}
+                {events
+                  .filter(({ id }) => id > 1 && open.includes(id))
+                  .map((step) => (
+                    <Fragment key={step.id}>
+                      , <Sentence text={step.wait ? t.timer : "{name}"} event={step} />
+                    </Fragment>
+                  ))}
               </td>
             </tr>
-          )}
+          ) : null}
         </tbody>
       </table>
+      {brief && (
+        <p>
+          <Sentence text={t.left} event={{ count: recorded.length - events.length }} />
+        </p>
+      )}
     </figure>
   );
 }

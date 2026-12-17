@@ -10,7 +10,7 @@ This is the workshop's Workflow:
 
 And this is the history of one repair, recorded on a real server:
 
-<EventHistory of="laptop" explained />
+<EventHistory of="read-an-event-history/repair-laptop" explained />
 
 <h2 id="read">How to read it</h2>
 
@@ -30,7 +30,7 @@ All three run this Workflow. Read each history before you answer, starting from 
 
 <ExampleCode file="read-an-event-history/workflows.ts" only="repairWorkflow" />
 
-<EventHistory of="phone" />
+<EventHistory of="read-an-event-history/repair-phone" />
 
 <Question
   ask="1. What will be the next Event of `repair-phone`?"
@@ -40,7 +40,7 @@ All three run this Workflow. Read each history before you answer, starting from 
   The only thing open, besides the execution, is the wait of Event 17. Until it is over the history does not change, and that is fine. Then a Worker takes its turn and requests `textCustomer`.
 </Question>
 
-<EventHistory of="tablet" />
+<EventHistory of="read-an-event-history/repair-tablet" />
 
 <Question
   ask="2. `repair-tablet` is not moving. From this history alone, what can you be sure of?"
@@ -50,7 +50,7 @@ All three run this Workflow. Read each history before you answer, starting from 
   Event 11 opened it and nothing closed it. You cannot know more than that. When this history was recorded, `orderPart` had already failed four times, and no Event says so.
 </Question>
 
-<EventHistory of="console" />
+<EventHistory of="read-an-event-history/repair-console" />
 
 <Question
   ask="3. Why did `repair-console` end?"
@@ -100,7 +100,7 @@ Watch out for `ActivityTaskStarted`: it opens nothing, and it does not tell you 
 
 The tablet's repair stayed at Event 11:
 
-<EventHistory of="tablet" explained />
+<EventHistory of="read-an-event-history/repair-tablet" explained brief />
 
 `orderPart` may be running, failing over and over, or waiting for a Worker. In the history, the three cases look the same. To tell them apart, ask for the current state:
 
@@ -115,13 +115,13 @@ Under `Pending Activities` you find `orderPart`, the attempt number and the last
 Only when the execution stops at one of them:
 
 - **The last Event is `WorkflowTaskScheduled`.** The service asked for a Worker and nobody answers. Maybe none is running, or it polls another Task Queue.
-- **There is a `WorkflowTaskFailed`.** The Workflow code has a mistake, like the `fetch` in lesson 1.2. The execution stays open until you fix it.
+- **There is a `WorkflowTaskFailed`.** The Workflow code has a mistake, like the `fetch` in <Lesson to="workflows-and-activities" />. The execution stays open until you fix it.
 
 <h2 id="production">In production</h2>
 
 - **Look at the time of each Event.** If a long time passes between `ActivityTaskScheduled` and `ActivityTaskStarted`, there were no free Workers or there were retries. The attempt number tells you which.
 - **The history does not last forever.** When the execution ends, the service keeps it for the **Retention Period**, which you can configure, and then deletes it. Whatever you need to keep, save it in your own database.
-- **It also has a maximum size:** 51,200 Events or 50 MB. The service warns from 10,240 Events or 10 MB. A Workflow that never ends has to move on to a new history, which is what lesson 3.6 is about.
+- **It also has a maximum size:** 51,200 Events or 50 MB. The service warns from 10,240 Events or 10 MB. A Workflow that never ends has to move on to a new history, which is what <Lesson to="continue-as-new" /> is about.
 
 </Stage>
 
