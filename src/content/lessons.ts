@@ -33,7 +33,15 @@ export const levels = [
           "cli/setup-cli",
         ],
       },
-      { slug: "workflows-and-activities", sources: ["workflow-definition", "activities"] },
+      {
+        slug: "workflows-and-activities",
+        sources: [
+          "workflow-definition",
+          "activity-definition",
+          "develop/typescript/workflows/basics",
+          "encyclopedia/application-failures",
+        ],
+      },
       { slug: "read-an-event-history", sources: ["workflow-execution/event", "references/events"] },
       { slug: "workflow-id", sources: ["workflow-execution/workflowid-runid"] },
     ],

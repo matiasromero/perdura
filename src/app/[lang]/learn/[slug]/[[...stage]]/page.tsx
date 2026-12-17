@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { ExampleCode, repairWorkflow } from "@/components/example-code";
+import { Compare, ExampleCode, repairWorkflow } from "@/components/example-code";
 import { Pieces, Roles } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
@@ -47,6 +47,7 @@ const lessonComponents = (t: Dictionary, current: Stage, explanation: string) =>
   // A lesson is one file. Each page shows the part it is about.
   Stage: ({ name, children }: { name: Stage; children: ReactNode }) => name === current && children,
   ExampleCode,
+  Compare,
   Simulator: () => (
     <Simulator t={t.simulator} code={repairWorkflow} explanation={explanation} />
   ),
