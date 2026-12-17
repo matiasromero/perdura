@@ -1,7 +1,7 @@
 // CI installs only this project, and a reader installs only one example. So an
 // example must ask for packages that are here, at the same version, and import
 // only what it asks for. Otherwise CI passes and the reader's install fails.
-import { globSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 
 type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
 const packagesOf = (folder: string): Record<string, string> => {
@@ -15,6 +15,10 @@ const problems: string[] = [];
 const skip = (path: string) => path.endsWith('node_modules');
 
 for (const example of globSync('*/', { exclude: skip })) {
+  if (!existsSync(`${example}/package.json`)) {
+    problems.push(`${example}: has no package.json`);
+    continue;
+  }
   const asked = packagesOf(example);
   for (const [name, version] of Object.entries(asked)) {
     if (installed[name] !== version) {
