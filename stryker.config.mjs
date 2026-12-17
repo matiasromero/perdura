@@ -1,17 +1,37 @@
 import { execFileSync } from "node:child_process";
 
-// With MUTATION_BASE=<branch>, only the files that changed since that branch.
+// Paths as they are, without quotes around accents.
+const git = (...args) =>
+  execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8" }).split("\n");
+// Brackets mean something else in a pattern, and folders such as [lang] have them.
+const whole = (file) => file.replace(/[[\]]/g, "?");
+
+// With MUTATION_BASE=<branch>, only the lines that changed since that branch.
+// Stryker leaves out a mutant that is only partly inside those lines, such as
+// one that empties a whole function, so the full run is still the reference.
+function changedLines(base) {
+  const mutate = git("ls-files", "--others", "--exclude-standard", "src").map(whole);
+  const diff = git("diff", "--unified=0", "--no-prefix", "--no-color", "--no-ext-diff",
+    "--diff-filter=d", "--merge-base", base, "--", "src");
+  let file, added, header;
+  for (const line of diff) {
+    if (line.startsWith("diff --git ")) [header, added] = [true, false];
+    else if (header && line.startsWith("new file mode")) added = true;
+    else if (header && line.startsWith("+++ ")) {
+      [header, file] = [false, line.slice(4)];
+      // Stryker refuses a range on a pattern, and a path with brackets is one.
+      if (added || /[[\]]/.test(file)) mutate.push(whole(file));
+    } else if (!header && line.startsWith("@@ ") && !mutate.includes(whole(file))) {
+      const [, start, count = "1"] = /\+(\d+)(?:,(\d+))? @@/.exec(line);
+      // A hunk that only deletes has no new lines to mutate.
+      if (count !== "0") mutate.push(`${file}:${start}-${Number(start) + Number(count) - 1}`);
+    }
+  }
+  return mutate.filter((entry) => /\.tsx?(:|$)/.test(entry));
+}
+
 const base = process.env.MUTATION_BASE;
-const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).split("\n");
-const files = base
-  ? [
-      ...git("diff", "--name-only", "--diff-filter=d", "--merge-base", base, "--", "src"),
-      ...git("ls-files", "--others", "--exclude-standard", "src"),
-    ]
-      .filter((file) => /\.tsx?$/.test(file))
-      // Brackets mean something else in a pattern, and folders such as [lang] have them.
-      .map((file) => file.replace(/[[\]]/g, "?"))
-  : ["src/**/*.{ts,tsx}"];
+const files = base ? changedLines(base) : ["src/**/*.{ts,tsx}"];
 
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 const config = {

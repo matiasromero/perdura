@@ -31,9 +31,13 @@ Solo hay dos clases de tests: e2e con Playwright, y mutation tests con Stryker, 
 pnpm test:mutation:changed
 ```
 
-Ese comando prueba solo los archivos que cambiaron desde `origin/development` y suele tardar uno o dos minutos. `pnpm test:mutation` prueba todo, en unos 10 minutos. Los dos trabajan sobre una copia, así que puedes seguir editando.
+Ese comando prueba solo las líneas que cambiaron desde `origin/development`. Un archivo nuevo se prueba entero. Un archivo dentro de una carpeta con corchetes, como `src/app/[lang]/`, también: Stryker no acepta un rango de líneas en esas rutas. `pnpm test:mutation` prueba todo: hoy son 1104 mutantes. Los dos trabajan sobre una copia, así que puedes seguir editando.
 
-El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre lo que cambió desde la última versión.
+Probar por líneas deja fuera los mutantes que solo en parte caen en ellas, como el que vacía una función entera. No cuentan como detectados: no entran en el puntaje. Para la versión 0.9.0 fueron 36. Lo que sí entra debe llegar al 90 %, igual que antes.
+
+Cuánto tarda depende de cuántos mutantes haya. Antes de probarlos, Stryker hace el build y pasa todos los e2e una vez. Con una línea cambiada, 3 mutantes, tardó 2 minutos en una Mac con `--concurrency 3`, y casi todo fue esa primera pasada. Para la versión 0.9.0, probar por líneas deja 508 mutantes en vez de 931.
+
+El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre las líneas que cambiaron desde la última versión.
 
 El CI corre en una [PC propia](.github/runner/README.md).
 
