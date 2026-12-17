@@ -10,7 +10,7 @@ Este es el Workflow del taller:
 
 Y este es el historial de una reparación, grabado en un servidor real:
 
-<EventHistory of="laptop" explained />
+<EventHistory of="read-an-event-history/repair-laptop" explained />
 
 <h2 id="read">Cómo se lee</h2>
 
@@ -30,7 +30,7 @@ Las tres ejecutan este Workflow. Lee cada historial antes de responder, empezand
 
 <ExampleCode file="read-an-event-history/workflows.ts" only="repairWorkflow" />
 
-<EventHistory of="phone" />
+<EventHistory of="read-an-event-history/repair-phone" />
 
 <Question
   ask="1. ¿Cuál será el siguiente Event de `repair-phone`?"
@@ -40,7 +40,7 @@ Las tres ejecutan este Workflow. Lee cada historial antes de responder, empezand
   Lo único abierto, además de la ejecución, es la espera del Event 17. Hasta que se cumpla, el historial no cambia, y está bien que así sea. Después, un Worker toma su turno y pide `textCustomer`.
 </Question>
 
-<EventHistory of="tablet" />
+<EventHistory of="read-an-event-history/repair-tablet" />
 
 <Question
   ask="2. `repair-tablet` no avanza. Solo con este historial, ¿qué puedes asegurar?"
@@ -50,7 +50,7 @@ Las tres ejecutan este Workflow. Lee cada historial antes de responder, empezand
   El Event 11 la abrió y nada la cerró. No puedes saber más. Al grabar este historial, `orderPart` ya había fallado cuatro veces, y ningún Event lo dice.
 </Question>
 
-<EventHistory of="console" />
+<EventHistory of="read-an-event-history/repair-console" />
 
 <Question
   ask="3. ¿Por qué terminó `repair-console`?"
@@ -100,7 +100,7 @@ Cuidado con `ActivityTaskStarted`: no abre nada, y tampoco avisa que la Activity
 
 La reparación de la tablet se quedó en el Event 11:
 
-<EventHistory of="tablet" explained />
+<EventHistory of="read-an-event-history/repair-tablet" explained brief />
 
 `orderPart` puede estar en curso, fallando una y otra vez o esperando un Worker. En el historial, los tres casos se ven igual. Para distinguirlos, pregunta por el estado actual:
 

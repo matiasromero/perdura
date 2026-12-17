@@ -408,64 +408,135 @@ test("lesson 1.2 counts what ran in each version", async ({ page }) => {
   }
 });
 
-const historyOf = (device: string): { id: number; type: string }[] =>
-  JSON.parse(readFileSync(`src/content/histories/${device}.json`, "utf8"));
+const historyOf = (name: string): { id: number; type: string }[] =>
+  JSON.parse(readFileSync(`src/content/histories/read-an-event-history/${name}.json`, "utf8"));
 
 test("lesson 1.3 explains a history and joins what opens with what closes", async ({ page }) => {
-  for (const [path, device, header, texts] of [
+  for (const [path, name, header, texts] of [
     [
       "/es/learn/read-an-event-history/",
-      "laptop",
+      "repair-laptop",
       "Qué dice",
-      ["Empezó la reparación: laptop", "findPrice devolvió 240", "Terminó y devolvió not worth it"],
+      [
+        "Empezó la ejecución: laptop",
+        "findPrice terminó y devolvió 240",
+        "La ejecución terminó y devolvió not worth it",
+      ],
     ],
     [
       "/en/learn/read-an-event-history/",
-      "laptop",
+      "repair-laptop",
       "What it says",
-      ["The repair started: laptop", "findPrice returned 240", "It finished and returned not worth it"],
-    ],
-    [
-      "/es/learn/read-an-event-history/explanation/",
-      "tablet",
-      "Qué dice",
-      ["Se pidió orderPart", "Siguen abiertas la ejecución y orderPart."],
-    ],
-    [
-      "/en/learn/read-an-event-history/explanation/",
-      "tablet",
-      "What it says",
-      ["orderPart was requested", "The execution and orderPart are still open."],
+      [
+        "The execution started: laptop",
+        "findPrice finished and returned 240",
+        "The execution finished and returned not worth it",
+      ],
     ],
   ] as const) {
     await page.goto(path);
-    const table = page.getByRole("table", { name: `repair-${device}` });
+    await expect(page.locator("figure figcaption").last()).toHaveText(name);
+    const table = page.getByRole("table", { name });
     await expect(table.getByRole("columnheader")).toHaveText(["ID", "Event", header]);
     const rows = table.locator("tbody tr");
-    const events = historyOf(device);
-    const open = device === "tablet";
-    await expect(rows).toHaveCount(events.length + (open ? 1 : 0));
-    await expect(rows.locator("td:nth-child(2):not([colspan])")).toHaveText(
-      events.map(({ type }) => type),
-    );
-    await expect(rows.locator("td:first-child")).toHaveText([
-      ...events.map(({ id }) => String(id)),
-      ...(open ? [""] : []),
-    ]);
+    const events = historyOf(name);
+    await expect(rows.locator("td:nth-child(2)")).toHaveText(events.map(({ type }) => type));
+    await expect(rows.locator("td:first-child")).toHaveText(events.map(({ id }) => String(id)));
     for (const text of texts) await expect(table.getByText(text, { exact: true })).toBeVisible();
+    await expect(table.locator("xpath=following-sibling::p")).toHaveCount(0);
 
     // The first line is the execution's. The second, the step's.
     const parts = await rows.evaluateAll((all) =>
       all.map((row) => [...row.querySelectorAll("i")].map((line) => line.dataset.line ?? "").join(" ")),
     );
     const middle = Array(3).fill("middle ");
-    const step = ["middle start", "middle middle", "middle end"];
-    expect(parts).toEqual(
-      open
-        ? ["start ", ...middle, ...step, ...middle, "middle start", "open open"]
-        : ["start ", ...middle, ...step, ...middle, "end "],
-    );
+    expect(parts).toEqual([
+      "start ",
+      ...middle,
+      "middle start",
+      "middle middle",
+      "middle end",
+      ...middle,
+      "end ",
+    ]);
   }
+});
+
+test("lesson 1.3 leaves out the Worker's turns and says what is still open", async ({ page }) => {
+  const events = historyOf("repair-tablet");
+  const steps = events.filter(({ type }) => !type.startsWith("WorkflowTask"));
+  for (const [lang, header, texts, open, left] of [
+    [
+      "es",
+      "Qué dice",
+      ["Empezó la ejecución: tablet", "Un Worker la tomó, intento 1", "Se pidió orderPart"],
+      "Sin cerrar: la ejecución, orderPart",
+      "Events WorkflowTask omitidos: 6",
+    ],
+    [
+      "en",
+      "What it says",
+      ["The execution started: tablet", "A Worker took it, attempt 1", "orderPart was requested"],
+      "Still open: the execution, orderPart",
+      "WorkflowTask Events left out: 6",
+    ],
+  ] as const) {
+    await page.goto(`/${lang}/learn/read-an-event-history/explanation/`);
+    const table = page.getByRole("table", { name: "repair-tablet" });
+    await expect(table.getByRole("columnheader")).toHaveText(["ID", "Event", header]);
+    const rows = table.locator("tbody tr");
+    // The ids keep their numbers, and the last row is what nobody closed.
+    await expect(rows).toHaveCount(steps.length + 1);
+    await expect(rows.locator("td:first-child")).toHaveText([
+      ...steps.map(({ id }) => String(id)),
+      "",
+    ]);
+    await expect(rows.locator("td:nth-child(2):not([colspan])")).toHaveText(
+      steps.map(({ type }) => type),
+    );
+    for (const text of texts) await expect(table.getByText(text, { exact: true })).toBeVisible();
+    await expect(rows.last().locator("td").last()).toHaveText(open);
+    await expect(rows.last().locator("code")).toHaveText(["orderPart"]);
+    await expect(table.locator("xpath=following-sibling::p")).toHaveText(left);
+    await expect(table.locator("xpath=following-sibling::p//code")).toHaveText("6");
+
+    // findPrice frees its line, and orderPart takes it.
+    const parts = await rows.evaluateAll((all) =>
+      all.map((row) => [...row.querySelectorAll("i")].map((line) => line.dataset.line ?? "").join(" ")),
+    );
+    expect(parts).toEqual([
+      "start ",
+      "middle start",
+      "middle middle",
+      "middle end",
+      "middle start",
+      "open open",
+    ]);
+  }
+});
+
+test("lesson 1.3 lines fit beside the ids on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/es/learn/read-an-event-history/");
+  const row = page.getByRole("table", { name: "repair-laptop" }).locator("tbody tr").nth(5);
+  const lines = await row.locator("i").evaluateAll((all) =>
+    all.map((line) => {
+      const { left, right } = line.getBoundingClientRect();
+      return [left, right];
+    }),
+  );
+  const id = await row
+    .locator("td")
+    .first()
+    .evaluate((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell.lastChild!);
+      return range.getBoundingClientRect().left;
+    });
+  // One beside the other, and both before the id.
+  expect(lines[0][1]).toBeLessThan(lines[1][0]);
+  expect(lines[1][1]).toBeLessThan(id);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test("the practice of 1.3 shows three histories and does not give the answer away", async ({
@@ -481,11 +552,13 @@ test("the practice of 1.3 shows three histories and does not give the answer awa
   const workflow = await page.locator("pre").textContent();
   expect(readFileSync("examples/read-an-event-history/workflows.ts", "utf8")).toContain(workflow);
 
-  for (const device of ["phone", "tablet", "console"]) {
-    const table = page.getByRole("table", { name: `repair-${device}` });
+  for (const name of ["repair-phone", "repair-tablet", "repair-console"]) {
+    const table = page.getByRole("table", { name });
     await expect(table.getByRole("columnheader")).toHaveText(["ID", "Event", "Datos"]);
-    const events = historyOf(device);
+    const events = historyOf(name);
     await expect(table.locator("tbody td:nth-child(2)")).toHaveText(events.map(({ type }) => type));
+    // A long name may break before each word.
+    await expect(table.locator("tbody td:nth-child(2)").first().locator("wbr")).toHaveCount(3);
     await expect(table.locator("i")).toHaveCount(0);
     // The turns of the Worker step back, and only them.
     await expect(table.locator("tbody tr").first()).toHaveCSS("color", "rgb(241, 248, 253)");
@@ -493,14 +566,28 @@ test("the practice of 1.3 shows three histories and does not give the answer awa
     await expect(dimmed).toHaveCount(events.filter(({ type }) => /^WorkflowTask/.test(type)).length);
     await expect(dimmed.first()).toHaveCSS("color", "rgb(179, 206, 231)");
   }
-  const data = (device: string) =>
-    page.getByRole("table", { name: `repair-${device}` }).locator("tbody td:nth-child(3)");
-  await expect(data("phone").nth(4)).toHaveText("findPrice phone");
-  await expect(data("phone").nth(5)).toHaveText("findPrice intento 1");
-  await expect(data("phone").nth(6)).toHaveText("findPrice 85");
-  await expect(data("phone").last()).toHaveText("2 days");
-  await expect(data("console").nth(12)).toHaveText("orderPart Part discontinued");
-  await expect(data("console").last()).toHaveText("Part discontinued");
+  // Only the data each Event has, each piece apart.
+  const data = (name: string) =>
+    page.getByRole("table", { name }).locator("tbody td:nth-child(3)");
+  await expect(data("repair-phone").first()).toHaveText("phone");
+  await expect(data("repair-phone").nth(1)).toHaveText("");
+  await expect(data("repair-phone").nth(4)).toHaveText("findPrice phone");
+  await expect(data("repair-phone").nth(5)).toHaveText("findPrice intento 1");
+  await expect(data("repair-phone").nth(5).locator("code")).toHaveText(["findPrice", "1"]);
+  await expect(data("repair-phone").nth(6)).toHaveText("findPrice 85");
+  await expect(data("repair-phone").last()).toHaveText("2 days");
+  await expect(data("repair-console").nth(12)).toHaveText("orderPart Part discontinued");
+  await expect(data("repair-console").nth(12).locator("code")).toHaveText([
+    "orderPart",
+    "Part discontinued",
+  ]);
+  await expect(data("repair-console").last()).toHaveText("Part discontinued");
+  // Apart: the space between them is wider than a word's.
+  const [name, value] = await data("repair-phone")
+    .nth(4)
+    .locator("code")
+    .evaluateAll((all) => all.map((code) => code.getBoundingClientRect()));
+  expect(value.left - name.right).toBeGreaterThan(12);
 });
 
 test("lesson 2.1 shows the open repair's code and the error that names its Event", async ({ page }) => {
