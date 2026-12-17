@@ -43,25 +43,6 @@ export const es = {
   backTo: ["Volver a la idea", "Volver a la práctica", "Volver a la explicación"],
   question: { right: "Así es.", wrong: "No es así." },
 
-  pieces: {
-    worker: "El proceso que ejecuta tu código. Puede morir en cualquier momento.",
-    workflow:
-      "Tu función. Decide los pasos y su orden: crear un presupuesto, esperar 3 días y avisar al cliente.",
-    activity: "Cada trabajo que el Workflow pide hacia afuera, como enviar ese aviso.",
-    service: "Reparte el trabajo y guarda cada paso. No ejecuta tu código.",
-    history: "La lista de lo que ya pasó. Si un Worker muere, otro la usa para continuar.",
-  },
-
-  roles: {
-    client: "Vive dentro de tu aplicación. Aquí, en la API del taller.",
-    clientCall: "“Empieza la reparación 17.”",
-    worker: "Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.",
-    workerCall: "“¿Hay trabajo en la cola taller?”",
-    service: "Anota lo que pasa y reparte lo que falta. No tiene tu código.",
-    history: "Lo que ya pasó en cada reparación.",
-    queue: "Las tareas que esperan un Worker. Esta se llama taller.",
-  },
-
   lesson: {
     number: "Lección {number}",
     outcome: "Al terminar podrás {outcome}",

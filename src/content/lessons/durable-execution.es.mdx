@@ -14,7 +14,19 @@ En la lección anterior, tres pasos terminaron repartidos entre dos trabajos, un
 
 Ese código necesita algo que lo ejecute y algo que recuerde por dónde va. Temporal los separa. Sobre la línea está lo que puede morir. Debajo, lo que queda guardado.
 
-<Pieces />
+<Diagram>
+  <Programs>
+    <Program name="Worker">
+      El proceso que ejecuta tu código. Puede morir en cualquier momento.
+      <Piece name="Workflow">Tu función. Decide los pasos y su orden: crear un presupuesto, esperar 3 días y avisar al cliente.</Piece>
+      <Piece name="Activity">Cada trabajo que el Workflow pide hacia afuera, como enviar ese aviso.</Piece>
+    </Program>
+  </Programs>
+  <Service>
+    <Piece name="Temporal Service">Reparte el trabajo y guarda cada paso. No ejecuta tu código.</Piece>
+    <Piece name="Event History">La lista de lo que ya pasó. Si un Worker muere, otro la usa para continuar.</Piece>
+  </Service>
+</Diagram>
 
 </Stage>
 

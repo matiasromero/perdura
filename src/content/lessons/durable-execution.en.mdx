@@ -14,7 +14,19 @@ In the previous lesson, three steps ended up split between two jobs, a cron and 
 
 That code needs something to run it and something to remember how far it got. Temporal keeps them apart. Above the line is what can die. Below it, what stays saved.
 
-<Pieces />
+<Diagram>
+  <Programs>
+    <Program name="Worker">
+      The process that runs your code. It can die at any moment.
+      <Piece name="Workflow">Your function. It decides the steps and their order: create a quote, wait 3 days and remind the customer.</Piece>
+      <Piece name="Activity">Each job the Workflow asks for in the outside world, such as sending that reminder.</Piece>
+    </Program>
+  </Programs>
+  <Service>
+    <Piece name="Temporal Service">Hands out the work and saves every step. It does not run your code.</Piece>
+    <Piece name="Event History">The list of what already happened. If a Worker dies, another one uses it to continue.</Piece>
+  </Service>
+</Diagram>
 
 </Stage>
 

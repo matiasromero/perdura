@@ -38,16 +38,21 @@
   gap: 1.25rem clamp(2rem, 5vw, 4rem);
 }
 
+.group:empty {
+  display: none;
+}
+
 .worker .group {
   margin-top: 1.25rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--hairline);
 }
 
-/* Two programs that share nothing but the line they rest on. */
+/* A column for each program, all resting on the line. */
 .programs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 1.25rem clamp(1.25rem, 4vw, 3rem);
 }
 
@@ -68,11 +73,11 @@
 
 @media (max-width: 40rem) {
   .programs {
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
   }
 
   /* Only the last one touches the line. */
-  .programs .worker:first-child {
+  .programs .worker:not(:last-child) {
     border-bottom: 1px solid var(--control-border);
     border-radius: 4px;
   }

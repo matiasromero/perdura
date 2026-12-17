@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { EventHistory } from "@/components/event-history";
 import { Compare, ExampleCode, repairVersions, repairWorkflow } from "@/components/example-code";
-import { Pieces, Roles } from "@/components/pieces";
+import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
 import { bodies } from "@/content/bodies";
@@ -63,8 +63,12 @@ const lessonComponents = (t: Dictionary, current: Stage, explanation: string) =>
   EventHistory: (props: Omit<ComponentProps<typeof EventHistory>, "t">) => (
     <EventHistory t={t.history} {...props} />
   ),
-  Pieces: () => <Pieces t={t.pieces} />,
-  Roles: () => <Roles t={t.roles} />,
+  Diagram,
+  Programs,
+  Program,
+  Service,
+  Piece,
+  Call,
   Steps,
   Step,
   Question: (props: Omit<ComponentProps<typeof Question>, "t">) => (

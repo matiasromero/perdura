@@ -45,25 +45,6 @@ export const en: Dictionary = {
   backTo: ["Back to the idea", "Back to practice", "Back to the explanation"],
   question: { right: "That's right.", wrong: "Not quite." },
 
-  pieces: {
-    worker: "The process that runs your code. It can die at any moment.",
-    workflow:
-      "Your function. It decides the steps and their order: create a quote, wait 3 days and remind the customer.",
-    activity: "Each job the Workflow asks for in the outside world, such as sending that reminder.",
-    service: "Hands out the work and saves every step. It does not run your code.",
-    history: "The list of what already happened. If a Worker dies, another one uses it to continue.",
-  },
-
-  roles: {
-    client: "Lives inside your application. Here, in the workshop's API.",
-    clientCall: "“Start repair 17.”",
-    worker: "Another program of yours, which stays on. It has your code and runs it.",
-    workerCall: "“Is there any work in the taller queue?”",
-    service: "Records what happens and hands out what is left. It does not have your code.",
-    history: "What already happened in each repair.",
-    queue: "The tasks waiting for a Worker. This one is called taller.",
-  },
-
   lesson: {
     number: "Lesson {number}",
     outcome: "After this lesson you can {outcome}",
