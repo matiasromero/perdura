@@ -32,6 +32,8 @@ export type Frame = {
   // Event that replay is reading.
   reading: number | null;
   pending: { activity: Activity; attempt: number; state: "running" | "lost" | "waiting" } | null;
+  // The variable of the workflow: in the Worker's memory, gone with it, or not there yet.
+  quote: "known" | "lost" | null;
 };
 
 // Every frame of one execution. Pure: no clock, no randomness, no network.
@@ -48,6 +50,7 @@ export function simulate(crash: Crash): Frame[] {
     saved: 0,
     reading: null,
     pending: null,
+    quote: null,
   };
   const run = (worker: "A" | "B") => (stage: (typeof stages)[number]): Frame => ({
     ...ready,
@@ -57,6 +60,7 @@ export function simulate(crash: Crash): Frame[] {
     line: stages.indexOf(stage) + 1,
     saved: stage.opened,
     pending: stage.activity && { activity: stage.activity, attempt: 1, state: "running" },
+    quote: stage.id === "quote" ? null : "known",
   });
   const down: Frame = {
     ...ready,
@@ -64,6 +68,7 @@ export function simulate(crash: Crash): Frame[] {
     worker: null,
     saved: opened,
     pending: activity && { activity, attempt: 1, state: "lost" },
+    quote: crash === "quote" ? null : "lost",
   };
   // The service acts on its own: the Timer fires, or the Activity times out.
   const idle: Frame = activity
@@ -71,7 +76,13 @@ export function simulate(crash: Crash): Frame[] {
     : { ...down, kind: "idle", saved: result + 1 };
   const retry: Frame[] = activity
     ? [
-        { ...down, kind: "retry", worker: "B", pending: { activity, attempt: 2, state: "running" } },
+        {
+          ...down,
+          kind: "retry",
+          worker: "B",
+          pending: { activity, attempt: 2, state: "running" },
+          quote: null,
+        },
         // The moment that matters: from here on, the result cannot be lost.
         { ...ready, kind: "saved", worker: "B", saved: result },
       ]
@@ -85,6 +96,7 @@ export function simulate(crash: Crash): Frame[] {
       line: index + 1,
       saved: result + 2,
       reading: stage.result,
+      quote: "known",
     }),
   );
 
@@ -96,8 +108,26 @@ export function simulate(crash: Crash): Frame[] {
     ...retry,
     ...replay,
     ...stages.slice(at + 1).map(run("B")),
-    { ...ready, kind: "done", worker: "B", saved: histories[crash].length },
+    { ...ready, kind: "done", worker: "B", saved: histories[crash].length, quote: "known" },
   ];
+}
+
+// What each Worker did on each line. "read" took the result from the history.
+export type Mark = "now" | "ran" | "read" | "died";
+export type Marks = Record<"A" | "B", Partial<Record<number, Mark>>>;
+
+export function marksAt(frames: Frame[], step: number): Marks {
+  const marks: Marks = { A: {}, B: {} };
+  frames.slice(0, step + 1).forEach(({ kind, stage, worker }, index) => {
+    const line = stages.findIndex(({ id }) => id === stage) + 1;
+    if (kind === "running" || kind === "retry") {
+      const after = frames[index + 1].kind === "down" ? "died" : "ran";
+      marks[worker!][line] = index === step ? "now" : after;
+    }
+    // The line of an Activity this Worker retried keeps its mark: it did run here.
+    if (kind === "replay") marks[worker!][line] ??= "read";
+  });
+  return marks;
 }
 
 export type Position = { crash: Crash; step: number };

@@ -80,7 +80,9 @@ async function record(client: Client, crash: Crash) {
   const history = (await handle.fetchHistory()).events ?? [];
   const events = history.map((event) => {
     const started = event.activityTaskStartedEventAttributes;
-    const scheduledId = Number((started ?? event.activityTaskCompletedEventAttributes)?.scheduledEventId);
+    const completed = event.activityTaskCompletedEventAttributes;
+    const scheduledId = Number((started ?? completed)?.scheduledEventId);
+    const result = completed?.result?.payloads?.[0]?.data;
     const scheduled = history.find(({ eventId }) => Number(eventId) === scheduledId) ?? event;
     return {
       id: Number(event.eventId),
@@ -90,6 +92,8 @@ async function record(client: Client, crash: Crash) {
         .replace(/(?:^|_)(\w)/g, (_, letter: string) => letter.toUpperCase()),
       activity: scheduled.activityTaskScheduledEventAttributes?.activityType?.name ?? undefined,
       attempt: started?.attempt ?? undefined,
+      // What the Activity returned. Nothing, when it returns void.
+      result: result?.length ? (JSON.parse(Buffer.from(result).toString()) as string) : undefined,
     };
   });
   await kill(worker);

@@ -1,10 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { crashes, histories, simulate, type Crash, type Frame } from "./model";
+import { crashes, histories, marksAt, simulate, type Crash, type Frame, type Mark } from "./model";
 import styles from "./simulator.module.css";
 import { usePosition } from "./use-position";
 
@@ -63,16 +72,59 @@ function StateIcon({ state }: { state: EventState | "Pending" }) {
   );
 }
 
-function History({ t, crash, frame }: { t: Texts; crash: Crash; frame: Frame }) {
+const shapes: Record<Mark, ReactNode> = {
+  now: <path d="M5 3v10l8-5Z" fill="currentColor" />,
+  ran: <circle cx="8" cy="8" r="5" fill="currentColor" />,
+  read: <circle cx="8" cy="8" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.75" />,
+  died: <path d="m3.5 3.5 9 9m0-9-9 9" stroke="currentColor" strokeWidth="2.5" />,
+};
+
+function MarkIcon({ mark, label, fresh }: { mark: Mark; label?: string; fresh?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      data-mark={mark}
+      data-new={fresh || undefined}
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    >
+      {shapes[mark]}
+    </svg>
+  );
+}
+
+// The Event that keeps what createQuote returned.
+const quoteOf = (crash: Crash) => histories[crash].find((event) => "result" in event)!;
+
+function History({
+  t,
+  crash,
+  frame,
+  before,
+  settle,
+}: {
+  t: Texts;
+  crash: Crash;
+  frame: Frame;
+  // How many Events there were, when the rest must be seen arriving.
+  before: number;
+  // Ends any motion: rows that are asked for do not arrive, they were there.
+  settle: () => void;
+}) {
   const [showAll, setShowAll] = useState(false);
   const saved = histories[crash].slice(0, frame.saved);
   const rows = saved.filter(({ type }) => showAll || !internal.test(type));
   const { pending } = frame;
+  const toggle = () => {
+    settle();
+    setShowAll(!showAll);
+  };
 
   return (
     <div className={styles.saved}>
       <div className={styles.inner}>
-        <table>
+        <table data-all={showAll}>
           <caption>{t.historyTitle}</caption>
           <thead>
             <tr>
@@ -86,12 +138,21 @@ function History({ t, crash, frame }: { t: Texts; crash: Crash; frame: Frame }) 
               const { id, type } = event;
               const state = type.split(/(?=[A-Z])/).at(-1) as EventState;
               return (
-                <tr key={id} data-reading={id === frame.reading}>
+                <tr
+                  key={id}
+                  data-reading={id === frame.reading}
+                  data-new={id <= before ? undefined : id > quoteOf(crash).id ? "next" : "saved"}
+                >
                   <td>{id}</td>
                   <td>
                     <div className={styles.event}>
                       <span>{eventText(t, event)}</span>
                       <EventType name={type} />
+                      {"result" in event && (
+                        <span>
+                          {t.result} <code data-stop="stored">&apos;{event.result}&apos;</code>
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td>
@@ -104,7 +165,11 @@ function History({ t, crash, frame }: { t: Texts; crash: Crash; frame: Frame }) 
               );
             })}
             {pending && (
-              <tr className={styles.pending}>
+              <tr
+                key={`${pending.activity} ${pending.state}`}
+                className={styles.pending}
+                data-new={before < Infinity ? "next" : undefined}
+              >
                 <td />
                 <td>
                   <WithCode text={fill(t.attempt, pending)} />
@@ -124,7 +189,7 @@ function History({ t, crash, frame }: { t: Texts; crash: Crash; frame: Frame }) 
         ) : (
           <p>
             {fill(t.shown, { shown: rows.length, total: saved.length })}{" "}
-            <button type="button" className={styles.toggle} onClick={() => setShowAll(!showAll)}>
+            <button type="button" className={styles.toggle} onClick={toggle}>
               {showAll ? t.showMain : t.showAll}
             </button>
           </p>
@@ -181,28 +246,54 @@ export function Simulator({
 
   const frames = simulate(crash);
   const frame = frames[step];
-  const { kind, worker, line } = frame;
+  const { kind, worker, line, quote } = frame;
   const last = frames.length - 1;
   const asks = kind === "down" && prediction === null;
   const activity = frame.pending?.activity ?? "createQuote";
-  const knowsQuote = (line ?? 0) > 1 || kind === "replay" || kind === "done";
   const seen = step === last ? [...tried, crash] : tried;
   const action = actionFor(t, crash, frames, step, seen);
-  // On a phone the history is below the fold: this says what changed in it.
-  const latest = histories[crash]
-    .slice(0, frame.reading ?? frame.saved)
-    .findLast(({ type }) => !internal.test(type));
+  const marks = marksAt(frames, step);
+
+  // Only a press that goes forward moves anything. The page already shows the
+  // result of the step: the motion, all in CSS, tells how it came to be.
+  const [moving, setMoving] = useState(false);
+  const previous = moving ? frames[step - 1] : null;
+  const marked = marksAt(frames, step - 1);
+  const stored = quoteOf(crash);
+  const value = `'${stored.result}'`;
+  // The value goes down when it is saved, and up when a Worker gets it.
+  const flight =
+    previous &&
+    [
+      previous.saved < stored.id && frame.saved >= stored.id && "save",
+      previous.quote !== "known" && quote === "known" && "recall",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = root.current!.getBoundingClientRect();
+    for (const stop of root.current!.querySelectorAll<HTMLElement>("[data-stop]")) {
+      const { left, top } = stop.getBoundingClientRect();
+      root.current!.style.setProperty(
+        `--${stop.dataset.stop}`,
+        `${left - box.left}px ${top - box.top}px`,
+      );
+    }
+  }, [flight]);
 
   // A press can remove the control that had the focus: it moves to the next one.
   const main = useRef<HTMLElement>(null);
+  const story = useRef<HTMLParagraphElement>(null);
   const pressed = useRef(false);
   useEffect(() => {
-    if (pressed.current) main.current?.focus();
+    if (pressed.current) main.current!.focus();
     pressed.current = false;
   });
 
   const choose = (other: Crash) => {
     setPrediction(null);
+    setMoving(false);
     go({ crash: other, step: 0 });
   };
   const forward = () => {
@@ -212,10 +303,17 @@ export function Simulator({
       finished.add(crash);
       setTried([...finished]);
     }
+    // From here on, the code and the history have to be seen together.
+    if (kind === "ready") {
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      story.current!.scrollIntoView({ behavior: still ? "instant" : "smooth" });
+    }
+    setMoving(true);
     go({ crash, step: step + 1 });
   };
   const back = () => {
     pressed.current = step === 1;
+    setMoving(false);
     go({ crash, step: step - 1 });
   };
   const predict = (answer: boolean) => {
@@ -224,7 +322,14 @@ export function Simulator({
   };
 
   return (
-    <div className={styles.simulator} data-wide="">
+    <div
+      className={styles.simulator}
+      data-wide=""
+      ref={root}
+      data-kind={kind}
+      data-moving={moving || undefined}
+      data-flight={flight || undefined}
+    >
       <div className={styles.top} role="group" aria-label={t.label}>
         <fieldset className={styles.moments}>
           <legend>{t.choose}</legend>
@@ -253,64 +358,62 @@ export function Simulator({
 
         <div className={styles.stage}>
           <div className={styles.guide}>
-            <p className={styles.narration} aria-live="polite">
+            <p className={styles.narration} aria-live="polite" ref={story}>
               {prediction !== null && frames[step - 1]?.kind === "idle" && (
                 <strong>{prediction === (crash !== "wait") ? t.right : t.wrong} </strong>
               )}
               <WithCode text={t.stories[crash][step]} />
             </p>
-            <p className={styles.latest}>
-              {frame.reading ? t.reading : t.latest}:{" "}
-              {latest ? `${eventText(t, latest)} (Event ${latest.id})` : t.nothing}
-            </p>
-            <div className={styles.action}>
-              {asks ? (
-                <fieldset ref={main as RefObject<HTMLFieldSetElement>} tabIndex={-1}>
-                  <legend>
-                    <WithCode text={fill(t.question, { activity })} />
-                  </legend>
-                  <button type="button" onClick={() => predict(true)}>
-                    {t.yes}
-                  </button>
-                  <button type="button" onClick={() => predict(false)}>
-                    {t.no}
-                  </button>
-                </fieldset>
-              ) : (
-                <>
-                  <p id={`${id}-hint`}>
-                    {kind === "down" && `${prediction ? t.predicted.yes : t.predicted.no} `}
-                    <WithCode text={action.hint} />
-                  </p>
-                  {action === t.actions.explain ? (
-                    <Link
-                      href={explanation}
-                      ref={main as RefObject<HTMLAnchorElement>}
-                      aria-describedby={`${id}-hint`}
-                    >
-                      {action.label}
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      ref={main as RefObject<HTMLButtonElement>}
-                      aria-describedby={`${id}-hint`}
-                      onClick={forward}
-                    >
-                      {action.label}
+            <div className={styles.controls}>
+              <div className={styles.action}>
+                {asks ? (
+                  <fieldset ref={main as RefObject<HTMLFieldSetElement>} tabIndex={-1}>
+                    <legend>
+                      <WithCode text={fill(t.question, { activity })} />
+                    </legend>
+                    <button type="button" onClick={() => predict(true)}>
+                      {t.yes}
                     </button>
-                  )}
-                </>
-              )}
+                    <button type="button" onClick={() => predict(false)}>
+                      {t.no}
+                    </button>
+                  </fieldset>
+                ) : (
+                  <>
+                    <p id={`${id}-hint`}>
+                      {kind === "down" && `${prediction ? t.predicted.yes : t.predicted.no} `}
+                      <WithCode text={action.hint} />
+                    </p>
+                    {action === t.actions.explain ? (
+                      <Link
+                        href={explanation}
+                        ref={main as RefObject<HTMLAnchorElement>}
+                        aria-describedby={`${id}-hint`}
+                      >
+                        {action.label}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        ref={main as RefObject<HTMLButtonElement>}
+                        aria-describedby={`${id}-hint`}
+                        onClick={forward}
+                      >
+                        {action.label}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+              <p className={styles.position}>
+                <span>{fill(t.step, { step, total: last })}</span>
+                {step > 0 && (
+                  <button type="button" onClick={back}>
+                    {t.back}
+                  </button>
+                )}
+              </p>
             </div>
-            <p className={styles.position}>
-              <span>{fill(t.step, { step, total: last })}</span>
-              {step > 0 && (
-                <button type="button" onClick={back}>
-                  {t.back}
-                </button>
-              )}
-            </p>
           </div>
 
           <div className={styles.panel} data-empty={worker === null}>
@@ -318,33 +421,85 @@ export function Simulator({
               <code>workflows.ts</code>
               <span>{fill(t.status[kind], { worker: String(worker) })}</span>
             </div>
-            <div className={styles.process}>
-              <div className={styles.running} aria-hidden={worker === null}>
-                <pre tabIndex={worker ? 0 : undefined} aria-label="workflows.ts">
+            <p className={styles.workers} aria-hidden="true">
+              <span>A</span>
+              <span>B</span>
+            </p>
+            <pre aria-label="workflows.ts">
+              <code>
+                {code.map((content, index) => (
+                  <span
+                    key={index}
+                    className={styles.line}
+                    data-active={index === line ? (kind === "replay" ? "read" : "new") : undefined}
+                  >
+                    {(["A", "B"] as const).map((name) => {
+                      const mark = marks[name][index];
+                      return mark ? (
+                        <MarkIcon
+                          key={`${name} ${mark}`}
+                          mark={mark}
+                          label={`Worker ${name}: ${t.marks[mark]}`}
+                          fresh={moving && mark !== marked[name][index]}
+                        />
+                      ) : (
+                        <span key={name} />
+                      );
+                    })}
+                    <span data-stop={index === 1 ? "source" : undefined}>{content}</span>
+                  </span>
+                ))}
+              </code>
+            </pre>
+            <p className={styles.legend} aria-hidden="true">
+              {(Object.keys(shapes) as Mark[]).map((mark) => (
+                <span key={mark}>
+                  <MarkIcon mark={mark} /> {t.marks[mark]}
+                </span>
+              ))}
+            </p>
+            <p className={styles.memory}>
+              {t.memory}{" "}
+              {quote === "lost" && (
+                <>
+                  <s>
+                    <code>quote = {value}</code>
+                  </s>{" "}
+                </>
+              )}
+              {worker === null && <span>{t.lost}</span>}
+              {worker !== null && quote === null && t.nothing}
+              {quote === "known" && (
+                <>
                   <code>
-                    {code.map((content, index) => (
-                      <span key={index} data-active={index === line}>
-                        {content}
-                      </span>
-                    ))}
-                  </code>
-                </pre>
-                <p>
-                  {t.memory} {knowsQuote ? <code>quote = &apos;quote-17&apos;</code> : t.nothing}
-                </p>
-              </div>
-              {worker === null && <p className={styles.empty}>{t.empty}</p>}
-            </div>
+                    quote = <span data-stop="memory">{value}</span>
+                  </code>{" "}
+                  <small>{fill(t.from, { id: stored.id })}</small>
+                </>
+              )}
+            </p>
           </div>
         </div>
       </div>
 
-      <History t={t} crash={crash} frame={frame} />
+      <History
+        t={t}
+        crash={crash}
+        frame={frame}
+        before={previous?.saved ?? Infinity}
+        settle={() => setMoving(false)}
+      />
+
+      {flight && (
+        <code key={step} className={styles.token} aria-hidden="true">
+          {value}
+        </code>
+      )}
 
       <details className={styles.transcript}>
         <summary>{t.transcript}</summary>
         <ol>
-          {t.stories.wait.map((text, index) => (
+          {t.stories[crash].map((text, index) => (
             <li key={index}>
               <WithCode text={text} />
             </li>

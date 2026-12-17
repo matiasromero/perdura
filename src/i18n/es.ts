@@ -136,14 +136,16 @@ export const es = {
       },
     },
     back: "Ver el paso anterior",
-    empty: "El código no corre y la memoria se perdió.",
+    lost: "se perdió",
+    from: "del Event {id}",
+    marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "murió" },
     question: "Cuando arranque el Worker B, ¿{activity} se ejecutará otra vez?",
     yes: "Sí",
     no: "No",
     predicted: { yes: "Tu predicción: sí.", no: "Tu predicción: no." },
     right: "Acertaste.",
     wrong: "No fue así.",
-    memory: "En memoria:",
+    memory: "Memoria:",
     // One text per step of each recording.
     stories: {
       wait: [
@@ -184,6 +186,7 @@ export const es = {
         "Terminó, pero remindCustomer se ejecutó 2 veces. Por eso una Activity debe poder repetirse.",
       ],
     },
+    result: "Resultado:",
     historyTitle: "Historial, guardado por el servicio",
     columns: { id: "ID", event: "Qué pasó", state: "Estado" },
     states: {
@@ -208,7 +211,6 @@ export const es = {
       WorkflowExecutionCompleted: "Terminó la reparación",
     },
     reading: "Se lee ahora",
-    latest: "Último guardado",
     nothing: "nada todavía",
     attempt: "{activity}, intento {attempt}",
     pending: { running: "En curso", lost: "Sin respuesta", waiting: "Espera un Worker" },

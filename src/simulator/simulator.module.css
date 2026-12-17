@@ -1,4 +1,8 @@
 /* Above the line, what dies with the Worker. Below, what the service saved. */
+.simulator {
+  position: relative;
+}
+
 .top {
   max-width: calc(var(--content) + 2 * var(--gutter));
   margin-inline: auto;
@@ -64,16 +68,13 @@
   min-height: 4.5em;
   font-size: 1.25rem;
   line-height: 1.5;
+  scroll-margin-top: 1.5rem;
 }
 
 .moments code,
 .guide code,
 .saved .pending code {
   font-size: 0.9375em;
-}
-
-.latest {
-  display: none;
 }
 
 /* As tall as the question or the longest hint, whichever is there. */
@@ -115,7 +116,6 @@
   line-height: 1.25;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .action > :is(button, a) {
@@ -186,94 +186,149 @@
   font-weight: 600;
 }
 
-.process {
+/* Who did what: a column for each Worker, next to the code. */
+.workers,
+.line {
   display: grid;
+  grid-template-columns: 1.125rem 1.125rem minmax(0, 1fr);
+  padding-inline: 0.75rem 1.25rem;
 }
 
-.process > * {
-  grid-area: 1 / 1;
-  min-width: 0;
+.workers {
+  padding-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.running {
-  transition:
-    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 180ms;
+.workers span {
+  width: 1rem;
+  text-align: center;
 }
 
-.running[aria-hidden="true"] {
-  visibility: hidden;
-  opacity: 0;
-  filter: blur(4px);
-}
-
-.running pre {
-  overflow-x: auto;
-  padding-block: 0.875rem;
+.panel pre {
+  isolation: isolate;
+  padding-block: 0.125rem 0.625rem;
   font-size: 0.9375rem;
   line-height: 1.75;
 }
 
-.running pre code {
-  display: block;
-  width: max-content;
-  min-width: 100%;
+.line {
+  position: relative;
 }
 
-.running pre span {
-  display: block;
-  padding-inline: 1.25rem;
-  white-space: pre;
+/* A long line goes on below, further in. */
+.line > span:last-child {
+  padding-left: 4.5ch;
+  overflow-wrap: anywhere;
+  text-indent: -4ch;
+  white-space: pre-wrap;
 }
 
-.running b {
+.line svg {
+  height: 1.75em;
+}
+
+.panel svg {
+  color: var(--text);
+}
+
+.panel b {
   color: var(--navy);
   font-weight: 600;
 }
 
-.running i {
+.panel i {
   color: var(--link);
   font-style: normal;
 }
 
-.running [data-active="true"] {
-  position: relative;
-  background: var(--amber);
-}
-
-.running [data-active="true"]::before {
+/* Filled when the line runs. Only an outline when its result was already saved. */
+.line[data-active]::before {
   position: absolute;
-  top: 50%;
-  left: 0.375rem;
-  border: 0.3125rem solid transparent;
-  border-left-color: var(--navy);
+  z-index: -1;
+  inset: 0;
+  background: var(--amber);
   content: "";
-  transform: translateY(-50%);
 }
 
-.running [data-active="true"] i {
+.line[data-active="read"]::before {
+  border: 2px solid var(--text);
+  background: none;
+}
+
+.line[data-active="new"] i {
   color: var(--text);
 }
 
-.running p {
-  padding: 0.625rem 1.25rem 0.875rem;
+.panel[data-empty="true"] pre :is(span, b, i) {
+  color: var(--text-secondary);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0 1.25rem 0.5rem 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.legend svg {
+  vertical-align: -0.1875rem;
+}
+
+.memory {
+  min-height: 3.125rem;
+  padding: 0.625rem 1.25rem 0.875rem 0.75rem;
   border-top: 1px solid var(--hairline);
   color: var(--text-secondary);
   font-size: 1rem;
 }
 
-.running p code {
+.memory code {
   color: var(--text);
   font-size: 0.9375rem;
   line-height: 1;
 }
 
-.empty {
-  align-self: center;
-  padding: 0.75rem 1.25rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
+.memory small {
+  font-size: 0.9375rem;
+}
+
+.memory s {
+  position: relative;
+  text-decoration: none;
+}
+
+.memory s::after {
+  position: absolute;
+  top: 55%;
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--text);
+  content: "";
+}
+
+/* The value on its way, over both sides of the line. */
+.token {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: none;
+  margin: -0.25rem 0 0 -0.4375rem;
+  padding: 0 0.375rem;
+  border: 1.5px solid var(--text);
+  border-radius: 3px;
+  background: var(--process);
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .saved {
@@ -352,7 +407,7 @@
 
 .event {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 4.5fr) minmax(0, 4fr);
   gap: 0 1.5rem;
   align-items: baseline;
 }
@@ -360,6 +415,11 @@
 .event code {
   color: var(--saved-text-secondary);
   font-size: 0.9375rem;
+}
+
+.event code[data-stop] {
+  color: var(--saved-text);
+  white-space: nowrap;
 }
 
 .state {
@@ -443,25 +503,131 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .stage {
-    grid-template-columns: minmax(0, 1fr);
+  /* The story, the code and the history, with the button always at hand. */
+  .simulator {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top,
+  .stage,
+  .guide {
+    display: contents;
+  }
+
+  .moments {
+    margin: 1.5rem var(--gutter) 1.75rem;
   }
 
   .narration {
     min-height: 4.5em;
+    margin-inline: var(--gutter);
     font-size: 1.125rem;
+    scroll-margin-top: 0.75rem;
   }
 
-  .latest {
-    display: block;
-    min-height: 4rem;
-    margin-top: 0.75rem;
-    padding: 0.5rem 0.875rem;
-    border-radius: 4px;
-    background: var(--saved);
-    color: var(--saved-text);
+  .panel {
+    align-self: stretch;
+    margin: 0.5rem var(--gutter) 0;
+  }
+
+  .bar {
+    padding: 0.375rem 0.75rem;
+  }
+
+  .workers {
+    padding-top: 0.25rem;
+  }
+
+  .panel pre {
+    padding-bottom: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .line {
+    padding-right: 0.25rem;
+  }
+
+  .line > span:last-child {
+    padding-left: 3.5ch;
+    text-indent: -3ch;
+  }
+
+  /* The line it marks is already the one that stands out. */
+  .legend span:has([data-mark="now"]) {
+    display: none;
+  }
+
+  .legend {
+    gap: 0 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .memory {
+    min-height: 0;
+    padding: 0.375rem 0.25rem 0.625rem 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .memory :is(code, small) {
+    font-size: 0.875rem;
+  }
+
+  .line svg {
+    height: 1.6em;
+  }
+
+  .controls {
+    padding: 0.5rem var(--gutter) 0.25rem;
+  }
+
+  .transcript {
+    margin-inline: 0;
+  }
+
+  .action {
+    min-height: 0;
+    margin-top: 0;
     font-size: 1rem;
-    line-height: 1.5;
+  }
+
+  .action :is(p, legend) {
+    margin-bottom: 0.375rem;
+  }
+
+  .action :is(button, a) {
+    min-height: 2.75rem;
+  }
+
+  .position {
+    min-height: 2.25rem;
+    margin-top: 0.125rem;
+  }
+
+  .position button {
+    padding-block: 0.25rem;
+  }
+
+  .inner {
+    padding-block: 0.75rem 1.5rem;
+  }
+
+  .inner thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .inner td {
+    padding-block: 0.375rem;
+  }
+
+  .inner caption {
+    padding-bottom: 0.25rem;
+    font-size: 1.125rem;
   }
 
   .inner :is(th, td) {
@@ -473,11 +639,11 @@
   }
 
   .inner :is(th, td):last-child {
-    width: 7.25rem;
+    width: 7rem;
   }
 
   .inner table {
-    font-size: 1rem;
+    font-size: 0.9375rem;
   }
 
   .event {
@@ -488,6 +654,31 @@
     font-size: 0.875rem;
     line-height: 1.45;
   }
+
+  /* Names of Events, only with the whole history. */
+  .inner table[data-all="false"] .event > code {
+    display: none;
+  }
+}
+
+/* With less height than this, it would cover what it talks about. */
+@media (max-width: 52rem) and (min-height: 30rem) {
+  .controls {
+    position: sticky;
+    z-index: 3;
+    bottom: 0;
+    order: 1;
+    border-top: 1px solid var(--control-border);
+    background: var(--page);
+  }
+
+  .transcript {
+    order: 2;
+  }
+
+  .toggle {
+    scroll-margin-bottom: 14rem;
+  }
 }
 
 /* The same texts take one more line. */
@@ -496,30 +687,188 @@
     min-height: 6em;
   }
 
-  .action {
-    min-height: 10rem;
-  }
-}
-
-@media (max-width: 24rem) {
   .bar code {
     display: none;
   }
 
-  .running p {
-    min-height: 4.5625rem;
-    padding-inline: 1rem;
-    font-size: 0.9375rem;
-  }
-
-  .running p code {
-    font-size: 0.875rem;
+  .memory {
+    min-height: 4.125rem;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .action :is(button, a),
-  .running {
-    transition: none;
+/* One gesture: the value crosses the line. Down when it is saved, up when a
+   Worker gets it. Everything else waits for it. */
+@media (prefers-reduced-motion: no-preference) {
+  .simulator {
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --travel: cubic-bezier(0.65, 0, 0.35, 1);
+    /* When the value leaves the history, and when each thing is there. */
+    --recall: 250ms;
+    --saved-at: 0ms;
+    --known-at: 180ms;
+    --next: 0ms;
+  }
+
+  .simulator[data-flight~="save"] {
+    --recall: 620ms;
+    --saved-at: 420ms;
+  }
+
+  .simulator[data-flight~="recall"] {
+    --known-at: calc(var(--recall) + 350ms);
+  }
+
+  .simulator[data-flight="save recall"] {
+    --next: calc(var(--recall) + 400ms);
+  }
+
+  .action :is(button, a) {
+    transition: background-color 150ms var(--ease);
+  }
+
+  .token {
+    display: block;
+  }
+
+  [data-flight="save"] .token {
+    animation: save 500ms var(--travel);
+  }
+
+  [data-flight="recall"] .token {
+    animation: recall 400ms var(--travel) var(--recall);
+  }
+
+  [data-flight="save recall"] .token {
+    animation:
+      save 500ms var(--travel),
+      recall 400ms var(--travel) var(--recall);
+  }
+
+  [data-flight~="recall"] .memory > :is(code, small) {
+    animation: appear 120ms var(--known-at) backwards;
+  }
+
+  [data-moving] .line[data-active]::before {
+    animation: advance 180ms var(--travel) var(--next) backwards;
+  }
+
+  .line [data-new] {
+    animation: appear 120ms var(--next) backwards;
+  }
+
+  .line [data-new][data-mark="ran"] {
+    animation-delay: var(--saved-at);
+  }
+
+  .line [data-new][data-mark="read"] {
+    animation-delay: var(--known-at);
+  }
+
+  .line [data-new][data-mark="died"] {
+    animation: strike 200ms var(--ease);
+  }
+
+  .inner tr[data-new] {
+    animation: arrive 260ms var(--ease) var(--saved-at) backwards;
+  }
+
+  .inner tr[data-new="next"] {
+    animation-delay: calc(var(--next) + 120ms);
+  }
+
+  .inner tr[data-new="next"]:first-child {
+    animation-delay: 0ms;
+  }
+
+  [data-moving][data-kind="down"] .memory s::after {
+    animation: cross 250ms var(--ease) 100ms backwards;
+  }
+
+  [data-moving][data-kind="down"] .memory > span {
+    animation: appear 120ms 350ms backwards;
+  }
+
+  /* What is below the line is still there. */
+  [data-moving][data-kind="down"] .inner tr:has([data-stop]) {
+    animation: keep 900ms 450ms;
+  }
+}
+
+@keyframes save {
+  0% {
+    opacity: 0;
+    translate: var(--source);
+  }
+  20% {
+    opacity: 1;
+    translate: var(--source);
+  }
+  85% {
+    opacity: 1;
+    translate: var(--stored);
+  }
+  100% {
+    opacity: 0;
+    translate: var(--stored);
+  }
+}
+
+@keyframes recall {
+  0% {
+    opacity: 0;
+    translate: var(--stored);
+  }
+  15% {
+    opacity: 1;
+    translate: var(--stored);
+  }
+  85% {
+    opacity: 1;
+    translate: var(--memory);
+  }
+  100% {
+    opacity: 0;
+    translate: var(--memory);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* From the line above. */
+@keyframes advance {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes arrive {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes strike {
+  from {
+    scale: 2;
+  }
+}
+
+@keyframes cross {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  to {
+    transform-origin: left;
+  }
+}
+
+@keyframes keep {
+  50% {
+    background: var(--saved-active);
   }
 }
