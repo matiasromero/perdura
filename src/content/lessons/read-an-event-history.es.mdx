@@ -1,0 +1,183 @@
+<Stage name="idea">
+
+<h2 id="facts">Una lista de hechos, en orden</h2>
+
+Un cliente pregunta cómo va su reparación. Con un proceso común, buscarías en los logs. Con Temporal, lees su **Event History**: todo lo que pasó, con un **Event** por hecho. Los nuevos se agregan al final, y los anteriores no cambian.
+
+Este es el Workflow del taller:
+
+<ExampleCode file="read-an-event-history/workflows.ts" only="repairWorkflow" />
+
+Y este es el historial de una reparación, grabado en un servidor real:
+
+<EventHistory of="laptop" explained />
+
+<h2 id="read">Cómo se lee</h2>
+
+1. **Salta los `WorkflowTask`.** Son los turnos en que un Worker ejecuta el Workflow y responde qué sigue. Si todo va bien, no dicen nada de la reparación.
+2. **Busca qué abre y qué cierra cada paso.** `ActivityTaskScheduled` abre `findPrice` y `ActivityTaskCompleted` la cierra, con su resultado. Las líneas de la izquierda unen los dos extremos.
+3. **Mira el final.** Si el último Event cierra la ejecución, terminó. Si no, está esperando lo que quedó abierto.
+
+Aquí terminó sin pedir el repuesto. El historial dice que el precio fue 240. El porqué está en el código: `if (price > 200)`. **El historial cuenta qué pasó; el código, por qué.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="three">Tres reparaciones, el mismo código</h2>
+
+Las tres ejecutan este Workflow. Lee cada historial antes de responder, empezando por el final.
+
+<ExampleCode file="read-an-event-history/workflows.ts" only="repairWorkflow" />
+
+<EventHistory of="phone" />
+
+<Question
+  ask="1. ¿Cuál será el siguiente Event de `repair-phone`?"
+  options={["TimerFired, cuando pasen los dos días.", "ActivityTaskScheduled, para avisarle al cliente.", "WorkflowExecutionCompleted."]}
+  right={1}
+>
+  Lo único abierto, además de la ejecución, es la espera del Event 17. Hasta que se cumpla, el historial no cambia, y está bien que así sea. Después, un Worker toma su turno y pide `textCustomer`.
+</Question>
+
+<EventHistory of="tablet" />
+
+<Question
+  ask="2. `repair-tablet` no avanza. Solo con este historial, ¿qué puedes asegurar?"
+  options={["Que el proveedor recibió el pedido.", "Que `orderPart` no terminó.", "Que ningún Worker tomó `orderPart`."]}
+  right={2}
+>
+  El Event 11 la abrió y nada la cerró. No puedes saber más. Al grabar este historial, `orderPart` ya había fallado cuatro veces, y ningún Event lo dice.
+</Question>
+
+<EventHistory of="console" />
+
+<Question
+  ask="3. ¿Por qué terminó `repair-console`?"
+  options={["El arreglo costaba demasiado.", "Falló `findPrice`.", "El repuesto ya no se fabrica."]}
+  right={3}
+>
+  El Event 13 cierra `orderPart` con su error: `Part discontinued`. El Workflow no lo atrapó, así que la ejecución falló con él. El precio era 85, y `findPrice` había terminado bien.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="names">El nombre dice si abre o cierra</h2>
+
+<table>
+  <caption>Cómo terminan los nombres de los Events más comunes</caption>
+  <thead>
+    <tr>
+      <th scope="col">Paso</th>
+      <th scope="col">Lo abre</th>
+      <th scope="col">Lo cierra</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Ejecución</th>
+      <td>Started</td>
+      <td>Completed, Failed, TimedOut, Canceled, Terminated</td>
+    </tr>
+    <tr>
+      <th scope="row">Activity</th>
+      <td>Scheduled</td>
+      <td>Completed, Failed, TimedOut, Canceled</td>
+    </tr>
+    <tr>
+      <th scope="row">Timer</th>
+      <td>Started</td>
+      <td>Fired, Canceled</td>
+    </tr>
+  </tbody>
+</table>
+
+Cuidado con `ActivityTaskStarted`: no abre nada, y tampoco avisa que la Activity está en curso. El servicio lo escribe cuando la Activity se cierra, con el número del último intento.
+
+<h2 id="silence">Lo que el historial no dice</h2>
+
+La reparación de la tablet se quedó en el Event 11:
+
+<EventHistory of="tablet" explained />
+
+`orderPart` puede estar en curso, fallando una y otra vez o esperando un Worker. En el historial, los tres casos se ven igual. Para distinguirlos, pregunta por el estado actual:
+
+```bash
+temporal workflow describe --workflow-id repair-tablet
+```
+
+En `Pending Activities` aparecen `orderPart`, el número de intento y el último error: `Supplier is down`. La página web también lo muestra.
+
+<h2 id="turns">Cuándo mirar los WorkflowTask</h2>
+
+Solo cuando la ejecución se detiene en uno de ellos:
+
+- **El último Event es `WorkflowTaskScheduled`.** El servicio pidió un Worker y nadie responde. Puede que no haya ninguno encendido, o que pregunte en otra Task Queue.
+- **Aparece `WorkflowTaskFailed`.** Hay un error en el código del Workflow, como el `fetch` de la lección 1.2. La ejecución sigue abierta hasta que lo corrijas.
+
+<h2 id="production">En producción</h2>
+
+- **Mira la hora de cada Event.** Si pasa mucho tiempo entre `ActivityTaskScheduled` y `ActivityTaskStarted`, faltaron Workers libres o hubo reintentos. El número de intento te dice cuál de los dos.
+- **El historial no dura para siempre.** Cuando la ejecución termina, el servicio lo guarda durante el **Retention Period**, un plazo que se configura, y después lo borra. Lo que necesites conservar, guárdalo en tu base de datos.
+- **También tiene un tamaño máximo:** 51.200 Events o 50 MB. El servicio avisa desde los 10.240 Events o 10 MB. Un Workflow que no termina nunca tiene que pasar a un historial nuevo, que es el tema de la lección 3.6.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Una ejecución no cambia desde ayer. Su último Event es `TimerStarted`, con una espera de dos días. ¿Qué haces?"
+  options={["Reinicias el Worker.", "Nada: está esperando.", "Inicias la reparación otra vez."]}
+  right={2}
+>
+  Un historial quieto no es un problema si lo que quedó abierto es una espera. El servicio cuenta el tiempo.
+</Question>
+
+<Question
+  ask="`ActivityTaskStarted` dice que fue el intento 4, y después viene `ActivityTaskCompleted`. ¿Qué pasó?"
+  options={["Tres intentos no salieron bien y el cuarto sí.", "La Activity terminó bien cuatro veces.", "Fallaron los cuatro intentos."]}
+  right={1}
+>
+  El historial guarda un solo `ActivityTaskStarted`, el del último intento. Su número cuenta los anteriores.
+</Question>
+
+<Question
+  ask="El último Event es `WorkflowTaskScheduled`, de hace una hora. ¿Qué revisas primero?"
+  options={["Que el proveedor responda.", "Que el Client siga encendido.", "Que haya un Worker encendido en esa Task Queue."]}
+  right={3}
+>
+  El servicio pidió un Worker para ejecutar el Workflow y ninguno tomó la tarea. Al proveedor lo llama una Activity, y aquí no hay ninguna pendiente.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/read-an-event-history">examples/read-an-event-history</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otra terminal, inicia el Worker con `node worker.ts`.
+3. En una tercera, ejecuta `node client.ts`. Inicia las cuatro reparaciones de esta lección. El Worker empieza a avisar que `orderPart` falla: es la tablet.
+4. Lee un historial con `temporal workflow show --workflow-id repair-phone`. Para ver también los datos de cada Event, agrega `--detailed`.
+
+En `http://localhost:8233` están las mismas cuatro, con su historial.
+
+<h2 id="extend">Arregla el proveedor</h2>
+
+La tablet sigue abierta, así que todavía puede terminar bien.
+
+1. En `activities.ts`, borra la línea de `'tablet'`.
+2. Reinicia el Worker y espera el próximo intento. Puede tardar hasta 100 segundos.
+3. Ejecuta `temporal workflow show --workflow-id repair-tablet --detailed`.
+
+El historial sigue desde donde estaba. El Event 12 tiene el número del intento que funcionó y el último error, y el 17 es la espera de dos días. No tuviste que iniciar nada de nuevo.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Cada paso tiene un Event que lo abre y otro que lo cierra. Lo que quedó abierto es lo que se espera.
+2. Los reintentos no aparecen hasta que la Activity se cierra. Para verlos antes, usa `temporal workflow describe`.
+3. El historial cuenta qué pasó. El código explica por qué.
+
+</Stage>

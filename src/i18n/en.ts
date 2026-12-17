@@ -80,6 +80,21 @@ export const en: Dictionary = {
     backToPath: "See the full path",
   },
 
+  history: {
+    events: {
+      WorkflowExecutionStarted: "The repair started: {value}",
+      WorkflowTaskScheduled: "The service asked for a Worker",
+      WorkflowTaskStarted: "A Worker took the Workflow",
+      WorkflowTaskCompleted: "The Worker said what comes next",
+      ActivityTaskScheduled: "{activity} was requested",
+      ActivityTaskStarted: "A Worker took it, attempt {attempt}",
+      ActivityTaskCompleted: "{activity} returned {value}",
+      WorkflowExecutionCompleted: "It finished and returned {value}",
+    },
+    columns: { id: "ID", event: "Event", says: "What it says", data: "Data" },
+    attempt: "attempt {attempt}",
+    open: "The execution and {activity} are still open.",
+  },
   simulator: {
     label: "Simulator",
     choose: "When does the Worker die?",

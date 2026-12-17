@@ -68,7 +68,7 @@ Cada nivel cierra con un ejercicio y una prueba de salida. Se muestra como "nive
 | 0.3 | Quién hace qué | Client pide, Service registra y reparte, Worker ejecuta | Diagrama |
 | 1.1 | Tu primer Workflow | Un servidor local, un Worker y un Client alcanzan | Código |
 | 1.2 | El Workflow decide, la Activity actúa | Separar coordinación de efectos define el diseño | Comparación |
-| 1.3 | Leer un Event History | Cada paso deja un rastro que explica la ejecución | Simulador B |
+| 1.3 | Leer un Event History | Cada paso deja un rastro que explica la ejecución | Historiales grabados |
 | 2.1 | Replay y determinismo | El código debe pedir los mismos pasos en el mismo orden | Simulador C |
 | 2.2 | Los timeouts responden preguntas distintas | Cada timeout detecta una clase de problema | Diagrama |
 | 2.3 | Reintentar o rendirse | Lo transitorio se reintenta, lo permanente se corta | Código |
@@ -127,7 +127,7 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 
 Un solo componente con cuatro zonas: código, Worker, Event History y mundo exterior. La persona decide cuándo falla, predice qué va a pasar y lo comprueba.
 
-**Cómo se maneja.** Estas reglas valen para los cuatro escenarios:
+**Cómo se maneja.** Estas reglas valen para los tres escenarios:
 
 1. Primero se elige la falla y después se recorre. Cambiarla empieza otra ejecución.
 2. Hay un solo botón para avanzar, y su texto dice qué va a pasar. "Matar" e "Iniciar" son acciones de la persona. "Dejar que…" y "Dejar pasar…" son cosas que hacen el código, el tiempo o el servicio.
@@ -139,11 +139,11 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 | Escenario | Qué hace la persona | Lección |
 |---|---|---|
 | A. Matar el Worker | Elige el momento de la caída y levanta otro | 0.2 |
-| B. Predecir el siguiente Event | Responde antes de avanzar | 1.3 |
 | C. Cambiar el orden | Intercambia dos pasos con una ejecución abierta | 2.1 |
 | D. Perder la respuesta | Corta la red después del cobro, con y sin clave de idempotencia | 2.4 |
 
-- **Orden de construcción:** A, D, C, B. Si hace falta recortar, B y después C pasan a diagramas. A y D no se recortan: D muestra que Temporal no elimina la necesidad de idempotencia.
+- **Orden de construcción:** A, D, C. Si hace falta recortar, C pasa a un diagrama. A y D no se recortan: D muestra que Temporal no elimina la necesidad de idempotencia.
+- **Predecir el siguiente Event**, que iba a ser el escenario B, se hace en la 1.3 con historiales grabados y preguntas. No hay nada que animar y la página no suma JavaScript.
 - Es una función pura en el navegador: sin red, sin azar y sin reloj real.
 - **Los historiales se graban, no se inventan.** Cada escenario se ejecuta contra un servidor local de Temporal, y un test comprueba que el simulador muestre los mismos Events, en el mismo orden. Volver a grabarlos en CI queda para la fase 4, porque necesita el CLI de Temporal en la PC.
 - Un texto visible aclara que es una simulación guiada y que el tiempo está comprimido.
@@ -275,6 +275,7 @@ src/db/                  esquema y migraciones
 examples/typescript/     Taller, proyecto real probado en CI
 examples/first-workflow/ el proyecto mínimo de la lección 1.1
 examples/workflows-and-activities/ la comparación de la lección 1.2
+examples/read-an-event-history/ los historiales de la lección 1.3
 docs/research/           informes que respaldan este PRD
 ```
 

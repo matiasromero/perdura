@@ -78,6 +78,22 @@ export const es = {
     backToPath: "Ver el camino completo",
   },
 
+  history: {
+    // What each Event says, in plain words.
+    events: {
+      WorkflowExecutionStarted: "Empezó la reparación: {value}",
+      WorkflowTaskScheduled: "El servicio pidió un Worker",
+      WorkflowTaskStarted: "Un Worker tomó el Workflow",
+      WorkflowTaskCompleted: "El Worker dijo qué sigue",
+      ActivityTaskScheduled: "Se pidió {activity}",
+      ActivityTaskStarted: "Un Worker la tomó, intento {attempt}",
+      ActivityTaskCompleted: "{activity} devolvió {value}",
+      WorkflowExecutionCompleted: "Terminó y devolvió {value}",
+    },
+    columns: { id: "ID", event: "Event", says: "Qué dice", data: "Datos" },
+    attempt: "intento {attempt}",
+    open: "Siguen abiertas la ejecución y {activity}.",
+  },
   simulator: {
     label: "Simulador",
     choose: "¿Cuándo muere el Worker?",

@@ -11,6 +11,7 @@ const files = {
   "first-workflow/client.ts": readFileSync("examples/first-workflow/client.ts", "utf8"),
   "first-workflow/worker.ts": readFileSync("examples/first-workflow/worker.ts", "utf8"),
   "first-workflow/workflows.ts": readFileSync("examples/first-workflow/workflows.ts", "utf8"),
+  "read-an-event-history/workflows.ts": readFileSync("examples/read-an-event-history/workflows.ts", "utf8"),
   "workflows-and-activities/activities.ts": readFileSync("examples/workflows-and-activities/activities.ts", "utf8"),
   "workflows-and-activities/workflows.ts": readFileSync("examples/workflows-and-activities/workflows.ts", "utf8"),
 };
