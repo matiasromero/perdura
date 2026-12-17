@@ -1,0 +1,13 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskCompleted"},
+  {"id":5,"type":"ActivityTaskScheduled","activity":"chargeCard"},
+  {"id":6,"type":"ActivityTaskStarted","activity":"chargeCard","attempt":2,"failure":"fetch failed"},
+  {"id":7,"type":"ActivityTaskCompleted","activity":"chargeCard","result":"charge-2"},
+  {"id":8,"type":"WorkflowTaskScheduled"},
+  {"id":9,"type":"WorkflowTaskStarted"},
+  {"id":10,"type":"WorkflowTaskCompleted"},
+  {"id":11,"type":"WorkflowExecutionCompleted"}
+]

@@ -47,11 +47,11 @@ El CI corre en una [PC propia](.github/runner/README.md).
 | Camino: niveles, lecciones y sus fuentes | `src/content/` |
 | Lecciones | `src/content/lessons/`, un archivo MDX por idioma |
 | Simulador | `src/simulator/` |
-| Código que muestran las lecciones | [`examples/typescript/`](examples/typescript/README.md), [`examples/first-workflow/`](examples/first-workflow/README.md), [`examples/workflows-and-activities/`](examples/workflows-and-activities/README.md), [`examples/read-an-event-history/`](examples/read-an-event-history/README.md) y [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md) |
+| Código que muestran las lecciones | [`examples/typescript/`](examples/typescript/README.md), [`examples/first-workflow/`](examples/first-workflow/README.md), [`examples/workflows-and-activities/`](examples/workflows-and-activities/README.md), [`examples/read-an-event-history/`](examples/read-an-event-history/README.md), [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md) e [`examples/idempotency/`](examples/idempotency/README.md) |
 
 Para publicar una lección, reemplaza sus dos archivos MDX, uno por idioma, y pon su código en `examples/`. No hace falta tocar nada más. `<ExampleCode file="typescript/src/workflows.ts" only="repairWorkflow" />` muestra un archivo de `examples/`, o solo una de sus declaraciones de primer nivel. Si el archivo o la declaración no existen, el build se detiene y dice cuál falta. La fecha de revisión y si el código está probado van en `src/content/lessons.ts`.
 
-Los historiales del simulador se graban en un servidor real de Temporal. Si cambia el Workflow del ejemplo, hay que [grabarlos de nuevo](examples/typescript/README.md#grabar-los-historiales). Los de las lecciones 1.3 y 2.1 tienen su propio script, en [`examples/read-an-event-history/`](examples/read-an-event-history/README.md) y [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md).
+Los historiales del simulador se graban en un servidor real de Temporal. Si cambia el Workflow del ejemplo, hay que [grabarlos de nuevo](examples/typescript/README.md#grabar-los-historiales). Los de las lecciones 1.3, 2.1 y 2.4 tienen su propio script, en [`examples/read-an-event-history/`](examples/read-an-event-history/README.md), [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md) y [`examples/idempotency/`](examples/idempotency/README.md).
 
 ### Ejemplos
 

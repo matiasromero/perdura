@@ -1,0 +1,25 @@
+{
+  "lost-answer": [
+    {
+      "id": "charge-1",
+      "amount": 85
+    },
+    {
+      "id": "charge-2",
+      "amount": 85
+    }
+  ],
+  "lost-request": [
+    {
+      "id": "charge-1",
+      "amount": 85
+    }
+  ],
+  "with-key": [
+    {
+      "id": "charge-1",
+      "amount": 85,
+      "key": "repair-17-charge"
+    }
+  ]
+}
