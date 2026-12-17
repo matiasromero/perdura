@@ -12,6 +12,10 @@ const files = {
   "first-workflow/worker.ts": readFileSync("examples/first-workflow/worker.ts", "utf8"),
   "first-workflow/workflows.ts": readFileSync("examples/first-workflow/workflows.ts", "utf8"),
   "read-an-event-history/workflows.ts": readFileSync("examples/read-an-event-history/workflows.ts", "utf8"),
+  "replay-and-determinism/workflows.ts": readFileSync("examples/replay-and-determinism/workflows.ts", "utf8"),
+  "replay-and-determinism/longer-wait.ts": readFileSync("examples/replay-and-determinism/changes/longer-wait.ts", "utf8"),
+  "replay-and-determinism/new-step.ts": readFileSync("examples/replay-and-determinism/changes/new-step.ts", "utf8"),
+  "replay-and-determinism/reorder.ts": readFileSync("examples/replay-and-determinism/changes/reorder.ts", "utf8"),
   "workflows-and-activities/activities.ts": readFileSync("examples/workflows-and-activities/activities.ts", "utf8"),
   "workflows-and-activities/workflows.ts": readFileSync("examples/workflows-and-activities/workflows.ts", "utf8"),
 };
@@ -36,10 +40,19 @@ function functionIn(file: keyof typeof files, name: string) {
   return lines.slice(start, lines.indexOf("}", start) + 1);
 }
 
-// The Workflow of the simulator, one node per line.
-export const repairWorkflow = functionIn("workflows.ts", "repairWorkflow").map((line, index) => (
-  <Line key={index} text={line} />
-));
+// The Workflow of a simulator, one node per line.
+const linesFor = (file: keyof typeof files) =>
+  functionIn(file, "repairWorkflow").map((line, index) => <Line key={index} text={line} />);
+
+export const repairWorkflow = linesFor("workflows.ts");
+
+// The same one, and the changes the reader can deploy.
+export const repairVersions = {
+  current: linesFor("replay-and-determinism/workflows.ts"),
+  reorder: linesFor("replay-and-determinism/reorder.ts"),
+  "longer-wait": linesFor("replay-and-determinism/longer-wait.ts"),
+  "new-step": linesFor("replay-and-determinism/new-step.ts"),
+};
 
 // Two listings to read one against the other.
 export function Compare({ children }: { children: ReactNode }) {

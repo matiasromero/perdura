@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { EventHistory } from "@/components/event-history";
-import { Compare, ExampleCode, repairWorkflow } from "@/components/example-code";
+import { Compare, ExampleCode, repairVersions, repairWorkflow } from "@/components/example-code";
 import { Pieces, Roles } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
@@ -14,7 +14,8 @@ import { pathTexts } from "@/content/texts";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
 import { alternates } from "@/metadata";
-import { Simulator } from "@/simulator/simulator";
+import { ChangeSimulator } from "@/simulator/change";
+import { CrashSimulator } from "@/simulator/crash";
 import { repositoryUrl } from "@/site";
 import styles from "./page.module.css";
 
@@ -50,7 +51,14 @@ const lessonComponents = (t: Dictionary, current: Stage, explanation: string) =>
   ExampleCode,
   Compare,
   Simulator: () => (
-    <Simulator t={t.simulator} code={repairWorkflow} explanation={explanation} />
+    <CrashSimulator t={t.simulator} code={repairWorkflow} explanation={explanation} />
+  ),
+  ChangeSimulator: () => (
+    <ChangeSimulator
+      t={{ ...t.simulator, ...t.change }}
+      code={repairVersions}
+      explanation={explanation}
+    />
   ),
   EventHistory: (props: Omit<ComponentProps<typeof EventHistory>, "t">) => (
     <EventHistory t={t.history} {...props} />

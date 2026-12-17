@@ -1,0 +1,189 @@
+<Stage name="idea">
+
+<h2 id="change">El código cambia, la reparación sigue abierta</h2>
+
+Una reparación puede durar semanas. Mientras tanto, el taller publica versiones nuevas de este código:
+
+<ExampleCode file="replay-and-determinism/workflows.ts" only="repairWorkflow" />
+
+En la lección 0.2 viste el **replay**: cuando un Worker retoma una reparación, ejecuta la función desde la primera línea y toma los resultados del historial. Para eso, el código tiene que coincidir con lo que ya pasó.
+
+<h2 id="compare">Cómo se comparan</h2>
+
+Cada paso del Workflow deja un Event al pedirse:
+
+<table>
+  <caption>Qué deja cada línea en el historial</caption>
+  <thead>
+    <tr>
+      <th scope="col">Línea</th>
+      <th scope="col">Event que deja</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row"><code>await createQuote(id)</code></th>
+      <td>Activity<wbr />Task<wbr />Scheduled, de <code>createQuote</code></td>
+    </tr>
+    <tr>
+      <th scope="row"><code>await sleep('3 days')</code></th>
+      <td>TimerStarted</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>await remindCustomer(id, quote)</code></th>
+      <td>Activity<wbr />Task<wbr />Scheduled, de <code>remind<wbr />Customer</code></td>
+    </tr>
+  </tbody>
+</table>
+
+En el replay, cada paso que pide el código se compara con el siguiente paso del historial. Hay tres casos:
+
+1. **Es el mismo paso.** El código toma el resultado guardado y sigue.
+2. **Es otro paso.** El Worker no puede seguir e informa un error.
+3. **El historial no tiene más pasos.** Desde ahí, el trabajo es nuevo.
+
+Por eso el código de un Workflow debe ser **determinista**: con los mismos datos, siempre pide los mismos pasos en el mismo orden.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="simulator">Cambia el código durante la espera</h2>
+
+La reparación 17 está en plena espera de 3 días. Publica un cambio, predice si podrá seguir y compara con los otros dos. Los números junto al código dicen con qué Event se comparó cada línea.
+
+<ChangeSimulator />
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="rule">Importa qué paso es, no sus detalles</h2>
+
+El replay compara qué paso pide el código y en qué lugar. No compara cuánto dura una espera ni qué datos recibe una Activity:
+
+<table>
+  <caption>Cambios con una reparación en plena espera</caption>
+  <thead>
+    <tr>
+      <th scope="col">Cambio</th>
+      <th scope="col">¿La rompe?</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Cambiar el orden de dos pasos</th>
+      <td>Sí</td>
+    </tr>
+    <tr>
+      <th scope="row">Quitar la espera</th>
+      <td>Sí</td>
+    </tr>
+    <tr>
+      <th scope="row">Agregar un paso antes de la espera</th>
+      <td>Sí</td>
+    </tr>
+    <tr>
+      <th scope="row">Llamar a otra Activity en lugar de <code>createQuote</code></th>
+      <td>Sí</td>
+    </tr>
+    <tr>
+      <th scope="row">Cambiar la duración de la espera</th>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Cambiar los datos que recibe una Activity, o su timeout</th>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Agregar un paso después de la espera</th>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Renombrar una variable</th>
+      <td>No</td>
+    </tr>
+  </tbody>
+</table>
+
+Lo que ya se pidió no cambia. Por eso la espera más larga no rompe nada, pero tampoco alarga la que estaba en curso.
+
+<h2 id="reach">El mismo cambio puede romper una y otra no</h2>
+
+Agregar un paso después de la espera es seguro para la reparación 17, porque su historial todavía no llegó ahí. Otra reparación que ya avisó al cliente tiene `remindCustomer` en ese lugar, y se rompe.
+
+Antes de publicar, la pregunta es esta: **¿alguna ejecución abierta ya pasó por el lugar que cambio?**
+
+<h2 id="error">Qué pasa cuando no coincide</h2>
+
+El Worker informa un error que nombra el Event donde se separaron:
+
+```text
+[TMPRL1100] Nondeterminism error:
+Activity machine does not handle this event:
+HistoryEvent(id: 11, TimerStarted)
+```
+
+- **La reparación no falla: queda trabada.** Sigue abierta, y el servicio repite el intento una y otra vez.
+- **No se pierde nada.** Al volver al código anterior, continúa desde donde estaba.
+- **El error llega tarde.** No aparece al publicar, sino cuando un Worker retoma cada reparación. En la práctica pasaron tres días.
+
+<Note>En TypeScript, `Date.now()` y `Math.random()` no rompen el replay: dentro de un Workflow, el SDK los reemplaza por versiones que repiten los mismos valores en cada replay. No cuentes con eso en otros lenguajes.</Note>
+
+<h2 id="production">En producción</h2>
+
+- **Prueba cada cambio con historiales reales.** `Worker.runReplayHistory` ejecuta el código nuevo contra un historial guardado y avisa si no coincide. Ponerlo en CI es el tema de la lección 4.2.
+- **Si el cambio rompe, separa las ejecuciones.** Con **patching**, las abiertas siguen con los pasos de antes y las nuevas usan los de ahora. Es el tema de la lección 4.3.
+- **Pon una alerta.** Una ejecución trabada figura como abierta, igual que una sana. La métrica `temporal_workflow_task_execution_failed`, con `failure_reason=NonDeterminismError`, las distingue.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Publicas un cambio el lunes y todo parece bien. El jueves, varias reparaciones se traban. ¿Por qué recién el jueves?"
+  options={["Porque un Worker las retomó el jueves.", "Porque el código nuevo tarda en llegar al servicio.", "Porque el servicio revisa los cambios cada tres días."]}
+  right={1}
+>
+  El código se compara con el historial solo cuando un Worker retoma la ejecución. Hasta entonces, nadie nota la diferencia. El servicio nunca recibe tu código.
+</Question>
+
+<Question
+  ask="Quitas `sleep('3 days')` y publicas. ¿Qué pasa con las reparaciones que estaban esperando?"
+  options={["Avisan al cliente enseguida.", "Esperan los 3 días y siguen bien.", "Se traban cuando un Worker las retoma."]}
+  right={3}
+>
+  El código pide `remindCustomer` donde el historial tiene `TimerStarted`. Quitar un paso rompe tanto como cambiarlo de lugar.
+</Question>
+
+<Question
+  ask="Cambias los datos que recibe `createQuote`. Una reparación abierta ya tiene su presupuesto. ¿Qué pasa con ella?"
+  options={["Se pide un presupuesto nuevo.", "Sigue, con el presupuesto que ya tenía.", "Se traba, porque los datos no coinciden."]}
+  right={2}
+>
+  Es el mismo paso en el mismo lugar, así que coincide. El código recibe el resultado guardado, y los datos nuevos valen para las próximas reparaciones.
+</Question>
+
+<h2 id="run">Rompe una reparación en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/replay-and-determinism">examples/replay-and-determinism</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otra terminal, inicia el Worker con `node worker.ts`.
+3. En una tercera, ejecuta `node client.ts`. Inicia `repair-17`, que queda esperando 3 días.
+4. En `workflows.ts`, pon la línea de `remindCustomer` antes de la de `sleep`.
+5. Ejecuta `node replay.ts`.
+
+`replay.ts` pide el historial de `repair-17` y lo compara con tu código, sin esperar los 3 días. Termina con un `DeterminismViolationError` que nombra el Event 11.
+
+Deshaz el cambio y prueba otro, como `'5 days'`. Si es seguro, verás `This change is safe for repair-17`.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. El código debe pedir los mismos pasos, en el mismo orden, que ya están en el historial.
+2. Un cambio es peligroso si alguna ejecución abierta ya pasó por ese lugar.
+3. El error aparece cuando un Worker retoma la ejecución, no al publicar. Pruébalo antes con un historial.
+
+</Stage>

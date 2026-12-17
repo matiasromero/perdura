@@ -1,0 +1,189 @@
+<Stage name="idea">
+
+<h2 id="change">The code changes, the repair is still open</h2>
+
+A repair can take weeks. Meanwhile, the shop deploys new versions of this code:
+
+<ExampleCode file="replay-and-determinism/workflows.ts" only="repairWorkflow" />
+
+In lesson 0.2 you saw **replay**: when a Worker picks up a repair, it runs the function from the first line and takes the results from the history. For that, the code has to match what already happened.
+
+<h2 id="compare">How they are compared</h2>
+
+Each step of the Workflow leaves an Event when it is asked for:
+
+<table>
+  <caption>What each line leaves in the history</caption>
+  <thead>
+    <tr>
+      <th scope="col">Line</th>
+      <th scope="col">Event it leaves</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row"><code>await createQuote(id)</code></th>
+      <td>Activity<wbr />Task<wbr />Scheduled, for <code>createQuote</code></td>
+    </tr>
+    <tr>
+      <th scope="row"><code>await sleep('3 days')</code></th>
+      <td>TimerStarted</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>await remindCustomer(id, quote)</code></th>
+      <td>Activity<wbr />Task<wbr />Scheduled, for <code>remind<wbr />Customer</code></td>
+    </tr>
+  </tbody>
+</table>
+
+In a replay, each step the code asks for is compared with the next step in the history. There are three cases:
+
+1. **It is the same step.** The code takes the saved result and goes on.
+2. **It is another step.** The Worker cannot go on, and reports an error.
+3. **The history has no more steps.** From there, the work is new.
+
+That is why the code of a Workflow must be **deterministic**: with the same data, it always asks for the same steps in the same order.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="simulator">Change the code during the wait</h2>
+
+Repair 17 is in the middle of its 3-day wait. Deploy a change, predict whether it will be able to go on, and compare with the other two. The numbers next to the code say which Event each line was compared with.
+
+<ChangeSimulator />
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="rule">Which step it is matters, its details do not</h2>
+
+Replay compares which step the code asks for, and in which place. It does not compare how long a wait lasts or what data an Activity receives:
+
+<table>
+  <caption>Changes with a repair in the middle of its wait</caption>
+  <thead>
+    <tr>
+      <th scope="col">Change</th>
+      <th scope="col">Does it break it?</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Swap two steps</th>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <th scope="row">Remove the wait</th>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <th scope="row">Add a step before the wait</th>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <th scope="row">Call another Activity instead of <code>createQuote</code></th>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <th scope="row">Change how long the wait lasts</th>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Change the data an Activity receives, or its timeout</th>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Add a step after the wait</th>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Rename a variable</th>
+      <td>No</td>
+    </tr>
+  </tbody>
+</table>
+
+What was already asked for does not change. That is why a longer wait breaks nothing, and does not extend the one that was running either.
+
+<h2 id="reach">The same change can break one and not another</h2>
+
+Adding a step after the wait is safe for repair 17, because its history has not reached that place yet. Another repair that already reminded the customer has `remindCustomer` in that place, and it breaks.
+
+Before you deploy, this is the question: **has any open execution already gone past the place I am changing?**
+
+<h2 id="error">What happens when it does not match</h2>
+
+The Worker reports an error that names the Event where they parted ways:
+
+```text
+[TMPRL1100] Nondeterminism error:
+Activity machine does not handle this event:
+HistoryEvent(id: 11, TimerStarted)
+```
+
+- **The repair does not fail: it gets stuck.** It is still open, and the service repeats the attempt again and again.
+- **Nothing is lost.** With the previous code back, it goes on from where it was.
+- **The error comes late.** It does not appear when you deploy, but when a Worker picks up each repair. In the practice, three days went by.
+
+<Note>In TypeScript, `Date.now()` and `Math.random()` do not break replay: inside a Workflow, the SDK replaces them with versions that repeat the same values in every replay. Do not count on that in other languages.</Note>
+
+<h2 id="production">In production</h2>
+
+- **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. Lesson 4.2 is about doing it in CI.
+- **If the change breaks, separate the executions.** With **patching**, the open ones keep the steps they had and the new ones use the current steps. Lesson 4.3 is about it.
+- **Set an alert.** A stuck execution shows as open, like a healthy one. The metric `temporal_workflow_task_execution_failed`, with `failure_reason=NonDeterminismError`, tells them apart.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="You deploy a change on Monday and all looks well. On Thursday, several repairs get stuck. Why not until Thursday?"
+  options={["Because a Worker picked them up on Thursday.", "Because the new code takes time to reach the service.", "Because the service checks for changes every three days."]}
+  right={1}
+>
+  The code is compared with the history only when a Worker picks up the execution. Until then, nobody notices the difference. The service never receives your code.
+</Question>
+
+<Question
+  ask="You remove `sleep('3 days')` and deploy. What happens to the repairs that were waiting?"
+  options={["They remind the customer at once.", "They wait the 3 days and go on well.", "They get stuck when a Worker picks them up."]}
+  right={3}
+>
+  The code asks for `remindCustomer` where the history has `TimerStarted`. Removing a step breaks as much as moving it.
+</Question>
+
+<Question
+  ask="You change the data `createQuote` receives. An open repair already has its quote. What happens to it?"
+  options={["A new quote is asked for.", "It goes on, with the quote it already had.", "It gets stuck, because the data does not match."]}
+  right={2}
+>
+  It is the same step in the same place, so it matches. The code gets the saved result, and the new data applies to the next repairs.
+</Question>
+
+<h2 id="run">Break a repair on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/replay-and-determinism">examples/replay-and-determinism</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, start the Worker with `node worker.ts`.
+3. In a third one, run `node client.ts`. It starts `repair-17`, which stays waiting for 3 days.
+4. In `workflows.ts`, put the `remindCustomer` line before the `sleep` one.
+5. Run `node replay.ts`.
+
+`replay.ts` asks for the history of `repair-17` and compares it with your code, without waiting the 3 days. It ends with a `DeterminismViolationError` that names Event 11.
+
+Undo the change and try another one, such as `'5 days'`. If it is safe, you will see `This change is safe for repair-17`.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. The code must ask for the same steps, in the same order, as the ones already in the history.
+2. A change is dangerous if any open execution has already gone past that place.
+3. The error appears when a Worker picks up the execution, not when you deploy. Test it first with a history.
+
+</Stage>

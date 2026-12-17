@@ -21,7 +21,7 @@ test("the home page says what this is and leads to the first lesson", async ({ p
   await expect(saved.locator("..")).toHaveCSS("background-color", "rgb(4, 41, 92)");
   await expect(saved).toBeInViewport();
 
-  await expect(page.getByText(/^Son 35 lecciones en 7 niveles, 6 listas\./)).toBeVisible();
+  await expect(page.getByText(/^Son 35 lecciones en 7 niveles, 7 listas\./)).toBeVisible();
   await expect(page.getByRole("link", { name: "Ver el camino" })).toHaveAttribute(
     "href",
     "/es/path/",
@@ -39,7 +39,7 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
   await expect(page).toHaveTitle("El camino, de cero a producción · Perdura");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/es\/path\/$/);
   const path = page.getByRole("main");
-  await expect(path.getByText("35 lecciones, 6 listas.")).toBeVisible();
+  await expect(path.getByText("35 lecciones, 7 listas.")).toBeVisible();
 
   const levels = path.getByRole("region");
   await expect(levels).toHaveCount(7);
@@ -54,6 +54,7 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
   ]);
   await expect(path.getByText("Nivel 0. 3 de 4 listas")).toBeVisible();
   await expect(path.getByText("Nivel 1. 3 de 4 listas")).toBeVisible();
+  await expect(path.getByText("Nivel 2. 1 de 6 listas")).toBeVisible();
   await expect(path.getByText("Nivel 6. 0 de 4 listas")).toBeVisible();
 
   const first = levels.first().getByRole("listitem");
@@ -67,8 +68,8 @@ test("the path lists every lesson and tells what is ready", async ({ page }) => 
   // Only what can be read now has a summary.
   await expect(first.getByRole("paragraph")).toHaveCount(3);
   await expect(path.getByRole("listitem")).toHaveCount(35);
-  await expect(path.getByText("Disponible")).toHaveCount(6);
-  await expect(path.getByRole("listitem").getByRole("paragraph")).toHaveCount(6);
+  await expect(path.getByText("Disponible")).toHaveCount(7);
+  await expect(path.getByRole("listitem").getByRole("paragraph")).toHaveCount(7);
   await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
 });
 
@@ -146,12 +147,19 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
     .getByRole("link", { name: "Siguiente lección: 1.3, Leer un Event History" })
     .click();
   await at("/es/learn/read-an-event-history/", "Idea");
-  // The last one written says what comes next, without a link.
   await index.getByRole("link", { name: "Repaso" }).click();
   await at("/es/learn/read-an-event-history/recap/", "Repaso");
   await expect(tested).toBeVisible();
+  await following
+    .getByRole("link", { name: "Siguiente lección: 2.1, Replay y determinismo" })
+    .click();
+  await at("/es/learn/replay-and-determinism/", "Idea");
+  // The last one written says what comes next, without a link.
+  await index.getByRole("link", { name: "Repaso" }).click();
+  await at("/es/learn/replay-and-determinism/recap/", "Repaso");
+  await expect(tested).toBeVisible();
   await expect(following.getByRole("paragraph")).toHaveText(
-    "La lección 1.4, Workflow Id: la identidad del proceso, está en preparación.",
+    "La lección 2.2, Los timeouts responden preguntas distintas, está en preparación.",
   );
   await expect(following.getByRole("link")).toHaveText([
     "Volver a la explicación",
@@ -159,9 +167,9 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   ]);
 
   await index.getByRole("link", { name: "Idea" }).click();
-  await page.getByRole("link", { name: "Construir" }).click();
-  await expect(page).toHaveURL(/\/es\/path\/#level-build$/);
-  await expect(page.getByRole("heading", { name: "Construir" })).toBeInViewport();
+  await page.getByRole("link", { name: "Resistir" }).click();
+  await expect(page).toHaveURL(/\/es\/path\/#level-endure$/);
+  await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();
 });
 
 const durable = {
@@ -495,6 +503,30 @@ test("the practice of 1.3 shows three histories and does not give the answer awa
   await expect(data("console").last()).toHaveText("Part discontinued");
 });
 
+test("lesson 2.1 shows the open repair's code and the error that names its Event", async ({ page }) => {
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/replay-and-determinism/`);
+    await expect(page.locator("figure pre")).toContainText(
+      "const quote = await createQuote(id);\n  await sleep('3 days');\n  await remindCustomer(id, quote);\n}",
+    );
+    // Each line of the code, next to the Event it leaves.
+    await expect(page.locator("tbody th")).toHaveText([
+      "await createQuote(id)",
+      "await sleep('3 days')",
+      "await remindCustomer(id, quote)",
+    ]);
+    await page.goto(`/${lang}/learn/replay-and-determinism/explanation/`);
+    const breaks = lang === "es" ? "Sí" : "Yes";
+    await expect(page.locator("tbody td")).toHaveText([
+      ...Array(4).fill(breaks),
+      ...Array(4).fill("No"),
+    ]);
+    const failed = readFileSync("src/simulator/histories/reorder.json", "utf8");
+    const message = await page.locator("main pre").textContent();
+    expect(JSON.parse(failed)[14].failure).toBe(message!.trim().replaceAll("\n", " "));
+  }
+});
+
 test("every question has one right answer, and explains it either way", async ({ page }) => {
   for (const [path, count, right] of [
     ["/es/learn/half-finished-process/practice/", 3, "Así es."],
@@ -508,6 +540,8 @@ test("every question has one right answer, and explains it either way", async ({
     ["/es/learn/workflows-and-activities/recap/", 3, "Así es."],
     ["/es/learn/read-an-event-history/practice/", 3, "Así es."],
     ["/es/learn/read-an-event-history/recap/", 3, "Así es."],
+    ["/es/learn/replay-and-determinism/recap/", 3, "Así es."],
+    ["/en/learn/replay-and-determinism/recap/", 3, "That's right."],
     ["/en/learn/read-an-event-history/practice/", 3, "That's right."],
     ["/en/learn/read-an-event-history/recap/", 3, "That's right."],
     ["/en/learn/workflows-and-activities/practice/", 3, "That's right."],
@@ -600,6 +634,14 @@ test("the right answers are the right ones, and names look like code", async ({ 
       ],
     ],
     [
+      "/es/learn/replay-and-determinism/recap/",
+      [
+        "Porque un Worker las retomó el jueves.",
+        "Se traban cuando un Worker las retoma.",
+        "Sigue, con el presupuesto que ya tenía.",
+      ],
+    ],
+    [
       "/es/learn/half-finished-process/practice/",
       [
         "Crea un segundo presupuesto.",
@@ -683,6 +725,7 @@ for (const path of [
       "first-workflow",
       "workflows-and-activities",
       "read-an-event-history",
+      "replay-and-determinism",
     ].flatMap((slug) => stages.map((stage) => `/${lang}/learn/${slug}/${stage}`)),
   ),
   "/es/learn/saga/",

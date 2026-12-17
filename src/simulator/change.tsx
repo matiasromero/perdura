@@ -1,0 +1,85 @@
+"use client";
+
+import type { ReactNode } from "react";
+import type { Dictionary } from "@/i18n";
+import { fill } from "@/i18n/fill";
+import {
+  changedLines,
+  histories,
+  simulate,
+  type Change,
+  type ChangeFrame,
+} from "./change-model";
+import { Simulator } from "./simulator";
+import styles from "./simulator.module.css";
+
+type Texts = Omit<Dictionary["simulator"], keyof Dictionary["change"]> & Dictionary["change"];
+
+function actionFor(t: Texts, frames: ChangeFrame[], step: number) {
+  const { kind, pending } = frames[step];
+  const { actions } = t;
+  if (kind === "running")
+    return { label: fill(actions.finish.label, pending!), hint: actions.finish.hint };
+  if (kind === "replay") {
+    const { label, compare, fresh } = actions.follow;
+    return { label, hint: frames[step + 1].kind === "running" ? fresh : compare };
+  }
+  return actions[kind as "ready" | "deployed" | "mismatch" | "failed"];
+}
+
+// The code changes while a repair is open. Scenario C.
+export function ChangeSimulator({
+  t,
+  code,
+  explanation,
+}: {
+  t: Texts;
+  // Lines of each version of repairWorkflow, already highlighted.
+  code: Record<"current" | Change, ReactNode[]>;
+  explanation: string;
+}) {
+  const longest = Math.max(...Object.values(code).map((lines) => lines.length));
+  const mark = <span className={styles.changed} />;
+  return (
+    <Simulator
+      t={t}
+      explanation={explanation}
+      scenario={{
+        param: "change",
+        histories,
+        simulate,
+        actionFor: (frames, step) => actionFor(t, frames, step),
+        // Always as tall: the line below must not move.
+        code: (frame) =>
+          Array.from({ length: longest }, (_, index) => (
+            <>
+              {frame.code !== "current" && changedLines[frame.code].includes(index) && (
+                <span className={styles.changed} role="img" aria-label={t.changed} />
+              )}
+              {code[frame.code][index]}
+            </>
+          )),
+        heads: ["", "Event"],
+        gutter: (frames, step, line) => {
+          const { worker, marks } = frames[step];
+          const [name, event] = marks[line] ?? [];
+          return name
+            ? [
+                {
+                  key: `${worker} ${name}`,
+                  mark: name,
+                  label: `Worker ${worker}: ${t.marks[name]}`,
+                },
+                { key: "event", text: String(event) },
+              ]
+            : [null, null];
+        },
+        legend: (
+          <span>
+            {mark} {t.changed}
+          </span>
+        ),
+      }}
+    />
+  );
+}
