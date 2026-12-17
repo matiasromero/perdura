@@ -55,6 +55,53 @@ De ahí sale una sola regla:
 - **Si el resultado quedó guardado, la Activity no se repite.**
 - **Si el Worker murió antes de informarlo, se ejecuta otra vez.** El servicio no sabe si llegó a hacer algo. Espera el timeout, 10 segundos en este código, y lo intenta de nuevo.
 
+<Options ask="¿Cuándo muere el Worker A?">
+  <Option name="Después de informar el resultado">
+
+    El resultado de `createQuote` ya está en el Event History. Ningún Worker la vuelve a ejecutar.
+
+    <Timeline title="`createQuote`, con 10 segundos para responder" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={1} as="done">crea el presupuesto y lo informa</Span>
+      </Track>
+      <Moment at={3}>muere el Worker A</Moment>
+      <Track name="Worker B">
+        <Span from={3} to={15} as="wait">no hay nada que repetir</Span>
+      </Track>
+      <Track name="Start-To-Close" saved>
+        <Span from={0} to={1} as="done">intento 1, resultado guardado</Span>
+      </Track>
+      <Track name="Event History" saved>
+        <Span from={1} to={1} as="done">`ActivityTaskCompleted`</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="Antes de informarlo">
+
+    El servicio no sabe qué pasó. Espera los 10 segundos, deja pasar 1 más y se la da al Worker B. El presupuesto se crea dos veces.
+
+    <Timeline title="`createQuote`, con 10 segundos para responder" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={1} as="lost">crea el presupuesto, pero no lo informa</Span>
+      </Track>
+      <Moment at={1}>muere el Worker A</Moment>
+      <Track name="Worker B">
+        <Span from={11} to={12} as="done">lo crea otra vez</Span>
+      </Track>
+      <Track name="Start-To-Close" saved>
+        <Span from={0} to={10} as="failed">intento 1, se agota el plazo</Span>
+        <Span from={10} to={11} as="wait">espera antes de reintentar</Span>
+        <Span from={11} to={12} as="done">intento 2, resultado guardado</Span>
+      </Track>
+      <Track name="Event History" saved>
+        <Span from={12} to={12} as="done">`ActivityTaskCompleted`</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+</Options>
+
 Lo que viste en la práctica son ejecuciones grabadas en un servidor real. Los historiales tienen los mismos 22 Events, caiga cuando caiga el Worker. Solo cambia el número de intento de la Activity que se cortó.
 
 <Note>Si otro Worker responde a los pocos segundos de la caída, el historial puede sumar un `WorkflowTaskTimedOut`. El servicio todavía esperaba al Worker anterior.</Note>

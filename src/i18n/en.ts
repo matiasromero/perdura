@@ -45,6 +45,15 @@ export const en: Dictionary = {
   backTo: ["Back to the idea", "Back to practice", "Back to the explanation"],
   question: { right: "That's right.", wrong: "Not quite." },
 
+  // What each kind of span means, for the legend and for screen readers.
+  timeline: {
+    wait: "Waiting: nothing runs",
+    failed: "Failed or was cut short",
+    done: "Finished",
+    lost: "It ran, but its result was lost",
+    saved: "in the Temporal Service",
+  },
+
   lesson: {
     number: "Lesson {number}",
     outcome: "After this lesson you can {outcome}",

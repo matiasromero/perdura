@@ -1,0 +1,235 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./test";
+
+const explanation = (lang: string) => `/${lang}/learn/durable-execution/explanation/`;
+
+// The example in 0.2: the same Activity, with the Worker dying after or before
+// it reports its result.
+const options = (page: Page) => page.getByRole("group").filter({ has: page.locator("figure") });
+const timeline = (page: Page) => options(page).locator("figure:visible");
+const row = (figure: Locator, text: string) =>
+  figure.getByRole("listitem").filter({ hasText: text });
+// The drawn bar of a row, which says nothing to a screen reader.
+const bar = async (row: Locator) =>
+  (await row.locator("[aria-hidden=true] > span").boundingBox())!;
+
+// Within a pixel: positions come out of percentages.
+const near = (actual: number, expected: number) =>
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
+
+const navy = "rgb(4, 41, 92)";
+const saved = (locator: Locator) =>
+  locator.evaluate((element, navy) => {
+    let parent = element.parentElement;
+    while (parent && getComputedStyle(parent).backgroundColor !== navy)
+      parent = parent.parentElement;
+    return !!parent;
+  }, navy);
+
+test("a timeline draws each span to scale, on its side of the line", async ({ page }) => {
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(explanation("es"));
+    await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+    const figure = timeline(page);
+
+    // 15 seconds: the first attempt takes 10 of them, the second starts at 11.
+    const [lost, first, pause, second, recorded] = await Promise.all(
+      [
+        "crea el presupuesto",
+        "intento 1",
+        "espera antes de reintentar",
+        "intento 2",
+        "ActivityTaskCompleted",
+      ].map((text) => bar(row(figure, text))),
+    );
+    const scale = first.width / 10;
+    near(lost.x, first.x);
+    near(lost.width, scale);
+    near(pause.x, first.x + 10 * scale);
+    near(second.x, first.x + 11 * scale);
+    near(second.width, scale);
+    // An instant gets a bar wide enough to see, centred on its moment.
+    near(recorded.x + recorded.width / 2, first.x + 12 * scale);
+    expect(recorded.width).toBe(10);
+
+    // The moment and the axis use the same scale.
+    const moment = figure.getByRole("paragraph").filter({ hasText: "muere el Worker A" });
+    const diamond = (await moment.locator("[aria-hidden=true] > span").boundingBox())!;
+    near(diamond.x + diamond.width / 2, first.x + scale);
+    const tick = async (label: string) => {
+      const box = (await figure.getByText(label, { exact: true }).boundingBox())!;
+      return box.x + box.width / 2;
+    };
+    near(await tick("5 s"), first.x + 5 * scale);
+    near(await tick("10 s"), first.x + 10 * scale);
+    // The ends stay inside the drawing.
+    near((await figure.getByText("0 s", { exact: true }).boundingBox())!.x, first.x);
+
+    // What runs in a Worker is above the line. What the service keeps, below.
+    const tracks = figure.locator("p:has(+ ol)");
+    await expect(tracks).toHaveText([
+      "Worker A",
+      "Worker B",
+      "Start-To-Close, en el Temporal Service",
+      "Event History, en el Temporal Service",
+    ]);
+    expect(await Promise.all((await tracks.all()).map(saved))).toEqual([false, false, true, true]);
+    expect(await saved(moment)).toBe(false);
+    expect(second.y).toBeGreaterThan(lost.y);
+
+    // Nothing is cut and no words run into each other.
+    const box = (await figure.boundingBox())!;
+    for (const item of await figure.getByRole("listitem").all()) {
+      const [label, time] = await Promise.all(
+        [item.locator(":scope > span").first(), item.locator(":scope > span").nth(1)].map(
+          async (part) => (await part.boundingBox())!,
+        ),
+      );
+      expect(label.x).toBeGreaterThanOrEqual(box.x);
+      expect(time.x + time.width).toBeLessThanOrEqual(box.x + box.width);
+      if (label.y + label.height > time.y) expect(label.x + label.width).toBeLessThan(time.x);
+    }
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+});
+
+test("a timeline tells a screen reader what happens in each track, and when", async ({
+  page,
+}) => {
+  await page.goto(explanation("es"));
+  await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+  await expect(timeline(page)).toMatchAriaSnapshot(`
+    - figure "createQuote, con 10 segundos para responder":
+      - code: createQuote
+      - text: ", con 10 segundos para responder"
+      - paragraph: Worker A
+      - list:
+        - listitem: "Se ejecutó, pero su resultado se perdió: crea el presupuesto, pero no lo informa 0–1 s"
+      - paragraph: muere el Worker A 1 s
+      - paragraph: Worker B
+      - list:
+        - listitem: "Terminó: lo crea otra vez 11–12 s"
+      - paragraph: Start-To-Close , en el Temporal Service
+      - list:
+        - listitem: "Falló o se cortó: intento 1, se agota el plazo 0–10 s"
+        - listitem: "Espera: no se ejecuta nada: espera antes de reintentar 10–11 s"
+        - listitem: "Terminó: intento 2, resultado guardado 11–12 s"
+      - paragraph: Event History , en el Temporal Service
+      - list:
+        - listitem:
+          - text: "Terminó:"
+          - code: ActivityTaskCompleted
+          - text: 12 s
+  `);
+
+  await page.goto(explanation("en"));
+  const figure = timeline(page);
+  await expect(figure.locator("figcaption code")).toHaveText("createQuote");
+  await expect(row(figure, "creates the quote")).toHaveText(
+    "Finished: creates the quote and reports it 0–1",
+  );
+  await expect(figure.locator("p:has(+ ol)").last()).toHaveText(
+    "Event History, in the Temporal Service",
+  );
+  // A legend with the kinds this drawing uses, and no others.
+  await expect(figure.locator("[aria-hidden=true] > li:visible")).toHaveText([
+    "Waiting: nothing runs",
+    "Finished",
+  ]);
+  await options(page).getByRole("radio", { name: "Before reporting it" }).check();
+  const legend = timeline(page).locator("[aria-hidden=true] > li:visible");
+  await expect(legend).toHaveText([
+    "Waiting: nothing runs",
+    "Failed or was cut short",
+    "Finished",
+    "It ran, but its result was lost",
+  ]);
+  // Each kind has its own icon, also next to its words. Waiting is drawn as its bar.
+  const shapes = (icons: Locator) =>
+    icons.evaluateAll((elements) =>
+      elements.map((icon) =>
+        [...icon.children].map((shape) =>
+          [
+            shape.tagName,
+            shape.getAttribute("stroke-dasharray"),
+            shape.hasAttribute("data-fill") && "filled",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        ),
+      ),
+    );
+  const failed = ["circle", "path"];
+  const done = ["circle filled", "path"];
+  const lost = ["circle 3 2.3", "path"];
+  expect(await shapes(legend.locator("svg"))).toEqual([[], failed, done, lost]);
+  expect(await shapes(timeline(page).getByRole("listitem").locator("svg"))).toEqual([
+    lost,
+    done,
+    failed,
+    [],
+    done,
+    done,
+  ]);
+  // Words and time stay apart when read without styles.
+  await expect(timeline(page).getByRole("paragraph").filter({ hasText: "dies" })).toHaveText(
+    "Worker A dies 1",
+  );
+});
+
+test("options show the chosen panel, in the same place, without JavaScript", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(explanation("es"));
+    const group = options(page);
+    await expect(group.getByRole("radio")).toHaveCount(2);
+    await expect(group.locator("legend")).toHaveText("¿Cuándo muere el Worker A?");
+    await expect(group.locator("[aria-live=polite]")).toHaveCount(1);
+
+    const [after, other] = await group.getByRole("radio").all();
+    const said = (text: string) => group.getByText(text);
+    await expect(after).toBeChecked();
+    await expect(said("Ningún Worker la vuelve a ejecutar.")).toBeVisible();
+    await expect(said("El presupuesto se crea dos veces.")).toBeHidden();
+    await expect(group.locator("figure:visible")).toHaveCount(1);
+
+    const next = page.getByText(/^Lo que viste en la práctica/);
+    const place = () => next.evaluate((element) => element.getBoundingClientRect().top + scrollY);
+    const before = await place();
+    await other.check();
+    await expect(said("El presupuesto se crea dos veces.")).toBeVisible();
+    await expect(said("Ningún Worker la vuelve a ejecutar.")).toBeHidden();
+    await expect(group.locator("figure:visible")).toHaveCount(1);
+    expect(await place()).toBe(before);
+
+    // As wide as the code, beside the notes, on a desktop.
+    const fits = (await group.boundingBox())!;
+    if (width === 1440) expect(fits.width).toBe(760);
+    else expect(fits.x + fits.width).toBeLessThanOrEqual(300);
+  }
+  await context.close();
+});
+
+test("a program says what it does, and its call rests on the line", async ({ page }) => {
+  // Two columns, with descriptions that take a different number of lines.
+  await page.setViewportSize({ width: 700, height: 900 });
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/who-does-what/`);
+    const calls = page.locator("dd > p");
+    const [client, worker] = await Promise.all(
+      (await calls.all()).map(async (call) => (await call.boundingBox())!),
+    );
+    expect(client.y + client.height).toBe(worker.y + worker.height);
+    // What each one does, as text, before its call.
+    const said = page.locator("dd > span");
+    await expect(said).toHaveCount(5);
+    const description = (await said.first().boundingBox())!;
+    expect(description.y + description.height).toBeLessThan(client.y);
+    await expect(page.locator("dd > span p")).toHaveCount(0);
+  }
+});

@@ -43,6 +43,15 @@ export const es = {
   backTo: ["Volver a la idea", "Volver a la práctica", "Volver a la explicación"],
   question: { right: "Así es.", wrong: "No es así." },
 
+  // What each kind of span means, for the legend and for screen readers.
+  timeline: {
+    wait: "Espera: no se ejecuta nada",
+    failed: "Falló o se cortó",
+    done: "Terminó",
+    lost: "Se ejecutó, pero su resultado se perdió",
+    saved: "en el Temporal Service",
+  },
+
   lesson: {
     number: "Lección {number}",
     outcome: "Al terminar podrás {outcome}",

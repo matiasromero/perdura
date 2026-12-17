@@ -3,7 +3,7 @@ import type { Dictionary } from "@/i18n";
 import styles from "./question.module.css";
 
 // Names between backticks are set as code.
-const withCode = (text: string) =>
+export const withCode = (text: string) =>
   text.split("`").map((part, index) => (index % 2 ? <code key={index}>{part}</code> : part));
 
 // Choosing an option shows the answer. Plain radio buttons and CSS: it works

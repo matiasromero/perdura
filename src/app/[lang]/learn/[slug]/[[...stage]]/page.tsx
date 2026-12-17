@@ -3,9 +3,11 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { EventHistory } from "@/components/event-history";
 import { Compare, ExampleCode, repairVersions, repairWorkflow } from "@/components/example-code";
+import { Option, Options } from "@/components/options";
 import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
+import { Moment, Span, Timeline, Track } from "@/components/timeline";
 import { bodies } from "@/content/bodies";
 import type { Slug } from "@/content/lessons";
 import { lessons, readyLessons } from "@/content/path";
@@ -69,6 +71,14 @@ const lessonComponents = (t: Dictionary, current: Stage, explanation: string) =>
   Service,
   Piece,
   Call,
+  Timeline: (props: Omit<ComponentProps<typeof Timeline>, "t">) => (
+    <Timeline t={t.timeline} {...props} />
+  ),
+  Track: (props: Omit<ComponentProps<typeof Track>, "t">) => <Track t={t.timeline} {...props} />,
+  Span: (props: Omit<ComponentProps<typeof Span>, "t">) => <Span t={t.timeline} {...props} />,
+  Moment,
+  Options,
+  Option,
   Steps,
   Step,
   Question: (props: Omit<ComponentProps<typeof Question>, "t">) => (
