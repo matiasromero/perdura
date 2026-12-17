@@ -271,6 +271,7 @@ src/content/             camino, lecciones en MDX y, más adelante, glosario
 src/simulator/           modelo puro, textos por idioma, historiales grabados
 src/db/                  esquema y migraciones
 examples/typescript/     Taller, proyecto real probado en CI
+examples/first-workflow/ el proyecto mínimo de la lección 1.1
 docs/research/           informes que respaldan este PRD
 ```
 

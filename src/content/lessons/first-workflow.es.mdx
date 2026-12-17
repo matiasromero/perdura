@@ -1,0 +1,156 @@
+<Stage name="idea">
+
+<h2 id="no-cluster">No necesitas un clúster</h2>
+
+Para probar Temporal no hace falta montar servidores ni una base de datos. Su herramienta de línea de comandos, el CLI, trae un **servidor de desarrollo**: un solo programa con el servicio y una página web para ver tus ejecuciones.
+
+Ese servidor, un Worker y un Client son los tres papeles que ya conoces. Los tres caben en tu máquina.
+
+<h2 id="build">Qué vas a construir</h2>
+
+Un Workflow que arma el presupuesto de una reparación. Recibe `phone` y devuelve `phone: 85 USD`. Son cuatro archivos, y estos dos tienen el trabajo:
+
+<ExampleCode file="first-workflow/activities.ts" />
+
+`createQuote` es una Activity: el trabajo hacia afuera. Aquí el precio es fijo. En un taller real, lo pediría a otro sistema.
+
+<ExampleCode file="first-workflow/workflows.ts" />
+
+`quoteWorkflow` es el Workflow: decide los pasos y arma el resultado. Con un solo paso parece demasiado para tan poco. En el repaso le agregas el segundo.
+
+Los otros dos archivos, `worker.ts` y `client.ts`, conectan ese código con Temporal. Los escribes ahora.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="write">Constrúyelo en tu máquina</h2>
+
+Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Si ahora no tienes una computadora cerca, lee los pasos y responde las preguntas igual.
+
+**1. Crea el proyecto.** En una carpeta vacía, ejecuta:
+
+```bash
+npm init -y
+npm pkg set type=module
+npm install @temporalio/client@1.28.0
+npm install @temporalio/worker@1.28.0
+npm install @temporalio/workflow@1.28.0
+```
+
+**2. Copia los archivos.** Son `activities.ts` y `workflows.ts`, de la etapa anterior, y estos dos. También puedes tomar <Repository path="examples/first-workflow">el proyecto completo</Repository>.
+
+<ExampleCode file="first-workflow/worker.ts" />
+
+<ExampleCode file="first-workflow/client.ts" />
+
+**3. Enciende las piezas.** Cada comando va en su propia terminal, en este orden:
+
+1. `temporal server start-dev` inicia el servicio.
+2. `node worker.ts` inicia el Worker. Espera a que muestre `RUNNING`.
+3. `node client.ts` pide el presupuesto, muestra `phone: 85 USD` y termina.
+
+**4. Mira lo que pasó.** Abre `http://localhost:8233`. Ahí está la ejecución `quote-1`, con sus 11 Events.
+
+<h2 id="break">Ahora cámbialo</h2>
+
+Predice cada resultado y después compruébalo.
+
+<Question
+  ask="1. En `activities.ts` cambias `85` por `95` y ejecutas `node client.ts`, sin tocar el Worker. ¿Qué precio muestra?"
+  options={["85 USD.", "95 USD.", "Ninguno: da un error."]}
+  right={1}
+>
+  El Worker cargó tu código al encenderse y sigue con ese. Para que use el nuevo, hay que reiniciarlo.
+</Question>
+
+<Question
+  ask="2. Detienes el Worker con `Ctrl+C` y ejecutas `node client.ts`."
+  options={["Falla enseguida.", "Termina sin mostrar nada.", "Se queda esperando hasta que enciendas el Worker."]}
+  right={3}
+>
+  El pedido espera en la Task Queue, como en la lección 0.3. La diferencia está en el Client: este usa `execute`, que no termina hasta tener el resultado.
+</Question>
+
+<Question
+  ask="3. Detienes el servidor de desarrollo y lo inicias otra vez. ¿Qué ejecuciones encuentras en la página web?"
+  options={["Todas.", "Ninguna.", "Solo las que habían terminado."]}
+  right={2}
+>
+  Este servidor guarda todo en memoria, para que empezar de cero sea fácil. Si quieres conservar los datos, inícialo con `--db-filename taller.db`.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="lines">Qué hace cada pieza del código</h2>
+
+- **`proxyActivities`** no trae la función. Crea un sustituto que, al llamarlo, le pide al servicio que alguien ejecute `createQuote`. Por eso `workflows.ts` solo importa los tipos de `activities.ts`.
+- **`workflowsPath`** es una ruta y no un `import`. El Worker empaqueta ese archivo y lo ejecuta aislado, sin acceso a la red ni al disco. Un Workflow decide; lo que toca el mundo exterior va en una Activity.
+- **`activities`** sí se importa. Son funciones comunes de Node.js, con acceso a todo.
+- **`execute`** inicia la ejecución y espera el resultado. `start`, el que viste en la lección 0.3, solo la inicia.
+- **`workflowId`** le da un nombre. Mientras `quote-1` siga abierta, no se puede iniciar otra igual.
+
+<Note>`Connection.connect()` y el Worker buscan el servicio en `localhost:7233` si no les dices otra cosa. Ahí escucha el servidor de desarrollo.</Note>
+
+<h2 id="trouble">Si algo no funciona</h2>
+
+- **`Failed to connect before the deadline`.** El servidor no está encendido, o usa otro puerto.
+- **El Client no termina.** No hay un Worker encendido, o pregunta en otra Task Queue. Aquí se llama `'quotes'` en los dos archivos.
+- **Ves el resultado de antes.** El Worker sigue con el código viejo. Reinícialo.
+
+<h2 id="production">En producción</h2>
+
+- **El servidor de desarrollo es solo para desarrollar.** En producción usas Temporal Cloud o despliegas el servicio con su base de datos. Tus Workflows y Activities no cambian: cambian los datos de conexión.
+- **Comprueba los tipos aparte.** Node.js 24 ejecuta TypeScript, pero ignora los tipos en lugar de revisarlos. Agrega `typescript` y ejecuta `tsc --noEmit` antes de desplegar.
+- **Usa la misma versión en todos los paquetes `@temporalio`.** Se publican juntos. Actualízalos juntos.
+- **Desplegar es reiniciar Workers.** Cada uno ejecuta el código con el que arrancó. Cambiar un Workflow con ejecuciones en curso tiene reglas propias, que son el tema del nivel 4.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="¿Qué hace falta para ejecutar un Workflow en tu máquina?"
+  options={["Un clúster con su base de datos.", "Un servidor de desarrollo, un Worker y un Client.", "Una cuenta en Temporal Cloud."]}
+  right={2}
+>
+  Son tres programas. Solo el Worker y el Client son tuyos; el servidor viene con el CLI.
+</Question>
+
+<Question
+  ask="¿Por qué `workflows.ts` importa solo los tipos de `activities.ts`?"
+  options={["Para que el Worker encienda más rápido.", "Porque las Activities no se pueden exportar.", "Porque no ejecuta la Activity: pide que se ejecute."]}
+  right={3}
+>
+  El Workflow necesita saber cómo se llama la Activity, qué recibe y qué devuelve. El código lo tiene el Worker.
+</Question>
+
+<Question
+  ask="`node client.ts` falla con `Failed to connect before the deadline`. ¿Qué revisas primero?"
+  options={["Que el servidor esté encendido.", "Que el Worker esté encendido.", "Que el nombre de la Task Queue coincida."]}
+  right={1}
+>
+  El Client no pudo hablar con el servicio. Sin Worker, o con otro nombre de cola, se conectaría bien y se quedaría esperando.
+</Question>
+
+<h2 id="extend">Agrega un paso</h2>
+
+El taller no debería poner un precio sin revisar el equipo. Agrega el diagnóstico:
+
+1. En `activities.ts`, escribe `diagnoseDevice`. Recibe el equipo y devuelve `'broken screen'`.
+2. En `workflows.ts`, llámala antes que a `createQuote` y suma el diagnóstico al resultado.
+3. Reinicia el Worker y ejecuta `node client.ts`.
+
+Tiene que mostrar `phone: broken screen, 85 USD`. En la página web, la ejecución nueva tiene 17 Events en lugar de 11: los seis de más son del paso que agregaste.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Un servidor de desarrollo, un Worker y un Client alcanzan para empezar.
+2. El Workflow pide las Activities; el Worker tiene su código y las ejecuta.
+3. Un Worker usa el código con el que arrancó. Si lo cambias, reinícialo.
+
+</Stage>
