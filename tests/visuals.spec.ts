@@ -275,6 +275,34 @@ test("a span that ran and whose result was lost is drawn as one that ran, not as
   expect(lost.backgroundColor).not.toBe(wait.backgroundColor);
 });
 
+// The colour of a bar's stroke, and of the surface behind it.
+const stroke = (row: Locator) =>
+  row.locator("[aria-hidden=true] > span").evaluate((bar) => {
+    let parent = bar.parentElement!;
+    while (getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)")
+      parent = parent.parentElement!;
+    return [getComputedStyle(bar).borderTopColor, getComputedStyle(parent).backgroundColor];
+  });
+
+test("the span that worked is drawn as strongly as the ones that failed, on both sides of the line", async ({
+  page,
+}) => {
+  // Above the line, five attempts fail and the sixth orders the part. Below it,
+  // the service counts a failure and a success.
+  for (const [path, title, failed, done, below] of [
+    ["/es/learn/retries/explanation/", "proveedor caído", "intento 5", "intento 6", false],
+    ["/es/learn/timeouts/practice/", "Worker muere", "vence el plazo", "intento 2", true],
+  ] as const) {
+    await page.goto(path);
+    const figure = page.locator("figure:visible").filter({ hasText: title });
+    const [failure, success] = await Promise.all(
+      [failed, done].map((text) => stroke(row(figure, text).last())),
+    );
+    expect(await saved(row(figure, done).last())).toBe(below);
+    expect(contrast(...success)).toBeGreaterThanOrEqual(contrast(...failure));
+  }
+});
+
 test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
   browser,
 }) => {

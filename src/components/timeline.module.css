@@ -269,6 +269,12 @@
   background: var(--surface);
 }
 
+/* What worked and what failed are drawn as strongly: a failure has the thicker
+   stroke, and each has its icon. */
+.row[data-as="done"] .bar {
+  border-color: var(--text);
+}
+
 .row[data-as="failed"] .bar {
   border-width: 2.5px;
   border-color: var(--text);
@@ -367,7 +373,9 @@
   background: var(--saved-active);
 }
 
-.track[data-saved] .row:is([data-as="failed"], [data-as="lost"], [data-as="skipped"]) .bar {
+.track[data-saved]
+  .row:is([data-as="done"], [data-as="failed"], [data-as="lost"], [data-as="skipped"])
+  .bar {
   border-color: var(--saved-text);
 }
 
