@@ -1377,58 +1377,98 @@ test("the comma or the full stop after a name in code goes with it to the next l
   expect((await lines(item))[0]).toBe("TERMINATE,");
 });
 
+// The narrowest screen, from 641 to 768 px, on which a history is 40rem wide or
+// more: a table. Below it, the history is laid out as on a phone.
+async function firstTable(page: Page, history: Locator) {
+  let [narrow, wide] = [641, 768];
+  while (narrow < wide) {
+    const width = Math.floor((narrow + wide) / 2);
+    await page.setViewportSize({ width, height: 900 });
+    if ((await history.evaluate((figure) => figure.getBoundingClientRect().width)) >= 640) wide = width;
+    else narrow = width + 1;
+  }
+  return wide;
+}
+
+// Where the name of the first Event and what it says start, from the left of
+// the history.
+const columns = (history: Locator) =>
+  history.evaluate((figure) => {
+    const { left } = figure.getBoundingClientRect();
+    const { cells } = figure.querySelector("tbody tr") as HTMLTableRowElement;
+    return [cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left];
+  });
+
 test("the histories of a group of options keep their columns where the others have them", async ({
   page,
 }) => {
   const main = page.getByRole("main");
-  // Where the names of the Events start, from the left of the history.
-  const start = (figure: Locator) =>
-    figure.evaluate(
-      (history) =>
-        history.querySelector("tbody td:nth-child(2)")!.getBoundingClientRect().left -
-        history.getBoundingClientRect().left,
+  // Where the names and what they say start in each option of a group. Its
+  // options are radio buttons and CSS: checking one shows its history.
+  const options = (group: Locator) =>
+    group.evaluate((fieldset) =>
+      [...fieldset.querySelectorAll("input")].map((radio) => {
+        radio.checked = true;
+        const figure = [...fieldset.querySelectorAll("figure")].find((each) => each.getClientRects().length)!;
+        const { left } = figure.getBoundingClientRect();
+        const { cells } = figure.querySelector("tbody tr") as HTMLTableRowElement;
+        return [cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left];
+      }),
     );
-  // Where they start in each option of a group.
-  const starts = async (path: string, ask: string) => {
+  // Every group of options with a history, on a phone and from the first screen
+  // on which its histories are tables.
+  const starts: Record<string, number[]> = {};
+  let first = 0;
+  for (const [path, ask] of [
+    ["/es/learn/signal-query-update/practice/", "¿Qué envías a la reparación 17?"],
+    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
+    ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
+    ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué historial de la 18 quieres ver?"],
+    ["/es/learn/saga/explanation/", "¿Cuándo se anota releasePart?"],
+  ]) {
     await page.goto(path);
     const group = page.getByRole("group", { name: ask });
-    const all = [];
-    for (const radio of await group.getByRole("radio").all()) {
-      await radio.check();
-      all.push(await start(group.locator("figure:visible")));
+    first ||= await firstTable(page, group.locator("figure:visible"));
+    for (const width of [390, first, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const all = await options(group);
+      expect(all.length).toBeGreaterThan(1);
+      for (const [name, says] of all) {
+        expect(Math.abs(name - all[0][0]), `${path} at ${width}px`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(says - all[0][1]), `${path} at ${width}px`).toBeLessThanOrEqual(0.5);
+      }
+      starts[`${path} ${width === first ? "first" : width}`] = all.map(([name]) => name);
     }
-    return all;
-  };
-  // The room of one line beside the ids, on a desktop and on a phone.
+  }
+  // Each lesson leaves the room its own histories need, and no more: two of the
+  // five of signal-query-update need three lines, those of cancel-or-terminate
+  // two. A line is 0.75rem on a phone and in a table narrower than 45rem.
   for (const [width, line] of [
-    [1440, 14],
-    [390, 12],
-  ]) {
-    await page.setViewportSize({ width, height: 900 });
-    // Two of the five histories need three lines, the others two.
-    const messages = await starts(
-      "/es/learn/signal-query-update/practice/",
-      "¿Qué envías a la reparación 17?",
-    );
-    for (const x of messages) expect(Math.abs(x - messages[0]), `at ${width}px`).toBeLessThanOrEqual(1);
-    // Each lesson leaves the room its own histories need, and no more: these need two.
-    const [stop] = await starts(
-      "/es/learn/cancel-or-terminate/practice/",
-      "¿Cómo se detiene la reparación 17?",
-    );
-    expect(Math.abs(messages[0] - stop - line), `at ${width}px`).toBeLessThanOrEqual(1);
+    ["390", 12],
+    ["first", 12],
+    ["768", 12],
+    ["1440", 14],
+  ] as const) {
+    const [messages, stop] = [
+      starts[`/es/learn/signal-query-update/practice/ ${width}`],
+      starts[`/es/learn/cancel-or-terminate/practice/ ${width}`],
+    ];
+    expect(Math.abs(messages[0] - stop[0] - line), `at ${width}`).toBeLessThanOrEqual(1);
   }
 
   // Out of a group, a history takes the room it needs: the second run needs one
-  // line and the first two. On a desktop the second, in an answer, is narrow:
-  // its cells are as close as on a phone, 0.75rem a line where the first has
-  // 0.875rem.
+  // line and the first two. In an answer, the second is narrower than 40rem on
+  // any screen, and laid out as on a phone: 2.75rem and 0.75rem a line, where
+  // the first has 3.75rem and 0.875rem a line.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/continue-as-new/practice/");
   await main.getByRole("radio").first().check();
   const run = (name: RegExp) =>
-    start(main.locator("figure", { has: page.getByRole("table", { name }) }));
-  expect(Math.abs((await run(/primera/)) - (await run(/segunda/)) - 28)).toBeLessThanOrEqual(1);
+    columns(main.locator("figure", { has: page.getByRole("table", { name }) }));
+  expect(Math.abs((await run(/primera/))[0] - 88)).toBeLessThanOrEqual(1);
+  const [name, says] = await run(/segunda/);
+  expect(Math.abs(name - 56)).toBeLessThanOrEqual(1);
+  expect(Math.abs(says - name)).toBeLessThanOrEqual(0.5);
 
   // The ids end where the column does, the units of 10 under those of 9.
   await page.goto("/es/learn/read-an-event-history/");
@@ -1446,15 +1486,81 @@ test("the histories of a group of options keep their columns where the others ha
   for (const end of ends) expect(Math.abs(end - ends[0])).toBeLessThanOrEqual(0.5);
 });
 
+test("a history narrower than 40rem is laid out as on a phone, on a wider screen too", async ({
+  page,
+}) => {
+  await page.goto("/es/learn/signal-query-update/practice/");
+  const group = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const radios = await group.getByRole("radio").all();
+  const history = group.locator("figure:visible");
+  // How each row is laid out, and the lines of what each Event says.
+  const rows = () =>
+    history.evaluate((figure) => {
+      const table = figure.querySelector("table")!;
+      return {
+        head: table.tBodies[0].getBoundingClientRect().top - table.getBoundingClientRect().top,
+        rows: [...table.tBodies[0].rows].map(({ cells }) => {
+          const [name, says] = [cells[1].getBoundingClientRect(), cells[2]?.getBoundingClientRect()];
+          const range = document.createRange();
+          range.selectNodeContents(cells[cells.length - 1]);
+          const tops = [...range.getClientRects()].filter(({ width }) => width).map(({ top }) => top);
+          return {
+            under: says ? [says.left - name.left, says.top - name.bottom] : null,
+            lines: tops.sort((a, b) => a - b).filter((top, index) => !index || top - tops[index - 1] > 4).length,
+          };
+        }),
+      };
+    });
+  const first = await firstTable(page, history);
+  const phone = [];
+  await page.setViewportSize({ width: 640, height: 900 });
+  for (const radio of radios) {
+    await radio.check();
+    phone.push(await rows());
+  }
+  // From the first screen wider than a phone to the last on which the history
+  // is narrower than 40rem: each sentence starts under its name, the head
+  // takes no room, and no sentence takes more lines than on a phone.
+  for (const width of [641, first - 1]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [index, radio] of radios.entries()) {
+      await radio.check();
+      const { head, rows: all } = await rows();
+      const option = `${await radio.getAttribute("value")} at ${width}px`;
+      expect(head, option).toBeLessThanOrEqual(1);
+      for (const [row, { under, lines }] of all.entries()) {
+        if (under) {
+          expect(Math.abs(under[0]), option).toBeLessThanOrEqual(0.5);
+          expect(under[1], option).toBeGreaterThanOrEqual(-0.5);
+        }
+        expect(lines, option).toBeLessThanOrEqual(phone[index].rows[row].lines);
+      }
+    }
+  }
+  // Then a table: the head shows, and each sentence starts beside its name.
+  await page.setViewportSize({ width: first, height: 900 });
+  for (const radio of radios) {
+    await radio.check();
+    const { head, rows: all } = await rows();
+    expect(head).toBeGreaterThan(20);
+    for (const { under } of all) if (under) expect(under[0]).toBeGreaterThan(200);
+  }
+});
+
 test("beside a phone, the name of each Event is on one line, and its column is no wider than the names need", async ({
   page,
 }) => {
   const main = page.getByRole("main");
+  await page.goto("/es/learn/find-and-follow/explanation/");
+  const first = await firstTable(page, main.locator("figure:has(table)"));
   // The padding of the cell of a name: 1.25rem, or 0.75rem in a history
-  // narrower than 45rem, less the 0.25rem the name keeps to spare.
+  // narrower than 45rem, less the 0.25rem the name keeps to spare. From the
+  // first screen on which a history is a table.
   for (const [width, padding] of [
-    [1440, 16],
+    [first, 8],
     [768, 8],
+    [1024, 8],
+    [1440, 16],
   ]) {
     await page.setViewportSize({ width, height: 900 });
     // The first has the longest name of the site, WorkflowExecutionCancelRequested.
@@ -1506,26 +1612,6 @@ test("beside a phone, the name of each Event is on one line, and its column is n
     }
   }
 
-  // In a history narrower than 40rem, the names of each option are as wide as
-  // its own longest, so the sentence starts right after them, not after the
-  // room of WorkflowExecutionUpdateCompleted. Its names still start where they
-  // do in the others: see above.
-  await page.setViewportSize({ width: 641, height: 900 });
-  await page.goto("/es/learn/signal-query-update/practice/");
-  const group = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
-  for (const radio of await group.getByRole("radio").all()) {
-    await radio.check();
-    const gap = await group.locator("figure:visible tbody").evaluate((body: HTMLTableSectionElement) => {
-      const ends = [...body.querySelectorAll("td:nth-child(2):not([colspan]) code")].map((code) => {
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        return range.getBoundingClientRect().right;
-      });
-      return body.rows[0].cells[2].getBoundingClientRect().left - Math.max(...ends);
-    });
-    // The cell's 0.5rem, and the 0.25rem the name keeps to spare.
-    expect(gap, `${await radio.getAttribute("value")}`).toBeLessThanOrEqual(8 + 4 + 1);
-  }
   await page.goto("/es/learn/cancel-or-terminate/practice/");
   const longest = main.locator("figure:visible code", { hasText: /^WorkflowExecutionCancelRequested$/ });
   expect(await linesOf(longest)).toEqual(["WorkflowExecutionCancelRequested"]);

@@ -59,19 +59,19 @@
   text-align: right;
 }
 
-/* As narrow as the names allow. On a phone, a name too long for its line
-   breaks near its middle, not at its last word. */
+/* As narrow as the names allow. In a history narrower than 40rem, a name too
+   long for its line breaks near its middle, not at its last word. */
 .history td:nth-child(2) {
   width: 1px;
   text-wrap: balance;
 }
 
-/* Wider than a phone, the name of each Event is on one line: as wide as the
-   longest, --type characters, each with the spacing it inherits, 0.005em of
-   the body's 1.125rem. nowrap does not hold its <wbr>, so the width alone
-   keeps it whole: 0.25rem spare for a font that lays out a little wider, which
-   the cell takes from its padding. */
-@media (width > 40rem) {
+/* In a history of 40rem or more, a table, the name of each Event is on one
+   line: as wide as the longest, --type characters, each with the spacing it
+   inherits, 0.005em of the body's 1.125rem. nowrap does not hold its <wbr>, so
+   the width alone keeps it whole: 0.25rem spare for a font that lays out a
+   little wider, which the cell takes from its padding. */
+@container (width >= 40rem) {
   .history td:nth-child(2):not([colspan]) {
     padding-right: 1rem;
   }
@@ -85,16 +85,6 @@
   @container (width < 45rem) {
     .history td:nth-child(2):not([colspan]) {
       padding-right: 0.5rem;
-    }
-  }
-
-  /* In a history narrower than 40rem, the sentence needs the room more than
-     the options need it to start where it does in the others: the names are
-     as wide as its own longest. They still start where they do in the others,
-     where --room puts them. */
-  @container (width < 40rem) {
-    .history td:nth-child(2):not([colspan]) code {
-      min-width: calc(var(--longest) * (1ch + 0.005625rem) + 0.25rem);
     }
   }
 }
@@ -171,9 +161,9 @@
   font-size: 0.9375rem;
 }
 
-/* In a narrower history, the cells are as close as on a phone, so that the
-   longest names leave the sentence room to read. */
-@container (width < 45rem) {
+/* In a table narrower than 45rem, the cells are as close as on a phone, so
+   that the longest names leave the sentence room to read. */
+@container (40rem <= width < 45rem) {
   .history :is(th, td) {
     padding-right: 0.75rem;
   }
@@ -194,7 +184,10 @@
   }
 }
 
-@media (max-width: 40rem) {
+/* A history narrower than 40rem has no room for three columns, whatever the
+   width of the screen: each row puts the name over what it says, beside the
+   id, and the head is left to a screen reader. */
+@container (width < 40rem) {
   .history thead {
     position: absolute;
     overflow: hidden;
