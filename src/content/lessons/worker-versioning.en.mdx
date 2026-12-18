@@ -162,7 +162,7 @@ That holds as long as nobody moves it: in another run, a Pinned repair 18 moved 
 
 The **Current Version** gets new executions and Auto-Upgrade ones. Without one, they go to unversioned Workers; if there are none, they wait. The **Ramping Version** gets a percentage of them, chosen by their Workflow Id. `describe-version` shows the state of each version:
 
-<table>
+<Table>
   <caption>The states of a version</caption>
   <thead>
     <tr>
@@ -188,11 +188,11 @@ The **Current Version** gets new executions and Auto-Upgrade ones. Without one, 
       <td>No Pinned ones open. A Query to a closed one still needs its Workers</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 <h2 id="choose">Choose by how long the Workflow runs</h2>
 
-<table>
+<Table>
   <caption>Which behavior fits</caption>
   <thead>
     <tr>
@@ -214,7 +214,7 @@ The **Current Version** gets new executions and Auto-Upgrade ones. Without one, 
       <td>Pinned, moving to a new version on Continue-As-New (Public Preview)</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 If a repair takes ten days, Pinned means twenty versions running: the shop uses Auto-Upgrade, and the patches stay.
 

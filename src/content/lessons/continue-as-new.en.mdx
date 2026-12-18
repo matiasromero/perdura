@@ -92,7 +92,7 @@ A Signal that arrives during the close is not lost: the service rejects the clos
 
 <h2 id="argument">Only the argument goes across</h2>
 
-<table>
+<Table>
   <caption>What happened to work in progress when the run changed</caption>
   <thead>
     <tr>
@@ -118,7 +118,7 @@ A Signal that arrives during the close is not lost: the service rejects the clos
       <td>The service terminates it, by the default Parent Close Policy (<Lesson to="child-workflows" />). With `ABANDON`, it goes on.</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 The argument has the 2 MB limit of a start. With 3 MB, the change failed with `PAYLOADS_TOO_LARGE`, and the run stayed open, repeating the turn that failed.
 

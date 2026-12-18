@@ -13,7 +13,7 @@ Both can stop it. Only one tells this code:
 - **Canceling asks.** The service saves the request and hands the Worker a task. Your code gets it as an error, at the `await` where it was waiting: here, the `sleep`. The `catch` checks with `isCancellation` that it is a cancellation, and releases the part. `nonCancellable` is needed because, once cancellation is requested, every new Activity is canceled before it starts, `releasePart` included.
 - **Terminating closes from outside.** The service writes the last Event of the history, no Worker ever runs this code again, and the part stays reserved.
 
-<table>
+<Table>
   <caption>What the Workflow sees with each button</caption>
   <thead>
     <tr>
@@ -34,7 +34,7 @@ Both can stop it. Only one tells this code:
       <td>Terminated</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 **Canceling asks your code to stop and lets it clean up. Terminating closes the execution without your Workflow knowing.**
 
@@ -124,7 +124,7 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
 
 <h2 id="other">Other ways to stop an execution</h2>
 
-<table>
+<Table>
   <caption>Other actions that stop it</caption>
   <thead>
     <tr>
@@ -146,7 +146,7 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
       <td>Closes it as TimedOut, without telling your code.</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 <h2 id="production">In production</h2>
 

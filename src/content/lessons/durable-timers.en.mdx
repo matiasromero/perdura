@@ -102,7 +102,7 @@ Nor is it precise: the documentation says not to count on sub-second accuracy.
 
 <h2 id="which">Each wait has its tool</h2>
 
-<table>
+<Table>
   <caption>What to use for what you wait for</caption>
   <thead>
     <tr>
@@ -128,7 +128,7 @@ Nor is it precise: the documentation says not to count on sub-second accuracy.
       <td>Activity retries at a fixed interval</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 A loop that asks and sleeps adds Events on every round, five for the `sleep` alone: `TimerStarted`, `TimerFired` and three for the turn of the Worker that wakes up. The history has a limit (<Lesson to="read-an-event-history" />); an Activity's failed attempts do not stay in it.
 

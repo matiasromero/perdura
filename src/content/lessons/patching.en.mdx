@@ -17,7 +17,7 @@ Some repairs are open. Adding a step at a point an open execution has already pa
 
 What a new repair left in its history at the `if`:
 
-<table>
+<Table>
   <caption>The Events the new path leaves</caption>
   <thead>
     <tr>
@@ -39,7 +39,7 @@ What a new repair left in its history at the `if`:
       <td>The request for `inspectSafety`</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 The marker is an Event like the others: code without that `patched` call no longer matches a history that has it.
 
@@ -121,7 +121,7 @@ What decides is the history at the `if`, not the start date. Repair 17's history
 
 <h2 id="stages">Deleting the old path takes two more deploys</h2>
 
-<table>
+<Table>
   <caption>The three deploys of a patch</caption>
   <thead>
     <tr>
@@ -143,7 +143,7 @@ What decides is the history at the `if`, not the start date. Repair 17's history
       <td>No open execution has a stage 1 marker</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 `deprecatePatch` does not choose a path: it accepts the stage 1 marker and, where it gets there first, saves a deprecated marker, which the final code ignores. Stages 2 and 3 are in <Repository path="examples/patching/versions">examples/patching/versions</Repository>.
 

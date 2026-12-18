@@ -15,6 +15,7 @@ import { Option, Options } from "@/components/options";
 import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
+import { Table } from "@/components/table";
 import { Moment, Span, Timeline, Track } from "@/components/timeline";
 import { keepUnits, Paragraph } from "@/components/units";
 import type { Slug } from "@/content/lessons";
@@ -54,6 +55,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: alternates(lang, lessonPath(slug, stage)),
   };
 }
+
+// A block has a language and keeps its lines as they are.
+const code = ({ className, children }: { className?: string; children: string }) => (
+  <code className={className}>{className ? children : breakable(children)}</code>
+);
 
 // What a lesson can use in its MDX, besides plain Markdown.
 const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanation: string) => ({
@@ -121,10 +127,9 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   em: ({ children }: { children?: ReactNode }) => <em>{keepUnits(children)}</em>,
   // Long lines scroll, so the keyboard has to reach them.
   pre: (props: ComponentProps<"pre">) => <pre tabIndex={0} {...props} />,
-  // A block has a language and keeps its lines as they are.
-  code: ({ className, children }: { className?: string; children: string }) => (
-    <code className={className}>{className ? children : breakable(children)}</code>
-  ),
+  code,
+  // A table knows which of its cells hold nothing but code.
+  Table: ({ children }: { children: ReactNode }) => <Table code={code}>{children}</Table>,
 });
 
 export default async function LessonPage({ params }: Props) {

@@ -102,7 +102,7 @@ Tampoco es un reloj de precisión: la documentación pide no contar con una prec
 
 <h2 id="which">Cada espera tiene su herramienta</h2>
 
-<table>
+<Table>
   <caption>Qué usar según lo que esperas</caption>
   <thead>
     <tr>
@@ -128,7 +128,7 @@ Tampoco es un reloj de precisión: la documentación pide no contar con una prec
       <td>Los reintentos de una Activity, a intervalo fijo</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 Un bucle que pregunta y duerme suma Events en cada vuelta, cinco solo por el `sleep`: `TimerStarted`, `TimerFired` y tres del turno del Worker que despierta. El historial tiene un límite (<Lesson to="read-an-event-history" />); los intentos fallidos de una Activity no quedan en él.
 

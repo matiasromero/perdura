@@ -262,13 +262,31 @@
   }
 }
 
-/* A name that fits on any line keeps its column as wide as itself: the prose
-   columns have room for it, and only a phone needs it broken. */
-@media (min-width: 48rem) {
-  .lesson > table code [data-short] {
+/* A name that is all its cell says is kept whole, cut it reads as two: from
+   30rem, one of 20 characters or fewer. On a phone, only one its column has
+   room for: in a table of three columns, 12 characters or fewer; in one of
+   two, 16 below 22.5rem and 20 from there. A name in a sentence breaks as it
+   does anywhere, and leaves its column to the words. */
+@media (min-width: 30rem) {
+  .lesson > table [data-only] code > span {
     overflow-wrap: normal;
   }
+}
 
+@media (width < 30rem) {
+  .lesson > table [data-only~="12"] code > span,
+  .lesson > table:not(:has(td + td)) [data-only~="16"] code > span {
+    overflow-wrap: normal;
+  }
+}
+
+@media (22.5rem <= width < 30rem) {
+  .lesson > table:not(:has(td + td)) [data-only] code > span {
+    overflow-wrap: normal;
+  }
+}
+
+@media (min-width: 48rem) {
   /* A row's name longer than 30em wraps anyway: the table counts it as no
      longer, so the short phrases beside it keep their words. */
   .lesson > table tbody th {

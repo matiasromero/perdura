@@ -6,7 +6,7 @@ Terminó la reparación 17. El Workflow llama a la Activity `chargeCard`, que le
 
 El Worker solo recibe `fetch failed`. Recibe lo mismo cuando la conexión se corta antes de que llegue la solicitud:
 
-<table>
+<Table>
   <caption>Dos cortes, vistos desde el Worker</caption>
   <thead>
     <tr>
@@ -27,7 +27,7 @@ El Worker solo recibe `fetch failed`. Recibe lo mismo cuando la conexión se cor
       <td>85&nbsp;USD</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 En los dos casos, el Worker informa que el intento falló, y el servicio reintenta `chargeCard` con los mismos datos (<Lesson to="retries" />). Temporal garantiza que el historial guarde **un solo resultado** de la Activity. No garantiza que su código se ejecute una sola vez: **una Activity puede repetirse después de que su efecto ya ocurrió**, porque el servicio no se enteró.
 

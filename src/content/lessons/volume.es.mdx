@@ -142,7 +142,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
 
 <h2 id="controls">Cada control elige quién espera</h2>
 
-<table>
+<Table>
   <caption>Qué protege cada control</caption>
   <thead>
     <tr>
@@ -173,7 +173,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
       <td>Lo que pasa de&nbsp;N</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 **Priority** va de 1 a 5: el 1 sale primero, y sin `priorityKey` una tarea tiene 3. Es estricta: con un flujo constante de urgentes, lo demás puede no salir nunca. **Fairness** da turnos a cada clave según su `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">recorrido interactivo</a>). En self-hosted, Fairness se activa con la configuración dinámica `matching.enableFairness`: sin ella, el servidor ignora las claves y no da error. En Cloud se activa y se paga aparte. `orderPart` hereda la prioridad y la clave de su Workflow.
 

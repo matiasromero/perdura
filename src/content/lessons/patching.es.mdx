@@ -17,7 +17,7 @@ Hay reparaciones abiertas. Agregar un paso donde una ejecución abierta ya pasó
 
 Al llegar al `if`, el historial de una reparación nueva guardó esto:
 
-<table>
+<Table>
   <caption>Los Events que deja el camino nuevo</caption>
   <thead>
     <tr>
@@ -39,7 +39,7 @@ Al llegar al `if`, el historial de una reparación nueva guardó esto:
       <td>La solicitud de `inspectSafety`</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 La marca es un Event como los otros: un código sin ese `patched` ya no coincide con un historial que la tiene.
 
@@ -121,7 +121,7 @@ Lo decide el historial en el lugar del `if`, no la fecha de inicio. El historial
 
 <h2 id="stages">Borrar el camino viejo lleva dos despliegues más</h2>
 
-<table>
+<Table>
   <caption>Los tres despliegues de un patch</caption>
   <thead>
     <tr>
@@ -143,7 +143,7 @@ Lo decide el historial en el lugar del `if`, no la fecha de inicio. El historial
       <td>Ninguna abierta tiene la marca de la etapa&nbsp;1</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 `deprecatePatch` no elige camino: acepta la marca de la etapa 1 y, donde llega por primera vez, guarda una marca retirada, que el código final ignora. Las etapas 2 y 3 están en <Repository path="examples/patching/versions">examples/patching/versions</Repository>.
 

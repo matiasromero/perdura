@@ -8,7 +8,7 @@ In production, the Temporal Service and its database must stay up and protected 
 
 <h2 id="sides">What changes hands</h2>
 
-<table>
+<Table>
   <caption>Who operates each part</caption>
   <thead>
     <tr>
@@ -54,7 +54,7 @@ In production, the Temporal Service and its database must stay up and protected 
       <td>Temporal, with limits per Namespace</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 **Your code runs on your Workers in both cases**, and Cloud never receives it. It does store your histories, with each repair's data; if you encrypt them with your keys, it cannot read them (<Lesson to="data-size-and-privacy" />). What you choose is who operates the service and the database your repairs live in. With that, you choose who gets woken up by each problem.
 

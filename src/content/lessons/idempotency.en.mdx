@@ -6,7 +6,7 @@ Repair 17 is done. The Workflow calls the Activity `chargeCard`, which asks the 
 
 All the Worker gets is `fetch failed`. It gets the same when the connection drops before the request arrives:
 
-<table>
+<Table>
   <caption>Two dropped connections, as the Worker sees them</caption>
   <thead>
     <tr>
@@ -27,7 +27,7 @@ All the Worker gets is `fetch failed`. It gets the same when the connection drop
       <td>85&nbsp;USD</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 In both cases, the Worker reports that the attempt failed, and the service retries `chargeCard` with the same data (<Lesson to="retries" />). Temporal guarantees that the history keeps **a single result** for the Activity. It does not guarantee that its code runs only once: **an Activity can run again after its effect already happened**, because the service never found out.
 

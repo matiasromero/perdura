@@ -8,7 +8,7 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
 
 **The first alerts watch what stops executions.** Most of that happens in your Workers: the customer sees no error and the service stays healthy. A Worker asks for tasks with its pollers and runs each one in one of its slots (<Lesson to="bottlenecks" />). Temporal's <a href="https://docs.temporal.io/best-practices/worker-alerting">alerting guide</a> suggests starting with these five, which your processes publish, not the service:
 
-<table>
+<Table>
   <caption>The first five alerts</caption>
   <thead>
     <tr>
@@ -44,7 +44,7 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
       <td>Find out which limit you reached.</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 </Stage>
 
@@ -54,7 +54,7 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
 
 The example's Worker has 2 Activity slots and publishes its metrics at `localhost:9464/metrics`. Each quote takes 30 s. When healthy, it shows 1 Workflow Task poller, 2 Activity pollers, 2 free slots and no failure line. Its real values at two other moments:
 
-<table>
+<Table>
   <caption>Endpoint lines at moments A and B, without the temporal_ prefix</caption>
   <thead>
     <tr>
@@ -90,7 +90,7 @@ The example's Worker has 2 Activity slots and publishes its metrics at `localhos
       <td>0.0%</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 <Question
   ask="1. At moment A, the supplier stops answering and these values stay like this for 5 minutes. Which alert goes off?"

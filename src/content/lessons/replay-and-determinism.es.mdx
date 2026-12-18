@@ -12,7 +12,7 @@ En la <Lesson to="durable-execution" /> viste el **replay**: cuando un Worker re
 
 Cada paso del Workflow deja un Event al pedirse:
 
-<table>
+<Table>
   <caption>Qué deja cada línea en el historial</caption>
   <thead>
     <tr>
@@ -34,7 +34,7 @@ Cada paso del Workflow deja un Event al pedirse:
       <td>`ActivityTaskScheduled`, de `remindCustomer`</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 En el replay, cada paso que pide el código se compara con el siguiente paso del historial. Hay tres casos:
 
@@ -62,7 +62,7 @@ La reparación 17 está en plena espera de 3 días. Publica un cambio, predice s
 
 El replay compara qué paso pide el código y en qué lugar. No compara cuánto dura una espera ni qué datos recibe una Activity:
 
-<table>
+<Table>
   <caption>Cambios con una reparación en plena espera</caption>
   <thead>
     <tr>
@@ -104,7 +104,7 @@ El replay compara qué paso pide el código y en qué lugar. No compara cuánto 
       <td>No</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 Lo que ya se pidió no cambia. Por eso la espera más larga no rompe nada, pero tampoco alarga la que estaba en curso.
 

@@ -92,7 +92,7 @@ Una Signal que llega durante el cierre no se pierde: el servicio rechaza el cier
 
 <h2 id="argument">Solo el argumento pasa a la ejecución nueva</h2>
 
-<table>
+<Table>
   <caption>Qué pasa con lo que estaba en curso al cambiar de ejecución</caption>
   <thead>
     <tr>
@@ -118,7 +118,7 @@ Una Signal que llega durante el cierre no se pierde: el servicio rechaza el cier
       <td>El servicio lo termina, por la Parent Close Policy por defecto (<Lesson to="child-workflows" />). Con `ABANDON`, sigue.</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 El argumento tiene el límite de 2 MB de un inicio. Con 3 MB, el cambio falló con `PAYLOADS_TOO_LARGE`, y la ejecución quedó abierta, repitiendo el turno que fallaba.
 

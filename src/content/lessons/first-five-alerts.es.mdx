@@ -8,7 +8,7 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
 
 **Las primeras alertas vigilan lo que detiene ejecuciones.** Casi todo eso pasa en tus Workers: el cliente del taller no ve un error y el servicio sigue sano. Un Worker pide tareas con sus pollers y ejecuta cada una en uno de sus slots (<Lesson to="bottlenecks" />). La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de alertas de Temporal</a> propone empezar por estas cinco, que publican tus procesos y no el servicio:
 
-<table>
+<Table>
   <caption>Las cinco primeras alertas</caption>
   <thead>
     <tr>
@@ -44,7 +44,7 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
       <td>Averigua qué límite alcanzaste.</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 </Stage>
 
@@ -54,7 +54,7 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
 
 El Worker del ejemplo tiene 2 slots de Activity y publica sus métricas en `localhost:9464/metrics`. Cada presupuesto tarda 30 s. Sano, muestra 1 poller de Workflow Tasks, 2 de Activities, 2 slots libres y ninguna línea de fallos. Sus valores reales en otros dos momentos:
 
-<table>
+<Table>
   <caption>Líneas del endpoint en los momentos A y B, sin el prefijo temporal_</caption>
   <thead>
     <tr>
@@ -90,7 +90,7 @@ El Worker del ejemplo tiene 2 slots de Activity y publica sus métricas en `loca
       <td>0,0&nbsp;%</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 <Question
   ask="1. En el momento A, el proveedor deja de responder y esos valores siguen así 5 minutos. ¿Qué alerta suena?"

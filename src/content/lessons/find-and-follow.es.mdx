@@ -6,7 +6,7 @@ Lunes, en el mostrador de la sucursal Centro. Una clienta llama para preguntar p
 
 Los logs del Worker no responden ninguna de las dos. Cada línea dice lo que hizo un proceso en un momento, no en qué etapa está hoy cada reparación.
 
-<table>
+<Table>
   <caption>Qué responde cada herramienta</caption>
   <thead>
     <tr>
@@ -32,7 +32,7 @@ Los logs del Worker no responden ninguna de las dos. Cada línea dice lo que hiz
       <td>Tu sistema de trazas</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 Un **Search Attribute** es un campo con nombre y tipo que el servicio indexa, en una fila por ejecución. El Client le pone `Branch` y `CustomerId` a la reparación al iniciarla, y el Workflow escribe `Stage` y `StageSince` en cada cambio de etapa:
 

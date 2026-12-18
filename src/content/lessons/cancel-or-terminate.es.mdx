@@ -13,7 +13,7 @@ Las dos sirven para detenerla. Solo una le avisa a este código:
 - **Cancelar es pedir.** El servicio guarda la solicitud y le da trabajo al Worker. Tu código la recibe como un error en el `await` donde estaba esperando: aquí, el `sleep`. El `catch` comprueba con `isCancellation` que se trata de una cancelación y libera el repuesto. `nonCancellable` hace falta porque, con la cancelación ya pedida, toda Activity nueva se cancela antes de empezar, también `releasePart`.
 - **Terminar es cerrar desde afuera.** El servicio escribe el último Event del historial, ningún Worker vuelve a ejecutar este código, y el repuesto sigue reservado.
 
-<table>
+<Table>
   <caption>Qué ve el Workflow con cada botón</caption>
   <thead>
     <tr>
@@ -34,7 +34,7 @@ Las dos sirven para detenerla. Solo una le avisa a este código:
       <td>Terminated</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 **Cancelar le pide a tu código que pare y le deja limpiar. Terminar cierra la ejecución sin que tu Workflow lo sepa.**
 
@@ -124,7 +124,7 @@ Un `CancellationScope` también sirve para cancelar solo una parte: por ejemplo,
 
 <h2 id="other">Otras formas de detener una ejecución</h2>
 
-<table>
+<Table>
   <caption>Otras acciones que la detienen</caption>
   <thead>
     <tr>
@@ -146,7 +146,7 @@ Un `CancellationScope` también sirve para cancelar solo una parte: por ejemplo,
       <td>La cierra como TimedOut, sin avisar a tu código.</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 <h2 id="production">En producción</h2>
 

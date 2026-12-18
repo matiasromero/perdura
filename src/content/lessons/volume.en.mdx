@@ -142,7 +142,7 @@ Before you open "2 per second", decide whether a limit changes who waits.
 
 <h2 id="controls">Each control chooses who waits</h2>
 
-<table>
+<Table>
   <caption>What each control protects</caption>
   <thead>
     <tr>
@@ -173,7 +173,7 @@ Before you open "2 per second", decide whether a limit changes who waits.
       <td>Whatever goes past&nbsp;N</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 **Priority** goes from 1 to 5: 1 leaves first, and a task without `priorityKey` gets 3. It is strict: with a steady flow of urgent work, the rest may never leave. **Fairness** gives each key turns according to its `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On a self-hosted server you turn Fairness on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Cloud you turn it on and pay for it separately. `orderPart` inherits the priority and the key of its Workflow.
 

@@ -67,7 +67,7 @@ The texting API is having a bad day: `textCustomer` fails on the first two attem
 
 <h2 id="retry">An Activity is retried as a whole</h2>
 
-<table>
+<Table>
   <caption>Times each function ran, with two failed messages</caption>
   <thead>
     <tr>
@@ -93,7 +93,7 @@ The texting API is having a bad day: `textCustomer` fails on the first two attem
       <td>3</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 The service does not look inside an Activity: it knows whether it finished or not. `handleRepair` had not finished, so it started over.
 

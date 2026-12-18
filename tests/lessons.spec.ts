@@ -1683,6 +1683,45 @@ test("a row's short name stays on one line on a wide screen, and the short phras
   }
 });
 
+test("a name that is all its cell says stays whole where its column has room, and one in a sentence leaves its column to the words", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  const name = (text: string) => main.locator("table code").filter({ hasText: new RegExp(`^${text}$`) });
+  const open = async (width: number, path: string) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+  };
+  // With three columns, a phone keeps a name of 12 characters or fewer whole;
+  // from 30rem, one of 20 or fewer.
+  await open(320, "/es/learn/workflows-and-activities/explanation/");
+  expect(await linesOf(name("textCustomer"))).toEqual(["textCustomer"]);
+  await open(390, "/es/learn/schedules/explanation/");
+  expect(await linesOf(name("CANCEL_OTHER"))).toEqual(["CANCEL_OTHER"]);
+  expect(await linesOf(name("TERMINATE_OTHER"))).toEqual(["TERMINATE_", "OTHER"]);
+  await open(480, "/es/learn/schedules/explanation/");
+  expect(await linesOf(name("TERMINATE_OTHER"))).toEqual(["TERMINATE_OTHER"]);
+  await open(641, "/es/learn/test-days-in-seconds/practice/");
+  expect(await linesOf(name("expired.test.ts"))).toEqual(["expired.test.ts"]);
+  // With two, 16 characters or fewer below 22.5rem, and 20 from there.
+  await open(320, "/es/learn/patching/");
+  expect(await linesOf(name("MarkerRecorded"))).toEqual(["MarkerRecorded"]);
+  await open(320, "/es/learn/workflow-id/explanation/");
+  expect(await linesOf(name("'REJECT_DUPLICATE'"))).toEqual(["'REJECT_", "DUPLICATE'"]);
+  await open(360, "/es/learn/workflow-id/explanation/");
+  expect(await linesOf(name("'REJECT_DUPLICATE'"))).toEqual(["'REJECT_DUPLICATE'"]);
+  // A cell with words around its name is not marked: the name breaks as in a sentence.
+  const cell = main.locator("table th", { hasText: "'ALLOW_DUPLICATE', por defecto" });
+  await expect(cell).toHaveCount(1);
+  await expect(cell).not.toHaveAttribute("data-only");
+
+  // A short name in a sentence used to widen its column, and the row's name
+  // beside it took four lines, "longer" alone on one.
+  await open(1440, "/en/learn/first-five-alerts/");
+  const row = main.locator("table th", { hasText: /^The code no longer matches the history$/ });
+  expect((await linesOf(row)).length).toBe(3);
+});
+
 test("in code, a number stays with its unit, and other words break at their spaces", async ({
   page,
 }) => {

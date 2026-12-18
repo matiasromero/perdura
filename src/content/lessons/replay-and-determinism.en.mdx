@@ -12,7 +12,7 @@ In <Lesson to="durable-execution" /> you saw **replay**: when a Worker picks up 
 
 Each step of the Workflow leaves an Event when it is asked for:
 
-<table>
+<Table>
   <caption>What each line leaves in the history</caption>
   <thead>
     <tr>
@@ -34,7 +34,7 @@ Each step of the Workflow leaves an Event when it is asked for:
       <td>`ActivityTaskScheduled`, for `remindCustomer`</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 In a replay, each step the code asks for is compared with the next step in the history. There are three cases:
 
@@ -62,7 +62,7 @@ Repair 17 is in the middle of its 3-day wait. Deploy a change, predict whether i
 
 Replay compares which step the code asks for, and in which place. It does not compare how long a wait lasts or what data an Activity receives:
 
-<table>
+<Table>
   <caption>Changes with a repair in the middle of its wait</caption>
   <thead>
     <tr>
@@ -104,7 +104,7 @@ Replay compares which step the code asks for, and in which place. It does not co
       <td>No</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 What was already asked for does not change. That is why a longer wait breaks nothing, and does not extend the one that was running either.
 

@@ -27,14 +27,15 @@ const ends = new RegExp(`(?:${part.source})$`);
 // number with its unit, which no line separates, as in '3 days'. The space
 // stays a space, so that what is copied still runs.
 // Stryker disable next-line Regex: in the lessons a unit only ever follows a number, so no page tells \d from any character.
-const runs = /((?:\S|(?<=\d) (?=(?:days?|hours?|minutes?|seconds|s|USD)\b))+)/;
+export const runs = /((?:\S|(?<=\d) (?=(?:days?|hours?|minutes?|seconds|s|USD)\b))+)/;
 
 // Inline code. A name moves to the next line in one piece while it fits, and
 // one longer than the line breaks between its parts, never inside one. Its last
 // part is held apart, so that the comma or the full stop after the name goes
 // with it to the next line, unless the name itself ends as a part does. A name
-// no longer than a part may be is marked short: a table on a wide screen keeps
-// it whole. Nothing is added to its text: it is copied and read aloud as it is.
+// no longer than a part may be is marked short: a table of three columns that
+// holds a longer one leaves it the room of its row names. Nothing is added to
+// its text: it is copied and read aloud as it is.
 export const breakable = (code: string) =>
   code.split(runs).map((run, index) => {
     if (!(index % 2)) return run;
@@ -44,7 +45,7 @@ export const breakable = (code: string) =>
       .flatMap((name) => name.match(fits)!);
     const last = !ends.test(run) && pieces.pop();
     return (
-      // Stryker disable next-line EqualityOperator: the one name of 20 characters in a table fits without the mark.
+      // Stryker disable next-line EqualityOperator: the one name of 20 characters in a table is in one with longer names.
       <span key={index} className={styles.name} data-short={run.length <= longest || undefined}>
         {pieces.map((piece, index) => (
           <span key={index}>{piece}</span>
