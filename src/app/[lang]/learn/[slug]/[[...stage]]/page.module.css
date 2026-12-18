@@ -44,6 +44,22 @@
   margin-bottom: 2.25rem;
 }
 
+/* A sentence right before a question or a group of options leads into it: it
+   sits with what it introduces, as far from a question above as questions are
+   from each other. */
+.lesson > p + fieldset {
+  margin-top: 0.75rem;
+}
+
+.lesson > fieldset:has(+ p + fieldset) {
+  margin-bottom: 1rem;
+}
+
+/* A dark band needs more room under it than a paragraph does. */
+.lesson > figure:has(+ :is(p, ul, ol)) {
+  margin-bottom: 0.75rem;
+}
+
 .lesson :is(ul, ol) {
   margin-bottom: 0;
   padding-left: 1.5rem;

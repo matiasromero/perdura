@@ -1912,6 +1912,40 @@ test("the pieces sit on the side of the line where they live", async ({ page }) 
   expect(await left("Activity")).toBeGreaterThan((await left("Workflow")) + 400);
 });
 
+test("a sentence that leads into a question sits with it, and a figure has room under it", async ({
+  page,
+}) => {
+  // The space above an element of the lesson and below it.
+  const space = (text: string | RegExp) =>
+    page
+      .getByRole("main")
+      .getByText(text, { exact: true })
+      .evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return {
+          above: box.top - element.previousElementSibling!.getBoundingClientRect().bottom,
+          below: element.nextElementSibling!.getBoundingClientRect().top - box.bottom,
+        };
+      });
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [path, text] of [
+      ["/es/learn/patching/practice/", "Responde antes de mirar. Esto quedó en cada historial:"],
+      ["/en/learn/bottlenecks/practice/", "Answer before you open each case:"],
+      ["/es/learn/replay-in-ci/practice/", "Esto mostraron las dos pruebas con cada cambio:"],
+    ]) {
+      await page.goto(path);
+      const { above, below } = await space(text);
+      expect(below, `${path} at ${width}px`).toBeLessThan(above);
+    }
+    await page.goto("/es/learn/durable-timers/explanation/");
+    // Below the dark band of the timeline, and below the paragraph under it.
+    const afterFigure = await space(/^sleep no espera dentro de tu proceso\./);
+    const afterParagraph = await space("De ahí salen tres reglas:");
+    expect(afterFigure.above, `at ${width}px`).toBeGreaterThan(afterParagraph.above);
+  }
+});
+
 // The parts of a page laid out on a grid that are wider than their columns. A
 // table that cannot shrink any more spills past the text without widening the
 // page, so the page's own width does not show it.
