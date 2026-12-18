@@ -151,7 +151,12 @@ export const levels = [
         slug: "heartbeat",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["encyclopedia/detecting-activity-failures"],
+        sources: [
+          "encyclopedia/detecting-activity-failures",
+          "develop/typescript/activities/timeouts",
+          "develop/typescript/activities/execution",
+          "design-patterns/long-running-activity",
+        ],
       },
       {
         slug: "saga",
@@ -295,7 +300,13 @@ export const levels = [
         slug: "production-workers",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["best-practices/worker", "develop/typescript/workers/run-worker-process"],
+        sources: [
+          "encyclopedia/workers/worker-shutdown",
+          "develop/typescript/workers/run-worker-process",
+          "best-practices/worker",
+          "task-queue",
+          "design-patterns/worker-specific-taskqueue",
+        ],
       },
       {
         slug: "first-five-alerts",

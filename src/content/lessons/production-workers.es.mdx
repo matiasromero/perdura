@@ -1,23 +1,204 @@
 <Stage name="idea">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="deploy">Un despliegue corta un pedido a la mitad</h2>
+
+Al mediodía, el taller despliega una versión nueva de sus Workers. La plataforma envía `SIGTERM` al Worker A cuando lleva 5 segundos en `orderPart`: ya pidió el repuesto, y el proveedor tarda 20 segundos en confirmar. El Worker B, con la versión nueva, ya está encendido.
+
+<Timeline title="`orderPart` en el despliegue, con los valores por defecto" end={30} ticks={["0 s", "15 s", "30 s"]} unit="s">
+  <Track name="Worker A">
+    <Span from={0} to={5} as="failed">intento 1, cortado</Span>
+  </Track>
+  <Moment at={5}>llega el SIGTERM</Moment>
+  <Track name="Worker B">
+    <Span from={6} to={26} as="done">intento 2, desde cero</Span>
+  </Track>
+  <Track name="Proveedor">
+    <Span from={0} to={0}>pedido 1</Span>
+    <Span from={6} to={6}>pedido 2</Span>
+  </Track>
+  <Track name="Event History" saved>
+    <Span from={0} to={26} as="wait">`orderPart` pendiente</Span>
+    <Span from={26} to={26} as="done">`orderPart` completada</Span>
+  </Track>
+</Timeline>
+
+Nada se perdió: el historial guardaba `orderPart` como pendiente, y el Worker B la repitió. Pero el proveedor recibió dos pedidos, y la reparación siguió a los 26 s y no a los 20.
+
+<h2 id="idea">El servicio guarda, los Workers avanzan</h2>
+
+El servicio guarda el progreso, pero no ejecuta tu código. **Solo tus Workers hacen avanzar una reparación.** Sin ninguno, queda guardada y quieta, aunque sus timeouts siguen corriendo.
+
+Reemplazar un Worker no duele si se cumplen tres condiciones:
+
+1. **Hay otro** en su Task Queue, con código compatible (<Lesson to="worker-versioning" />).
+2. **Cierra en orden:** deja terminar lo que tiene en curso.
+3. **Todos los de su cola registran lo mismo:** cualquiera puede tomar cualquier tarea de ella.
+
+Aquí faltó la segunda.
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="grace">Cuánto tiempo le das al Worker para cerrar</h2>
+
+`shutdownGraceTime` es cuánto deja trabajar el Worker a sus Activities después del `SIGTERM`. Por defecto, 0. Aquí, la Activity espera con `sleep` del SDK, que se detiene si el Worker la cancela.
+
+<Question
+  ask="1. Sin el Worker B: el único Worker se detiene a los 5 s, y el nuevo arranca a los 45 s. ¿Cuándo termina `orderPart`?"
+  options={["A los 26 s: el servicio la reintenta a los 6 s.", "A los 65 s: el intento 2 espera al Worker nuevo.", "A los 60 s: el Worker nuevo sigue el intento 1."]}
+  right={2}
+>
+  El servicio dejó el intento 2 en la cola a los 6 s, pero no puede ejecutarlo: no tiene tu código. El Worker nuevo lo repitió entero al arrancar. Con un solo Worker, la reparación estuvo 40 s quieta.
+</Question>
+
+<Question
+  ask="2. Otra vez con el Worker B, y `'10 seconds'` de gracia: al llegar el `SIGTERM` faltan 15 s. ¿Cuándo sigue la reparación?"
+  options={["A los 15 s.", "A los 26 s.", "A los 36 s."]}
+  right={3}
+>
+  A los 15 s, el Worker A cancela el intento y el B lo repite desde cero. Esperar no evitó el segundo pedido.
+</Question>
+
+El resultado de cada caso:
+
+<Options ask="¿Cuánto vale `shutdownGraceTime`?">
+  <Option name="0, por defecto">
+
+    Dos pedidos; la reparación sigue a los 26 s.
+
+    <Timeline title="Con 0 s de gracia" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={5} as="failed">intento 1, cortado</Span>
+      </Track>
+      <Moment at={5}>SIGTERM</Moment>
+      <Track name="Worker B">
+        <Span from={6} to={26} as="done">intento 2</Span>
+      </Track>
+      <Track name="Proveedor">
+        <Span from={0} to={0}>pedido 1</Span>
+        <Span from={6} to={6}>pedido 2</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="25 segundos">
+
+    Un pedido; la reparación sigue a los 20 s.
+
+    <Timeline title="Con 25 s de gracia" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={20} as="done">intento 1, termina</Span>
+      </Track>
+      <Moment at={5}>SIGTERM</Moment>
+      <Track name="Worker B">
+        <Span from={5} to={20} as="wait">no recibe nada</Span>
+      </Track>
+      <Track name="Proveedor">
+        <Span from={0} to={0}>pedido 1</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="10 segundos">
+
+    Dos pedidos; la reparación sigue a los 36 s.
+
+    <Timeline title="Con 10 s de gracia" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={15} as="failed">intento 1, cortado</Span>
+      </Track>
+      <Moment at={5}>SIGTERM</Moment>
+      <Track name="Worker B">
+        <Span from={16} to={36} as="done">intento 2</Span>
+      </Track>
+      <Track name="Proveedor">
+        <Span from={0} to={0}>pedido 1</Span>
+        <Span from={16} to={16}>pedido 2</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="shutdown">El Worker cierra en cuatro pasos</h2>
+
+1. **Deja de pedir trabajo.** Lo nuevo va a los otros Workers de la cola.
+2. **Deja seguir lo que tiene** durante `shutdownGraceTime`.
+3. **Cancela lo que no terminó.** La Activity recibe un `CancelledFailure` con el motivo `WORKER_SHUTDOWN`.
+4. **Informa el intento como fallido** y se apaga. El servicio aplica la Retry Policy: aquí, otro intento 1 s después.
+
+<h2 id="limits">El tiempo de gracia tiene dos límites</h2>
+
+- **Solo se corta la Activity que escucha la cancelación,** como `sleep` del SDK o un `fetch` con `cancellationSignal()`. Con un `setTimeout` común, el Worker esperó los 20 s aunque el tiempo de gracia era 0.
+- **La plataforma no espera para siempre.** Kubernetes da 30 s por defecto para detener el Pod, contando un `preStop` si lo hay, y luego envía `SIGKILL`. En una prueba con 25 s de gracia y el `SIGKILL` a los 10 s del `SIGTERM`, el Worker no informó nada: el servicio esperó el `startToCloseTimeout` de 1 minuto.
+
+Una Activity más larga que el plazo de tu plataforma se va a cortar: que retome donde quedó (<Lesson to="heartbeat" />) y que repetirla no duplique el pedido (<Lesson to="idempotency" />).
+
+<h2 id="one-kind">Una cola, un tipo de trabajo</h2>
+
+Una Task Queue no reparte por tipo (<Lesson to="who-does-what" />). En otra prueba, un Worker de avisos que solo registraba `notifyShop` compartía la cola con el B, y recibió `orderPart` en tres de seis reparaciones:
+
+```text
+Activity function orderPart
+is not registered on this Worker,
+available activities: ["notifyShop"]
+```
+
+Cada intento falló y se reintentó hasta caer en el B. Una cola por tipo de trabajo evita eso, y separa lo lento de lo urgente (<Lesson to="namespaces-and-task-queues" />).
+
+<h2 id="production">En producción</h2>
+
+El Worker del ejemplo aplica estas decisiones:
+
+<ExampleCode file="production-workers/worker.ts" />
+
+- **Mantén al menos dos Workers por cola compartida, en máquinas distintas,** y despliégalos uno por uno. Con Worker Versioning, cuenta dos por versión (<Lesson to="worker-versioning" />).
+- **Elige `shutdownGraceTime` entre tu Activity normal y el plazo de tu plataforma.** Con los 30 s de Kubernetes, el ejemplo usa 25.
+- **Prepara el código de los Workflows al construir la imagen,** con `bundleWorkflowCode` y `workflowBundle`. En esta máquina, el Worker se creó unas cuatro veces más rápido que empaquetando al arrancar.
+- **Ejecuta el Worker en su propio proceso,** no dentro de tu API.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="`copyData` tarda 3 horas y no escucha la cancelación. Kubernetes da 30 s y el Worker, 25 s de gracia. Despliegas en medio de una copia. ¿Qué pasa?"
+  options={["Se corta a los 25 s, y otro Worker la repite.", "El Worker la espera, y Kubernetes lo mata a los 30 s.", "El Worker espera las 3 horas y se apaga."]}
+  right={2}
+>
+  El `SIGKILL` llega antes de que informe nada: el servicio espera el timeout del intento, que sin Heartbeat pasa de 3 horas.
+</Question>
+
+<Question
+  ask="`copyData` necesita el lector de discos que solo tiene la computadora del mostrador. Solo su Worker la registra, y escucha `repairs` como los demás. ¿Qué pasa con cada copia?"
+  options={["Va siempre a ese Worker: es el único que la registra.", "Puede caer en otro Worker: falla y se reintenta.", "El servicio la rechaza: la cola tiene Workers distintos."]}
+  right={2}
+>
+  La cola no reparte por tipo: cualquier Worker de `repairs` puede tomar la copia. Dale a `copyData` su propia cola, y que solo ese Worker la escuche.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/production-workers">examples/production-workers</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. Ejecuta `node bundle.ts`. Luego inicia dos Workers, cada uno en su terminal, con `node worker.ts`.
+3. En otra terminal, ejecuta `node client.ts`. En el Worker que muestra `attempt 1 sends the order`, pulsa Ctrl+C en los primeros 5 s. Ese Worker muestra `gets the confirmation at 20 s` y se apaga.
+4. En `worker.ts`, cambia `'25 seconds'` por `'10 seconds'`, reinicia los dos Workers y repite el paso 3. El que cierras se corta 10 s después del Ctrl+C (`is cut at 13 s` si lo pulsaste a los 3 s), y el otro muestra `attempt 2`.
+
+Ctrl+C envía `SIGINT`, que el Worker trata igual que `SIGTERM`.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. El servicio guarda el progreso, pero solo tus Workers lo hacen avanzar. Ten al menos dos por cola compartida.
+2. Al cerrar, el Worker da `shutdownGraceTime` a lo que tiene: más que tu Activity normal, menos que el plazo de tu plataforma.
+3. Todos los Workers de una cola deben registrar lo mismo: cada tipo de trabajo, en su cola.
 
 </Stage>
