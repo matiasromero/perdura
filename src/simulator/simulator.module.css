@@ -251,12 +251,9 @@
   margin-right: 0.375rem;
 }
 
-/* A long line goes on below, further in. */
+/* The code, a little apart from the marks. Its lines break as every block's do. */
 .line > span:last-child {
-  padding-left: 4.5ch;
-  overflow-wrap: anywhere;
-  text-indent: -4ch;
-  white-space: pre-wrap;
+  padding-left: 0.5ch;
 }
 
 .line svg {
@@ -703,11 +700,6 @@
 
   .line {
     padding-right: 0.25rem;
-  }
-
-  .line > span:last-child {
-    padding-left: 3.5ch;
-    text-indent: -3ch;
   }
 
   /* The line it marks is already the one that stands out. */

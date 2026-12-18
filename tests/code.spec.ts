@@ -274,6 +274,19 @@ test("a block copies and reads as the code it shows", async ({ page }) => {
   expect(await block.locator("span[style*='--indent']").allTextContents()).toEqual(
     text.split(/(?<=\n)/),
   );
+
+  // A simulator, as before: each line on its own, and nothing added.
+  await page.goto("/es/learn/durable-execution/practice/?crash=quote&step=6");
+  const code = page.getByRole("group", { name: /^Simula/ }).locator("pre");
+  const lines = [
+    "export async function repairWorkflow(id: string) {",
+    "  const quote = await createQuote(id);",
+    "  await sleep('3 days');",
+    "  await remindCustomer(id, quote);",
+    "}",
+  ];
+  expect(await code.textContent()).toBe(lines.join(""));
+  expect(await copied(code)).toBe(`\n${lines.join("\n")}`);
 });
 
 test("a block is no Tab stop: its lines fit, so there is nothing to scroll", async ({ page }) => {

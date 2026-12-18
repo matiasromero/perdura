@@ -153,6 +153,42 @@ const world = (page: Page) => page.getByRole("group", { name: "Sistema de pagos"
 const total = (page: Page) => page.getByText(/^Cobrado a la tarjeta:/);
 
 // "2 Intento 1: falló": the line, and what an attempt did on it.
+// On a phone, each line of the code that does not fit goes on below, further
+// in than it starts, beside its marks and inside the panel: the rows of each
+// line, the marks left of its code, and the coloured line behind all its rows.
+const phoneCode = (page: Page) =>
+  page.locator("pre code > span").evaluateAll((lines) =>
+    lines.map((line) => {
+      const code = line.querySelector("span[style*='--indent']")!;
+      const pre = line.closest("pre")!;
+      const rows: { text: string; left: number }[] = [];
+      let top = -Infinity;
+      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+      for (let text = walker.nextNode(); text; text = walker.nextNode())
+        for (let index = 0; index < text.textContent!.length; index++) {
+          const range = document.createRange();
+          range.setStart(text, index);
+          range.setEnd(text, index + 1);
+          const rect = range.getClientRects()[0];
+          if (!rect) continue;
+          if (rect.top - top > 4) rows.push({ text: "", left: Math.round(rect.left) });
+          top = rect.top;
+          rows[rows.length - 1].text += text.textContent![index];
+        }
+      const box = line.getBoundingClientRect();
+      const codeBox = code.getBoundingClientRect();
+      return {
+        rows: rows.map(({ text }) => text),
+        further: rows.slice(1).every(({ left }) => left > rows[0].left + 8),
+        marks: [...line.querySelectorAll("svg")].every(
+          (mark) => mark.getBoundingClientRect().right <= rows[0].left,
+        ),
+        inside: codeBox.right <= pre.getBoundingClientRect().right && pre.scrollWidth <= pre.clientWidth,
+        behind: box.top <= codeBox.top && box.bottom >= codeBox.bottom,
+      };
+    }),
+  );
+
 const marksOf = (page: Page) =>
   lines(page).evaluateAll((all) =>
     all.flatMap((line, index) =>
@@ -649,4 +685,25 @@ test("on a desktop, the name of an Event leaves the rest of its row to what the 
     .filter({ has: page.getByRole("cell", { name: /^[56]$/ }) })
     .evaluateAll((both) => both.map((row) => row.getBoundingClientRect().height));
   expect(six).toBe(five);
+});
+
+test("on a phone, a line of chargeCard that does not fit goes on below, beside its marks", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  // The second attempt, on the line that sends the request.
+  await page.goto(at("with-key", 3));
+  const lines = await phoneCode(page);
+  expect(lines.map(({ rows }) => rows.join(""))).toEqual(keyed);
+  expect(lines.find(({ rows }) => rows[0] === "    headers: { ")?.rows).toEqual([
+    "    headers: { ",
+    "'Idempotency-Key': ",
+    "key },",
+  ]);
+  for (const line of lines.filter(({ rows }) => rows.length > 1)) expect(line.further).toBe(true);
+  expect(lines.every(({ marks, inside, behind }) => marks && inside && behind)).toBe(true);
+  // The marks and the coloured line are still there, behind both its rows.
+  expect(await marksOf(page)).toEqual(["2 Intento 1: falló", "2 Intento 2: en curso"]);
+  await expect(page.locator("[data-active]")).toHaveText([keyed[request.keyed]]);
+  expect(lines[request.keyed].rows).toEqual(["  const response = ", "await fetch(url, {"]);
 });

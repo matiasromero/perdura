@@ -10,17 +10,6 @@ import styles from "./example-code.module.css";
 const linesOf = (file: string) =>
   readFileSync(/* turbopackIgnore: true */ `examples/${file}`, "utf8").trimEnd().split("\n");
 
-const token = /(\b(?:import|type|from|const|export|async|function|await|typeof)\b)|('[^']*')/;
-
-function Line({ text }: { text: string }) {
-  // Two capture groups: every third part is a keyword, and the next one a string.
-  return text.split(token).map((part, index) => {
-    if (index % 3 === 1 && part) return <b key={index}>{part}</b>;
-    if (index % 3 === 2 && part) return <i key={index}>{part}</i>;
-    return part;
-  });
-}
-
 // The lines of one top-level declaration of a file: from where it starts to its
 // closing line at column 0, or to that same line. Any name of a destructuring
 // finds it.
@@ -39,7 +28,9 @@ function declarationIn(file: string, name: string) {
 
 // The Workflow of a simulator, or another function it shows, one node per line.
 const linesFor = (file: string, name = "repairWorkflow") =>
-  declarationIn(file, name).map((line, index) => <Line key={index} text={line} />);
+  declarationIn(file, name).map((line, index) => (
+    <CodeLine key={index} text={line} colour room={25} />
+  ));
 
 export const repairWorkflow = linesFor("typescript/src/workflows.ts");
 
