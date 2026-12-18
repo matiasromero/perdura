@@ -127,12 +127,13 @@ Cada reparación vive en la base del servicio: su historial, sus Timers, sus tar
 - **Si vuelve con la misma base, no se pierde nada.** El Timer se disparó 15 s tarde y la reparación terminó.
 - **Sin la base, se pierde todo,** como al reiniciar un servidor en memoria.
 
-Si es self-hosted, evitarlo es tarea de tu equipo. Con Cloud, cada cambio se guarda en tres zonas de disponibilidad antes de confirmarse.
+Si es self-hosted, evitarlo es tarea de tu equipo. Con Cloud, cada cambio se guarda en tres zonas de disponibilidad antes de confirmarse. Para resistir la caída de una región entera, un Namespace con High Availability se replica en otra región o nube, y su uso cuesta el doble.
 
 <h2 id="self-hosted">Self-hosted: tu equipo configura, actualiza y protege</h2>
 
 Operas el servidor y una base PostgreSQL, MySQL o Cassandra; SQLite, la de `start-dev`, sirve solo para desarrollo.
 
+- **Respalda la base, no el servidor,** que no guarda estado propio. Activa los backups automáticos de la base y la recuperación a un momento dado.
 - **El número de History Shards se fija al primer arranque.** Son las partes en que se reparten los historiales. La documentación recomienda 512 para empezar; tu servidor local tiene 1, según `temporal operator cluster describe --detail`.
 - **Los upgrades se hacen una versión menor a la vez,** con el esquema de la base primero.
 - **La seguridad viene apagada.** Tu Worker se conectó al servidor local sin clave ni TLS.

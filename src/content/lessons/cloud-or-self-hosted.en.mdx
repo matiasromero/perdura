@@ -127,12 +127,13 @@ Each repair lives in the service's database: its history, its Timers, its tasks.
 - **If it comes back with the same database, nothing is lost.** The Timer fired 15 s late and the repair finished.
 - **Without the database, everything is lost,** as when a server in memory restarts.
 
-If you self-host, preventing this is your team's job. On Cloud, each change is stored in three availability zones before it is acknowledged.
+If you self-host, preventing this is your team's job. On Cloud, each change is stored in three availability zones before it is acknowledged. To survive the loss of a whole region, a Namespace with High Availability is replicated to another region or cloud, and its usage is billed double.
 
 <h2 id="self-hosted">Self-hosted: your team configures, upgrades and secures</h2>
 
 You operate the server and a PostgreSQL, MySQL or Cassandra database; SQLite, the one `start-dev` uses, is for development only.
 
+- **Back up the database, not the server,** which holds no state of its own. Turn on the database's automated backups and point-in-time recovery.
 - **The number of History Shards is fixed at the first start.** They are the parts the service splits histories into. The documentation recommends 512 to begin with; your local server has 1, as `temporal operator cluster describe --detail` shows.
 - **Upgrades go one minor version at a time,** with the database schema first.
 - **Security is off by default.** Your Worker connected to the local server with no key and no TLS.
