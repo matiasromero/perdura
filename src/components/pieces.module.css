@@ -129,7 +129,8 @@
   stroke-linejoin: round;
 }
 
-.saved .group {
+/* Under a named part only: a service without a name has nothing above its pieces. */
+.saved dd > .group {
   margin-top: 1.25rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--saved-divider);

@@ -595,6 +595,37 @@ test("the programs of a drawing line up, row by row", async ({ page }) => {
     }
 });
 
+test("a rule in the service separates its name from its pieces, and nothing else", async ({
+  page,
+}) => {
+  // How far the first piece starts under the band's top edge, and the rule over the pieces.
+  const band = async (path: string) => {
+    await page.goto(path);
+    const drawing = page.locator("[data-wide]").filter({ has: page.locator("dl") });
+    const group = drawing.locator(":scope > div").last().locator("dl:has(> div > dt)").last();
+    return group.evaluate((group) => {
+      const service = group.closest("[data-wide] > div")!;
+      const edge = service.getBoundingClientRect().top + service.clientTop;
+      const piece = group.firstElementChild!.getBoundingClientRect().top;
+      return {
+        gap: piece - edge - parseFloat(getComputedStyle(service).paddingTop),
+        rule: getComputedStyle(group).borderTopWidth,
+      };
+    });
+  };
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Without a name, the pieces are the first thing in the band.
+    const bare = await band("/es/learn/durable-execution/");
+    expect(bare.rule).toBe("0px");
+    near(bare.gap, 0);
+    // Under a name, the rule is there, with room on both sides.
+    const named = await band("/es/learn/who-does-what/");
+    expect(named.rule).toBe("1px");
+    expect(named.gap).toBeGreaterThan(80);
+  }
+});
+
 test("a flag moves to the next line in one piece", async ({ page }) => {
   await page.goto("/es/learn/who-does-what/recap/");
   const steps = page.locator("main ol code");
