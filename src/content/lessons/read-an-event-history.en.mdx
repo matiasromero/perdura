@@ -120,7 +120,8 @@ Only when the execution stops at one of them:
 <h2 id="production">In production</h2>
 
 - **Look at the time of each Event.** If a long time passes between `ActivityTaskScheduled` and `ActivityTaskStarted`, there were no free Workers or there were retries. The attempt number tells you which.
-- **The history does not last forever.** When the execution ends, the service keeps it for the **Retention Period**, which you can configure, and then deletes it. Whatever you need to keep, save it in your own database.
+- **To see the line where a Workflow is waiting,** run `temporal workflow stack --workflow-id repair-phone` or open the Call Stack tab of the web page. For `repair-phone`, it points to `workflows.ts:12`, the line with `sleep('2 days')`. A Worker gives the answer: if none is running, both the command and the tab fail.
+- **The history does not last forever.** When the execution ends, the service keeps it for the **Retention Period**, which you can configure, and then deletes it. On Temporal Cloud, that period goes from 1 to 90 days, and it is 30 by default. Whatever you need to keep, save it in your own database. To keep whole histories, turn on export before the executions end: Export on Temporal Cloud, or Archival (experimental, not available with Docker) on your own server. Executions that already ended are not guaranteed a copy.
 - **It also has a maximum size:** 51,200 Events or 50 MB. The service warns from 10,240 Events or 10 MB. A Workflow that never ends has to move on to a new history, which is what <Lesson to="continue-as-new" /> is about.
 
 </Stage>
