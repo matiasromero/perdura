@@ -46,6 +46,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// A flag or a name with a hyphen in it moves to the next line in one piece.
+const whole = (code: string) =>
+  code.split(/(\S*-\S*)/).map((part, index) =>
+    index % 2 ? (
+      <span key={index} className={styles.whole}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+
 // What a lesson can use in its MDX, besides plain Markdown.
 const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanation: string) => ({
   // A lesson is one file. Each page shows the part it is about.
@@ -97,6 +109,10 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   ),
   // Long lines scroll, so the keyboard has to reach them.
   pre: (props: ComponentProps<"pre">) => <pre tabIndex={0} {...props} />,
+  // A block has a language and keeps its lines as they are.
+  code: ({ className, children }: { className?: string; children: string }) => (
+    <code className={className}>{className ? children : whole(children)}</code>
+  ),
 });
 
 export default async function LessonPage({ params }: Props) {

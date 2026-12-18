@@ -69,6 +69,13 @@
   background: var(--process);
 }
 
+/* A flag is not cut at its hyphens. One longer than the line still wraps. */
+.whole {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .lesson > .location {
   display: flex;
   flex-wrap: wrap;
