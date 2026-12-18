@@ -1472,11 +1472,40 @@ test("a right answer and a wrong one differ in their mark, their stroke and thei
       // The mark comes before the words: the first node, text included.
       first: await verdict.evaluate((element) => element.firstChild!.nodeName),
       stroke: await answer.evaluate((element) => getComputedStyle(element).borderStyle),
+      // How they are painted: the stroke of the box and the mark in the colour
+      // of the words, a disc filled with it, and its check in the colour of the
+      // box, so that it shows on the disc.
+      paint: await verdict.locator("svg").evaluate((svg) => {
+        const box = getComputedStyle(svg.closest("[aria-live] > div")!);
+        const paint = (name: string) => {
+          const shape = svg.querySelector(`[data-${name}]`);
+          return shape && getComputedStyle(shape);
+        };
+        return {
+          box: box.borderTopColor === box.color,
+          mark: getComputedStyle(svg).stroke === box.color,
+          disc: paint("fill")?.fill === box.color,
+          check: paint("cut")?.stroke === box.backgroundColor,
+        };
+      }),
     });
     await question.locator("input[data-right=false]").first().check();
-    expect(await seen()).toEqual({ words: wrong, mark: failed, first: "svg", stroke: "dashed" });
+    // A cross in an empty circle, with no disc and no check.
+    expect(await seen()).toEqual({
+      words: wrong,
+      mark: failed,
+      first: "svg",
+      stroke: "dashed",
+      paint: { box: true, mark: true, disc: false, check: false },
+    });
     await question.locator("input[data-right=true]").check();
-    expect(await seen()).toEqual({ words: right, mark: done, first: "svg", stroke: "solid" });
+    expect(await seen()).toEqual({
+      words: right,
+      mark: done,
+      first: "svg",
+      stroke: "solid",
+      paint: { box: true, mark: true, disc: true, check: true },
+    });
     // The words already say it to a screen reader.
     await expect(answer.locator("svg")).toHaveCount(2);
     for (const mark of await answer.locator("svg").all())
