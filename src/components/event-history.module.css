@@ -22,10 +22,12 @@
   --type: var(--lesson-type);
 }
 
+/* No caption ends in a line of one word. */
 .history figcaption {
   padding: 0.625rem 1.25rem;
   color: var(--saved-text-secondary);
   font-size: 0.9375rem;
+  text-wrap: pretty;
 }
 
 .history table {

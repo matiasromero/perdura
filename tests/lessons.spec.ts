@@ -1341,6 +1341,17 @@ test("in a history a short value is never cut, and a number stays with the word 
   }
 });
 
+test("the caption of a history does not end in a line of one word", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/heartbeat/explanation/`);
+    // "…solo figura el intento" and "2" alone, or "there" alone in English.
+    const lines = await linesOf(page.getByRole("main").locator("figure figcaption").first());
+    expect(lines.length, lang).toBe(2);
+    expect(lines[1].trim(), lang).toContain(" ");
+  }
+});
+
 test("a short name in code stays whole in a table on a wide screen, and a long one breaks between its parts", async ({
   page,
 }) => {
