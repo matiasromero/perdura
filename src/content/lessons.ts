@@ -264,7 +264,12 @@ export const levels = [
         slug: "patching",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["patching", "develop/typescript/workflows/versioning"],
+        sources: [
+          "patching",
+          "develop/typescript/workflows/versioning",
+          "best-practices/worker",
+          "production-deployment/worker-deployments/worker-versioning",
+        ],
       },
       {
         slug: "worker-versioning",
