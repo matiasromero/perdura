@@ -400,6 +400,18 @@ test("a run that would not fit on the line below starts on the line above, and b
     "      encoding: Buffer.from(",
     "'binary/encrypted'),",
   ]);
+  // The run is the rest of the line, spaces and all.
+  await page.goto("/en/learn/test-days-in-seconds/");
+  expect(await textsOf(line(page, "expireQuote: async (quote: Quote)"))).toEqual([
+    "      expireQuote: async (",
+    "quote: Quote) => {",
+  ]);
+  // One that fits on the line below goes down whole.
+  await page.goto("/en/learn/signal-query-update/");
+  expect(await textsOf(line(page, "setHandler(partShipped, (shipment)"))).toEqual([
+    "  setHandler(partShipped, ",
+    "(shipment) => {",
+  ]);
   // A run with no bracket, or none that fits there, still goes down whole
   // where it fits, and a keyword with what follows it.
   await page.goto("/en/learn/test-days-in-seconds/");
@@ -412,6 +424,15 @@ test("a run that would not fit on the line below starts on the line above, and b
   expect(await rowsOf(line(page, "if (patched('safety-inspection'))"))).toEqual([
     { text: "  if (patched(", left: 0 },
     { text: "'safety-inspection')) {", left: 5 },
+  ]);
+  // Where the first line cannot hold the run up to its bracket, the run goes
+  // down as it did, and is not broken inside its name on the first line.
+  await page.setViewportSize({ width: 412, height: 800 });
+  await page.goto("/en/learn/nexus/explanation/");
+  expect(await textsOf(line(page, "reservePart: new WorkflowRunOperationHandler"))).toEqual([
+    "  reservePart: ",
+    "new WorkflowRunOperationHandler((",
+    "ctx, request) =>",
   ]);
 });
 

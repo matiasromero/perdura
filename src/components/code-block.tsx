@@ -72,15 +72,13 @@ function piecesOf(line: string, room: number) {
         ? [" ", piece.slice(1)]
         : [piece],
     );
-  // The first space where the line may break is none when the run after it
-  // would not fit on a line below, three characters further in, and what is
-  // before the space and the run up to its first opening parenthesis fit on
-  // the first line: the run starts there, and breaks after the parenthesis,
-  // or later, as a call is broken by hand.
+  // The first space where the line may break is none when the rest of the
+  // line after it would not fit on a line below, three characters further in,
+  // and what is before the space and the rest up to its first opening
+  // parenthesis fit on the first line: the rest starts there, and breaks after
+  // the parenthesis, or later, as a call is broken by hand.
   const at = pieces.findIndex((piece) => !piece.trim());
-  const next = pieces.findIndex((piece, index) => index > at && !piece.trim());
-  // Stryker disable next-line EqualityOperator: next is -1 or after the first space, never 0.
-  const run = pieces.slice(at + 1, next < 0 ? undefined : next);
+  const run = pieces.slice(at + 1);
   const call = run.findIndex((piece) => piece.endsWith("("));
   if (
     pieces[at] === " " &&
