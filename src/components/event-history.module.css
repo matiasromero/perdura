@@ -42,8 +42,10 @@
   padding-left: 1.25rem;
 }
 
+/* A name too long for the column breaks near its middle, not at its last word. */
 .history td:nth-child(2) {
   width: 17.5rem;
+  text-wrap: balance;
 }
 
 .history code {

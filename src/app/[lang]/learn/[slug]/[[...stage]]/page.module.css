@@ -57,7 +57,7 @@
   margin-top: 0.625rem;
 }
 
-.lesson > :is(p, ul, ol:not([data-wide])) code {
+.lesson > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
   padding: 0.1em 0.3em;
   border-radius: 3px;
   background: var(--tint);
@@ -65,7 +65,7 @@
   overflow-wrap: anywhere;
 }
 
-.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide])) code {
+.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
   background: var(--process);
 }
 
