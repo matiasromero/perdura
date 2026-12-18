@@ -206,6 +206,24 @@
   }
 }
 
+/* On a phone the line of a moment crosses the words. Each line of words hides
+   it from one side to the other, so what is left is one mark on each rail. */
+@container (width < 34rem) {
+  .name {
+    width: auto;
+  }
+
+  .tracks .row::after {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1 / 2 / -1;
+    align-self: stretch;
+    margin: -0.25rem calc(-1 * var(--pad)) 0;
+    background: var(--surface);
+    content: "";
+  }
+}
+
 /* The words hide what crosses behind them, so nothing runs over them. */
 .label,
 .time,
@@ -257,6 +275,8 @@
   --width: max(0.625rem, var(--length));
   display: block;
   position: relative;
+  /* In front of the line of a moment, which would turn a short bar into a bracket. */
+  z-index: 1;
   width: var(--width);
   height: 100%;
   margin-left: clamp(
@@ -324,7 +344,6 @@
 
 .moment::before {
   position: absolute;
-  z-index: 1;
   top: 0;
   bottom: 0;
   left: calc(
@@ -334,6 +353,13 @@
   width: 2px;
   background: var(--control-border);
   content: "";
+}
+
+/* On a phone, a piece of it under the axis would pass for a tick. */
+@container (width < 34rem) {
+  .moment::before {
+    top: 0.25rem;
+  }
 }
 
 /* Below the line: what the service counts or keeps. */

@@ -370,6 +370,49 @@ for (const width of [320, 1440]) {
   });
 }
 
+// What is drawn on top at a point of a timeline, after bringing it into view.
+type Box = { x: number; y: number; width: number; height: number };
+const onTop = async (target: Locator, x: number, y: (box: Box) => number) => {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  return target.evaluate(
+    (element, [x, y]) => element === document.elementFromPoint(x, y),
+    [x, y(box)],
+  );
+};
+// Where the line of a moment crosses the rails.
+const instant = async (moment: Locator) => {
+  const diamond = (await moment.locator("[aria-hidden=true] > span").boundingBox())!;
+  return diamond.x + diamond.width / 2;
+};
+const middle = (box: Box) => box.y + box.height / 2;
+
+test("the line of a moment passes behind the bars it crosses, and on a phone it shows only on the rails", async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/es/learn/timeouts/practice/");
+    const figure = timeline(page);
+    const x = await instant(
+      figure.getByRole("paragraph").filter({ hasText: "muere el Worker A" }),
+    );
+    // A long bar it crosses in the middle, and a short one that ends where it passes.
+    const bar = (text: string) => row(figure, text).locator("[aria-hidden=true] > span");
+    expect(await onTop(bar("vence el plazo"), x, middle)).toBe(true);
+    expect(await onTop(bar("intento 1"), x - 0.75, middle)).toBe(true);
+  }
+
+  // Beside a short label, the line of words hides it from one side to the other.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/es/learn/heartbeat/");
+  const figure = page.locator("figure").filter({ hasText: "Con Heartbeat" });
+  const x = await instant(figure.getByRole("paragraph").filter({ hasText: "muere el Worker A" }));
+  const label = (await row(figure, "sin trabajo").locator(":scope > span").first().boundingBox())!;
+  expect(label.x + label.width).toBeLessThan(x - 10);
+  expect(await onTop(row(figure, "sin trabajo"), x, (box) => box.y + 12)).toBe(true);
+});
+
 test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
   browser,
 }) => {
