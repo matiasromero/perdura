@@ -136,11 +136,11 @@ workflow       4 minutes ago
 activity       4 minutes ago
 ```
 
-Five minutes after its last request, the Worker leaves the list, and the wait keeps growing. For an alert, the service publishes the same as a metric: on Cloud, `temporal_cloud_v1_approximate_backlog_age` per Task Queue.
+Five minutes after its last request, the Worker leaves the list, and the wait keeps growing. For an alert, the service publishes the same as a metric: in Cloud's OpenMetrics endpoint, `temporal_cloud_v1_approximate_backlog_age` per Task Queue.
 
 <h2 id="chain">One cause, several alerts</h2>
 
-Alerts come in a chain: full slots, pollers at 0 and, when they are Workflow Task ones, high latency. **Look for the first link.**
+Alerts come in a chain: full slots, pollers at 0 and, when they are Workflow Task ones, high latency. **Look for the first link.** If the Worker hands out slots by CPU and memory, it publishes no `temporal_worker_task_slots_available`: also watch `temporal_activity_schedule_to_start_latency`.
 
 <h2 id="names">The names, as your Worker writes them</h2>
 
