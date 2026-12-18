@@ -343,7 +343,9 @@ test("a row that starts with what follows a keyword starts where the others do",
   ]);
   // Even where the two would not fit on a line below in the narrowest box: a
   // keyword that follows no space where the line may break stays on its row,
-  // and so does its name, while it fits there.
+  // and so does its name, while it fits there. At 430 px this row fits by one
+  // pixel, too little to hold on another system: at 436 it has seven.
+  await page.setViewportSize({ width: 436, height: 800 });
   await page.goto("/en/learn/continue-as-new/");
   expect(await textsOf(line(page, "export async function deviceFileWorkflow"))).toEqual([
     "export async function deviceFileWorkflow(",
