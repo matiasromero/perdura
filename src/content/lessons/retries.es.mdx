@@ -1,23 +1,224 @@
 <Stage name="idea">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="two-failures">Dos fallos el mismo viernes</h2>
+
+`orderPart` falla en dos reparaciones. En la 17, el proveedor responde 503: está caído unos minutos. En la 18, alguien escribió `x2000` en lugar de `x200`, y el proveedor responde 404: ese modelo no existe.
+
+El lunes, la 17 tiene su repuesto. La 18 se siguió intentando todo el fin de semana, cada 100 segundos, como hace la Retry Policy por defecto. **Al primer fallo lo arregla esperar. Al segundo, nada.**
+
+<h2 id="who-decides">La Activity dice qué pasó; el servicio decide cuándo reintentar</h2>
+
+Las dos piden el repuesto. La primera reintenta con su propio bucle:
+
+<Compare>
+  <ExampleCode file="retries/activities.ts" only="orderPartByHand" />
+  <ExampleCode file="retries/activities.ts" only="orderPart" />
+</Compare>
+
+Con el proveedor caído unos minutos, las dos consiguen el repuesto igual de rápido. Cambia quién decide:
+
+- **El bucle vive en el Worker.** Mientras duerme, ocupa un lugar que otra Activity podría usar. Si el Worker muere, la cuenta y la espera mueren con él. El servicio ve un solo intento, sin errores.
+- **`orderPart` solo dice qué pasó.** Un `Error` común es "puede funcionar más tarde"; `ApplicationFailure.nonRetryable`, "no lo intentes otra vez".
+- **La Retry Policy decide cuándo.** El servicio la guarda, lleva la cuenta y espera. Entre intentos, tu Worker no ejecuta nada.
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="predict">Cinco 503 seguidos</h2>
+
+El proveedor de prueba responde 404 a `x2000`, y 503 a los cinco primeros intentos de los demás:
+
+<ExampleCode file="retries/activities.ts" only="callSupplier" />
+
+El Workflow pide `orderPart` sin opciones de reintento:
+
+<ExampleCode file="retries/workflows.ts" only="orderPart" />
+
+<Question
+  ask="1. Ejecutas `repairWorkflow` con `x200`. ¿Qué recibe el Workflow?"
+  options={["El error del primer 503, a los 0 s.", "El repuesto, a los 31 s.", "El repuesto, a los 5 s."]}
+  right={2}
+>
+  Nadie configuró reintentos, y hay seis intentos: la política por defecto espera 1, 2, 4, 8 y 16 s.
+</Question>
+
+<Question
+  ask="2. Lo repites, y el Worker muere a los 5 s, entre los intentos 3 y 4. Lo reinicias enseguida. ¿Qué pasa con el intento 4?"
+  options={["Sale a su hora, o cuando arranca el Worker nuevo.", "Espera a que venza Start-To-Close.", "No llega nunca."]}
+  right={1}
+>
+  No corría ningún intento: la espera estaba en el servicio. Si el Worker nuevo ya está listo a los 7 s, el intento 4 sale a su hora.
+</Question>
+
+<Question
+  ask="3. Con `x2000`, el bucle sale con `throw new Error`, y `orderPart` con `nonRetryable`. ¿Cuántas llamadas hace cada una?"
+  options={["Una cada una.", "`orderPart`, una; el bucle, sin límite.", "`orderPart`, sin límite; el bucle, una."]}
+  right={2}
+>
+  Para el servicio, un `Error` común significa "reintenta": un Worker ejecuta el bucle entero otra vez.
+</Question>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="service">La cuenta y la espera están en el servicio</h2>
+
+El Workflow no pidió política: en `ActivityTaskScheduled` quedó la de por defecto:
+
+```json
+{"initialInterval": "1s",
+ "backoffCoefficient": 2,
+ "maximumInterval": "100s"}
+```
+
+Espera 1 s, y cada vez el doble, hasta 100 s, sin límite de intentos.
+
+<Timeline title="`orderPart` con el proveedor caído" end={32} ticks={["0 s", "8 s", "16 s", "24 s", "32 s"]} unit="s">
+  <Track name="Worker">
+    <Span from={0} to={0} as="failed">intento 1</Span>
+    <Span from={1} to={1} as="failed">intento 2</Span>
+    <Span from={3} to={3} as="failed">intento 3</Span>
+    <Span from={7} to={7} as="failed">intento 4</Span>
+    <Span from={15} to={15} as="failed">intento 5</Span>
+    <Span from={31} to={31} as="done">intento 6: pedido</Span>
+  </Track>
+  <Track name="Retry Policy" saved>
+    <Span from={0} to={31} as="wait">espera 1, 2, 4, 8 y 16 s</Span>
+  </Track>
+</Timeline>
+
+Si el proceso del Worker se cae (`kill -9`, la máquina se apaga):
+
+<Options ask="¿Qué ejecutaba el Worker que muere?">
+  <Option name="orderPart">
+
+    El Worker B sigue la cuenta: repuesto a los 31 s, como sin caída.
+
+    <Timeline title="El Worker muere a los 5 s" end={100} ticks={["0 s", "25 s", "50 s", "75 s", "100 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={3} as="failed">intentos 1 a 3</Span>
+      </Track>
+      <Moment at={5}>muere el Worker A</Moment>
+      <Track name="Worker B">
+        <Span from={7} to={7} as="failed">intento 4</Span>
+        <Span from={15} to={15} as="failed">intento 5</Span>
+        <Span from={31} to={31} as="done">intento 6: pedido</Span>
+      </Track>
+      <Track name="Retry Policy" saved>
+        <Span from={0} to={31} as="done">cuenta 6 intentos</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="orderPartByHand">
+
+    El bucle empieza de nuevo cuando vence su Start-To-Close de 1 minuto: repuesto a los 92 s.
+
+    <Timeline title="El Worker muere a los 5 s" end={100} ticks={["0 s", "25 s", "50 s", "75 s", "100 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={5} as="lost">el bucle, intentos 1 a 3</Span>
+      </Track>
+      <Moment at={5}>muere el Worker A</Moment>
+      <Track name="Worker B">
+        <Span from={61} to={92} as="done">el bucle desde el principio</Span>
+      </Track>
+      <Track name="Start-To-Close" saved>
+        <Span from={0} to={60} as="failed">intento 1, sin respuesta</Span>
+        <Span from={61} to={92} as="done">intento 2</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+</Options>
+
+<h2 id="visible">Los intentos se ven en la Activity pendiente</h2>
+
+Como en la <Lesson to="read-an-event-history" />, el historial guarda solo el último intento:
+
+<EventHistory of="retries/supplier-down" brief caption="x200, después de cinco 503" />
+
+A los 20 s, `temporal workflow describe` muestra la Activity pendiente:
+
+```text
+Type                orderPart
+State               Scheduled
+Attempt             6
+ScheduledTime       11 seconds from now
+LastFailure         {"message":"The supplier
+                    answered 503", …
+```
+
+<h2 id="stop">Corta lo permanente; a lo transitorio, dale un plazo</h2>
+
+Si con `x2000` lanzas un `Error` común, el intento 9 llega a los 227 s, y desde ahí, uno cada 100 s. Se corta de dos formas:
+
+- **En la Activity,** con `ApplicationFailure.nonRetryable`. Sabe por qué falló, y ninguna política lo reintenta.
+- **En la Retry Policy,** con `nonRetryableErrorTypes: ['UnknownModel']`, que compara el `type` del fallo o el nombre de la clase del `Error`.
+
+Marca solo lo que no cambia: el 404 de un modelo que el proveedor aún no cargó se arregla solo. Si atrapas el fallo y lanzas otro `Error`, la marca se pierde.
+
+A lo transitorio, ponle un plazo con `scheduleToCloseTimeout` (<Lesson to="timeouts" />). `maximumAttempts` no dice cuánto tiempo das: con 3, `orderPart` se rindió a los 3 s. Sirve si cada intento cuesta dinero.
+
+El plazo y la política van en las opciones de `orderPart`:
+
+```ts
+  startToCloseTimeout: '10 seconds',
+  scheduleToCloseTimeout: '10 minutes',
+  retry: { nonRetryableErrorTypes: ['UnknownModel'] },
+```
+
+<h2 id="workflow">El Workflow recibe la causa</h2>
+
+<ExampleCode file="retries/workflows.ts" only="repairWorkflow" />
+
+Cuando el servicio deja de reintentar, el Workflow recibe un `ActivityFailure` con la razón en `cause`. Con `x2000`, la reparación vuelve al mostrador; otro fallo se relanza.
+
+<Note>Un Workflow no tiene Retry Policy por defecto. Si lanza un `ApplicationFailure`, o el `ActivityFailure` que recibió, la ejecución falla. Si lanza un `Error` común, es un bug: la Workflow Task se reintenta hasta que lo corrijas.</Note>
+
+<h2 id="production">En producción</h2>
+
+- **Marca como `BENIGN` los fallos esperados,** con `category` en `ApplicationFailure.create`. Se reintentan igual, pero el Worker los registra en DEBUG y no suman a las métricas de fallos.
+- **Si el proveedor dice cuándo volver, úsalo.** Ante un 429 con `Retry-After`, lanza el fallo con `nextRetryDelay`. Con `'30 seconds'`, el intento 2 empezó a los 30 s; después siguió la política.
+- **Alerta por número de intentos,** con una métrica cuando `activityInfo().attempt` pasa de 5. Con los fallos `BENIGN`, un proveedor caído ya no hace ruido.
+- **Prueba tu política** en el <a href="https://docs.temporal.io/demos/activity-retry-simulator">simulador de reintentos</a>: cuenta los intentos de una hora con `maximumInterval` de 100 s y de 10 s.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="`chargeCard` recibe del banco “tarjeta rechazada”. ¿Qué lanza la Activity?"
+  options={["Un `Error` común, para que se reintente.", "Un fallo `nonRetryable`, con su tipo.", "Un `Error`, después de tres intentos propios."]}
+  right={2}
+>
+  La misma tarjeta dará la misma respuesta. El Workflow lo sabe enseguida y pide otra.
+</Question>
+
+<Question
+  ask="El servicio de mensajes está caído una hora. Quieres que el Workflow sepa, en 15 minutos como mucho, que `textCustomer` falló. ¿Qué configuras?"
+  options={["`maximumAttempts: 5`.", "`maximumInterval: '15 minutes'`.", "`scheduleToCloseTimeout: '15 minutes'`."]}
+  right={3}
+>
+  Solo un plazo total dice cuánto tiempo das. Cinco intentos se acaban a los 15 s, y un intervalo máximo solo espacia los reintentos.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en computadora. El proyecto es <Repository path="examples/retries">examples/retries</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otra terminal, inicia el Worker con `node worker.ts`.
+3. En una tercera, ejecuta `node client.ts x200`. El Worker muestra intentos a los 0, 1, 3, 7, 15 y 31 s. Entre los 15 y los 31 s, en una cuarta terminal, `temporal workflow describe -w repairWorkflow-x200` muestra el próximo y el último 503.
+4. Con `node client.ts x2000`, hay un solo intento y el Client muestra `check the model with the customer`.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. La Activity dice qué fallo tuvo: un `Error` común se reintenta; uno `nonRetryable`, no.
+2. La Retry Policy vive en el servicio: la cuenta y la espera sobreviven al Worker.
+3. Por defecto, no hay límite: corta lo permanente en la Activity y limita lo transitorio con un plazo.
 
 </Stage>
