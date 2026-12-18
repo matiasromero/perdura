@@ -216,6 +216,7 @@
   font-weight: 600;
   line-height: 1.4;
   text-decoration: none;
+  text-wrap: balance;
 }
 
 .following .forward:hover {
@@ -223,13 +224,19 @@
   background: var(--link);
 }
 
-/* In the practice, the main button is the simulator's. */
-.lesson[data-stage="practice"] .forward {
+.following .back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+}
+
+/* In a practice with a simulator, the main button is the simulator's. */
+.lesson[data-stage="practice"]:has([data-scenario]) .forward {
   background: none;
   color: var(--navy);
 }
 
-.lesson[data-stage="practice"] .forward:hover {
+.lesson[data-stage="practice"]:has([data-scenario]) .forward:hover {
   color: var(--link);
 }
 
@@ -282,6 +289,12 @@
 
   .lesson > table code {
     font-size: 0.875rem;
+  }
+
+  /* Side by side where both fit. */
+  .following .back {
+    column-gap: 1.25rem;
+    font-size: 1rem;
   }
 }
 

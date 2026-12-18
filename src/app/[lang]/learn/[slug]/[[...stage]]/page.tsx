@@ -217,12 +217,15 @@ export default async function LessonPage({ params }: Props) {
           ) : (
             <p>{t.lesson.last}</p>
           ))}
+        {/* The ways back go together, beside the button or under it. */}
         {previousStage && (
-          <Link href={`/${lang}/${lessonPath(slug, previousStage)}`}>
-            {t.backTo[position - 1]}
-          </Link>
+          <div className={styles.back}>
+            <Link href={`/${lang}/${lessonPath(slug, previousStage)}`}>
+              {t.backTo[position - 1]}
+            </Link>
+            {!nextStage && <Link href={`/${lang}/path/`}>{t.lesson.backToPath}</Link>}
+          </div>
         )}
-        {!nextStage && <Link href={`/${lang}/path/`}>{t.lesson.backToPath}</Link>}
       </nav>
     </main>
   );

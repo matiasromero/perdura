@@ -159,6 +159,53 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();
 });
 
+test("the way on is a button in even lines, solid unless a simulator leads, and the ways back stay together", async ({
+  page,
+}) => {
+  const following = page.getByRole("main").getByRole("navigation", { name: /^(Continuar|Continue)$/ });
+  const forward = following.getByRole("link").first();
+  // Each left one word alone on its second line.
+  await page.setViewportSize({ width: 390, height: 900 });
+  for (const slug of ["durable-execution", "saga", "patching", "recover-from-a-bad-deploy"]) {
+    await page.goto(`/es/learn/${slug}/recap/`);
+    const [first, second, ...rest] = (await linesOf(forward)).map((line) => line.trim().length);
+    expect(rest, slug).toEqual([]);
+    expect(Math.min(first, second) / Math.max(first, second), slug).toBeGreaterThan(0.6);
+  }
+
+  // In the practice the main button is the simulator's, where there is one.
+  const background = async (path: string) => {
+    await page.goto(path);
+    return forward.evaluate((link) => getComputedStyle(link).backgroundColor);
+  };
+  const solid = await background("/es/learn/first-workflow/");
+  expect(solid).not.toBe("rgba(0, 0, 0, 0)");
+  expect(await background("/es/learn/first-workflow/practice/")).toBe(solid);
+  expect(await background("/en/learn/nexus/practice/")).toBe(solid);
+  expect(await background("/es/learn/durable-execution/practice/")).toBe("rgba(0, 0, 0, 0)");
+  expect(await background("/en/learn/idempotency/practice/")).toBe("rgba(0, 0, 0, 0)");
+
+  // Both beside the button or both under it, side by side where they fit.
+  for (const lang of ["es", "en"])
+    for (const slug of ["saga", "find-and-follow", "nexus"]) {
+      await page.goto(`/${lang}/learn/${slug}/recap/`);
+      for (const width of [320, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const [button, back, path] = await Promise.all(
+          (await following.getByRole("link").all()).map(async (link) => (await link.boundingBox())!),
+        );
+        const where = `${slug} in ${lang} at ${width}px`;
+        const below = (box: typeof back) => box.y >= button.y + button.height;
+        expect(below(path), where).toBe(below(back));
+        // Not even at 16px do the two fit side by side on the smallest phone.
+        if (width === 320) {
+          expect(path.x, where).toBe(back.x);
+          expect(path.y, where).toBeGreaterThanOrEqual(back.y + back.height);
+        } else expect(path.y, where).toBe(back.y);
+      }
+    }
+});
+
 // What each recap says around the lesson, in both languages.
 const recap = {
   es: {
