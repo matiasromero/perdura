@@ -20,7 +20,7 @@ It has three decisions:
   <Programs>
     <Program name="Client">
       Creates the Schedule and operates it.
-      <Call>“Start reportWorkflow every day at 6:00.”</Call>
+      <Call>“Start `reportWorkflow` every day at 6:00.”</Call>
     </Program>
     <Program name="Worker">
       Runs each report; if it is down, the report waits for it.
@@ -29,7 +29,7 @@ It has three decisions:
   <Service name="Temporal Service">
     Keeps the Schedule and starts each execution.
     <Piece name="Schedule">Its three decisions, and whether it is paused.</Piece>
-    <Piece name="Executions">One per start, with the time in UTC in its&nbsp;Id:<br />nightly-report-2026-12-18T05:00:00Z.</Piece>
+    <Piece name="Executions">One per start, with the time in UTC in its&nbsp;Id:<br />`nightly-report-2026-12-18T05:00:00Z`.</Piece>
   </Service>
 </Diagram>
 

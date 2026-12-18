@@ -17,15 +17,15 @@ The documentation recommends starting with one Namespace per use case and enviro
   <Programs>
     <Program name="Repairs Worker">
       Runs `repairWorkflow` and `createQuote`.
-      <Call>“Any work on the repairs queue?”</Call>
+      <Call>“Any work on `repairs`?”</Call>
     </Program>
     <Program name="Parts Worker">
       Runs `orderPart`, with the supplier's key.
-      <Call>“Any work on the parts queue?”</Call>
+      <Call>“Any work on `parts`?”</Call>
     </Program>
     <Program name="Billing Worker">
       Runs the charges, with the bank's key.
-      <Call>“Any work on the billing queue?”</Call>
+      <Call>“Any work on `billing`?”</Call>
     </Program>
   </Programs>
   <Service>

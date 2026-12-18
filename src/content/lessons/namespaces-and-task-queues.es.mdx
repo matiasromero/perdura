@@ -17,15 +17,15 @@ La documentación recomienda empezar con un Namespace por caso de uso y entorno,
   <Programs>
     <Program name="Worker de Reparaciones">
       Ejecuta `repairWorkflow` y `createQuote`.
-      <Call>“¿Hay trabajo en la cola repairs?”</Call>
+      <Call>“¿Hay trabajo en `repairs`?”</Call>
     </Program>
     <Program name="Worker de Repuestos">
       Ejecuta `orderPart`, con la clave del proveedor.
-      <Call>“¿Hay trabajo en la cola parts?”</Call>
+      <Call>“¿Hay trabajo en `parts`?”</Call>
     </Program>
     <Program name="Worker de Cobros">
       Ejecuta los cobros, con la clave del banco.
-      <Call>“¿Hay trabajo en la cola billing?”</Call>
+      <Call>“¿Hay trabajo en `billing`?”</Call>
     </Program>
   </Programs>
   <Service>
