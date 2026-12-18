@@ -1,23 +1,253 @@
 <Stage name="idea">
 
-<h2 id="pending">Pending</h2>
+<h2 id="recall">Norte loads 5,000 devices and everyone else waits</h2>
+
+A manufacturer recalls a tablet model, and the Norte branch loads its 5,000 devices. Each repair orders its part with `orderPart`, and the supplier handles 5 orders at a time, 2 s each (<Lesson to="bottlenecks" />): 5,000 orders take 33 minutes.
+
+A minute later, the other 199 branches load three repairs each into the same Task Queue:
+
+<Timeline title="The `repairs` queue after Norte's load" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
+  <Track name="Norte, 5,000 devices">
+    <Span from={0} to={33.3}>5 orders at a time</Span>
+  </Track>
+  <Track name="199 other branches: 597 devices">
+    <Span from={1} to={33.3} as="wait">wait behind Norte</Span>
+    <Span from={33.3} to={37.3}>their orders</Span>
+  </Track>
+</Timeline>
+
+More Workers do not fix it: the supplier rejects whatever goes past 5, and each rejection waits for its retry.
+
+<h2 id="decide">Someone waits: decide who</h2>
+
+When there is more work than capacity, someone waits. **If you do not decide, whoever arrived later waits**, even with three devices against five thousand. Three controls decide it:
+
+- **A limit protects the supplier:** it holds back what reaches it, per second or at once.
+- **Fairness protects each customer:** the queue takes turns between keys, such as the branch.
+- **Priority protects what is urgent:** a more urgent task leaves first, even if it arrives last.
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pending</h2>
+<h2 id="experiment">Sixty from Norte, three from Sur, three from Centro</h2>
+
+Norte loads 60 repairs and, one second later, Sur and Centro load 3 each. A Worker with a single slot runs `orderPart`, which takes 0.2 s. `control` is the argument of `node client.ts`:
+
+<ExampleCode file="volume/client.ts" only="startRepair" />
+
+With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 and 13.7 s. Predict the other cases.
+
+<Question
+  ask="1. With the branch as `fairnessKey`, when does Sur finish?"
+  options={["Around 3 s: Sur joins the rotation on arrival.", "Around 13 s: Norte's 60 were already queued.", "Around 7 s: Norte gives up half its turns."]}
+  right={1}
+>
+  The queue alternated between keys: Sur, Centro, Norte, Sur… All six left within the next eight turns.
+</Question>
+
+<Question
+  ask="2. Without Fairness, `sur-1` arrives with `priorityKey: 1`, the most urgent. When does Sur finish?"
+  options={["Around 1.5 s: all three go first.", "Around 13 s: only `sur-1` goes first.", "Around 3 s: Priority takes turns too."]}
+  right={2}
+>
+  Priority belongs to each execution. `sur-1` left as soon as the slot was free; `sur-2` and `sur-3` waited behind Norte.
+</Question>
+
+Before you open "2 per second", decide whether a limit changes who waits.
+
+<Options ask="Which control do you use?">
+  <Option name="None">
+
+    Sur and Centro wait.
+
+    <Timeline title="No controls" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
+      <Track name="Norte, 60">
+        <Span from={0} to={12.3} />
+      </Track>
+      <Track name="Sur, 3">
+        <Span from={1.1} to={12.3} as="wait">waits</Span>
+        <Span from={12.3} to={13} as="done" />
+      </Track>
+      <Track name="Centro, 3">
+        <Span from={1.1} to={13} as="wait">waits</Span>
+        <Span from={13} to={13.7} as="done" />
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="Fairness">
+
+    The three take turns.
+
+    <Timeline title="With the branch as the key" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
+      <Track name="Norte, 60">
+        <Span from={0} to={13.6} />
+      </Track>
+      <Track name="Sur, 3">
+        <Span from={1.2} to={2.7} as="done">by turns</Span>
+      </Track>
+      <Track name="Centro, 3">
+        <Span from={1.2} to={2.9} as="done">by turns</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="Priority">
+
+    Only `sur-1` jumps ahead.
+
+    <Timeline title="With `sur-1` at priority 1" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
+      <Track name="Norte, 60">
+        <Span from={0} to={12.5} />
+      </Track>
+      <Track name="sur-1">
+        <Span from={1.2} to={1.5} as="done" />
+      </Track>
+      <Track name="Sur, 2 more">
+        <Span from={1.2} to={12.5} as="wait">waits</Span>
+        <Span from={12.5} to={13} as="done" />
+      </Track>
+      <Track name="Centro, 3">
+        <Span from={1.2} to={13} as="wait">waits</Span>
+        <Span from={13} to={13.6} as="done" />
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="2 per second">
+
+    The same order, only slower.
+
+    <Timeline title="With a limit of 2 tasks per second" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
+      <Track name="Norte, 60">
+        <Span from={0} to={29.2} />
+      </Track>
+      <Track name="Sur, 3">
+        <Span from={1.2} to={29.5} as="wait">waits</Span>
+        <Span from={29.5} to={30.7} as="done" />
+      </Track>
+      <Track name="Centro, 3">
+        <Span from={1.2} to={31} as="wait">waits</Span>
+        <Span from={31} to={32.2} as="done" />
+      </Track>
+    </Timeline>
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pending</h2>
+<h2 id="controls">Each control chooses who waits</h2>
+
+<table>
+  <caption>What each control protects</caption>
+  <thead>
+    <tr>
+      <th scope="col">Control</th>
+      <th scope="col">Protects</th>
+      <th scope="col">Who waits</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Priority</th>
+      <td>What is urgent</td>
+      <td>The rest, maybe forever</td>
+    </tr>
+    <tr>
+      <th scope="row">Fairness</th>
+      <td>Each customer</td>
+      <td>The big key, by turns</td>
+    </tr>
+    <tr>
+      <th scope="row">Per-second limit, on a queue of its own</th>
+      <td>A supplier that counts per second</td>
+      <td>Everyone</td>
+    </tr>
+    <tr>
+      <th scope="row">Slots on a queue of its own</th>
+      <td>A supplier that accepts N at a time</td>
+      <td>Whatever goes past N</td>
+    </tr>
+  </tbody>
+</table>
+
+**Priority** goes from 1 to 5: 1 leaves first, and a task without `priorityKey` gets 3. It is strict: with a steady flow of urgent work, the rest may never leave. **Fairness** gives each key turns according to its `fairnessWeight`, 1 by default (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On a self-hosted server you turn Fairness on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Cloud it is billed separately. `orderPart` inherits the priority and the key of its Workflow.
+
+<h2 id="rate">Per second is not at once</h2>
+
+A per-second limit counts the tasks that **start**, not the ones still running. With 2 per second and 3-second orders, a Worker with 10 slots almost always had 6 or 7 orders at once. The service applies it to the whole queue: with two Workers of 5 slots, it stayed at 2 per second. It is an average: at the start 7 went through at once, because `orderPart` shares the queue with its Workflow and the Worker gets the task without going through the limit. Put `orderPart` on a queue of its own and leave headroom.
+
+The service does not limit how many tasks of a queue run at once. If the supplier accepts 5, give `orderPart` a queue of its own whose Workers add up to 5 slots (<Lesson to="bottlenecks" />), and, with the branch as the key, Norte stops blocking the rest.
+
+<h2 id="waiting">They only decide when there is a wait</h2>
+
+With 100 slots, nothing waited: with any control, the 66 finished at 1.4 s. By default, the service splits each queue into 4 internal lines, its partitions: each task lands in one at random, and Priority and Fairness hold within each one. The example uses only one. With 4 and Fairness, Sur and Centro finished between 2.3 and 10.5 s; with thousands of tasks, the partitions even out.
+
+<h2 id="production">In production</h2>
+
+- **Choose the key by who must not wait for whom.**
+- **Measure the wait of each key, not the average.**
+- **Keep priority 1 for what is truly urgent:** if everything is urgent, nothing jumps ahead.
+- **Do not start 5,000 at once.** Each start counts toward the Namespace limit, which in Cloud starts at 500 actions per second and rises with your usage. Work through the list with a window of N in progress or in pages with Continue-As-New (<Lesson to="continue-as-new" />).
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pending</h2>
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="The payments API accepts 10 charges at a time, and each one takes 4 s. Its Workers have 100 slots and you put a limit of 5 per second on its queue. Does that protect it?"
+  options={["Yes: it never gets more than 5.", "No: it gets about 20 at once.", "Yes: each Worker waits its turn."]}
+  right={2}
+>
+  5 starts per second, 4 s each, is about 20 running.
+</Question>
+
+<Question
+  ask="A retail chain, a customer of the workshop, loads 2,000 repairs at once. The other customers must not wait for it, but the chain must keep moving. What do you use?"
+  options={["Fairness, with the customer as the key.", "Priority 1 for the other customers.", "A per-second limit on the queue."]}
+  right={1}
+>
+  Fairness gives a turn to each customer with tasks, and the chain is one more. With Priority, the chain would stop while a single repair of another customer is left.
+</Question>
+
+<h2 id="run">Try it on your machine</h2>
+
+The project is <Repository path="examples/volume">examples/volume</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>. This server turns Fairness on and uses one partition per queue:
+
+```bash
+temporal server start-dev \
+  --dynamic-config-value \
+    matching.enableFairness=true \
+  --dynamic-config-value \
+    matching.numTaskqueueReadPartitions=1 \
+  --dynamic-config-value \
+    matching.numTaskqueueWritePartitions=1
+```
+
+1. Clone the repository, go into that folder, run `npm install` and start the server.
+2. In another terminal, start the Worker with `node worker.ts`.
+3. In a third one, run `node client.ts`: Norte finishes first, around 12 s.
+4. Run `node client.ts fairness`: Sur and Centro finish around 3 s.
+5. Run `node client.ts priority`: it prints `urgent sur-1 ran after 6 others` (or 7).
+6. Set the limit with the command below and repeat step 3: around 30 s. You remove it with `default` instead of `2`.
+
+```bash
+temporal task-queue config set \
+  --task-queue repairs \
+  --task-queue-type activity \
+  --queue-rps-limit 2
+```
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. When there is more work than capacity, someone waits: with no controls, whoever arrived later.
+2. Fairness takes turns between customers, Priority moves what is urgent ahead, and a limit protects the supplier.
+3. A per-second limit counts starts, not running tasks. For N at a time, use a queue of its own with N slots in total.
 
 </Stage>
