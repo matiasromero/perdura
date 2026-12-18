@@ -413,7 +413,7 @@ export const es = {
       },
       cut: {
         label: "Dejar pasar los 5 segundos",
-        hint: "Es el intervalo de la Retry Policy. Lo cuenta el servicio.",
+        hint: "Esta Retry Policy espera 5 segundos antes del intento 2. El servicio cuenta ese tiempo.",
       },
       retry: { label: "Dejar que chargeCard termine", hint: "Esta vez la conexión no se corta." },
       answered: {
@@ -424,7 +424,7 @@ export const es = {
         "lost-answer": "Probar perdiendo la respuesta",
         "lost-request": "Probar perdiendo la solicitud",
         "with-key": "Probar con una clave de idempotencia",
-        hint: "Es el mismo cobro de 85 USD, por la reparación 17.",
+        hint: "El próximo cobro es igual: 85 USD por la reparación 17.",
       },
       explain: {
         label: "Leer la explicación",

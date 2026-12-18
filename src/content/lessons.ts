@@ -145,7 +145,13 @@ export const levels = [
         slug: "idempotency",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["activity-definition"],
+        sources: [
+          "activity-definition",
+          "encyclopedia/retry-policies",
+          "best-practices/error-handling",
+          "cloud/high-availability/failovers",
+          "temporal-service/multi-cluster-replication",
+        ],
       },
       {
         slug: "heartbeat",

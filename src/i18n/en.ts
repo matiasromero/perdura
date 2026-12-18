@@ -397,7 +397,7 @@ export const en: Dictionary = {
       },
       cut: {
         label: "Let the 5 seconds pass",
-        hint: "That is the interval of the Retry Policy. The service counts it.",
+        hint: "This Retry Policy waits 5 seconds before attempt 2. The service counts that time.",
       },
       retry: { label: "Let chargeCard finish", hint: "This time the connection holds." },
       answered: {
@@ -408,7 +408,7 @@ export const en: Dictionary = {
         "lost-answer": "Try losing the answer",
         "lost-request": "Try losing the request",
         "with-key": "Try with an idempotency key",
-        hint: "It is the same 85 USD charge, for repair 17.",
+        hint: "The next charge is the same: 85 USD for repair 17.",
       },
       explain: {
         label: "Read the explanation",

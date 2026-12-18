@@ -100,7 +100,7 @@ function steps(loss: Loss): Step[] {
       got: "fetch failed",
       charged: first,
       press: "Dejar pasar los 5 segundos",
-      hint: "Tu predicción: no. Es el intervalo de la Retry Policy. Lo cuenta el servicio.",
+      hint: "Tu predicción: no. Esta Retry Policy espera 5 segundos antes del intento 2. El servicio cuenta ese tiempo.",
     },
     {
       status: "Worker A, intento 2",
@@ -132,7 +132,7 @@ function steps(loss: Loss): Step[] {
         "lost-request": "Probar con una clave de idempotencia",
         "with-key": "Probar perdiendo la respuesta",
       }[loss],
-      hint: "Es el mismo cobro de 85 USD, por la reparación 17.",
+      hint: "El próximo cobro es igual: 85 USD por la reparación 17.",
     },
   ];
 }
