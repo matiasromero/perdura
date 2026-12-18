@@ -689,8 +689,8 @@ const drawing = (history: Locator, table: boolean) =>
     const from = (first: number, last: number) =>
       Array.from({ length: last - first }, (_, i) => first + i);
     // How far the tick of a start or an end is from the middle of the first line
-    // of the row's words, below its rule and its padding.
-    const level: { what: string; off: number }[] = [];
+    // of the row's words, below its rule and its padding, and how long it is.
+    const level: { what: string; off: number; long: number }[] = [];
     // Across the history, 1 px in from its edges.
     const across = from(Math.round(origin.left) + 1, Math.round(origin.right) - 1);
     rows.forEach((row, index) => {
@@ -715,7 +715,11 @@ const drawing = (history: Locator, table: boolean) =>
           add("beside it", "background", pixels([left - 1, left + 2], top + 1, bottom));
         } else if (kind === "start" || kind === "end") {
           const tick = kind === "start" ? Math.round(box.top) : Math.round(box.bottom) - 2;
-          level.push({ what, off: (kind === "start" ? box.top + 1 : box.bottom - 1) - words });
+          level.push({
+            what,
+            off: (kind === "start" ? box.top + 1 : box.bottom - 1) - words,
+            long: right - left,
+          });
           // A start leaves the rule above it, and an end crosses it.
           if (kind === "start") {
             add("above the tick", "background", pixels(stroke, top + 1, tick));
@@ -758,11 +762,12 @@ const drawing = (history: Locator, table: boolean) =>
       });
     }
     // The colours of the design, not of what draws with them: a line or a rule
-    // drawn in the background's colour, or in any other, must fail.
+    // drawn in the background's colour, or in any other, must fail. They are
+    // read outside the history, which could give a name another colour.
     const token = (name: string) => {
       const probe = document.createElement("span");
       probe.style.cssText = `display: none; color: var(${name})`;
-      figure.append(probe);
+      document.body.append(probe);
       const { color } = getComputedStyle(probe);
       probe.remove();
       return color;
@@ -770,6 +775,8 @@ const drawing = (history: Locator, table: boolean) =>
     return {
       parts,
       level,
+      // How long the design makes a tick: half a rem, whatever its box says.
+      tick: parseFloat(getComputedStyle(document.documentElement).fontSize) / 2,
       colors: {
         stroke: token("--saved-completed"),
         background: token("--saved"),
@@ -817,7 +824,7 @@ test("lesson 1.3 draws each line of a history, the rules between its rows, and n
       // The picture is cut to the screen: what is below it would read as black.
       const { height } = (await history.boundingBox())!;
       expect(height, `${where}, fits on the screen`).toBeLessThanOrEqual(page.viewportSize()!.height);
-      const { parts, level, colors } = await drawing(history, width > 640);
+      const { parts, level, tick, colors } = await drawing(history, width > 640);
       expect(new Set(Object.values(colors)).size, `${where}, the colours`).toBe(3);
       // Narrower than 40rem, the head is where the first row is.
       const head = width > 640 ? [] : await firstRow(history);
@@ -834,9 +841,12 @@ test("lesson 1.3 draws each line of a history, the rules between its rows, and n
           expect(longest(pixels, colors.stroke), at).toBeGreaterThan(3);
         } else expect(pixels, at).toEqual(pixels.map(() => colors[is as keyof typeof colors]));
       }
-      // The ticks of a start and an end are level with the row's first words.
-      for (const { what, off } of level)
+      // The ticks of a start and an end are level with the row's first words,
+      // and as long as the design makes them.
+      for (const { what, off, long } of level) {
         expect(Math.abs(off), `${where}, ${what}`).toBeLessThanOrEqual(1);
+        expect(long, `${where}, ${what}: how long the tick is`).toBe(tick);
+      }
       // There the head draws nothing: the picture is the same with it hidden.
       // A screen reader still has it.
       if (head.length) {
