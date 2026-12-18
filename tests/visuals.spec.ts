@@ -427,8 +427,8 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
     expect(own, text).toBe("0px");
     expect(edge, text).toEqual({ content: '""', style, color, width });
     // And whose colour: a bar that ran, or never ran, has that of the words of
-    // its track; a wait, that of the line of the axis (--control-border), and
-    // not that of the words.
+    // its track; a wait above the line, that of the line of the axis
+    // (--control-border), and not that of the words.
     if (style === "dashed") {
       expect(edge.color, text).toBe(axis);
       expect(edge.color, text).not.toBe(words);
