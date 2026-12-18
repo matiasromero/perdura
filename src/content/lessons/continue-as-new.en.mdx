@@ -139,7 +139,7 @@ Each closed run keeps its history until the Retention Period runs out. The new o
 
 - **If the process has an end and few Events, let it end.** A two-week repair does not need it.
 - **The file is not a database.** Hand over counters and references. The list of visits goes in your database, through an Activity.
-- **Do not wait for the limit.** A short history is also a short replay.
+- **Call `continueAsNew` outside a `try`, or rethrow its error.** It works by throwing a special error. A `catch` that does not rethrow it, or a `finally` with a `return`, cancels the Continue-As-New without a warning: no new run starts.
 
 </Stage>
 

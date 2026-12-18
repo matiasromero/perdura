@@ -118,6 +118,7 @@ When a Worker dies, the next one runs the Workflow function from its first line.
 - **Do not write an Activity per line.** Each one adds Events and trips to the service. Simple calculations stay in the Workflow, and several reads in a row can go together: repeating them changes nothing.
 - **Move heavy computing to an Activity,** even if it touches nothing outside. A Workflow that computes for seconds can fail, and it delays the others.
 - **Separating does not prevent every duplicate.** If the Worker dies after ordering the part and before reporting it, `orderPart` runs again too. <Lesson to="idempotency">Lesson 2.4</Lesson> is about solving that.
+- **Pass plain data.** By default, arguments and results travel through the service as JSON (a `Uint8Array` as bytes). A `Date` arrives as a string, and a class instance as a plain object without its methods. If the Workflow passes a `BigInt` to an Activity, the Worker shows an `Unable to convert` error and the execution stays open. To send those types, configure a Payload Converter of your own, the piece that converts each value, in both the Client and the Worker.
 
 </Stage>
 

@@ -103,6 +103,7 @@ Predict each result, and then check it.
 <h2 id="production">In production</h2>
 
 - **The development server is only for development.** In production you use Temporal Cloud, or deploy the service with its database. Your Workflows and Activities do not change: the connection settings do.
+- **Connect once per process.** Create the `Connection` and the `Client` when your API starts, and reuse them in every request: opening a connection is expensive.
 - **Check the types separately.** Node.js 24 runs TypeScript, but it ignores the types instead of checking them. Add `typescript` and run `tsc --noEmit` before you deploy.
 - **Use the same version of every `@temporalio` package.** They are released together. Update them together.
 - **To deploy is to restart Workers.** Each one runs the code it started with. Changing a Workflow while executions are running has rules of its own, which are the subject of level 4.

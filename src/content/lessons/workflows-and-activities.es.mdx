@@ -118,6 +118,7 @@ Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la p
 - **No hagas una Activity por línea.** Cada una agrega Events y viajes al servicio. Los cálculos simples quedan en el Workflow, y varias lecturas seguidas pueden ir juntas: repetirlas no cambia nada.
 - **Lleva el cálculo pesado a una Activity,** aunque no toque nada de afuera. Un Workflow que calcula durante segundos puede fallar y demora a los demás.
 - **Separar no evita todos los duplicados.** Si el Worker muere después de pedir el repuesto y antes de informarlo, `orderPart` también se repite. Cómo resolverlo es el tema de la <Lesson to="idempotency" />.
+- **Pasa datos simples.** Por defecto, los argumentos y los resultados viajan por el servicio como JSON (un `Uint8Array`, como bytes). Un `Date` llega como string, y una instancia de clase, como un objeto sin sus métodos. Si el Workflow le pasa un `BigInt` a una Activity, el Worker muestra el error `Unable to convert` y la ejecución queda abierta. Para enviar esos tipos, configura en el Client y en el Worker un Payload Converter propio, la pieza que convierte cada valor.
 
 </Stage>
 

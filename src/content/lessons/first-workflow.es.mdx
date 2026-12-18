@@ -103,6 +103,7 @@ Predice cada resultado y después compruébalo.
 <h2 id="production">En producción</h2>
 
 - **El servidor de desarrollo es solo para desarrollar.** En producción usas Temporal Cloud o despliegas el servicio con su base de datos. Tus Workflows y Activities no cambian: cambian los datos de conexión.
+- **Conéctate una vez por proceso.** Crea el `Connection` y el `Client` cuando arranca tu API, y reúsalos en cada solicitud: abrir una conexión es costoso.
 - **Comprueba los tipos aparte.** Node.js 24 ejecuta TypeScript, pero ignora los tipos en lugar de revisarlos. Agrega `typescript` y ejecuta `tsc --noEmit` antes de desplegar.
 - **Usa la misma versión en todos los paquetes `@temporalio`.** Se publican juntos. Actualízalos juntos.
 - **Desplegar es reiniciar Workers.** Cada uno ejecuta el código con el que arrancó. Cambiar un Workflow con ejecuciones en curso tiene reglas propias, que son el tema del nivel 4.

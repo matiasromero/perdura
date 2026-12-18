@@ -139,7 +139,7 @@ Cada ejecución cerrada guarda su historial hasta que vence el Retention Period.
 
 - **Si el proceso tiene final y pocos Events, deja que termine.** Una reparación de dos semanas no lo necesita.
 - **La ficha no es una base de datos.** Pasa contadores y referencias. La lista de visitas va en tu base de datos, con una Activity.
-- **No esperes al límite.** Un historial corto también es un replay corto.
+- **Llama a `continueAsNew` fuera de un `try`, o relanza su error.** Funciona lanzando un error especial. Un `catch` que no lo relanza, o un `finally` con `return`, anula el Continue-As-New sin avisar: no hay ejecución nueva.
 
 </Stage>
 

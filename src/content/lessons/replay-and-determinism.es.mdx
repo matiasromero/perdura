@@ -133,7 +133,7 @@ HistoryEvent(id: 11, TimerStarted)
 <h2 id="production">En producción</h2>
 
 - **Prueba cada cambio con historiales reales.** `Worker.runReplayHistory` ejecuta el código nuevo contra un historial guardado y avisa si no coincide. Ponerlo en CI es el tema de la <Lesson to="replay-in-ci" />.
-- **Si el cambio rompe, separa las ejecuciones.** Con **patching**, las abiertas siguen con los pasos de antes y las nuevas usan los de ahora. Es el tema de la <Lesson to="patching" />.
+- **Si el cambio rompe, separa las ejecuciones.** La documentación recomienda **Worker Versioning** como opción por defecto: puede dejar cada ejecución en la versión del Worker donde empezó (<Lesson to="worker-versioning" />). Si todavía no puedes ejecutar dos versiones del Worker a la vez, o una ejecución abierta tiene que pasar al código nuevo, usa **patching**: las abiertas que ya pasaron por ese lugar siguen con los pasos de antes, y las demás usan los de ahora (<Lesson to="patching" />).
 - **Pon una alerta.** Una ejecución atascada figura como abierta, igual que una sana. La métrica `temporal_workflow_task_execution_failed`, con `failure_reason=NonDeterminismError`, las distingue.
 
 </Stage>

@@ -123,8 +123,8 @@ export const pathEs: PathText = {
     },
     patching: {
       title: "Patching: dos caminos en un código",
-      summary: "Un parche separa ejecuciones viejas y nuevas, y después se retira.",
-      outcome: "cambiar un Workflow sin afectar a los que ya empezaron.",
+      summary: "Un parche separa las ejecuciones que ya pasaron por un lugar de las que no, y después se retira.",
+      outcome: "cambiar un Workflow sin romper las ejecuciones abiertas.",
     },
     "worker-versioning": {
       title: "Worker Versioning",

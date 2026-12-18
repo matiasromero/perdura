@@ -123,8 +123,8 @@ export const pathEn: PathText = {
     },
     patching: {
       title: "Patching: two paths in one codebase",
-      summary: "A patch separates old and new executions, and is removed later.",
-      outcome: "change a Workflow without affecting the ones already started.",
+      summary: "A patch separates executions that already went past a point from those that did not, and is removed later.",
+      outcome: "change a Workflow without breaking the executions already open.",
     },
     "worker-versioning": {
       title: "Worker Versioning",

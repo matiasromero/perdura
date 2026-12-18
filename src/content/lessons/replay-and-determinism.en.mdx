@@ -133,7 +133,7 @@ HistoryEvent(id: 11, TimerStarted)
 <h2 id="production">In production</h2>
 
 - **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. <Lesson to="replay-in-ci">Lesson 4.2</Lesson> is about doing it in CI.
-- **If the change breaks, separate the executions.** With **patching**, the open ones keep the steps they had and the new ones use the current steps. <Lesson to="patching">Lesson 4.3</Lesson> is about it.
+- **If the change breaks, separate the executions.** The documentation recommends **Worker Versioning** as the default: it can keep each execution on the Worker version where it started (<Lesson to="worker-versioning" />). If you cannot yet run two versions of the Worker at once, or an open execution has to move to the new code, use **patching**: open executions that already went past that point keep the old steps, and the rest use the new ones (<Lesson to="patching" />).
 - **Set an alert.** A stuck execution shows as open, like a healthy one. The metric `temporal_workflow_task_execution_failed`, with `failure_reason=NonDeterminismError`, tells them apart.
 
 </Stage>
