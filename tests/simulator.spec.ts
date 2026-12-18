@@ -669,6 +669,8 @@ test("starting brings the code and the history into view", async ({ page }) => {
 
 test("hides internal Events until asked", async ({ page }) => {
   await page.goto(at("wait", 8));
+  // The step comes from the address once the page runs: the rows are read after that.
+  await expect(page.getByText("Paso 8 de 8")).toBeVisible();
   const ids = () => page.locator("tbody td:first-child").allTextContents();
   expect(await ids()).toEqual(["1", "5", "7", "11", "12", "16", "18", "22"]);
   await expect(page.getByText("Se muestran 8 de 22 Events. Mostrar todos")).toBeVisible();

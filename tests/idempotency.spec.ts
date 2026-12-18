@@ -373,6 +373,8 @@ test("a later attempt stays in sight, and the rest of the internal Events on req
   page,
 }) => {
   await page.goto(at("lost-request", 5));
+  // The step comes from the address once the page runs: the rows are read after that.
+  await expect(page.getByText("Paso 5 de 5")).toBeVisible();
   const ids = () => page.locator("tbody td:first-child").allTextContents();
   expect(await ids()).toEqual(["1", "5", "6", "7", "11"]);
   await expect(page.getByText("Se muestran 5 de 11 Events. Mostrar todos")).toBeVisible();
