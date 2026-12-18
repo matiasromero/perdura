@@ -18,14 +18,14 @@ Sobre la línea están tus programas. Debajo, el servicio que los conecta. Fíja
     </Program>
     <Program name="Worker">
       Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.
-      <Call>“¿Hay trabajo en la cola taller?”</Call>
+      <Call>“¿Hay trabajo en la cola `repairs`?”</Call>
     </Program>
   </Programs>
   <Service name="Temporal Service">
     Anota lo que pasa y reparte lo que falta. No tiene tu código.
 
     <Piece name="Event History">Lo que ya pasó en cada reparación.</Piece>
-    <Piece name="Task Queue">Las tareas que esperan un Worker. Esta se llama `taller`.</Piece>
+    <Piece name="Task Queue">Las tareas que esperan un Worker. Esta se llama `repairs`.</Piece>
   </Service>
 </Diagram>
 
@@ -150,7 +150,7 @@ Es opcional, y más cómodo en una computadora. Usa el mismo ejemplo de la lecci
 2. En otra terminal, y sin ningún Worker, ejecuta `pnpm start 18`. Termina enseguida.
 3. Mira lo que quedó anotado con `temporal workflow show --workflow-id repair-18`. Son dos Events.
 4. Ejecuta `pnpm worker`. Muestra `createQuote` sin que vuelvas a pedir nada.
-5. En otra terminal, ejecuta `temporal task-queue describe --task-queue taller`. Tu Worker aparece en `Pollers`.
+5. En otra terminal, ejecuta `temporal task-queue describe --task-queue repairs`. Tu Worker aparece en `Pollers`.
 
 <h2 id="takeaway">Para llevar</h2>
 

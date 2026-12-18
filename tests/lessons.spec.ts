@@ -319,8 +319,8 @@ test("the first lesson draws the split process and does not claim tested code", 
 
 test("the programs sit above the line, and both call the service", async ({ page }) => {
   for (const [lang, calls] of [
-    ["es", ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola taller?”"]],
-    ["en", ["“Start repair 17.”", "“Is there any work in the taller queue?”"]],
+    ["es", ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"]],
+    ["en", ["“Start repair 17.”", "“Is there any work in the repairs queue?”"]],
   ] as const)
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -357,7 +357,7 @@ test("the practice of 0.3 shows the two programs that run", async ({ page }) => 
         readFileSync(`examples/typescript/src/${file}`, "utf8"),
       );
       // The name they share, which the questions are about.
-      await expect(listing.locator("i").filter({ hasText: /^'taller'$/ })).toHaveCount(1);
+      await expect(listing.locator("i").filter({ hasText: /^'repairs'$/ })).toHaveCount(1);
     }
   }
 });
@@ -663,7 +663,8 @@ test("a lesson names another one by its number, as a link to it", async ({ page 
   await expect(page.getByText("Lesson 2.4", { exact: true })).toBeVisible();
 });
 
-// Every page with questions, and how many it has, read from the lessons themselves.
+// Every page with questions, and how many options each one has, read from the
+// lessons themselves.
 const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
   const [slug, lang] = file.split(".");
   return readFileSync(`src/content/lessons/${file}`, "utf8")
@@ -673,33 +674,38 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
       const stage = part.slice(0, part.indexOf('"'));
       return {
         path: `/${lang}/learn/${slug}/${stage === "idea" ? "" : `${stage}/`}`,
-        count: part.split("<Question").length - 1,
+        options: [...part.matchAll(/<Question\s.*?options=\{\[(.*?)\]\}\n/gs)].map(
+          ([, list]) => list.match(/"(?:[^"\\]|\\.)*"/g)!.length,
+        ),
         right: lang === "es" ? "Así es." : "That's right.",
       };
     })
-    .filter(({ count }) => count > 0);
+    .filter(({ options }) => options.length > 0);
 });
 
-for (const { path, count, right } of questionPages)
+for (const { path, options, right } of questionPages)
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
-    const questions = page.getByRole("group");
-    await expect(questions).toHaveCount(count);
-    for (const question of await questions.all()) {
+    // An experiment is a group of radio buttons too, with nothing to get right.
+    const questions = page.getByRole("group").filter({ has: page.locator("input[data-right]") });
+    await expect(questions).toHaveCount(options.length);
+    for (const [index, question] of (await questions.all()).entries()) {
       const explanation = question.locator("[aria-live=polite] p");
       await expect(explanation).toBeHidden();
+      // The verdict, and not a word the explanation sets in bold.
+      const verdict = question.locator("[aria-live=polite] > div > strong:visible");
       const verdicts = [];
       for (const option of await question.getByRole("radio").all()) {
         await option.check();
         await expect(explanation).toBeVisible();
-        await expect(question.locator("strong:visible")).toHaveCount(1);
-        verdicts.push(await question.locator("strong:visible").textContent());
+        await expect(verdict).toHaveCount(1);
+        verdicts.push(await verdict.textContent());
       }
-      expect(verdicts).toHaveLength(3);
+      expect(verdicts).toHaveLength(options[index]);
       expect(verdicts.filter((verdict) => verdict === right)).toHaveLength(1);
     }
     // Each question keeps its own answer.
-    await expect(page.getByRole("radio", { checked: true })).toHaveCount(count);
+    await expect(questions.getByRole("radio", { checked: true })).toHaveCount(options.length);
   });
 
 test("the right answers are the right ones, and names look like code", async ({ page }) => {

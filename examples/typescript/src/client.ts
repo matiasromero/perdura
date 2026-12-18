@@ -6,7 +6,7 @@ const client = new Client({ connection });
 
 const id = process.argv[2] ?? '17';
 await client.workflow.start(repairWorkflow, {
-  taskQueue: 'taller',
+  taskQueue: 'repairs',
   workflowId: `repair-${id}`,
   args: [id],
 });

@@ -18,14 +18,14 @@ Above the line are your programs. Below it, the service that connects them. Noti
     </Program>
     <Program name="Worker">
       Another program of yours, which stays on. It has your code and runs it.
-      <Call>“Is there any work in the taller queue?”</Call>
+      <Call>“Is there any work in the `repairs` queue?”</Call>
     </Program>
   </Programs>
   <Service name="Temporal Service">
     Records what happens and hands out what is left. It does not have your code.
 
     <Piece name="Event History">What already happened in each repair.</Piece>
-    <Piece name="Task Queue">The tasks waiting for a Worker. This one is called `taller`.</Piece>
+    <Piece name="Task Queue">The tasks waiting for a Worker. This one is called `repairs`.</Piece>
   </Service>
 </Diagram>
 
@@ -150,7 +150,7 @@ This is optional, and easier on a computer. Use the same example as the previous
 2. In another terminal, and without any Worker, run `pnpm start 18`. It ends right away.
 3. See what was recorded with `temporal workflow show --workflow-id repair-18`. There are two Events.
 4. Run `pnpm worker`. It prints `createQuote` without you asking for anything again.
-5. In another terminal, run `temporal task-queue describe --task-queue taller`. Your Worker appears under `Pollers`.
+5. In another terminal, run `temporal task-queue describe --task-queue repairs`. Your Worker appears under `Pollers`.
 
 <h2 id="takeaway">Takeaways</h2>
 

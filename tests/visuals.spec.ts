@@ -225,9 +225,9 @@ const diagram = {
       "Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.",
       "Anota lo que pasa y reparte lo que falta. No tiene tu código.",
       "Lo que ya pasó en cada reparación.",
-      "Las tareas que esperan un Worker. Esta se llama taller.",
+      "Las tareas que esperan un Worker. Esta se llama repairs.",
     ],
-    calls: ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola taller?”"],
+    calls: ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"],
   },
   en: {
     said: [
@@ -235,9 +235,9 @@ const diagram = {
       "Another program of yours, which stays on. It has your code and runs it.",
       "Records what happens and hands out what is left. It does not have your code.",
       "What already happened in each repair.",
-      "The tasks waiting for a Worker. This one is called taller.",
+      "The tasks waiting for a Worker. This one is called repairs.",
     ],
-    calls: ["“Start repair 17.”", "“Is there any work in the taller queue?”"],
+    calls: ["“Start repair 17.”", "“Is there any work in the repairs queue?”"],
   },
 };
 
@@ -250,7 +250,7 @@ test("a program says what it does, and its call rests on the line", async ({ pag
     await expect(page.locator("dd > span")).toHaveText(diagram[lang].said);
     await expect(page.locator("dd > p")).toHaveText(diagram[lang].calls);
     await expect(page.locator("dd > dl > div > dt")).toHaveText(["Event History", "Task Queue"]);
-    await expect(page.locator("dd > span code")).toHaveText("taller");
+    await expect(page.locator("dd > span code")).toHaveText("repairs");
     const calls = page.locator("dd > p");
     const [client, worker] = await Promise.all(
       (await calls.all()).map(async (call) => (await call.boundingBox())!),
@@ -277,7 +277,7 @@ test("a flag moves to the next line in one piece", async ({ page }) => {
     "--task-queue",
   ]);
   await expect(steps.filter({ hasText: "describe" })).toHaveText(
-    "temporal task-queue describe --task-queue taller",
+    "temporal task-queue describe --task-queue repairs",
   );
   for (const width of [320, 390, 560, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
