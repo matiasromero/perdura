@@ -423,9 +423,16 @@ export const levels = [
       },
       {
         slug: "nexus",
-        reviewed: "2026-12-17",
+        reviewed: "2026-12-18",
         tested: true,
-        sources: ["nexus"],
+        sources: [
+          "nexus/how-nexus-works",
+          "nexus/operations",
+          "nexus/error-handling",
+          "nexus/endpoints",
+          "nexus/security",
+          "develop/typescript/nexus/feature-guide",
+        ],
       },
       {
         slug: "volume",

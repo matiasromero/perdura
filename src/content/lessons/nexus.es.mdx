@@ -1,23 +1,167 @@
 <Stage name="idea">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="name">El nombre de un Workflow ajeno</h2>
+
+Repuestos y Reparaciones compartían el Namespace `workshop-prd`. Para reservar una pantalla, Reparaciones iniciaba el Workflow de Repuestos como Child Workflow, por su nombre, como propone la <Lesson to="child-workflows" /> para el proceso de otro grupo:
+
+<ExampleCode file="nexus/workflows.ts" only="repairWithChild" />
+
+Un lunes, Repuestos renombró ese Workflow y lo partió en dos. Las reparaciones nuevas dejaron de avanzar. Nadie había decidido que `'reservePartWorkflow'`, sus argumentos y la cola `parts` fueran una interfaz pública. Lo eran: Reparaciones los tenía escritos en su código.
+
+<h2 id="contract">Un contrato en lugar de un nombre</h2>
+
+Ahora Repuestos tiene su Namespace, `parts-prd`, adonde un child no llega: se crea en el Namespace del padre (<Lesson to="namespaces-and-task-queues" />). Ofrece un servicio Nexus con una operación, `reservePart`: recibe la reparación y la pieza, y devuelve una reserva. Reparaciones la llama así:
+
+<ExampleCode file="nexus/workflows.ts" only="repairWorkflow" />
+
+Nombra un **Endpoint**, `parts`, la operación y su entrada. No nombra un Workflow, ni una cola, ni un Namespace: la cola y el Namespace los dice el Endpoint, y el Workflow lo elige el **handler** de Repuestos, el código que atiende la operación.
+
+<Diagram>
+  <Programs>
+    <Program name="Worker de Reparaciones">
+      Se conecta a `workshop-prd` y ejecuta `repairWorkflow`.
+      <Call>“Operación `reservePart`, por el Endpoint `parts`.”</Call>
+    </Program>
+    <Program name="Worker de Repuestos">
+      Se conecta a `parts-prd`. Tiene el handler y el Workflow.
+      <Call>“¿Hay trabajo en la cola `parts`?”</Call>
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Guarda los dos Namespaces y el Endpoint que los une.
+    <Piece name="workshop-prd">`repair-17`, con la operación en su historial.</Piece>
+    <Piece name="Endpoint parts">Lleva cada llamada a la cola `parts` de `parts-prd`.</Piece>
+    <Piece name="parts-prd">`reserve-repair-17`, el Workflow que eligió Repuestos.</Piece>
+  </Service>
+</Diagram>
+
+**Con Nexus, un equipo ofrece operaciones con nombre, entrada y salida. Quien llama no sabe si detrás hay un Workflow, ni cuál, así que el otro equipo puede cambiarlo.**
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="rename">Repuestos cambia lo suyo</h2>
+
+Reparaciones tiene dos versiones: `repairWorkflow`, con Nexus, y `repairWithChild`, con un Worker de Repuestos que sigue en `workshop-prd`. Las dos terminan.
+
+<Question
+  ask="1. Repuestos renombra su Workflow a `holdPartWorkflow`, también en su handler, y reinicia sus Workers. ¿Qué pasa con una reparación nueva en cada versión?"
+  options={["Child: falla, con el error en su historial. Nexus: termina bien.", "Child: espera, sin error en su historial. Nexus: termina bien.", "Las dos esperan hasta que Reparaciones despliegue un cambio."]}
+  right={2}
+>
+  El child se crea igual, con el nombre viejo. El Worker de Repuestos ya no lo tiene: el child falla su turno una y otra vez, y la reparación espera sin error. Con Nexus, el handler ya inicia `holdPartWorkflow`.
+</Question>
+
+<Question
+  ask="2. Ahora Repuestos renombra la operación del contrato a `holdPart`. ¿Qué pasa con la próxima reparación, que todavía pide `reservePart`?"
+  options={["Termina bien: el Endpoint no cambió.", "Espera: el handler no la encuentra y se reintenta.", "Falla enseguida: el handler no la encuentra."]}
+  right={3}
+>
+  El handler responde `NOT_FOUND`, un error que no se reintenta. El contrato es la interfaz: cambiarlo rompe a quien llama, pero a la vista.
+</Question>
+
+El historial de `repair-17`, sin los turnos del Worker:
+
+<EventHistory of="nexus/repair-17" brief caption="La reparación 17, con Nexus" />
+
+<Question
+  ask="3. Para reservar la pantalla, Repuestos ejecutó un Workflow con una Activity. ¿Dónde están sus Events?"
+  options={["En este historial, entre el Event 6 y el 10.", "En el historial de `reserve-repair-17`, en `parts-prd`.", "En ningún lado: una operación Nexus no guarda Events."]}
+  right={2}
+>
+  El historial de quien llama guarda la operación: entrada, inicio y resultado. `NexusOperationStarted` lleva además un enlace al Workflow de Repuestos, para depurar; Reparaciones no lo usa.
+</Question>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="pieces">Cuatro piezas, dos dueños</h2>
+
+**El contrato** es código que comparten los dos equipos:
+
+<ExampleCode file="nexus/service.ts" />
+
+**El handler**, en el Worker de Repuestos, inicia un Workflow con un Id que sale de la reparación:
+
+<ExampleCode file="nexus/parts-handler.ts" />
+
+**El Endpoint** se crea con el CLI:
+
+```bash
+temporal operator nexus endpoint create \
+  --name parts \
+  --target-namespace parts-prd \
+  --target-task-queue parts
+```
+
+**La llamada**, en `repairWorkflow`, nombra el Endpoint y pone un plazo a la operación entera.
+
+<h2 id="kinds">Dos clases de operación</h2>
+
+- **Síncrona:** el handler devuelve el resultado en la misma solicitud, que tiene un plazo de 10 s según la documentación. En una prueba, un handler que tardaba 11 s se reintentó una y otra vez.
+- **Asíncrona,** la del ejemplo: el handler inicia un Workflow y responde enseguida. El resultado llega cuando el Workflow termina; en Temporal Cloud, hasta 60 días después.
+
+Un Workflow admite 30 operaciones en curso por defecto: con 31, su turno falló con <code>Pending<wbr />Nexus<wbr />Operations<wbr />Limit<wbr />Exceeded</code>. Y cada par de Namespace que llama y Endpoint tiene un **circuit breaker**: tras 5 errores reintentables seguidos, deja de enviar durante 60 s.
+
+<h2 id="twice">Puede llegar dos veces</h2>
+
+Nexus entrega cada operación al menos una vez. En una prueba, el handler inició el Workflow y falló antes de responder. Con el Id `reserve-repair-17`, el reintento de la misma llamada encontró el mismo Workflow. Con un Id al azar, hubo dos reservas. Otra llamada con el mismo `repairId`, mientras ese Workflow corre, falla sin reintentos. El handler debe ser idempotente (<Lesson to="idempotency" />).
+
+<h2 id="errors">Qué errores llegan a Reparaciones</h2>
+
+Con un `Error` común del handler, o con el Worker de Repuestos apagado, la llamada se reintenta, cada vez más espaciada, hasta el plazo. Un error no reintentable, como `NOT_FOUND`, o el fallo del Workflow de Repuestos llegan enseguida, como `NexusOperationFailure`.
+
+<h2 id="edges">Un handler, no una URL</h2>
+
+Nexus llama a un handler en un Worker; una API HTTP se llama desde una Activity. En Temporal Cloud, solo los Namespaces de la lista de un Endpoint pueden llamarlo; en un servicio propio, decide tu Authorizer, y sin uno cualquier Namespace puede llamarlo. También sirve dentro de un Namespace: un Endpoint hacia `workshop-prd` funcionó igual.
+
+<Note>Nexus es GA. En TypeScript, `service`, `operation` y `serviceHandler` de `nexus-rpc` 0.0.3 están marcados como experimentales; `WorkflowRunOperationHandler` y `startWorkflow` del SDK 1.28, no.</Note>
+
+<h2 id="production">En producción</h2>
+
+- **Versiona el contrato como una API, y publica sus plazos y errores.** Agrega campos opcionales y no cambies los que existen. Para un cambio incompatible, un servicio nuevo junto al viejo, hasta que nadie llame al viejo.
+- **Pon en la entrada el dato del que sale el Workflow Id,** como `repairId`.
+- **Mantén siempre Workers del handler,** o las llamadas agotan su plazo y abren el circuit breaker.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Cobros quiere ofrecerle `chargeCard` a Reparaciones, y los dos están en `workshop-prd`. ¿Puede usar Nexus?"
+  options={["No: Nexus solo une Namespaces distintos.", "Sí, si quieren el contrato sin separar Namespaces.", "No: en un mismo Namespace van los Child Workflows."]}
+  right={2}
+>
+  Nexus pide un Endpoint, no dos Namespaces. El contrato protege a Reparaciones aunque compartan `workshop-prd`.
+</Question>
+
+<Question
+  ask="El Worker de Repuestos se cae dos días, y Reparaciones llama con `scheduleToCloseTimeout: '1 day'`. ¿Qué pasa con `reservePart`?"
+  options={["Se reintenta desde el comienzo del Workflow.", "Espera, y sigue cuando el Worker vuelve.", "Falla al cumplirse el día, por el plazo."]}
+  right={3}
+>
+  Los reintentos llegan solo hasta el plazo: con uno de 2 minutos, `reservePart` falló con un `TimeoutFailure`, y la reparación con ella.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/nexus">examples/nexus</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con `temporal server start-dev --namespace workshop-prd --namespace parts-prd`.
+2. En otra terminal, crea el Endpoint: `temporal operator nexus endpoint create --name parts --target-namespace parts-prd --target-task-queue parts`.
+3. Inicia, cada uno en su terminal, `node parts-worker.ts`, `node parts-worker.ts workshop-prd` (Repuestos para la versión con child) y `node worker.ts`.
+4. En otra, `node client.ts` muestra `repair-17: { reservationId: 'hold-repair-17' }`, y `node client.ts repairWithChild 18` también termina.
+5. En `parts-workflows.ts` y `parts-handler.ts`, reemplaza `reservePartWorkflow` por `holdPartWorkflow` y reinicia los Workers de Repuestos.
+6. `node client.ts repairWorkflow 19` termina. `node client.ts repairWithChild 20` espera, y un Worker de Repuestos muestra `Failed to initialize workflow of type 'reservePartWorkflow'`. Detén el Client con Ctrl+C.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Un Child Workflow por nombre hace del nombre, los argumentos y la cola de otro equipo una interfaz que nadie decidió.
+2. Con Nexus, quien llama conoce un Endpoint, una operación y sus tipos. El otro equipo decide qué hay detrás y puede cambiarlo.
+3. Una operación puede llegar dos veces y tiene plazos: hazla idempotente y versiona su contrato como una API.
 
 </Stage>
