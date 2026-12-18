@@ -349,6 +349,29 @@ test("options are as tall as the chosen panel, which starts in one place, withou
   await context.close();
 });
 
+test("choices on a row are as far apart as any two, short names and long ones", async ({
+  page,
+}) => {
+  await page.goto("/es/learn/schedules/practice/");
+  const group = page.getByRole("group", { name: "¿Qué Overlap Policy tiene el Schedule?" });
+  for (const width of [1440, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Where each choice starts and where its name ends, which a column wider
+    // than a short name would leave far apart.
+    const places = await group.locator("label").evaluateAll((labels) =>
+      labels.map((label) => {
+        const { left, top } = label.getBoundingClientRect();
+        const { right } = label.querySelector(":scope > span")!.getBoundingClientRect();
+        return { left, top, end: right };
+      }),
+    );
+    expect(places.map(({ top }) => top)).toEqual(Array(3).fill(places[0].top));
+    const gaps = places.slice(1).map(({ left }, index) => left - places[index].end);
+    expect(Math.min(...gaps)).toBeGreaterThan(0);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+  }
+});
+
 // What each part of the diagram of 0.3 says, what its programs tell the
 // service, and the pieces the service holds. The service's pieces come after
 // a blank line, so MDX hands them over outside the paragraph.

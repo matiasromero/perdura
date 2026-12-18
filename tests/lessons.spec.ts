@@ -969,10 +969,12 @@ test("a name in code moves to the next line in one piece, and one longer than th
   await page.goto("/es/learn/timeouts/explanation/");
   expect(await linesOf(code("workflowExecutionTimeout"))).toEqual(["workflowExecutionTimeout"]);
 
-  // In a narrow column, a name in capitals breaks after its underscore, not
-  // between two capitals. An option writes its name twice, the second time
-  // bold and hidden: the one a reader sees, and the other, break alike.
-  await page.setViewportSize({ width: 1140, height: 900 });
+  // In a row narrower than itself, a name in capitals breaks after its
+  // underscore, not between two capitals. An option writes its name twice, the
+  // second time bold and hidden: the one a reader sees, and the other, break
+  // alike. An option has a row of its own when it needs one, and this name
+  // fits in that row at 320 px: it takes a screen narrower than that.
+  await page.setViewportSize({ width: 280, height: 900 });
   await page.goto("/es/learn/workflow-id/practice/");
   const [shown, bold] = await code("'TERMINATE_EXISTING'").all();
   await expect(shown).toBeVisible();
