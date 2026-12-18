@@ -903,9 +903,11 @@ test("a name in code moves to the next line in one piece, and one longer than th
     "-opentelemetry",
   ]);
 
-  // In the options of a question.
-  await page.goto("/es/learn/find-and-follow/practice/");
-  expect(await linesOf(code("TemporalReportedProblems"))).toEqual(["TemporalReported", "Problems"]);
+  // In an option of a question, which used to push the page wider than the screen.
+  await page.goto("/es/learn/read-an-event-history/practice/");
+  expect(await linesOf(main.locator("label code", { hasText: "WorkflowExecutionCompleted" }))).toEqual(
+    ["WorkflowExecution", "Completed"],
+  );
 
   // A command breaks at its spaces, and a flag stays whole, its two hyphens too.
   await page.goto("/es/learn/read-an-event-history/recap/");
