@@ -406,7 +406,9 @@
 
 /* Nothing ran: the outline of where it would have been, with a bar across as
    its icon has. Its stroke is as dark as one that worked, so the bar tells them
-   apart, not the fill. */
+   apart, not the fill. The bar across lies on the line of the rail, which
+   starts at the middle too: moved up by half its height it falls between two
+   rows of pixels, and is drawn as a blur. */
 .row[data-as="skipped"] .bar {
   border-color: var(--text);
   background: var(--surface);
@@ -420,7 +422,6 @@
   left: 0;
   border-top: inherit;
   border-top-width: var(--stroke);
-  translate: 0 -50%;
   content: "";
 }
 
