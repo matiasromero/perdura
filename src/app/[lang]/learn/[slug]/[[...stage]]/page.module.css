@@ -152,6 +152,13 @@
   font-weight: 600;
 }
 
+/* A cell of words does not end in a line of one word, where it can take as
+   many lines without it. Not one with code: there a name would be cut to even
+   the lines. */
+.lesson > table :is(th, td):not(:has(code)) {
+  text-wrap: pretty;
+}
+
 /* Once inside the lesson, its title only says where you are. */
 .lesson:not([data-stage="idea"]) h1 {
   font-size: 1.25rem;

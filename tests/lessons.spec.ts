@@ -1955,6 +1955,21 @@ test("only a row's name that is one word of plain text is marked", async ({ page
   await unmarked("Slots");
 });
 
+test("a cell of words does not end in a line of one word, and takes no more lines for it", async ({ page }) => {
+  const main = page.getByRole("main");
+  // "primero?" alone on a phone, and "one" alone on a desktop.
+  for (const [width, path, text] of [
+    [390, "/es/learn/architecture-review/explanation/", "¿Qué límite encuentra primero?"],
+    [1440, "/en/learn/schedules/explanation/", "Cancels the previous one"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    const lines = await linesOf(main.locator("table :is(th, td)", { hasText: text }));
+    expect(lines.length, text).toBe(2);
+    expect(lines[1].trim(), text).toContain(" ");
+  }
+});
+
 test("a name that is all its cell says stays whole where its column has room, and one in a sentence leaves its column to the words", async ({
   page,
 }) => {
