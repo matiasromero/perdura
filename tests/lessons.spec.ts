@@ -64,14 +64,15 @@ test("the path lists every lesson with its summary", async ({ page }) => {
     "Operar",
     "Diseñar",
   ]);
+  // Not "Nivel 1. 4", which reads as lesson 1.4.
   await expect(levels.getByRole("paragraph").filter({ hasText: /^Nivel/ })).toHaveText([
-    "Nivel 0. 4 lecciones",
-    "Nivel 1. 4 lecciones",
-    "Nivel 2. 6 lecciones",
-    "Nivel 3. 6 lecciones",
-    "Nivel 4. 5 lecciones",
-    "Nivel 5. 6 lecciones",
-    "Nivel 6. 4 lecciones",
+    "Nivel 0 · 4 lecciones",
+    "Nivel 1 · 4 lecciones",
+    "Nivel 2 · 6 lecciones",
+    "Nivel 3 · 6 lecciones",
+    "Nivel 4 · 5 lecciones",
+    "Nivel 5 · 6 lecciones",
+    "Nivel 6 · 4 lecciones",
   ]);
 
   // Every lesson can be read, so none says it: its number, its title and its idea.
@@ -89,6 +90,16 @@ test("the path lists every lesson with its summary", async ({ page }) => {
 test("every lesson of the path has a page in both languages", async ({ page, request }) => {
   for (const lang of ["es", "en"]) {
     await page.goto(`/${lang}/path/`);
+    if (lang === "en")
+      await expect(page.getByRole("region").getByRole("paragraph").filter({ hasText: /^Level/ })).toHaveText([
+        "Level 0 · 4 lessons",
+        "Level 1 · 4 lessons",
+        "Level 2 · 6 lessons",
+        "Level 3 · 6 lessons",
+        "Level 4 · 5 lessons",
+        "Level 5 · 6 lessons",
+        "Level 6 · 4 lessons",
+      ]);
     const links = await page
       .locator("main li a")
       .evaluateAll((elements) => elements.map((link) => (link as HTMLAnchorElement).pathname));

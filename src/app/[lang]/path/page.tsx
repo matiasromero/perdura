@@ -32,7 +32,8 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
             <h2 id={`level-${level.id}`}>{texts.levels[level.id].name}</h2>
             <p>{texts.levels[level.id].outcome}</p>
             <p className={styles.count}>
-              {fill(t.level, { number: level.number })}.{" "}
+              {/* Not a full stop: "Nivel 1. 4" reads as lesson 1.4, listed below. */}
+              {fill(t.level, { number: level.number })} ·{" "}
               {fill(t.levelCount, { total: level.lessons.length })}
             </p>
           </div>
