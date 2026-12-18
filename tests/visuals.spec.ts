@@ -364,7 +364,7 @@ test("the programs of a drawing line up, row by row", async ({ page }) => {
     return y + height;
   };
   for (const lang of ["es", "en"])
-    for (const width of [390, 768, 1440]) {
+    for (const width of [640, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}/learn/bottlenecks/`);
       const drawing = page.locator("[data-wide]").filter({ has: page.locator("dd > p") });
@@ -372,8 +372,9 @@ test("the programs of a drawing line up, row by row", async ({ page }) => {
       expect(programs).toHaveLength(3);
       const part = (program: Locator, path: string) => program.locator(`:scope > div > dd > ${path}`);
       const [first, second] = programs;
-      // Stacked, as before: one under the other, with room between them.
-      if (width === 390) {
+      // Stacked, as before: one under the other, with room between them. 640 px
+      // is the widest stacked width, so a breakpoint moved down is caught too.
+      if (width === 640) {
         expect((await box(second)).y).toBeGreaterThan((await bottom(first)) + 1);
         continue;
       }
@@ -398,6 +399,12 @@ test("the programs of a drawing line up, row by row", async ({ page }) => {
         near(groups[program].y, groups[0].y);
         near(pieces[program].y, pieces[0].y);
       }
+      // In each Worker the pieces start under its call, not over it.
+      const gap = await part(first, "dl").evaluate((group) =>
+        parseFloat(getComputedStyle(group).marginTop),
+      );
+      for (const program of [0, 1])
+        near(groups[program].y, calls[program].y + calls[program].height + gap);
       // What is left over goes under the last piece, not between them.
       const between = (program: Locator) =>
         Promise.all([
