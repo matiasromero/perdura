@@ -744,7 +744,9 @@ test("sets names of code in the code font", async ({ page }) => {
 });
 
 // A number stays with what it counts: a no-break space, as wide as a space.
-test("keeps a wait with its number, in what it says and on its button", async ({ page }) => {
+test("keeps a wait with its number, in what it says, on its button and in its Events", async ({
+  page,
+}) => {
   const nbsp = "\u00a0";
   await page.goto(at("wait", 3));
   await button(page, "No").click();
@@ -758,6 +760,10 @@ test("keeps a wait with its number, in what it says and on its button", async ({
   expect(await narration(page).textContent()).toBe(
     `Pasaron los 3${nbsp}días y el Timer venció, sin ningún Worker encendido.`,
   );
+  const said = (type: string) =>
+    page.locator("tbody tr", { hasText: type }).locator("div > span").first().textContent();
+  expect(await said("TimerStarted")).toBe(`Empezó la espera de 3${nbsp}días`);
+  expect(await said("TimerFired")).toBe(`Pasaron los 3${nbsp}días`);
   await page.goto(at("quote", 2));
   await button(page, "No").click();
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 10${nbsp}segundos`);

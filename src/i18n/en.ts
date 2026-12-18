@@ -258,7 +258,7 @@ export const en: Dictionary = {
       "ActivityTaskStarted createQuote": "A Worker took the quote",
       "ActivityTaskCompleted createQuote": "The quote was ready",
       TimerStarted: "The 3-day wait started",
-      TimerFired: "The 3 days went by",
+      TimerFired: "The 3\u00a0days went by",
       "ActivityTaskScheduled remindCustomer": "A reminder was requested",
       "ActivityTaskStarted remindCustomer": "A Worker took the reminder",
       "ActivityTaskCompleted remindCustomer": "The customer was reminded",
