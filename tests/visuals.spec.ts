@@ -313,8 +313,9 @@ const outline = (row: Locator) =>
 //   away from its rounded corners.
 // - Its top and bottom edges over its last part, as long as the dashed end of a
 //   lost result, min(24px, 50%), and 3 px short of its end and its corner.
-// - Four rows at its middle, from 3 px in to 3 px before its end: the two the
-//   bar across is drawn on, and the rows two above and two below them.
+// - Four rows at its middle, from 3 px in to 3 px before its end: the one the
+//   bar across is drawn on, the one above it, and the rows two above and two
+//   below those.
 const across = (row: Locator) =>
   row.locator("[aria-hidden=true] > span").evaluate((bar) => {
     const figure = bar.closest("figure")!;
@@ -409,29 +410,19 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
         expect(pixels, `${text}, ${where}`).toContain(edge.color);
         expect(pixels.filter((pixel) => pixel !== edge.color), `${text}, ${where}`).not.toEqual([]);
       } else expect(pixels, `${text}, ${where}`).toEqual(pixels.map(() => edge.color));
-    // The bar across one that never ran is 1 px moved up by half of it: it is
-    // drawn on the two rows at the middle, as a blend of the stroke and the fill
-    // on each (measured). Each is one colour from end to end, and not both the
-    // fill. Together they hold the whole line, a·stroke + (1 - a)·fill above and
-    // (1 - a)·stroke + a·fill below, so above + below - fill is the stroke,
-    // however the line falls on them. Two rows away, and in a bar that ran,
-    // there is only the fill.
+    // The bar across one that never ran starts at the middle, where the line
+    // of its rail does: it is one row, the one below the middle, all the
+    // stroke's colour from end to end, and the row above it is the fill. Moved
+    // up by half of itself it fell between the two, and both were a blur. Two
+    // rows away, and in a bar that ran, there is only the fill.
     const fill = within[0];
     expect(upper.length, text).toBeGreaterThan(3);
-    expect([...over, ...under], `${text}, middle`).toEqual([...over, ...under].map(() => fill));
-    if (kind === "skipped") {
-      for (const line of [upper, lower])
-        expect(line, `${text}, middle`).toEqual(line.map(() => line[0]));
-      expect([upper[0], lower[0]].filter((pixel) => pixel !== fill), text).not.toEqual([]);
-      const [above, below, behind, line] = [upper[0], lower[0], fill, edge.color].map((pixel) =>
-        pixel.match(/\d+/g)!.map(Number),
-      );
-      expect(
-        line.map((value, i) => Math.abs(above[i] + below[i] - behind[i] - value) <= 3),
-        `${text}, colour across`,
-      ).toEqual([true, true, true]);
-    } else
-      expect([...upper, ...lower], `${text}, middle`).toEqual([...upper, ...lower].map(() => fill));
+    expect([...over, ...upper, ...under], `${text}, middle`).toEqual(
+      [...over, ...upper, ...under].map(() => fill),
+    );
+    expect(lower, `${text}, across`).toEqual(
+      lower.map(() => (kind === "skipped" ? edge.color : fill)),
+    );
     // Then how: the ::before draws it, and the bar's own border is none.
     expect(own, text).toBe("0px");
     expect(edge, text).toEqual({ content: '""', style, color, width });
