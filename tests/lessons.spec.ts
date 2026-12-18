@@ -1486,6 +1486,60 @@ test("the histories of a group of options keep their columns where the others ha
   for (const end of ends) expect(Math.abs(end - ends[0])).toBeLessThanOrEqual(0.5);
 });
 
+test("a table narrower than 45rem keeps its cells as close as on a phone, and its lines too", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  // Where the names start, where the first id ends, and where each line of the
+  // second row starts, from the left of the history.
+  const cells = (history: Locator) =>
+    history.evaluate((figure) => {
+      const { left } = figure.getBoundingClientRect();
+      const { cells } = figure.querySelector("tbody tr") as HTMLTableRowElement;
+      const range = document.createRange();
+      range.selectNodeContents(cells[0].lastChild!);
+      return {
+        name: cells[1].getBoundingClientRect().left - left,
+        id: range.getBoundingClientRect().right - left,
+        lines: [...figure.querySelectorAll("tbody tr:nth-child(2) i")].map(
+          (line) => line.getBoundingClientRect().left - left,
+        ),
+      };
+    });
+  const near = (actual: number[], expected: number[], where: string) => {
+    expect(actual.length, where).toBe(expected.length);
+    actual.forEach((x, index) => expect(Math.abs(x - expected[index]), where).toBeLessThanOrEqual(1));
+  };
+  // At 768px a history of the page column is 42rem wide. The ids take 2.75rem
+  // and keep 0.75rem from the names, where a wider one has 3.75rem and 1.25rem.
+  for (const [width, name, gap] of [
+    [768, 44, 12],
+    [1440, 60, 20],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/es/learn/read-an-event-history/practice/");
+    const history = await cells(main.locator("figure:has(table)").first());
+    near([history.name, history.name - history.id], [name, gap], `at ${width}px`);
+  }
+  // An explained one: 3rem and 0.75rem for each of its two lines, which start
+  // 0.625rem in and 0.25rem apart, as on a phone. A wider one leaves 0.875rem
+  // a line, and its lines start 1rem in, 0.375rem apart.
+  await page.goto("/es/learn/continue-as-new/practice/");
+  await main.getByRole("radio").first().check();
+  const run = (name: RegExp) => cells(main.locator("figure", { has: page.getByRole("table", { name }) }));
+  for (const [width, name, lines] of [
+    [768, 72, [10, 22]],
+    [1440, 88, [16, 30]],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const first = await run(/primera/);
+    near([first.name, ...first.lines], [name, ...lines], `at ${width}px`);
+    // The second run, in an answer, is narrower than 40rem: laid out as on a phone.
+    const second = await run(/segunda/);
+    near([second.name, ...second.lines], [56, 10], `at ${width}px`);
+  }
+});
+
 test("a history narrower than 40rem is laid out as on a phone, on a wider screen too", async ({
   page,
 }) => {

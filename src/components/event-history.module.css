@@ -67,10 +67,10 @@
 }
 
 /* In a history of 40rem or more, a table, the name of each Event is on one
-   line: as wide as the longest, --type characters, each with the spacing it
-   inherits, 0.005em of the body's 1.125rem. nowrap does not hold its <wbr>, so
-   the width alone keeps it whole: 0.25rem spare for a font that lays out a
-   little wider, which the cell takes from its padding. */
+   line: its box is as wide as the longest name, --type characters, each with
+   the spacing it inherits, 0.005em of the body's 1.125rem, and 0.25rem spare
+   for a font that lays out a little wider, which the cell takes from its
+   padding. */
 @container (width >= 40rem) {
   .history td:nth-child(2):not([colspan]) {
     padding-right: 1rem;
@@ -79,7 +79,6 @@
   .history td:nth-child(2):not([colspan]) code {
     display: inline-block;
     min-width: calc(var(--type) * (1ch + 0.005625rem) + 0.25rem);
-    white-space: nowrap;
   }
 
   @container (width < 45rem) {
@@ -112,10 +111,11 @@
 
 /* One line for the execution and one for each step that is open at the same
    time, from the Event that opens it to the one that closes it. --lines is how
-   many the history needs, and --room how many it leaves room for. */
+   many the history needs, and --room how many it leaves room for: the padding
+   keeps the id clear of the lines it has. */
 .history[data-explained] :is(th, td):first-child {
   width: calc(3.75rem + var(--room) * 0.875rem);
-  padding-left: calc(1.25rem + var(--room) * 0.875rem);
+  padding-left: calc(1.25rem + var(--lines) * 0.875rem);
 }
 
 .lines {
@@ -175,7 +175,7 @@
 
   .history[data-explained] :is(th, td):first-child {
     width: calc(3rem + var(--room) * 0.75rem);
-    padding-left: calc(0.875rem + var(--room) * 0.75rem);
+    padding-left: calc(0.875rem + var(--lines) * 0.75rem);
   }
 
   .lines {
@@ -221,7 +221,7 @@
 
   .history[data-explained] td:first-child {
     width: auto;
-    padding-left: calc(0.875rem + var(--room) * 0.75rem);
+    padding-left: calc(0.875rem + var(--lines) * 0.75rem);
   }
 
   .history td:nth-child(2):not(:last-child) {
