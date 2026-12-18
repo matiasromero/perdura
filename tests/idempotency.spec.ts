@@ -693,6 +693,9 @@ test("on a phone, a line of chargeCard that does not fit goes on below, beside i
   await page.setViewportSize({ width: 320, height: 640 });
   // The second attempt, on the line that sends the request.
   await page.goto(at("with-key", 3));
+  // The page is first the one of step 0: its lines are read once it shows the
+  // step asked for. The marks are still there.
+  await expect.poll(() => marksOf(page)).toEqual(["2 Intento 1: falló", "2 Intento 2: en curso"]);
   const lines = await phoneCode(page);
   expect(lines.map(({ rows }) => rows.join(""))).toEqual(keyed);
   expect(lines.find(({ rows }) => rows[0] === "    headers: { ")?.rows).toEqual([
@@ -702,8 +705,7 @@ test("on a phone, a line of chargeCard that does not fit goes on below, beside i
   ]);
   for (const line of lines.filter(({ rows }) => rows.length > 1)) expect(line.further).toBe(true);
   expect(lines.every(({ marks, inside, behind }) => marks && inside && behind)).toBe(true);
-  // The marks and the coloured line are still there, behind both its rows.
-  expect(await marksOf(page)).toEqual(["2 Intento 1: falló", "2 Intento 2: en curso"]);
+  // The coloured line is still there, behind both its rows.
   await expect(page.locator("[data-active]")).toHaveText([keyed[request.keyed]]);
   expect(lines[request.keyed].rows).toEqual(["  const response = ", "await fetch(url, {"]);
 });

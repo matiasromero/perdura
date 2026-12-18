@@ -862,12 +862,14 @@ test("on a phone, a line of the Workflow that does not fit goes on below, beside
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(at("quote", 6));
+  // The page is first the one of step 0: its lines are read once it shows the
+  // step asked for. The marks of both Workers are still there.
+  await expect.poll(() => marksOf(page)).toEqual(["murió", "ejecutado"]);
   const lines = await phoneCode(page);
   expect(lines.map(({ rows }) => rows.join(""))).toEqual(code);
   expect(lines[1].rows).toEqual(["  const quote = ", "await createQuote(", "id);"]);
   for (const line of lines.filter(({ rows }) => rows.length > 1)) expect(line.further).toBe(true);
   expect(lines.every(({ marks, inside, behind }) => marks && inside && behind)).toBe(true);
-  // The marks of both Workers, and the coloured line, are still there.
-  expect(await marksOf(page)).toEqual(["murió", "ejecutado"]);
+  // And the coloured line.
   await expect(page.locator("[data-active]")).toHaveCount(1);
 });
