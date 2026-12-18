@@ -15,13 +15,13 @@ En el bucle, cada `await` espera un diagnóstico antes de pedir el siguiente. Co
   <Track name="oneByOne">
     <Span from={0} to={2} as="done">`laptop-1`</Span>
     <Span from={2} to={4} as="done">`laptop-2`</Span>
-    <Span from={4} to={24.2} as="done">de `laptop-3` a `laptop-12`, una por una</Span>
+    <Span from={4} to={24.2} as="done">las otras 10, una por una</Span>
   </Track>
   <Track name="allAtOnce">
     <Span from={0} to={2} as="done">las 12 a la vez</Span>
   </Track>
   <Track name="Historial de allAtOnce" saved>
-    <Span from={0} to={0}>12 `ActivityTaskScheduled` seguidos</Span>
+    <Span from={0} to={0}>12 `ActivityTaskScheduled`</Span>
     <Span from={2} to={2} as="done">12 `ActivityTaskCompleted`</Span>
   </Track>
 </Timeline>

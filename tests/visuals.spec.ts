@@ -483,7 +483,7 @@ test("on a desktop the words of a timeline fit beside it, and all of them get th
     [
       "/es/learn/child-workflows/",
       "",
-      ["ActivityTaskScheduled seguidos", "12 ActivityTaskCompleted"],
+      ["las otras 10, una por una", "12 ActivityTaskScheduled", "12 ActivityTaskCompleted"],
     ],
     ["/en/learn/child-workflows/", "", ["one at a time"]],
     ["/es/learn/worker-versioning/", "", ["ejecuta workflows-2.0.ts"]],
