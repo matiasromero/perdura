@@ -1,23 +1,203 @@
 <Stage name="idea">
 
-<h2 id="pending">Pending</h2>
+<h2 id="block-48">The copy stops at block 48</h2>
+
+Before repairing a laptop, the shop copies its data with the `copyData` Activity. The real copy takes an hour; this example shortens it to 60 blocks of one second.
+
+After block 48, the Worker dies. The service does not see it die (<Lesson to="timeouts" />): it only notices that the answer is missing. It waits for the whole `startToCloseTimeout`, which is longer than the slowest copy, and attempt 2 starts from zero.
+
+A **Heartbeat** is a message the Activity sends while it works. It says two things: **I am alive** and **I got this far**.
+
+<Timeline title="Without Heartbeat" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
+  <Track name="Worker A">
+    <Span from={0} to={48} as="lost">blocks 1 to 48</Span>
+  </Track>
+  <Moment at={48}>Worker A dies</Moment>
+  <Track name="Worker B">
+    <Span from={48} to={91} as="wait">no work</Span>
+    <Span from={91} to={151} as="done">blocks 1 to 60</Span>
+  </Track>
+  <Track name="Start-To-Close" saved>
+    <Span from={0} to={90} as="failed">attempt 1, no answer</Span>
+    <Span from={91} to={151} as="done">attempt 2</Span>
+  </Track>
+</Timeline>
+
+<Timeline title="With Heartbeat" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
+  <Track name="Worker A">
+    <Span from={0} to={44} as="done">blocks 1 to 44, reported</Span>
+    <Span from={44} to={48} as="lost">blocks 45 to 48</Span>
+  </Track>
+  <Moment at={48}>Worker A dies</Moment>
+  <Track name="Worker B">
+    <Span from={48} to={51} as="wait">no work</Span>
+    <Span from={51} to={67} as="done">blocks 45 to 60</Span>
+  </Track>
+  <Track name="Heartbeat" saved>
+    <Span from={44} to={50} as="failed">6 s without one; keeps 44</Span>
+  </Track>
+</Timeline>
+
+With “I am alive”, the service notices the silence within seconds. With “I got this far”, attempt 2 goes on from the last block that reached the service.
+
+<h2 id="code">One call in the copy, one timeout in the Workflow</h2>
+
+<ExampleCode file="heartbeat/activities.ts" only="copyData" />
+
+<ExampleCode file="heartbeat/workflows.ts" only="copyData" />
+
+`heartbeat(block)` sends both things. The next attempt reads that block in `activityInfo().heartbeatDetails`. `heartbeatTimeout` is how much silence the service tolerates.
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pending</h2>
+<h2 id="shorter">A shorter timeout is not enough</h2>
+
+Without Heartbeat, someone lowers `startToCloseTimeout` to 30 s to notice the crash sooner.
+
+<Question
+  ask="1. What happens to a 60 s copy in which no Worker dies?"
+  options={["It ends at 60 s: the timeout only cuts a dead Worker.", "It never ends: every attempt is cut at 30 s and starts from zero.", "It ends in attempt 2: it goes on from block 30."]}
+  right={2}
+>
+  Start-To-Close limits every attempt: the service cannot tell a slow copy from a dead Worker.
+</Question>
+
+<h2 id="three-runs">Three copies, the same dead Worker</h2>
+
+Back at 90 s, the copy ran three times, and each time Worker A died after block 48.
+
+<Question
+  ask="2. If the copy calls `heartbeat()` without passing the block, when and from where does it go on?"
+  options={["At 91 s, from block 0.", "At 51 s, from block 0.", "At 51 s, after block 44."]}
+  right={2}
+>
+  Saying it is alive is enough to notice the crash, but attempt 2 does not know how far attempt 1 got: it copies all 60 blocks.
+</Question>
+
+<Options ask="What does the copy send?">
+  <Option name="Nothing">
+
+    With no `heartbeatTimeout`, it ends at 151 s. It copies 48 blocks twice.
+
+    <Timeline title="Without Heartbeat" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={48} as="lost">blocks 1 to 48</Span>
+      </Track>
+      <Moment at={48}>Worker A dies</Moment>
+      <Track name="Worker B">
+        <Span from={91} to={151} as="done">blocks 1 to 60</Span>
+      </Track>
+      <Track name="Start-To-Close" saved>
+        <Span from={0} to={90} as="failed">attempt 1, no answer</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="That it is alive">
+
+    It ends at 111 s. It copies 48 blocks twice.
+
+    <Timeline title="With `heartbeat()`" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={48} as="lost">blocks 1 to 48</Span>
+      </Track>
+      <Moment at={48}>Worker A dies</Moment>
+      <Track name="Worker B">
+        <Span from={51} to={111} as="done">blocks 1 to 60</Span>
+      </Track>
+      <Track name="Heartbeat" saved>
+        <Span from={44} to={50} as="failed">6 s without a Heartbeat</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="Life and progress">
+
+    It ends at 67 s. It copies 4 blocks twice.
+
+    <Timeline title="With `heartbeat(block)`" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={44} as="done">blocks 1 to 44</Span>
+        <Span from={44} to={48} as="lost">blocks 45 to 48</Span>
+      </Track>
+      <Moment at={48}>Worker A dies</Moment>
+      <Track name="Worker B">
+        <Span from={51} to={67} as="done">blocks 45 to 60</Span>
+      </Track>
+      <Track name="Heartbeat" saved>
+        <Span from={44} to={50} as="failed">6 s without one; keeps 44</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pending</h2>
+<h2 id="two-things">Each half of the message needs something different</h2>
+
+- **“I am alive” needs `heartbeatTimeout`.** Every Heartbeat that arrives restarts the count. If it runs out, the attempt fails and the Retry Policy decides, as with Start-To-Close. With no Heartbeats, the attempt fails at 6 s.
+- **“I got this far” is the argument of `heartbeat`.** The service keeps the last one next to the pending Activity and hands it to the next attempt. Heartbeats leave no Events in the history:
+
+<EventHistory of="heartbeat/progress" brief caption="The copy with progress: only attempt 2 is there" />
+
+<h2 id="behind">The saved progress arrives late</h2>
+
+The SDK does not send every call to `heartbeat`: it sends one and, for 80% of `heartbeatTimeout` (4.8 s here), keeps only the latest in the Worker's memory. That pause never goes over 60 s, and without `heartbeatTimeout` it is 30 s: both are Worker options.
+
+That is why the last Heartbeat that arrived said 44: the next ones died with Worker A, and blocks 45 to 48 were copied twice. **Every block has to tolerate being repeated.** Copying a block again writes the same bytes in the same place; sending a message again does not (<Lesson to="idempotency" />).
+
+<h2 id="from-the-loop">The Heartbeat comes from the work that advances</h2>
+
+If a separate timer sends the Heartbeats, they keep arriving even when the copy hangs. In a test, with the copy stuck at block 30, the service noticed nothing until Start-To-Close, at 90 s. Call `heartbeat` inside the loop. With one long call and no loop, a timer proves only that the Worker is alive.
+
+<h2 id="production">In production</h2>
+
+- **Choose a `heartbeatTimeout` several times longer than the time between two calls to `heartbeat`.** In a test, an 8 s block with a 6 s timeout failed a healthy attempt.
+- **Set `startToCloseTimeout` as well.** It closes the attempt of a copy that reports but never ends; the hung code stays on the Worker and keeps one of its slots, so the operation that hangs needs its own timeout.
+- **Save a position, not the data.** What you pass to `heartbeat` travels to the service on every send.
+- **Let cancellation stop the work.** It arrives in the answer to a Heartbeat, and your code sees it through `cancellationSignal()` or `sleep`, not through `heartbeat` (<Lesson to="cancel-or-terminate" />): without Heartbeat, a copy canceled at 10 s went on to block 60.
+- **If the parts are few, use one Activity per part.** Each one is retried on its own; for thousands of blocks, a single one with Heartbeat keeps the history small.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pending</h2>
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="You call `heartbeat(block)` but forget `heartbeatTimeout`. The Worker dies after block 48. What happens?"
+  options={["It goes on at 51 s, after block 44.", "It goes on at 91 s, from block 0.", "It goes on at 91 s, after block 30."]}
+  right={3}
+>
+  Nobody counts the silence, so the service waits for Start-To-Close. The progress does arrive, every 30 s: the last Heartbeat said 30.
+</Question>
+
+<Question
+  ask="An Activity sends a message to each of 500 customers, with `heartbeat(i)` after each send. The Worker dies. What can happen?"
+  options={["No customer gets two messages.", "Some customers get two messages.", "All 500 customers get two messages."]}
+  right={2}
+>
+  The next attempt starts from the last Heartbeat that arrived, which can be behind: whatever was sent after it goes out again.
+</Question>
+
+<h2 id="run">Kill a Worker in the middle of the copy</h2>
+
+The project is <Repository path="examples/heartbeat">examples/heartbeat</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go into that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. Start two Workers, each in its own terminal, with `node worker.ts`.
+3. In a fourth one, run `node client.ts`. One Worker shows `attempt 1 dies at 48 s` and exits. The other shows `attempt 2 starts at 51 s, after block 44`.
+4. Change `heartbeat(block)` to `heartbeat()` in `activities.ts`. Stop the Worker that is left, start both again and repeat step 3: attempt 2 starts at 51 s, but `after block 0`.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. A Heartbeat says “I am alive” and “I got this far”. The first needs `heartbeatTimeout`; the second, an argument.
+2. Start-To-Close is not enough for a long task: a short one cuts healthy copies, and a long one delays recovery.
+3. The saved progress arrives late. What is done after the last Heartbeat has to tolerate being repeated.
 
 </Stage>
