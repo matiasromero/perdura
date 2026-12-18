@@ -359,6 +359,39 @@ test("a run longer than the line breaks before a dot or after a bracket, and ins
   ]);
 });
 
+test("a run that would not fit on the line below starts on the line above, and breaks after its bracket", async ({
+  page,
+}) => {
+  // The space before it is no place to break: the line breaks after the
+  // bracket, as a call is broken by hand, not before the run and again in it.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/en/learn/cancel-or-terminate/");
+  expect(await textsOf(line(page, "if (isCancellation(err))"))).toEqual([
+    "    if (isCancellation(",
+    "err)) {",
+  ]);
+  // While the run up to its bracket fits on the first line, to its last
+  // character.
+  await page.goto("/en/learn/data-size-and-privacy/explanation/");
+  expect(await textsOf(line(page, "encoding: Buffer.from("))).toEqual([
+    "      encoding: Buffer.from(",
+    "'binary/encrypted'),",
+  ]);
+  // A run with no bracket, or none that fits there, still goes down whole
+  // where it fits, and a keyword with what follows it.
+  await page.goto("/en/learn/test-days-in-seconds/");
+  expect(await textsOf(line(page, "import assert from"))).toEqual([
+    "import assert ",
+    "from 'node:assert/strict';",
+  ]);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/en/learn/patching/practice/");
+  expect(await rowsOf(line(page, "if (patched('safety-inspection'))"))).toEqual([
+    { text: "  if (patched(", left: 0 },
+    { text: "'safety-inspection')) {", left: 5 },
+  ]);
+});
+
 // What a whole block gives when it is selected and copied.
 const copied = (block: Locator) =>
   block.evaluate((block) => {
