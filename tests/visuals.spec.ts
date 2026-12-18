@@ -760,13 +760,13 @@ test("the pieces of the service fill their rows, with none alone", async ({ page
     // Three: one row where a third of the band holds the names of the pieces
     // whole, and the comma after one on its line; narrower, two and one, as
     // before, rather than a name in two or a line that starts with a comma.
-    for (const width of [641, 720, 721, 768]) {
+    for (const width of [641, 736, 737, 768]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}/learn/nexus/`);
       const three = (await columns(page)).pieces;
       expect(three).toHaveLength(3);
       near(three[1].top, three[0].top);
-      if (width > 720) near(three[2].top, three[0].top);
+      if (width > 736) near(three[2].top, three[0].top);
       else expect(three[2].top).toBeGreaterThan(three[0].top);
       const broken = await page
         .locator("[data-wide]")

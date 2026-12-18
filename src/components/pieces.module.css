@@ -74,8 +74,9 @@
 }
 
 /* With pieces, the programs share their rows: name, sentence, call and pieces.
-   Pieces in the same place start together; a shorter program keeps the space
-   between its pieces, and what is left over in each goes under its last piece. */
+   Pieces in the same place start together, so a program whose pieces say less
+   has more room between them; what is left over in each goes under its last
+   piece. */
 @supports (grid-template-rows: subgrid) {
   @media (width > 40rem) {
     /* The rows of each program are the rows of all: no gap between them. Room
@@ -169,10 +170,11 @@
 }
 
 /* As many columns as pieces, up to three, so that they line up with as many
-   programs above. Four would leave one alone on a row: two rows of two. Three
-   only where a third of the band holds a name like reserve-repair-17 whole,
-   with the comma after it. */
-@media (width > 45rem) {
+   programs above. Four would leave one alone on a row: two rows of two; seven
+   or ten would still leave one, and no drawing has that many. Three only where
+   a third of the band holds a name like reserve-repair-17 whole, with the comma
+   after it, and some room to spare for a font that sets a little wider. */
+@media (width > 46rem) {
   .saved .group {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
