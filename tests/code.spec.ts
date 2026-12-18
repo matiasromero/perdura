@@ -93,6 +93,38 @@ const cutIn = (page: Page) =>
     return [...cut];
   });
 
+// No row of a line below its first starts with a space, drawn before the code
+// of that row: the lines of every option, as above. Only a piece can start a
+// row, and each piece starts a text.
+const spaced = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const found = new Set<string>();
+    const box = (text: Node, index: number) => {
+      const range = document.createRange();
+      range.setStart(text, index);
+      range.setEnd(text, index + 1);
+      return range.getClientRects()[0];
+    };
+    const look = () => {
+      for (const line of main.querySelectorAll("pre span[style*='--indent']")) {
+        let above: DOMRect | undefined;
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          const first = box(text, 0);
+          if (text.textContent![0] === " " && first && above && first.top - above.top > 4)
+            found.add(line.textContent!.slice(0, 40));
+          above = box(text, text.textContent!.length - 1) ?? above;
+        }
+      }
+    };
+    look();
+    main.querySelectorAll("fieldset[class*='_options'] input").forEach((radio) => {
+      (radio as HTMLInputElement).checked = true;
+      look();
+    });
+    return [...found];
+  });
+
 for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
   test(`${number} shows its code whole at every width, in every stage, language and option`, async ({
     page,
@@ -105,6 +137,7 @@ for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 800 });
           expect(await cutIn(page), `${path} at ${width}px`).toEqual([]);
+          expect(await spaced(page), `${path} at ${width}px`).toEqual([]);
         }
       }
   });
@@ -268,6 +301,56 @@ test("a line breaks at a space, but not after a keyword nor inside a short strin
   ]);
 });
 
+test("a row that starts with what follows a keyword starts where the others do", async ({
+  page,
+}) => {
+  // The space after the keyword is not drawn at the start of the row below:
+  // the name starts that row, as far in as the next.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/en/learn/durable-execution/");
+  const declaration = line(page, "export async function repairWorkflow");
+  expect(await rowsOf(declaration)).toEqual([
+    { text: "export async function", left: 0 },
+    { text: "repairWorkflow(id: ", left: 3 },
+    { text: "string) {", left: 3 },
+  ]);
+  // A keyword after another stays on the first line, and leaves the name the
+  // room of a line below, three characters in.
+  await page.goto("/en/learn/schedules/explanation/");
+  expect(await rowsOf(line(page, "export async function reportWorkflow"))).toEqual([
+    { text: "export async function", left: 0 },
+    { text: "reportWorkflow(): ", left: 3 },
+    { text: "Promise<string> {", left: 3 },
+  ]);
+  await page.goto("/en/learn/cancel-or-terminate/");
+  const scope = line(page, "await CancellationScope");
+  expect(await rowsOf(scope)).toEqual([
+    { text: "      await", left: 0 },
+    { text: "CancellationScope", left: 9 },
+    { text: ".nonCancellable(", left: 9 },
+  ]);
+  // Where the keyword and its name fit on a row, they are a space apart.
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await rowsOf(scope)).toEqual([
+    { text: "      await CancellationScope", left: 0 },
+    { text: ".nonCancellable(", left: 9 },
+  ]);
+  await page.setViewportSize({ width: 430, height: 800 });
+  await page.goto("/en/learn/durable-execution/");
+  expect(await rowsOf(declaration)).toEqual([
+    { text: "export async function repairWorkflow(id: ", left: 0 },
+    { text: "string) {", left: 3 },
+  ]);
+  // Even where the two would not fit on a line below in the narrowest box: a
+  // keyword that follows no space where the line may break stays on its row,
+  // and so does its name, while it fits there.
+  await page.goto("/en/learn/continue-as-new/");
+  expect(await textsOf(line(page, "export async function deviceFileWorkflow"))).toEqual([
+    "export async function deviceFileWorkflow(",
+    "file: DeviceFile): Promise<void> {",
+  ]);
+});
+
 test("a run longer than the line breaks before a dot or after a bracket, and inside a name only when it must", async ({
   page,
 }) => {
@@ -305,7 +388,7 @@ test("a run longer than the line breaks before a dot or after a bracket, and ins
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/en/learn/continue-as-new/");
   expect(await rowsOf(line(page, "continueAsNew<typeof deviceFileWorkflow>"))).toEqual([
-    { text: "  await continueAsNew<typeof ", left: 0 },
+    { text: "  await continueAsNew<typeof", left: 0 },
     { text: "deviceFileWorkflow>(", left: 5 },
     { text: "file);", left: 5 },
   ]);
@@ -324,6 +407,67 @@ test("a run longer than the line breaks before a dot or after a bracket, and ins
     "npm install ",
     "@temporalio",
     "/workflow@1.28.0",
+  ]);
+});
+
+test("a run that would not fit on the line below starts on the line above, and breaks after its bracket", async ({
+  page,
+}) => {
+  // The space before it is no place to break: the line breaks after the
+  // bracket, as a call is broken by hand, not before the run and again in it.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/en/learn/cancel-or-terminate/");
+  expect(await textsOf(line(page, "if (isCancellation(err))"))).toEqual([
+    "    if (isCancellation(",
+    "err)) {",
+  ]);
+  // While the run up to its bracket fits on the first line, to its last
+  // character.
+  await page.goto("/en/learn/data-size-and-privacy/explanation/");
+  expect(await textsOf(line(page, "encoding: Buffer.from("))).toEqual([
+    "      encoding: Buffer.from(",
+    "'binary/encrypted'),",
+  ]);
+  // The run is the rest of the line, spaces and all.
+  await page.goto("/en/learn/test-days-in-seconds/");
+  expect(await textsOf(line(page, "expireQuote: async (quote: Quote)"))).toEqual([
+    "      expireQuote: async (",
+    "quote: Quote) => {",
+  ]);
+  // One that fits on the line below goes down whole.
+  await page.goto("/en/learn/signal-query-update/");
+  expect(await textsOf(line(page, "setHandler(partShipped, (shipment)"))).toEqual([
+    "  setHandler(partShipped, ",
+    "(shipment) => {",
+  ]);
+  // A run with no bracket, or none that fits there, still goes down whole
+  // where it fits, and a keyword with what follows it.
+  await page.goto("/en/learn/test-days-in-seconds/");
+  expect(await textsOf(line(page, "import assert from"))).toEqual([
+    "import assert ",
+    "from 'node:assert/strict';",
+  ]);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/en/learn/patching/practice/");
+  expect(await rowsOf(line(page, "if (patched('safety-inspection'))"))).toEqual([
+    { text: "  if (patched(", left: 0 },
+    { text: "'safety-inspection')) {", left: 5 },
+  ]);
+  // Where the first line cannot hold the run up to its bracket, the run goes
+  // down as it did: the call stays whole, and a name is not broken on the
+  // first line.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/en/learn/data-size-and-privacy/explanation/");
+  expect(await textsOf(line(page, "'encryption-key-id': Buffer.from("))).toEqual([
+    "      'encryption-key-id': ",
+    "Buffer.from(currentKey),",
+  ]);
+  await page.setViewportSize({ width: 412, height: 800 });
+  await page.goto("/en/learn/nexus/explanation/");
+  expect(await textsOf(line(page, "reservePart: new WorkflowRunOperationHandler"))).toEqual([
+    "  reservePart: ",
+    "new WorkflowRunOperationHandler((",
+    "ctx, request) =>",
   ]);
 });
 
@@ -382,6 +526,14 @@ test("a block copies and reads as the code it shows", async ({ page }) => {
   ];
   expect(await code.textContent()).toBe(lines.join(""));
   expect(await copied(code)).toBe(`\n${lines.join("\n")}`);
+  // Its first line breaks at the space after function, which is not drawn
+  // there, and is still copied and read aloud.
+  expect(await textsOf(code.locator("span[style*='--indent']").first())).toEqual([
+    "export async function",
+    "repairWorkflow(id: ",
+    "string) {",
+  ]);
+  expect(await code.innerText()).toContain(lines[0]);
 });
 
 test("a block is no Tab stop: its lines fit, so there is nothing to scroll", async ({ page }) => {

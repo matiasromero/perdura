@@ -37,9 +37,10 @@ export const phoneCode = (page: Page) =>
           range.setStart(text, index);
           range.setEnd(text, index + 1);
           const rect = range.getClientRects()[0];
-          if (!rect) continue;
-          if (rect.top - top > 4) rows.push({ text: "", left: Math.round(rect.left) });
-          top = rect.top;
+          // A space that collapses where a row ends has no box: it is still
+          // text of that row.
+          if (rect && rect.top - top > 4) rows.push({ text: "", left: Math.round(rect.left) });
+          top = rect?.top ?? top;
           rows[rows.length - 1].text += text.textContent![index];
           // A space draws nothing, and one at the end of a row hangs past it.
           if (/\s/.test(text.textContent![index])) continue;
