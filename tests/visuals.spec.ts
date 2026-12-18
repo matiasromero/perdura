@@ -778,6 +778,61 @@ test("words that need more room than 40% of the drawing get just what they need,
   near(ends[widest], (await rooms(labels))[widest].right);
 });
 
+test("on a phone the line of a moment hides behind the name of a track, and under the axis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/es/learn/heartbeat/");
+  const figure = page.locator("figure").filter({ hasText: "Con Heartbeat" });
+  const moment = figure.getByRole("paragraph").filter({ hasText: "muere el Worker A" });
+  const x = await instant(moment);
+  // Beside a short name, the name hides it from one side of the drawing to the other.
+  const name = figure.getByRole("paragraph").filter({ hasText: /^Worker B$/ });
+  const end = await name.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().right;
+  });
+  expect(end).toBeLessThan(x - 10);
+  expect(await onTop(name, x, middle)).toBe(true);
+  // The tracks start a little below the axis, and the line with them: a piece of
+  // it under the axis would pass for a tick.
+  expect(await onTop(moment.locator("xpath=.."), x, (box) => box.y + 2)).toBe(true);
+});
+
+// Where each line of a label's words starts and ends, after its icon.
+const extents = (label: Locator) =>
+  label.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    range.setStartAfter(element.querySelector("svg")!);
+    const height = parseFloat(getComputedStyle(element).lineHeight);
+    const found: { top: number; left: number; right: number }[] = [];
+    for (const { top, left, right, width } of range.getClientRects()) {
+      if (!width) continue;
+      const line = found.find((other) => Math.abs(other.top - top) < height / 2);
+      if (line) [line.left, line.right] = [Math.min(line.left, left), Math.max(line.right, right)];
+      else found.push({ top, left, right });
+    }
+    return found.map(({ left, right }) => right - left);
+  });
+
+test("on a desktop a label that still takes two lines takes two of about the same length", async ({
+  page,
+}) => {
+  // Filled one line at a time, the second would hold a word or two.
+  await page.setViewportSize({ width: 768, height: 900 });
+  for (const [path, text] of [
+    ["/es/learn/worker-versioning/", "repairDevice en 1.0, sin inspección"],
+    ["/en/learn/worker-versioning/", "repairDevice on 1.0, no inspection"],
+  ]) {
+    await page.goto(path);
+    const lengths = await extents(words(page.locator("main"), text));
+    expect(lengths, text).toHaveLength(2);
+    expect(Math.min(...lengths) / Math.max(...lengths), text).toBeGreaterThan(0.6);
+  }
+});
+
 test("a label that takes two lines starts both under its first word, not under its icon", async ({
   page,
 }) => {
