@@ -271,7 +271,7 @@ Defaults de 1.28.0, según el [código](https://github.com/temporalio/sdk-typesc
 | `maxConcurrentActivityTaskExecutions` | 100 | Slots de Activity |
 | `maxConcurrentLocalActivityExecutions` | 100 | Slots de Local Activity |
 | `maxConcurrentNexusTaskExecutions` | 100 | Slots de Nexus |
-| `workflowTaskPollerBehavior`, `activityTaskPollerBehavior` | Máximo fijo de 5 | Pollers. Acepta `autoscaling` |
+| `workflowTaskPollerBehavior`, `activityTaskPollerBehavior` | Máximo fijo de 10, sin pasar de los slots | Pollers. Acepta `autoscaling`, que empieza en 5 (entre 1 y 100) |
 | `maxCachedWorkflows` | Según el heap | Cache de Workflows (sticky) |
 | `workflowThreadPoolSize` | 1 con `reuseV8Context` | Threads del sandbox |
 | `stickyQueueScheduleToStartTimeout` | 10 s | Espera en la sticky queue |
