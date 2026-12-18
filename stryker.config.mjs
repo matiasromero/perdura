@@ -62,6 +62,10 @@ const config = {
   // copies of it at once took up to twice as long as the first pass, alone.
   timeoutFactor: 3,
   timeoutMS: 30_000,
+  // The first pass runs the whole suite once, with one worker. That takes
+  // minutes, and on a busy machine more than the five that are the default,
+  // which stops the run before its first mutant.
+  dryRunTimeoutMinutes: 20,
   thresholds: { high: 95, low: 90, break: 90 },
 };
 
