@@ -753,18 +753,27 @@ const drawing = (history: Locator, table: boolean) =>
       const top = Math.round(note.getBoundingClientRect().top);
       parts.push({
         what: "the rule above the note",
-        is: "note",
+        is: "rule",
         points: pixels(across, top, top + 1),
       });
     }
+    // The colours of the design, not of what draws with them: a line or a rule
+    // drawn in the background's colour, or in any other, must fail.
+    const token = (name: string) => {
+      const probe = document.createElement("span");
+      probe.style.cssText = `display: none; color: var(${name})`;
+      figure.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    };
     return {
       parts,
       level,
       colors: {
-        stroke: getComputedStyle(figure.querySelector("i")!).borderLeftColor,
-        background: getComputedStyle(figure).backgroundColor,
-        rule: getComputedStyle(table ? rows[0].cells[0] : rows[0]).borderTopColor,
-        note: note && getComputedStyle(note).borderTopColor,
+        stroke: token("--saved-completed"),
+        background: token("--saved"),
+        rule: token("--saved-divider"),
       },
     };
   }, table);
@@ -805,7 +814,11 @@ test("lesson 1.3 draws each line of a history, the rules between its rows, and n
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 1400 });
       const where = `${name} at ${width}px`;
+      // The picture is cut to the screen: what is below it would read as black.
+      const { height } = (await history.boundingBox())!;
+      expect(height, `${where}, fits on the screen`).toBeLessThanOrEqual(page.viewportSize()!.height);
       const { parts, level, colors } = await drawing(history, width > 640);
+      expect(new Set(Object.values(colors)).size, `${where}, the colours`).toBe(3);
       // Narrower than 40rem, the head is where the first row is.
       const head = width > 640 ? [] : await firstRow(history);
       const colours = await painted(history, [...parts.flatMap(({ points }) => points), ...head]);
