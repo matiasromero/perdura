@@ -1,0 +1,558 @@
+{
+  "events": [
+    {
+      "eventId": "1",
+      "eventTime": "2026-12-17T23:58:42.549536Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_STARTED",
+      "taskId": "1048617",
+      "workflowExecutionStartedEventAttributes": {
+        "workflowType": {
+          "name": "repairWorkflow"
+        },
+        "taskQueue": {
+          "name": "repairs",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "IjE4Ig=="
+            }
+          ]
+        },
+        "workflowTaskTimeout": "10s",
+        "originalExecutionRunId": "01a28671-9d75-7829-9e09-1f51d29fceba",
+        "identity": "95462@workshop",
+        "firstExecutionRunId": "01a28671-9d75-7829-9e09-1f51d29fceba",
+        "attempt": 1,
+        "firstWorkflowTaskBackoff": "0s",
+        "header": {},
+        "workflowId": "repair-18"
+      }
+    },
+    {
+      "eventId": "2",
+      "eventTime": "2026-12-17T23:58:42.549605Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048618",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "repairs",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "3",
+      "eventTime": "2026-12-17T23:58:42.551465Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048623",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "2",
+        "identity": "95326@workshop",
+        "requestId": "1218512f-cf52-49cf-aaff-6536697ac3f2",
+        "historySizeBytes": "275",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        }
+      }
+    },
+    {
+      "eventId": "4",
+      "eventTime": "2026-12-17T23:58:42.562994Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048628",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "2",
+        "startedEventId": "3",
+        "identity": "95326@workshop",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        },
+        "sdkMetadata": {
+          "coreUsedFlags": [
+            1,
+            3,
+            2,
+            4
+          ],
+          "sdkName": "temporal-typescript",
+          "sdkVersion": "1.28.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "5",
+      "eventTime": "2026-12-17T23:58:42.563042Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048629",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "1",
+        "activityType": {
+          "name": "createQuote"
+        },
+        "taskQueue": {
+          "name": "repairs",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "IjE4Ig=="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "10s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "4",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "100s"
+        },
+        "useWorkflowBuildId": true
+      }
+    },
+    {
+      "eventId": "6",
+      "eventTime": "2026-12-17T23:58:42.563066Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048633",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "5",
+        "identity": "95326@workshop",
+        "requestId": "7142a02e-7ab7-47de-91f5-4da6b382e3eb",
+        "attempt": 1,
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        }
+      }
+    },
+    {
+      "eventId": "7",
+      "eventTime": "2026-12-17T23:58:42.566445Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1048634",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "MTIw"
+            }
+          ]
+        },
+        "scheduledEventId": "5",
+        "startedEventId": "6",
+        "identity": "95326@workshop"
+      }
+    },
+    {
+      "eventId": "8",
+      "eventTime": "2026-12-17T23:58:42.566457Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048635",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "95326@workshop-ebc69cc481f748cfaca6bb514ee3594c",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "repairs"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "9",
+      "eventTime": "2026-12-17T23:58:42.567609Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048639",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "8",
+        "identity": "95326@workshop",
+        "requestId": "adb484d9-f72d-4f88-b8a7-a320993953bd",
+        "historySizeBytes": "1213",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        }
+      }
+    },
+    {
+      "eventId": "10",
+      "eventTime": "2026-12-17T23:58:42.574202Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048643",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "8",
+        "startedEventId": "9",
+        "identity": "95326@workshop",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        },
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "11",
+      "eventTime": "2026-12-17T23:58:42.574228Z",
+      "eventType": "EVENT_TYPE_TIMER_STARTED",
+      "taskId": "1048644",
+      "timerStartedEventAttributes": {
+        "timerId": "1",
+        "startToFireTimeout": "259200s",
+        "workflowTaskCompletedEventId": "10"
+      }
+    },
+    {
+      "eventId": "12",
+      "eventTime": "2026-12-17T23:58:43.766414Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED",
+      "taskId": "1048647",
+      "workflowExecutionSignaledEventAttributes": {
+        "signalName": "approve",
+        "input": {},
+        "identity": "temporal-cli:user@workshop"
+      }
+    },
+    {
+      "eventId": "13",
+      "eventTime": "2026-12-17T23:58:43.766453Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048648",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "95326@workshop-ebc69cc481f748cfaca6bb514ee3594c",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "repairs"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "14",
+      "eventTime": "2026-12-17T23:58:43.767717Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048652",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "13",
+        "identity": "95326@workshop",
+        "requestId": "0b0202c4-ead1-49c2-85a5-4cc72c166536",
+        "historySizeBytes": "1822",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        }
+      }
+    },
+    {
+      "eventId": "15",
+      "eventTime": "2026-12-17T23:58:43.778067Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048657",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "13",
+        "startedEventId": "14",
+        "identity": "95326@workshop",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        },
+        "sdkMetadata": {
+          "langUsedFlags": [
+            2
+          ]
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "16",
+      "eventTime": "2026-12-17T23:58:43.778109Z",
+      "eventType": "EVENT_TYPE_TIMER_CANCELED",
+      "taskId": "1048658",
+      "timerCanceledEventAttributes": {
+        "timerId": "1",
+        "startedEventId": "11",
+        "workflowTaskCompletedEventId": "15",
+        "identity": "95326@workshop"
+      }
+    },
+    {
+      "eventId": "17",
+      "eventTime": "2026-12-17T23:58:43.778143Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048659",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "2",
+        "activityType": {
+          "name": "orderPart"
+        },
+        "taskQueue": {
+          "name": "repairs",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "IjE4Ig=="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "10s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "15",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "100s"
+        },
+        "useWorkflowBuildId": true
+      }
+    },
+    {
+      "eventId": "18",
+      "eventTime": "2026-12-17T23:58:43.778163Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048662",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "17",
+        "identity": "95326@workshop",
+        "requestId": "78839cf4-d930-4eaa-86a9-1af144822994",
+        "attempt": 1,
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        }
+      }
+    },
+    {
+      "eventId": "19",
+      "eventTime": "2026-12-17T23:58:43.781393Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1048663",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "YmluYXJ5L251bGw="
+              }
+            }
+          ]
+        },
+        "scheduledEventId": "17",
+        "startedEventId": "18",
+        "identity": "95326@workshop"
+      }
+    },
+    {
+      "eventId": "20",
+      "eventTime": "2026-12-17T23:58:43.781411Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048664",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "95326@workshop-ebc69cc481f748cfaca6bb514ee3594c",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "repairs"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "21",
+      "eventTime": "2026-12-17T23:58:43.783050Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048668",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "20",
+        "identity": "95326@workshop",
+        "requestId": "ceead389-68eb-480f-a04e-6a4daeb8d06c",
+        "historySizeBytes": "2791",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        }
+      }
+    },
+    {
+      "eventId": "22",
+      "eventTime": "2026-12-17T23:58:43.792643Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048673",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "20",
+        "startedEventId": "21",
+        "identity": "95326@workshop",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        },
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "23",
+      "eventTime": "2026-12-17T23:58:43.792683Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048674",
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "3",
+        "activityType": {
+          "name": "chargeCard"
+        },
+        "taskQueue": {
+          "name": "repairs",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "IjE4Ig=="
+            },
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "MTIw"
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "10s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "22",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "100s"
+        },
+        "useWorkflowBuildId": true
+      }
+    },
+    {
+      "eventId": "24",
+      "eventTime": "2026-12-17T23:58:43.792702Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048677",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "23",
+        "identity": "95326@workshop",
+        "requestId": "e4b27586-5b5d-4032-8ea1-0b62e6a90a4f",
+        "attempt": 1,
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        }
+      }
+    },
+    {
+      "eventId": "25",
+      "eventTime": "2026-12-17T23:58:43.795791Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1048678",
+      "activityTaskCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "YmluYXJ5L251bGw="
+              }
+            }
+          ]
+        },
+        "scheduledEventId": "23",
+        "startedEventId": "24",
+        "identity": "95326@workshop"
+      }
+    },
+    {
+      "eventId": "26",
+      "eventTime": "2026-12-17T23:58:43.795803Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048679",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "95326@workshop-ebc69cc481f748cfaca6bb514ee3594c",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "repairs"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "27",
+      "eventTime": "2026-12-17T23:58:43.797344Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048683",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "26",
+        "identity": "95326@workshop",
+        "requestId": "2663f27c-09a4-4c80-923f-4f1af3dbc42f",
+        "historySizeBytes": "3722",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        }
+      }
+    },
+    {
+      "eventId": "28",
+      "eventTime": "2026-12-17T23:58:43.803050Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048687",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "26",
+        "startedEventId": "27",
+        "identity": "95326@workshop",
+        "workerVersion": {
+          "buildId": "@temporalio/worker@1.28.0+fd7ebf3bd647a6f5c62bdef4658e2a3dfd9816c08f4f3009bc2bf9634a994d7f"
+        },
+        "sdkMetadata": {},
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "29",
+      "eventTime": "2026-12-17T23:58:43.803094Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED",
+      "taskId": "1048688",
+      "workflowExecutionCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "InJlcGFpcmVkIg=="
+            }
+          ]
+        },
+        "workflowTaskCompletedEventId": "28"
+      }
+    }
+  ]
+}

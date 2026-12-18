@@ -221,7 +221,13 @@ export const levels = [
         slug: "replay-in-ci",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["develop/safe-deployments"],
+        sources: [
+          "develop/safe-deployments",
+          "develop/typescript/best-practices/testing-suite",
+          "workflow-execution",
+          "troubleshooting/execution-failures",
+          "workflow-definition",
+        ],
       },
       {
         slug: "patching",
