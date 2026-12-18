@@ -626,6 +626,39 @@ test("a rule in the service separates its name from its pieces, and nothing else
   }
 });
 
+// The boxes above the line and the pieces of the service below it, left to right.
+const columns = async (page: Page) => {
+  const drawing = page.locator("[data-wide]").filter({ has: page.locator("dl") });
+  const [programs, service] = [
+    drawing.locator(":scope > div").first(),
+    drawing.locator(":scope > div").last(),
+  ];
+  const boxes = await programs.locator(":scope > dl").evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().left),
+  );
+  const group = service.locator("dl:has(> div > dt)").last();
+  const pieces = await group.locator(":scope > div").evaluateAll((elements) =>
+    elements.map((element) => {
+      const { left, top, width } = element.getBoundingClientRect();
+      return { left, top, width };
+    }),
+  );
+  return { boxes, pieces, width: (await group.boundingBox())!.width };
+};
+
+test("the columns of the service start where the programs above them do", async ({ page }) => {
+  for (const lang of ["es", "en"])
+    for (const width of [768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/learn/who-does-what/`);
+      const { boxes, pieces } = await columns(page);
+      expect(boxes).toHaveLength(2);
+      expect(pieces).toHaveLength(2);
+      near(pieces[0].left, boxes[0]);
+      near(pieces[1].left, boxes[1]);
+    }
+});
+
 test("a flag moves to the next line in one piece", async ({ page }) => {
   await page.goto("/es/learn/who-does-what/recap/");
   const steps = page.locator("main ol code");

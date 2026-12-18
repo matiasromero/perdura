@@ -31,11 +31,13 @@
   background: var(--process);
 }
 
-/* Side by side when each one has room for a short sentence. */
+/* Side by side when each one has room for a short sentence. The gap between
+   columns is the one between programs, so that the columns of the band start
+   where the boxes above them do. */
 .group {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-  gap: 1.25rem clamp(2rem, 5vw, 4rem);
+  gap: 1.25rem clamp(1.25rem, 4vw, 3rem);
 }
 
 .group:empty {
