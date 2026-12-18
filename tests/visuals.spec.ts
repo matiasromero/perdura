@@ -399,6 +399,80 @@ test("a program says what it does, and its call rests on the line", async ({ pag
   }
 });
 
+// The contrast of two computed colours, as WCAG defines it.
+const contrast = (...colors: string[]) => {
+  const [light, dark] = colors
+    .map((color) => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)!
+        .slice(0, 3)
+        .map((value) => {
+          const channel = Number(value) / 255;
+          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    })
+    .sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+test("a link inside the service of a drawing reads on the dark blue and shows its focus", async ({
+  page,
+}) => {
+  for (const lang of ["es", "en"])
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/learn/architecture-review/recap/`);
+      const drawing = page.locator("[data-wide]");
+      const service = drawing.locator(":scope > div").last();
+      const background = await service.evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      );
+      expect(background).toBe(navy);
+
+      // The colour of the words around it, underlined, and readable.
+      const links = await service.locator("a").evaluateAll((elements) =>
+        elements.map((link) => ({
+          color: getComputedStyle(link).color,
+          around: getComputedStyle(link.closest("dd")!).color,
+          line: getComputedStyle(link).textDecorationLine,
+        })),
+      );
+      expect(links.length).toBeGreaterThan(0);
+      for (const { color, around, line } of links) {
+        expect(color).toBe(around);
+        expect(line).toBe("underline");
+        expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
+      }
+
+      // Reached with the keyboard, its ring stands out from the dark blue.
+      const first = service.locator("a").first();
+      await first.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      const ring = await first.evaluate((link) => ({
+        visible: link === document.activeElement && link.matches(":focus-visible"),
+        style: getComputedStyle(link).outlineStyle,
+        width: parseFloat(getComputedStyle(link).outlineWidth),
+        color: getComputedStyle(link).outlineColor,
+      }));
+      expect(ring.visible).toBe(true);
+      expect(ring.style).toBe("solid");
+      expect(ring.width).toBeGreaterThanOrEqual(2);
+      expect(ring.color).not.toBe(background);
+      expect(contrast(ring.color, background)).toBeGreaterThanOrEqual(3);
+
+      // Above the line, a link keeps the site's colour.
+      const above = drawing.locator(":scope > div").first().locator("a").first();
+      const [color, around] = await above.evaluate((link) => [
+        getComputedStyle(link).color,
+        getComputedStyle(link.closest("dd")!).color,
+      ]);
+      expect(color).toBe("rgb(9, 77, 157)");
+      expect(color).not.toBe(around);
+    }
+});
+
 test("the programs of a drawing line up, row by row", async ({ page }) => {
   // Two Workers with the same three pieces, to compare, and a supplier with one
   // piece and no call. Their texts take a different number of lines.
