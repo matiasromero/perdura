@@ -51,7 +51,8 @@
   font-weight: 600;
 }
 
-/* Room for two digits, the units of one under those of the other. */
+/* Room for two digits, the units of one under those of the other. The padding
+   keeps them as far in as the caption, where the width is a little short. */
 .history :is(th, td):first-child {
   position: relative;
   width: 3.75rem;
@@ -213,15 +214,14 @@
     border: 0;
   }
 
-  .history td:first-child {
+  /* The id ends where its column leaves 0.75rem, after the room of the lines,
+     and starts as far left as two digits need: the units of one under those
+     of the other. The explained ones too, whose table rules weigh more. */
+  .history td:first-child,
+  .history[data-explained] td:first-child {
     grid-row: 1 / 3;
     width: auto;
-    padding-left: 0.75rem;
-  }
-
-  .history[data-explained] td:first-child {
-    width: auto;
-    padding-left: calc(0.875rem + var(--lines) * 0.75rem);
+    padding-left: 0;
   }
 
   .history td:nth-child(2):not(:last-child) {

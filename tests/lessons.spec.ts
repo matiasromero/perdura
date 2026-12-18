@@ -1560,6 +1560,67 @@ test("a table narrower than 45rem keeps its cells as close as on a phone, and it
   }
 });
 
+test("the ids of a history end under each other on a phone too, clear of its lines", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  // Where the text of each id starts and ends, where the caption's starts, and
+  // the right of the last line drawn beside the id, from the left of the history.
+  const ids = (history: Locator) =>
+    history.evaluate((figure) => {
+      const { left } = figure.getBoundingClientRect();
+      const text = (node: Node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getBoundingClientRect();
+      };
+      return {
+        caption: text(figure.querySelector("figcaption")!).left - left,
+        ids: [...figure.querySelectorAll("tbody td:first-child")]
+          .filter((cell) => cell.lastChild?.nodeType === Node.TEXT_NODE)
+          .map((cell) => {
+            const id = text(cell.lastChild!);
+            const lines = [...cell.querySelectorAll("i[data-line]")].map(
+              (line) => line.getBoundingClientRect().left + line.clientLeft - left,
+            );
+            return {
+              digits: cell.textContent!.length,
+              start: id.left - left,
+              end: id.right - left,
+              line: Math.max(...lines),
+            };
+          }),
+      };
+    });
+  for (const path of ["/es/learn/continue-as-new/practice/", "/es/learn/read-an-event-history/practice/"]) {
+    await page.goto(path);
+    // The first run of continue-as-new is explained, the other is not.
+    const history = main.locator("figure:has(table)").first();
+    const explained = (await history.getAttribute("data-explained")) !== null;
+    expect(explained, path).toBe(path.includes("continue-as-new"));
+    // On a phone, on a wider screen where the history is narrower than 40rem,
+    // and in a table: the units of 10 end under those of 9.
+    for (const width of [390, 641, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const { caption, ids: all } = await ids(history);
+      const where = `${path} at ${width}px`;
+      expect([...new Set(all.map(({ digits }) => digits))].sort(), where).toEqual([1, 2]);
+      const ends = all.map(({ end }) => end);
+      expect(Math.max(...ends) - Math.min(...ends), where).toBeLessThanOrEqual(0.1);
+      // An id starts 0.5rem or more after the last line beside it on a phone,
+      // and 1rem in a table, whose padding keeps two digits clear of the lines
+      // where the room alone is a little short of them. Out of a table's lines,
+      // no id starts left of the caption.
+      if (width === 390 && explained)
+        for (const { start, line } of all) expect(start - line, where).toBeGreaterThanOrEqual(8);
+      if (width === 1440)
+        for (const { start, line } of all)
+          if (explained) expect(start - line, where).toBeGreaterThanOrEqual(15.95);
+          else expect(start - caption, where).toBeGreaterThanOrEqual(-0.05);
+    }
+  }
+});
+
 test("a history narrower than 40rem is laid out as on a phone, on a wider screen too", async ({
   page,
 }) => {
@@ -1581,6 +1642,7 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
             range.selectNodeContents(cell);
             return range;
           };
+          const code = cells[1].querySelector("code");
           const tops = [...text(cells[cells.length - 1]).getClientRects()]
             .filter(({ width }) => width)
             .map(({ top }) => top);
@@ -1593,6 +1655,8 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
               ? text(cells[2]).getBoundingClientRect().top - text(cells[1]).getBoundingClientRect().bottom
               : 0,
             lines: tops.sort((a, b) => a - b).filter((top, index) => !index || top - tops[index - 1] > 4).length,
+            // How much wider the name's box is than its text, in a row with a name.
+            spare: code ? code.getBoundingClientRect().width - text(code).getBoundingClientRect().width : 0,
           };
         }),
       };
@@ -1606,7 +1670,9 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
   }
   // From the first screen wider than a phone to the last on which the history
   // is narrower than 40rem: each sentence starts under its name, the head
-  // takes no room, and no sentence takes more lines than on a phone.
+  // takes no room, and no sentence takes more lines than on a phone. No name
+  // keeps the room of the longest, as in a table: a short one pushes nothing,
+  // and a long one can break.
   for (const width of [641, first - 1]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [index, radio] of radios.entries()) {
@@ -1614,7 +1680,8 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
       const { head, rows: all } = await rows();
       const option = `${await radio.getAttribute("value")} at ${width}px`;
       expect(head, option).toBeLessThanOrEqual(1);
-      for (const [row, { under, rule, between, lines }] of all.entries()) {
+      for (const [row, { under, rule, between, lines, spare }] of all.entries()) {
+        expect(spare, option).toBeLessThanOrEqual(0.5);
         if (under) {
           expect(Math.abs(under[0]), option).toBeLessThanOrEqual(0.5);
           expect(under[1], option).toBeGreaterThanOrEqual(-0.5);
@@ -1802,21 +1869,40 @@ test("in a history a short value is never cut, and a number stays with the word 
   expect(await tracking.evaluate(overflow)).toBe(0);
 
   // A short value keeps the word before it: the space after its colon does not
-  // break. 17 was alone after it here, when this history was a table.
+  // break. 17 was alone after it at 641 px, when this history was a table there.
+  // Now it is laid out as on a phone, and the sentence has a line to itself: its
+  // cell is narrowed until "ejecución:" ends a line.
   await page.setViewportSize({ width: 641, height: 900 });
   await page.goto("/es/learn/signal-query-update/practice/");
   const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const narrow = (cell: HTMLElement) => {
+    const range = document.createRange();
+    range.setStart(cell.firstChild!, 0);
+    range.setEnd(cell.firstChild!, cell.firstChild!.textContent!.indexOf(":") + 1);
+    const { paddingLeft, paddingRight } = getComputedStyle(cell);
+    const width = range.getBoundingClientRect().width + parseFloat(paddingLeft) + parseFloat(paddingRight);
+    cell.style.width = `${width + 1}px`;
+  };
   for (const radio of await messages.getByRole("radio").all()) {
     await radio.check();
     const says = messages.locator("figure:visible tbody tr").first().locator("td").last();
     expect(await says.textContent()).toBe(`Empezó la ejecución:${nbsp}17`);
+    await says.evaluate(narrow);
     const lines = await linesOf(says);
-    expect(lines[lines.length - 1], `${await radio.getAttribute("value")}`).toContain(`ejecución:${nbsp}17`);
+    const option = `${await radio.getAttribute("value")}`;
+    expect(lines.length, option).toBeGreaterThan(1);
+    expect(lines[lines.length - 1], option).toContain(`ejecución:${nbsp}17`);
     // Only after a colon: a name keeps its space, or "Update answerQuote" would
     // leave "El" alone. The other no-break spaces are the templates'.
     for (const text of await messages.locator("figure:visible tbody td:last-child").allTextContents())
       expect(text.replace(/(:|intento|de|devolvió)\u00a0/g, ""), text).not.toContain(nbsp);
   }
+  // That narrow, a plain space would leave 17 alone on its line.
+  const last = messages.locator("figure:visible tbody tr").first().locator("td").last();
+  await last.evaluate((cell, space) => {
+    cell.firstChild!.textContent = cell.firstChild!.textContent!.replace(space, " ");
+  }, nbsp);
+  expect((await linesOf(last)).map((line) => line.trim())).toEqual(["Empezó la ejecución:", "17"]);
 
   // The attempt and its number, on the narrowest phone, where the number was alone.
   await page.setViewportSize({ width: 320, height: 900 });
