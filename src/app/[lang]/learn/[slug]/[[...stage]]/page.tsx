@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { breakable } from "@/components/code";
+import { lines } from "@/components/code-block";
 import { EventHistory } from "@/components/event-history";
 import {
   chargeVersions,
@@ -56,9 +57,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-// A block has a language and keeps its lines as they are.
+// A block has a language, and each of its lines is its own.
 const code = ({ className, children }: { className?: string; children: string }) => (
-  <code className={className}>{className ? children : breakable(children)}</code>
+  <code className={className}>{className ? lines(children) : breakable(children)}</code>
 );
 
 // What a lesson can use in its MDX, besides plain Markdown.
@@ -125,8 +126,6 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   li: ({ children }: { children?: ReactNode }) => <li>{keepUnits(children)}</li>,
   strong: ({ children }: { children?: ReactNode }) => <strong>{keepUnits(children)}</strong>,
   em: ({ children }: { children?: ReactNode }) => <em>{keepUnits(children)}</em>,
-  // Long lines scroll, so the keyboard has to reach them.
-  pre: (props: ComponentProps<"pre">) => <pre tabIndex={0} {...props} />,
   code,
   // A table knows which of its cells hold nothing but code.
   Table: ({ children }: { children: ReactNode }) => <Table code={code}>{children}</Table>,

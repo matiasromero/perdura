@@ -147,3 +147,13 @@ export function CodeLine({
   );
 }
 
+// The lines of a block written in Markdown, each one its own.
+export const lines = (code: string) =>
+  code
+    .slice(0, -1)
+    .split("\n")
+    .map((line, index) => (
+      <CodeLine key={index} text={line}>
+        {"\n"}
+      </CodeLine>
+    ));

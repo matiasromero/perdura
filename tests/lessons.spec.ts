@@ -409,8 +409,8 @@ test("the first lesson draws the split process and does not claim tested code", 
     "Otro trabajo en la colaAvisa al cliente.status = 'reminded'",
   ]);
   await page.goto("/es/learn/half-finished-process/practice/");
-  // Long lines scroll, so the keyboard has to reach them.
-  await expect(page.locator("pre")).toHaveAttribute("tabindex", "0");
+  // Long lines go on below instead of scrolling, so the block is no Tab stop.
+  await expect(page.locator("pre")).not.toHaveAttribute("tabindex");
   await page.goto("/es/learn/half-finished-process/recap/");
   await expect(page.getByText(/^Revisado el 18 de diciembre de 2026\./)).toBeVisible();
 });
@@ -807,7 +807,11 @@ test("a flag in a sentence is not cut at its hyphens, and a block of code is lef
   await page.goto("/es/learn/continue-as-new/recap/");
   const block = page.locator("pre", { hasText: "--dynamic-config-value" });
   await expect(block).toHaveCount(1);
-  await expect(block.locator("span")).toHaveCount(0);
+  // Each line is its own, and no name of it is broken as inline code breaks one.
+  await expect(block.locator("[data-short]")).toHaveCount(0);
+  expect(await block.locator("code > span[style*='--indent']").allTextContents()).toEqual(
+    (await block.textContent())!.split(/(?<=\n)/),
+  );
 });
 
 // A no-break space: as wide as a space, but the line cannot end there. Only

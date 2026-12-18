@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
+import { levels } from "../src/content/lessons";
+import { sampled } from "./sample";
 import { expect, test } from "./test";
+
+const stages = ["", "practice/", "explanation/", "recap/"];
+const lessons = levels.flatMap((level, levelNumber) =>
+  level.lessons.map((lesson, index) => ({ ...lesson, number: `${levelNumber}.${index + 1}` })),
+);
 
 // The line of a block that holds some text.
 const line = (page: Page, text: string) =>
@@ -36,6 +43,49 @@ const rowsOf = (element: Locator) =>
     return rows.map(({ text, left }) => ({ text, left: Math.round(left * 10) / 10 }));
   });
 const textsOf = async (element: Locator) => (await rowsOf(element)).map(({ text }) => text);
+
+// Every block in sight keeps its code inside it: none scrolls sideways, and no
+// line of it reaches past its right edge.
+async function whole(page: Page, where: string) {
+  const cut = await page.locator("pre").evaluateAll((blocks) =>
+    blocks
+      .filter((block) => block.getClientRects().length)
+      .flatMap((block) => {
+        const { right } = block.getBoundingClientRect();
+        const edge = right - parseFloat(getComputedStyle(block).paddingRight) + 0.5;
+        const lines = [...block.querySelectorAll("span[style*='--indent']")];
+        const past = lines.filter((line) =>
+          [...line.getClientRects()].some((rect) => rect.width && rect.right > edge),
+        );
+        return [
+          ...(block.scrollWidth > block.clientWidth ? [`${block.textContent!.slice(0, 40)} scrolls`] : []),
+          ...past.map((line) => `${line.textContent!.slice(0, 40)} is cut`),
+        ];
+      }),
+  );
+  expect(cut, where).toEqual([]);
+}
+
+for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
+  test(`${number} shows its code whole at every width, in every stage, language and option`, async ({
+    page,
+  }) => {
+    for (const lang of ["es", "en"])
+      for (const stage of stages) {
+        const path = `/${lang}/learn/${slug}/${stage}`;
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.goto(path);
+        const radios = page.getByRole("main").locator("fieldset input[type=radio]");
+        for (const width of [320, 390, 1440]) {
+          await page.setViewportSize({ width, height: 800 });
+          await whole(page, `${path} at ${width}px`);
+          for (const radio of await radios.all()) {
+            await radio.check();
+            await whole(page, `${path} at ${width}px, with ${await radio.getAttribute("value")}`);
+          }
+        }
+      }
+  });
 
 test("a line that does not fit goes on further in, and keeps room for its names", async ({
   page,
@@ -182,6 +232,13 @@ test("a run longer than the line breaks before a dot or after a bracket, and ins
     "Environment();",
   ]);
 
+  // An address in a command breaks before a slash.
+  await page.goto("/en/learn/first-workflow/practice/");
+  expect(await textsOf(line(page, "npm install @temporalio/workflow"))).toEqual([
+    "npm install ",
+    "@temporalio",
+    "/workflow@1.28.0",
+  ]);
 });
 
 // What a whole block gives when it is selected and copied.
@@ -194,11 +251,35 @@ const copied = (block: Locator) =>
     return getSelection()!.toString();
   });
 
-test("a listing copies and reads as the file it shows", async ({ page }) => {
+test("a block copies and reads as the code it shows", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
+  // A listing: the file as it is.
   await page.goto("/en/learn/first-workflow/practice/");
   const worker = page.locator('pre[aria-label="worker.ts"]');
   const file = readFileSync("examples/first-workflow/worker.ts", "utf8");
   expect(await worker.textContent()).toBe(file);
   expect(await copied(worker)).toBe(file.slice(0, -1));
+
+  // A block of Markdown, as written in the lesson: with its empty line, and
+  // without colours.
+  await page.goto("/en/learn/half-finished-process/practice/");
+  const block = page.locator("pre").filter({ hasText: /\n\n/ });
+  const text = (await block.textContent())!;
+  expect(text).toMatch(/\S\n\n\S[^]*\n$/);
+  expect(readFileSync("src/content/lessons/half-finished-process.en.mdx", "utf8")).toContain(
+    `\n\`\`\`ts\n${text}\`\`\`\n`,
+  );
+  await expect(block.locator("b, i")).toHaveCount(0);
+  expect(await copied(block)).toBe(text.slice(0, -1));
+  expect(await block.locator("span[style*='--indent']").allTextContents()).toEqual(
+    text.split(/(?<=\n)/),
+  );
+});
+
+test("a block is no Tab stop: its lines fit, so there is nothing to scroll", async ({ page }) => {
+  await page.goto("/en/learn/first-workflow/practice/");
+  await expect(page.locator("pre[tabindex]")).toHaveCount(0);
+  await page.getByRole("link", { name: "Temporal CLI" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "the complete project" })).toBeFocused();
 });

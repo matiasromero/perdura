@@ -102,13 +102,20 @@
 }
 
 .lesson > pre {
-  overflow-x: auto;
   padding: 1rem 1.25rem;
   border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--process);
   font-size: 0.9375rem;
   line-height: 1.75;
+}
+
+/* On a phone every character of a line counts. */
+@media (max-width: 52rem) {
+  .lesson > pre {
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
 }
 
 .lesson > table {

@@ -910,9 +910,9 @@ test("options are as tall as the chosen panel, which starts in one place, withou
     else expect(fits.x + fits.width).toBeLessThanOrEqual(300);
   }
 
-  // From the radios, Tab goes to the code of the chosen panel, not of another:
-  // each of the five options has its own. Query, chosen at first, goes last so
-  // that it is clicked too.
+  // Each of the five options shows its own code, and from the radios Tab goes
+  // past it: its lines fit, so it is no Tab stop. Query, chosen at first, goes
+  // last so that it is clicked too.
   await page.goto("/es/learn/signal-query-update/practice/");
   const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
   for (const [name, code] of [
@@ -923,8 +923,9 @@ test("options are as tall as the chosen panel, which starts in one place, withou
     ["Query", /^waiting for an answer\s*$/],
   ] as const) {
     await messages.getByRole("radio", { name, exact: true }).check();
+    await expect(messages.locator("pre:visible")).toHaveText(code);
     await page.keyboard.press("Tab");
-    await expect(messages.locator("pre").filter({ hasText: code })).toBeFocused();
+    await expect(page.getByRole("link", { name: "Leer la explicación" })).toBeFocused();
   }
 
   // Choosing moves nothing. A name is wider in bold, and in the second lesson
@@ -1431,9 +1432,13 @@ test("a flag moves to the next line in one piece", async ({ page }) => {
     expect(lines, `at ${width}px`).toEqual([1, 1, 1, 1, 1]);
   }
 
-  // A block keeps its lines as they are.
+  // A block keeps its lines as they are: each one its own, and no name of it
+  // broken as inline code breaks one.
   await page.goto("/es/learn/workflow-id/");
   const block = page.locator("pre > code[class]").first();
   await expect(block).toHaveText(/\S-\S/);
-  await expect(block.locator("span")).toHaveCount(0);
+  await expect(block.locator("[data-short]")).toHaveCount(0);
+  expect(await block.locator(":scope > span[style*='--indent']").allTextContents()).toEqual(
+    (await block.textContent())!.split(/(?<=\n)/),
+  );
 });

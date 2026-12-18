@@ -19,6 +19,25 @@
   white-space: pre;
 }
 
+/* A line of a block of Markdown, whose code has a language, was as tall as the
+   font of the block makes it, not only the font of the code: an empty piece in
+   that font, at the size of the block, keeps it so. */
+@property --block-font-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+:global(pre) {
+  --block-font-size: 1em;
+}
+
+:global(pre) > code[class] > .line::before {
+  content: "";
+  font-family: monospace;
+  font-size: var(--block-font-size);
+}
+
 /* A long string breaks between its pieces. */
 .line .string {
   white-space: pre-wrap;

@@ -49,7 +49,7 @@ const rest = [
 ];
 // The tests that repeat once per lesson take most of the time: always last.
 const perLesson =
-  / (\d+\.\d+ is accessible and fits|\S+ has questions with one right answer|the recap of \d+\.\d+ says)/;
+  / (\d+\.\d+ is accessible and fits|\d+\.\d+ shows its code whole|\S+ has questions with one right answer|the recap of \d+\.\d+ says)/;
 // The file that holds the mutant, to start with the tests most likely to
 // notice it and finish sooner.
 const mutated =
