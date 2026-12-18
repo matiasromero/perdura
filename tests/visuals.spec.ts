@@ -621,7 +621,8 @@ for (const width of [1440, 390])
             drawn.push(
               ...points.map(({ at }, i) => ({ at, colors: colors.slice(3 * i, 3 * i + 3) })),
             );
-            // Above the tracks, nothing of it, once for each drawing.
+            // Above the tracks, nothing of it. Looked at once for each page, on the
+            // drawings it shows first: one rule cuts the line of every drawing.
             if (first)
               heads.push({
                 at: `${path} ${await figure.locator("figcaption").textContent()}`,
