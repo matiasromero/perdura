@@ -80,6 +80,7 @@ function Lines({ parts, count }: { parts: (string | undefined)[]; count: number 
 }
 
 // A value this short moves to the next line whole, on the narrowest phone too.
+// Stryker disable next-line EqualityOperator: the values and pieces of 16 characters, cancelTechnician and "part":"screen"}, have no space, and breakable() moves such a one to the next line whole too; none follows a colon.
 const short = (value: string) => value.length <= 16;
 
 // What the Event says. A short value is never cut, not even at a space. A long
