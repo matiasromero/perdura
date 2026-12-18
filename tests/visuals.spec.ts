@@ -364,7 +364,7 @@ test("the programs of a drawing line up, row by row", async ({ page }) => {
     return y + height;
   };
   for (const lang of ["es", "en"])
-    for (const width of [640, 768, 1440]) {
+    for (const width of [640, 641, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}/learn/bottlenecks/`);
       const drawing = page.locator("[data-wide]").filter({ has: page.locator("dd > p") });
@@ -373,7 +373,8 @@ test("the programs of a drawing line up, row by row", async ({ page }) => {
       const part = (program: Locator, path: string) => program.locator(`:scope > div > dd > ${path}`);
       const [first, second] = programs;
       // Stacked, as before: one under the other, with room between them. 640 px
-      // is the widest stacked width, so a breakpoint moved down is caught too.
+      // is the widest stacked width, so a breakpoint moved down is caught too; 641
+      // is the narrowest side by side, so one moved up is caught as well.
       if (width === 640) {
         expect((await box(second)).y).toBeGreaterThan((await bottom(first)) + 1);
         continue;
