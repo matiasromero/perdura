@@ -44,18 +44,17 @@
   font-weight: 600;
 }
 
-/* Every panel takes the same place, so changing the option moves nothing. */
+/* Only the chosen panel takes room: each starts in the same place, and the
+   lesson goes on right under it. The others are gone, for the eye, a screen
+   reader and the keyboard. */
 .panels {
-  display: grid;
   margin-top: 0.75rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--control-border);
 }
 
 .panel {
-  grid-area: 1 / 1;
-  min-width: 0;
-  visibility: hidden;
+  display: none;
 }
 
 .options:has(label:nth-child(1) :checked) .panel:nth-child(1),
@@ -63,7 +62,7 @@
 .options:has(label:nth-child(3) :checked) .panel:nth-child(3),
 .options:has(label:nth-child(4) :checked) .panel:nth-child(4),
 .options:has(label:nth-child(5) :checked) .panel:nth-child(5) {
-  visibility: visible;
+  display: block;
 }
 
 /* What a panel holds reads as the rest of the lesson. */

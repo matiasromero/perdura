@@ -205,11 +205,17 @@ test("a start that never began is drawn as skipped, not as a failure", async ({ 
   ]);
 });
 
-test("options show the chosen panel, in the same place, without JavaScript", async ({
+test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
+  // Where an element starts and ends on the page.
+  const box = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      return { top: top + scrollY, bottom: bottom + scrollY };
+    });
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(explanation("es"));
@@ -225,20 +231,40 @@ test("options show the chosen panel, in the same place, without JavaScript", asy
     await expect(said("El presupuesto se crea dos veces.")).toBeHidden();
     await expect(group.locator("figure:visible")).toHaveCount(1);
 
+    // The lesson goes on right under what the chosen panel shows: the first
+    // option is the shorter one, and no blank is left for the other.
+    const panel = group.locator("[aria-live=polite] > :visible");
     const next = page.getByText(/^Lo que viste en la práctica/);
-    const place = () => next.evaluate((element) => element.getBoundingClientRect().top + scrollY);
-    const before = await place();
+    const space = await group.evaluate((element) => parseFloat(getComputedStyle(element).marginTop));
+    const layout = async () => ({
+      top: (await box(panel)).top,
+      gap: (await box(next)).top - (await box(panel.locator(":scope > :last-child"))).bottom,
+    });
+    const first = await layout();
+    expect(first.gap).toBeGreaterThanOrEqual(0);
+    expect(first.gap).toBeLessThanOrEqual(space);
+
     await other.check();
     await expect(said("El presupuesto se crea dos veces.")).toBeVisible();
     await expect(said("Ningún Worker la vuelve a ejecutar.")).toBeHidden();
     await expect(group.locator("figure:visible")).toHaveCount(1);
-    expect(await place()).toBe(before);
+    const second = await layout();
+    expect(second.top).toBe(first.top);
+    expect(second.gap).toBeGreaterThanOrEqual(0);
+    expect(second.gap).toBeLessThanOrEqual(space);
 
     // As wide as the code, beside the notes, on a desktop.
     const fits = (await group.boundingBox())!;
     if (width === 1440) expect(fits.width).toBe(760);
     else expect(fits.x + fits.width).toBeLessThanOrEqual(300);
   }
+
+  // From the radios, Tab goes to the code of the chosen panel, not of another.
+  await page.goto("/es/learn/signal-query-update/practice/");
+  const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  await messages.getByRole("radio", { name: "Update", exact: true }).check();
+  await page.keyboard.press("Tab");
+  await expect(messages.locator("pre").filter({ hasText: /^approved\s*$/ })).toBeFocused();
   await context.close();
 });
 

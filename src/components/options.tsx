@@ -18,7 +18,7 @@ export function Options({ ask, children }: { ask: string; children: ReactNode })
           </label>
         ))}
       </div>
-      {/* All the panels share one place: the one chosen is announced. */}
+      {/* Only the chosen panel is there, and it is announced. */}
       <div className={styles.panels} aria-live="polite">
         {children}
       </div>
