@@ -302,19 +302,15 @@
   }
 
   /* With two columns, the other one wraps at 28em: what is left keeps a short
-     row name on one line, and a name in code stays whole. */
+     row name on one line, and a name in code stays whole. With three, no
+     floor: one as wide as Schedule-To-Close takes words from the prose beside
+     names as short as Stuck. */
   .lesson > table:not(:has(td + td)) td {
     max-width: 28em;
   }
 
   .lesson > table:not(:has(td + td)) tbody th code > span {
     overflow-wrap: normal;
-  }
-
-  /* With three, a row's name gets room for one as long as Schedule-To-Close.
-     Not beside a long name in code, which needs that room more. */
-  .lesson > table:has(td + td):not(:has(td code > span:not([data-short]))) tbody th {
-    min-width: 9em;
   }
 }
 
@@ -333,8 +329,8 @@
     font-size: 0.875rem;
   }
 
-  /* Side by side where both fit. */
-  .following .back {
+  /* The two ways back of a recap, side by side where both fit. */
+  .lesson[data-stage="recap"] .following .back {
     column-gap: 1.25rem;
     font-size: 1rem;
   }

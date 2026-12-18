@@ -197,10 +197,11 @@ test("the way on is a button in even lines, solid unless a simulator leads, and 
         const where = `${slug} in ${lang} at ${width}px`;
         const below = (box: typeof back) => box.y >= button.y + button.height;
         expect(below(path), where).toBe(below(back));
-        // Not even at 16px do the two fit side by side on the smallest phone.
+        // The smallest phone has no room beside the button. There the second
+        // link may go under the first, lined up with it.
         if (width === 320) {
-          expect(path.x, where).toBe(back.x);
-          expect(path.y, where).toBeGreaterThanOrEqual(back.y + back.height);
+          expect(below(back), where).toBe(true);
+          if (path.y !== back.y) expect(path.x, where).toBe(back.x);
         } else expect(path.y, where).toBe(back.y);
       }
     }
@@ -1695,10 +1696,8 @@ test("a row's short name stays on one line on a wide screen, and the short phras
     await page.setViewportSize({ width, height: 900 });
     // Each broke in two, with room in its row.
     for (const [path, names] of [
-      ["/es/learn/timeouts/explanation/", ["Schedule-To-Start", "Schedule-To-Close"]],
       ["/en/learn/cancel-or-terminate/explanation/", ["Execution timeout"]],
       ["/es/learn/continue-as-new/explanation/", ["Un Child Workflow"]],
-      ["/es/learn/when-not-to-use-temporal/", ["Standalone Activity"]],
       ["/es/learn/patching/", ["UpsertWorkflowSearchAttributes", "ActivityTaskScheduled"]],
       ["/en/learn/workflow-id/explanation/", ["'ALLOW_DUPLICATE_FAILED_ONLY'"]],
     ] as const) {
@@ -1713,6 +1712,9 @@ test("a row's short name stays on one line on a wide screen, and the short phras
     const text = (await main.locator(":scope > p").first().boundingBox())!;
     for (const table of await main.locator(":scope > table").all())
       expect((await table.boundingBox())!.width, `at ${width}px`).toBeLessThanOrEqual(text.width);
+    // Beside names as short as Stuck, a floor for longer ones left a widow.
+    await page.goto("/en/learn/recover-from-a-bad-deploy/");
+    expect(await lines("Fine; the 2.0 code does not match it"), `at ${width}px`).toBe(1);
   }
 });
 
