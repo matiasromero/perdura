@@ -256,7 +256,7 @@
 
   .tracks .row::after {
     position: relative;
-    z-index: 1;
+    z-index: 3;
     grid-area: 1 / 1 / 2 / -1;
     align-self: stretch;
     margin: -0.25rem calc(-1 * var(--pad)) 0;
@@ -270,7 +270,7 @@
 .time,
 .name {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   background: var(--surface);
 }
 
@@ -320,10 +320,12 @@
 .bar {
   --length: calc((var(--to) - var(--from)) / var(--end) * 100%);
   --width: max(0.625rem, var(--length));
+  --stroke: 1.5px;
   display: block;
   position: relative;
-  /* In front of the line of a moment, which would turn a short bar into a bracket. */
-  z-index: 1;
+  /* With room, in front of the line of a moment, which shows between the rails
+     and would turn a short bar into a bracket. */
+  z-index: 2;
   width: var(--width);
   height: 100%;
   margin-left: clamp(
@@ -331,9 +333,30 @@
     var(--from) / var(--end) * 100% - (var(--width) - var(--length)) / 2,
     100% - var(--width)
   );
-  border: 1.5px solid var(--control-border);
+  /* The colour and the dashes of its stroke, which its ::before draws. */
+  border: 0 solid var(--control-border);
   border-radius: 2px;
   background: var(--process);
+}
+
+.bar::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: inherit;
+  border-width: var(--stroke);
+  border-radius: inherit;
+  content: "";
+}
+
+/* On a phone the words hide the line of a moment between the rails, so on a
+   rail it must show, also where a bar covers its instant: in front of the fill
+   of the bar, and still behind its stroke, so a short bar beside it stays a box
+   and does not become a bracket. The diamond of a moment stays in front. */
+@container (width < 34rem) {
+  .spans .bar {
+    z-index: auto;
+  }
 }
 
 .row[data-as="wait"] .bar {
@@ -348,7 +371,7 @@
 }
 
 .row[data-as="failed"] .bar {
-  border-width: 2.5px;
+  --stroke: 2.5px;
   border-color: var(--text);
 }
 
@@ -361,11 +384,13 @@
 
 .row[data-as="lost"] .bar::after {
   position: absolute;
-  top: -1.5px;
-  right: -1.5px;
-  bottom: -1.5px;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  bottom: 0;
   width: min(1.5rem, 50%);
   border: inherit;
+  border-width: var(--stroke);
   border-style: dashed;
   border-left: 0;
   border-radius: 0 2px 2px 0;
@@ -383,10 +408,12 @@
 
 .row[data-as="skipped"] .bar::after {
   position: absolute;
+  z-index: 2;
   top: 50%;
   right: 0;
   left: 0;
   border-top: inherit;
+  border-top-width: var(--stroke);
   translate: 0 -50%;
   content: "";
 }
@@ -409,6 +436,7 @@
 
 .moment .plot::after {
   position: absolute;
+  z-index: 1;
   top: -999rem;
   bottom: -999rem;
   left: calc(var(--gap) + (100% - var(--gap)) * var(--from) / var(--end) - 1px);
@@ -421,7 +449,7 @@
 @container (width < 34rem) {
   .tracks::before {
     position: absolute;
-    z-index: 2;
+    z-index: 3;
     top: 0;
     right: 0;
     left: 0;

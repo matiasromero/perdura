@@ -485,6 +485,106 @@ test("the line of a moment passes behind the bars it crosses, and on a phone it 
   expect(await onTop(row(figure, "sin trabajo"), x, (box) => box.y + 12)).toBe(true);
 });
 
+// The colour of the pixels at some points of the screen, read from a picture.
+const painted = async (page: Page, points: { x: number; y: number }[]) => {
+  const picture = (await page.screenshot()).toString("base64");
+  return page.evaluate(
+    async ([picture, points]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${picture}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      return points.map(({ x, y }) => {
+        const [r, g, b] = context.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+        return `rgb(${r}, ${g}, ${b})`;
+      });
+    },
+    [picture, points] as const,
+  );
+};
+// The colour of the line of a moment.
+const line = "rgb(95, 125, 157)";
+// Where the instant of each moment, at the middle of its diamond, is in a bar
+// that covers it. A third down the bar is below its stroke, and above the
+// stroke across a bar that never ran.
+const covered = (figure: Locator) =>
+  figure.evaluate((figure) =>
+    [...figure.querySelectorAll("p > span[aria-hidden=true] > span")].flatMap((diamond) => {
+      const { left, width } = diamond.getBoundingClientRect();
+      const x = left + width / 2;
+      return [...figure.querySelectorAll("li > span[aria-hidden=true] > span")]
+        .filter((bar) => {
+          const { left, right } = bar.getBoundingClientRect();
+          return left < x - 3 && right > x + 3;
+        })
+        .map((bar) => {
+          const { top, height } = bar.getBoundingClientRect();
+          return { at: `${location.pathname} ${bar.closest("li")!.textContent}`, x, y: top + height / 3 };
+        });
+    }),
+  );
+
+test("on a phone the line of a moment shows on every bar it crosses, and a short bar beside it stays a box", async ({
+  page,
+}) => {
+  const moments = pages("<Moment");
+  for (const width of [390, 320]) {
+    // Tall enough for any drawing.
+    await page.setViewportSize({ width, height: 1400 });
+    const found: { at: string; color: string }[] = [];
+    const check = async () => {
+      for (const figure of await page.locator("main figure:visible").all()) {
+        await figure.evaluate((figure) => figure.scrollIntoView());
+        const points = await covered(figure);
+        const colors = await painted(page, points);
+        found.push(...points.map(({ at }, i) => ({ at, color: colors[i] })));
+      }
+    };
+    for (const path of moments) {
+      await page.goto(path);
+      await check();
+      for (const radio of await options(page).getByRole("radio").all()) {
+        await radio.check();
+        await check();
+      }
+    }
+    // A long bar a moment crosses, in each of its colours.
+    for (const text of ["vence el plazo", "ejecuta workflows-1.0.ts", "espera la aprobación"])
+      expect(found.some(({ at }) => at.includes(text)), text).toBe(true);
+    for (const { at, color } of found) expect(color, `${at} at ${width} px`).toBe(line);
+
+    // A short bar that ends where a moment's line passes looks the same with the
+    // line and without it: the line runs beside its stroke, not over it. Its
+    // rounded corners let what is behind them show, as they always did.
+    await page.goto("/es/learn/timeouts/practice/");
+    for (const choice of ["10 segundos", "1 minuto"]) {
+      await options(page).getByRole("radio", { name: choice }).check();
+      const bar = row(timeline(page), "intento 1").first().locator("[aria-hidden=true] > span");
+      await bar.scrollIntoViewIfNeeded();
+      const box = (await bar.boundingBox())!;
+      const [x, y] = [Math.ceil(box.x), Math.ceil(box.y) + 2];
+      const clip = {
+        x,
+        y,
+        width: Math.floor(box.x + box.width) - x,
+        height: Math.floor(box.y + box.height) - 2 - y,
+      };
+      const drawn = await page.screenshot({ clip });
+      const style = await page.addStyleTag({
+        content: "figure p > span[aria-hidden=true]::after { visibility: hidden }",
+      });
+      expect((await page.screenshot({ clip })).equals(drawn), `${choice} at ${width} px`).toBe(
+        true,
+      );
+      await style.evaluate((style) => (style as HTMLStyleElement).remove());
+    }
+  }
+});
+
 test("a start that never began is crossed, as its icon is, and not drawn as one that worked", async ({
   page,
 }) => {
