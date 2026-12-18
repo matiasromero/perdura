@@ -1,23 +1,236 @@
 <Stage name="idea">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="forty-minutes">Lleva 40 minutos y nadie sabe por qué</h2>
+
+La reparación 17 lleva 40 minutos esperando a `orderPart`. Puede estar en la cola. Puede que su Worker haya muerto, que el proveedor tarde o que falle desde la mañana.
+
+El Temporal Service sabe si la Activity sigue en la cola, **pero no ve tu proceso: si el Worker murió o el proveedor tarda, solo sabe que la respuesta no llegó.** Por eso hay cuatro timeouts, y cada uno pone un plazo a algo distinto:
+
+- **Schedule-To-Start:** cuánto puede esperar en la cola a que un Worker la tome.
+- **Start-To-Close:** cuánto puede durar un intento.
+- **Schedule-To-Close:** cuánto puede durar todo, con los reintentos.
+- **Heartbeat:** cuánto puede pasar sin una señal de vida (<Lesson to="heartbeat" />).
+
+Este Workflow usa dos:
+
+<ExampleCode file="timeouts/workflows.ts" only="orderPart" />
+
+<h2 id="life">La vida de una Activity</h2>
+
+En esta ejecución, el Worker A murió a los 3 s. El Worker B estaba encendido desde el segundo 4.
+
+<Timeline title="`orderPart`, con un Worker que muere" end={20} ticks={["0 s", "5 s", "10 s", "15 s", "20 s"]} unit="s">
+  <Track name="Worker A">
+    <Span from={0} to={3} as="lost">intento 1</Span>
+  </Track>
+  <Moment at={3}>muere el Worker A</Moment>
+  <Track name="Worker B">
+    <Span from={11} to={16} as="done">intento 2</Span>
+  </Track>
+  <Track name="Schedule-To-Start" saved>
+    <Span from={0} to={0} as="done">sale de la cola</Span>
+    <Span from={11} to={11} as="done">sale de la cola</Span>
+  </Track>
+  <Track name="Start-To-Close" saved>
+    <Span from={0} to={10} as="failed">intento 1, sin respuesta</Span>
+    <Span from={11} to={16} as="done">intento 2</Span>
+  </Track>
+  <Track name="Schedule-To-Close" saved>
+    <Span from={0} to={16} as="done">16 s de 2 min</Span>
+  </Track>
+</Timeline>
+
+El servicio no vio morir al Worker A: vio pasar 10 segundos sin respuesta. Esperó 1 segundo más, la pausa antes de reintentar, y le dio el trabajo al Worker B.
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="longer">Un plazo más largo, el mismo Worker caído</h2>
+
+Alguien sube `startToCloseTimeout` a 1 minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3 s.
+
+<Question
+  ask="1. Con 1 minuto, ¿cuándo empieza el intento 2?"
+  options={["A los 4 s, cuando hay otro Worker.", "A los 11 s, igual que con 10 segundos.", "A los 61 s, cuando vence el minuto."]}
+  right={3}
+>
+  El servicio no sabe que el Worker A murió. Espera el plazo completo, aunque el B esté libre.
+</Question>
+
+<Options ask="¿Cuánto vale `startToCloseTimeout`?">
+  <Option name="10 segundos">
+
+    El Worker B pasa 7 s sin trabajo.
+
+    <Timeline title="El Worker muere a los 3 s" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={3} as="lost">intento 1</Span>
+      </Track>
+      <Moment at={3}>muere el Worker A</Moment>
+      <Track name="Worker B">
+        <Span from={4} to={11} as="wait">sin trabajo</Span>
+        <Span from={11} to={16} as="done">intento 2</Span>
+      </Track>
+      <Track name="Start-To-Close" saved>
+        <Span from={0} to={10} as="failed">vence el plazo</Span>
+        <Span from={11} to={16} as="done">intento 2</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="1 minuto">
+
+    El Worker B pasa 57 s sin trabajo.
+
+    <Timeline title="El Worker muere a los 3 s" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={3} as="lost">intento 1</Span>
+      </Track>
+      <Moment at={3}>muere el Worker A</Moment>
+      <Track name="Worker B">
+        <Span from={4} to={61} as="wait">sin trabajo</Span>
+        <Span from={61} to={66} as="done">intento 2</Span>
+      </Track>
+      <Track name="Start-To-Close" saved>
+        <Span from={0} to={60} as="failed">vence el plazo</Span>
+        <Span from={61} to={66} as="done">intento 2</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
+</Options>
+
+<Question
+  ask="2. Con el código de la idea, el Worker muere a los 3 s y nadie enciende otro en una hora. ¿Qué termina la Activity, y cuándo?"
+  options={["Start-To-Close, a los 10 s.", "Schedule-To-Close, a los 2 min.", "Nada, mientras no vuelva un Worker."]}
+  right={2}
+>
+  Start-To-Close termina solo el intento 1. El intento 2 espera en la cola, y el servicio cuenta el tiempo aunque no haya Workers. El Workflow se entera cuando vuelve uno.
+</Question>
+
+<Question
+  ask="3. Con el mismo código, el proveedor falla todo el día. ¿Qué corta los reintentos?"
+  options={["Start-To-Close: cada intento falla.", "Schedule-To-Close: limita la suma.", "Ninguno: un error no es un timeout."]}
+  right={2}
+>
+  Cada intento falla al instante: Start-To-Close nunca vence. Schedule-To-Close limita los intentos y las esperas entre ellos.
+</Question>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="what-ends">Cada timeout corta algo distinto</h2>
+
+<table>
+  <caption>Al vencer cada timeout</caption>
+  <thead>
+    <tr>
+      <th scope="col">Timeout</th>
+      <th scope="col">Al vencer</th>
+      <th scope="col">Si no lo pones</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Schedule-<wbr />To-<wbr />Start</th>
+      <td>Termina la Activity, sin reintentos</td>
+      <td>Sin límite</td>
+    </tr>
+    <tr>
+      <th scope="row">Start-<wbr />To-<wbr />Close</th>
+      <td>Termina el intento; puede haber otro</td>
+      <td>Toma el valor de Schedule-To-Close</td>
+    </tr>
+    <tr>
+      <th scope="row">Schedule-<wbr />To-<wbr />Close</th>
+      <td>Termina la Activity, sin reintentos</td>
+      <td>Sin límite</td>
+    </tr>
+    <tr>
+      <th scope="row">Heartbeat</th>
+      <td>Termina el intento; puede haber otro</td>
+      <td>Desactivado</td>
+    </tr>
+  </tbody>
+</table>
+
+Start-To-Close o Schedule-To-Close: una de las dos es obligatoria. Sin ninguna, el SDK de TypeScript lanza un error, y la ejecución queda atascada hasta que corrijas el código.
+
+<h2 id="workflow">El Workflow recibe la causa</h2>
+
+Si la Activity termina sin resultado, el Workflow recibe un `ActivityFailure`. Este Workflow lo atrapa:
+
+<ExampleCode file="timeouts/workflows.ts" only="repairWorkflow" />
+
+En los casos de las preguntas 2 y 3, devuelve:
+
+```text
+no part (TIMEOUT): SCHEDULE_TO_CLOSE
+no part (TIMEOUT): Supplier down
+```
+
+En los dos, `retryState` es `TIMEOUT`: el plazo cortó los reintentos. En el caso 2, la Activity seguía en la cola, y la causa es un `TimeoutFailure` con su tipo. En el 3, la causa es el último error: las esperas entre intentos se duplican (<Lesson to="retries" />), y a los 63 s el servicio paró: el siguiente empezaría pasados los 2 minutos.
+
+<h2 id="still-running">Un timeout no detiene tu código</h2>
+
+Con `node client.ts laptop`, el proveedor tarda 20 s en el intento 1:
+
+```text
+laptop: attempt 1 starts at 0 s
+laptop: attempt 2 starts at 11 s
+laptop: attempt 2 ordered at 16 s
+laptop: attempt 1 ordered at 20 s
+```
+
+El intento 1 siguió y pidió el repuesto otra vez: el servicio descartó su resultado, pero el proveedor recibió dos pedidos. Evitarlo es el tema de la <Lesson to="idempotency" />.
+
+<Note>En TypeScript, el Worker también avisa al intento vencido con una cancelación, unos 5 s después del plazo. Solo se detiene el código que la escucha, como un `fetch` que recibe `cancellationSignal`.</Note>
+
+<h2 id="production">En producción</h2>
+
+- **Pon siempre `startToCloseTimeout`,** algo mayor que el intento normal más lento. Cada segundo de más es tiempo perdido cuando un Worker muere.
+- **Dale a tu cliente HTTP un timeout menor,** para que el intento termine con un error claro y no se solape con el siguiente en tu Worker.
+- **Pon `scheduleToCloseTimeout` si el negocio tiene un límite.** Sin él, un proveedor caído se reintenta sin fin. `scheduleToStartTimeout`, casi nunca: conviene vigilar esa espera con una métrica (<Lesson to="first-five-alerts" />).
+- **Para un plazo del negocio, usa un Timer** (<Lesson to="durable-timers" />). Un `workflowExecutionTimeout` cierra la ejecución sin dejar que tu código avise al cliente.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="`chargeCard` usa un cliente HTTP de 30 s que no escucha la cancelación, y su `startToCloseTimeout` es de 10 s. Hoy, una llamada al sistema de cobros tarda 20 s. ¿Qué pasa?"
+  options={["El intento termina a los 20 s, cuando responde la llamada.", "A los 10 s vence el intento, y se corta la llamada.", "A los 10 s vence el intento, pero la llamada sigue."]}
+  right={3}
+>
+  Empieza otro intento mientras la llamada sigue, y puede haber dos cobros. Lo evita la idempotencia (<Lesson to="idempotency" />), no un timeout menor: el sistema de cobros ya recibió el pedido.
+</Question>
+
+<Question
+  ask="`copyData` tarda hasta 3 horas, y el Worker muere en el minuto 5. ¿Qué detecta antes la caída?"
+  options={["Un `startToCloseTimeout` de 3 horas y media.", "Un `heartbeatTimeout` de 1 minuto, con Heartbeats.", "Un `scheduleToStartTimeout` de 1 minuto."]}
+  right={2}
+>
+  La copia ya salió de la cola: Schedule-To-Start no cuenta. Start-To-Close nota la caída a las 3 horas y media. Los Heartbeats dejan de llegar cuando el Worker muere, y el servicio lo nota en un minuto.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/timeouts">examples/timeouts</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otra terminal, inicia el Worker con `node worker.ts`.
+3. En una tercera, ejecuta `node client.ts phone`. El Worker muere a los 3 s. Reinícialo antes del segundo 11: el intento 2 empieza a los 11 s, no antes.
+4. Con `node client.ts console`, a los 63 s el Client muestra `no part (TIMEOUT): Supplier down`.
+5. Cambia `'10 seconds'` por `'1 minute'` en `workflows.ts`, reinicia el Worker y repite el paso 3. El intento 2 empieza a los 61 s.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. El servicio no ve tu proceso: cada timeout limita una espera distinta.
+2. Start-To-Close detecta un intento sin respuesta; Schedule-To-Close limita todo. Un plazo excesivo solo demora la recuperación.
+3. Un timeout no detiene tu código: el intento viejo puede seguir mientras empieza el nuevo.
 
 </Stage>
