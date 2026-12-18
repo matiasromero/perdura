@@ -55,8 +55,10 @@ function piecesOf(line: string, room: number) {
     .replace(doubleQuoted, short)
     .split(breaks)
     .filter(Boolean)
-    // Stryker disable next-line EqualityOperator: as above.
-    .flatMap((piece) => (piece.length > most ? piece.split(after).flatMap(fit) : [piece]))
+    .flatMap((piece) =>
+      // Stryker disable next-line EqualityOperator: as above.
+      piece.length > most ? piece.split(after).flatMap(fit) : [piece],
+    )
     // A keyword goes down with the piece after it. When the two would not fit
     // on a line below, the line may break at the space after the keyword
     // instead: then the line below starts where the others do, not one
