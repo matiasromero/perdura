@@ -67,7 +67,7 @@ function piecesOf(line: string, room: number) {
     .flatMap((piece, index, all) =>
       lone.test(all[index - 1]) &&
       all[index - 2]?.trim() === "" &&
-      // Stryker disable next-line EqualityOperator: no keyword of the site after a space where the line may break is, with the piece after it, as long as the room.
+      // Stryker disable next-line EqualityOperator: no keyword of the site after a space where the line may break is, with the piece after it, exactly as long as a line below holds.
       all[index - 1].length + piece.length > most
         ? [" ", piece.slice(1)]
         : [piece],
