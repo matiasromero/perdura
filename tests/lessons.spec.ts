@@ -2113,6 +2113,9 @@ test("a name that is all its cell says stays whole where its column has room, an
   expect(await linesOf(name("TERMINATE_OTHER"))).toEqual(["TERMINATE_OTHER"]);
   await open(641, "/es/learn/test-days-in-seconds/practice/");
   expect(await linesOf(name("expired.test.ts"))).toEqual(["expired.test.ts"]);
+  // And one of 18, in the row below: from 30rem every marked name is whole,
+  // not only those of 16 or fewer.
+  expect(await linesOf(name("activities.test.ts"))).toEqual(["activities.test.ts"]);
   // With two, 16 characters or fewer below 22.5rem, and 20 from there.
   await open(320, "/es/learn/patching/");
   expect(await linesOf(name("MarkerRecorded"))).toEqual(["MarkerRecorded"]);
