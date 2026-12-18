@@ -828,10 +828,10 @@ test("lesson 1.3 draws each line of a history, the rules between its rows, and n
       expect(new Set(Object.values(colors)).size, `${where}, the colours`).toBe(3);
       // Narrower than 40rem, the head is where the first row is.
       const head = width > 640 ? [] : await firstRow(history);
-      const colours = await painted(history, [...parts.flatMap(({ points }) => points), ...head]);
+      const seen = await painted(history, [...parts.flatMap(({ points }) => points), ...head]);
       let read = 0;
       for (const { what, is, points } of parts) {
-        const pixels = colours.slice(read, (read += points.length));
+        const pixels = seen.slice(read, (read += points.length));
         const at = `${where}, ${what}`;
         expect(points.length, at).toBeGreaterThan(0);
         if (is === "dashed") {
@@ -850,7 +850,7 @@ test("lesson 1.3 draws each line of a history, the rules between its rows, and n
       // There the head draws nothing: the picture is the same with it hidden.
       // A screen reader still has it.
       if (head.length) {
-        const shown = colours.slice(read);
+        const shown = seen.slice(read);
         const style = await page.addStyleTag({ content: "thead { visibility: hidden }" });
         const hidden = await painted(history, head);
         await style.evaluate((style) => (style as HTMLStyleElement).remove());
@@ -2315,7 +2315,7 @@ test("a name that is all its cell says stays whole where its column has room, an
   expect(await linesOf(name("TERMINATE_OTHER"))).toEqual(["TERMINATE_OTHER"]);
   await open(641, "/es/learn/test-days-in-seconds/practice/");
   expect(await linesOf(name("expired.test.ts"))).toEqual(["expired.test.ts"]);
-  // And one of 18, in the row below: from 30rem every marked name is whole,
+  // And one of 18, in the last row: from 30rem every marked name is whole,
   // not only those of 16 or fewer.
   expect(await linesOf(name("activities.test.ts"))).toEqual(["activities.test.ts"]);
   // With two, 16 characters or fewer below 22.5rem, and 20 from there.

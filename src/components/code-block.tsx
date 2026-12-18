@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { fits, part, units } from "./code";
 import styles from "./code-block.module.css";
 
-// What a listing colours: the keywords that declare, and strings.
+// What a listing colours: some keywords, and strings in single quotes.
 const colours = /\b(import|type|from|const|export|async|function|await|typeof)\b|'[^']*'/g;
 
 // A string of at most 20 characters, quotes included, never breaks: '10 seconds'
@@ -54,7 +54,7 @@ function piecesOf(line: string, room: number) {
     .split(breaks)
     .filter(Boolean)
     .flatMap((piece) =>
-      // Stryker disable next-line EqualityOperator: as above.
+      // Stryker disable next-line EqualityOperator: no piece of the site as long as the room left for it starts with a keyword, so it stays whole either way and >= changes no page.
       piece.length > most ? piece.split(after).flatMap(fit) : [piece],
     )
     // A keyword goes down with the piece after it. When the two would not fit
@@ -72,9 +72,10 @@ function piecesOf(line: string, room: number) {
     );
   // The first space where the line may break is none when the rest of the
   // line after it would not fit on a line below, three characters further in,
-  // and what is before the space and the rest up to its first opening
-  // parenthesis fit on the first line: the rest starts there, and breaks after
-  // the parenthesis, or later, as a call is broken by hand.
+  // and what is before the space and the rest up to the first opening
+  // parenthesis that ends a piece, where the line may break, fit on the first
+  // line: the rest starts there, and breaks after the parenthesis, or later,
+  // as a call is broken by hand.
   const at = pieces.findIndex((piece) => !piece.trim());
   const run = pieces.slice(at + 1);
   const call = run.findIndex((piece) => piece.endsWith("("));
