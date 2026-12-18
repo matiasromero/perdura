@@ -355,6 +355,63 @@ test("a program says what it does, and its call rests on the line", async ({ pag
   }
 });
 
+test("the programs of a drawing line up, row by row", async ({ page }) => {
+  // Two Workers with the same three pieces, to compare, and a supplier with one
+  // piece and no call. Their texts take a different number of lines.
+  const box = async (locator: Locator) => (await locator.boundingBox())!;
+  const bottom = async (locator: Locator) => {
+    const { y, height } = await box(locator);
+    return y + height;
+  };
+  for (const lang of ["es", "en"])
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/learn/bottlenecks/`);
+      const drawing = page.locator("[data-wide]").filter({ has: page.locator("dd > p") });
+      const programs = await drawing.locator(":scope > div").first().locator(":scope > dl").all();
+      expect(programs).toHaveLength(3);
+      const part = (program: Locator, path: string) => program.locator(`:scope > div > dd > ${path}`);
+      const [first, second] = programs;
+      // Stacked, as before: one under the other, with room between them.
+      if (width === 390) {
+        expect((await box(second)).y).toBeGreaterThan((await bottom(first)) + 1);
+        continue;
+      }
+
+      // The calls side by side, right under the longest sentence.
+      const calls = await Promise.all([first, second].map((program) => box(part(program, "p"))));
+      near(calls[1].y, calls[0].y);
+      const said = Math.max(
+        ...(await Promise.all(programs.map((program) => bottom(part(program, "span"))))),
+      );
+      const margin = await part(first, "p").evaluate((call) =>
+        parseFloat(getComputedStyle(call).marginTop),
+      );
+      near(calls[0].y - said, margin);
+
+      // The pieces start together, hairline and first piece.
+      const groups = await Promise.all(programs.map((program) => box(part(program, "dl"))));
+      const pieces = await Promise.all(
+        programs.map((program) => box(part(program, "dl > div").first())),
+      );
+      for (const program of [1, 2]) {
+        near(groups[program].y, groups[0].y);
+        near(pieces[program].y, pieces[0].y);
+      }
+      // What is left over goes under the last piece, not between them.
+      const between = (program: Locator) =>
+        Promise.all([
+          bottom(part(program, "dl > div").first().locator("dd")),
+          box(part(program, "dl > div").nth(1).locator("dt")),
+        ]).then(([above, below]) => below.y - above);
+      near(await between(second), await between(first));
+
+      // Every box still rests on the line.
+      const line = (await box(drawing.locator(":scope > div").last())).y;
+      for (const program of programs) near(await bottom(program), line);
+    }
+});
+
 test("a flag moves to the next line in one piece", async ({ page }) => {
   await page.goto("/es/learn/who-does-what/recap/");
   const steps = page.locator("main ol code");

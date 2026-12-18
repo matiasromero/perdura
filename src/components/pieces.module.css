@@ -48,7 +48,7 @@
   border-top: 1px solid var(--hairline);
 }
 
-/* A column for each program, all resting on the line. */
+/* A column for each program, each box reaching down to the line. */
 .programs {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -65,10 +65,38 @@
   grid-template-rows: auto 1fr;
 }
 
-/* Both calls sit at the same height, next to the line. */
+/* Without pieces, the calls sit at the same height, next to the line. */
 .programs dd {
   display: grid;
   grid-template-rows: 1fr auto;
+}
+
+/* With pieces, the programs share their rows: name, sentence, call and pieces.
+   The pieces line up, to be compared, and what is left over goes under them. */
+@supports (grid-template-rows: subgrid) {
+  @media (width > 40rem) {
+    /* The rows of each program are the rows of all: no gap between them. */
+    .programs:has(> .worker > div > dd > .group > *) {
+      row-gap: 0;
+    }
+
+    .programs:has(> .worker > div > dd > .group > *) > .worker,
+    .programs:has(> .worker > div > dd > .group > *) > .worker > div {
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+    }
+
+    .programs:has(> .worker > div > dd > .group > *) > .worker > div > dd {
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      align-items: start;
+    }
+
+    /* In the last row even without a call. */
+    .programs:has(> .worker > div > dd > .group > *) > .worker > div > dd > .group {
+      grid-row: 3;
+    }
+  }
 }
 
 @media (max-width: 40rem) {
