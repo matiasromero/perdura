@@ -15,6 +15,7 @@ import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/p
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
 import { Moment, Span, Timeline, Track } from "@/components/timeline";
+import { keepUnits, Paragraph } from "@/components/units";
 import type { Slug } from "@/content/lessons";
 import { lessons } from "@/content/path";
 import { lessonPath, stages, type Stage } from "@/content/stages";
@@ -110,7 +111,7 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   Question: (props: Omit<ComponentProps<typeof Question>, "t">) => (
     <Question t={t.question} {...props} />
   ),
-  Note: ({ children }: { children: ReactNode }) => <div role="note">{children}</div>,
+  Note: ({ children }: { children: ReactNode }) => <div role="note">{keepUnits(children)}</div>,
   // Another lesson, by its number: a link, so it cannot point at the wrong one.
   Lesson: ({ to, children }: { to: Slug; children?: ReactNode }) => (
     <Link href={`/${lang}/${lessonPath(to)}`}>
@@ -121,6 +122,11 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   Repository: ({ path, children }: { path: string; children: ReactNode }) => (
     <a href={`${repositoryUrl}/tree/main/${path}`}>{children}</a>
   ),
+  // Words keep each number with its unit. Code keeps its spaces as they are.
+  p: Paragraph,
+  li: ({ children }: { children?: ReactNode }) => <li>{keepUnits(children)}</li>,
+  strong: ({ children }: { children?: ReactNode }) => <strong>{keepUnits(children)}</strong>,
+  em: ({ children }: { children?: ReactNode }) => <em>{keepUnits(children)}</em>,
   // Long lines scroll, so the keyboard has to reach them.
   pre: (props: ComponentProps<"pre">) => <pre tabIndex={0} {...props} />,
   // A block has a language and keeps its lines as they are.

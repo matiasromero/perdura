@@ -1,5 +1,6 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import styles from "./pieces.module.css";
+import { Paragraph } from "./units";
 
 // A name, what it does, what it says to the service and the pieces inside it.
 // MDX wraps the text and whatever follows it in a paragraph: its content goes
@@ -7,7 +8,7 @@ import styles from "./pieces.module.css";
 function Part({ name, children }: { name: string; children: ReactNode }) {
   const content =
     Children.map(children, (child) =>
-      isValidElement<{ children: ReactNode }>(child) && child.type === "p"
+      isValidElement<{ children: ReactNode }>(child) && child.type === Paragraph
         ? child.props.children
         : child,
     ) ?? [];

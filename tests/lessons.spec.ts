@@ -700,6 +700,117 @@ test("a flag in a sentence is not cut at its hyphens, and a block of code is lef
   await expect(block.locator("span")).toHaveCount(0);
 });
 
+// A no-break space: as wide as a space, but the line cannot end there. Only
+// textContent tells them apart; toHaveText takes both for a space.
+const nbsp = " ";
+
+test("a number and its unit move to the next line in one piece, wherever a lesson writes them", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  await page.goto("/es/learn/timeouts/");
+  // In a paragraph, and in the words of a span of a timeline.
+  expect(await main.locator("p", { hasText: "murió a los 3" }).textContent()).toBe(
+    `En esta ejecución, el Worker A murió a los 3${nbsp}s. El Worker B estaba encendido desde el segundo 4.`,
+  );
+  expect(await main.locator("li", { hasText: "de 2 min" }).textContent()).toContain(
+    `16${nbsp}s de 2${nbsp}min`,
+  );
+
+  await page.goto("/es/learn/timeouts/practice/");
+  // A number followed by a word keeps its space, and so does code.
+  expect(await main.locator("p", { hasText: "vuelve a morir" }).textContent()).toBe(
+    `Alguien sube startToCloseTimeout a 1 minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3${nbsp}s.`,
+  );
+  // In what a question asks and in its options.
+  const first = page.getByRole("group").filter({ hasText: "¿cuándo empieza el intento 2?" });
+  expect(await first.locator("label").allTextContents()).toEqual([
+    `A los 4${nbsp}s, cuando hay otro Worker.`,
+    `A los 11${nbsp}s, igual que con 10 segundos.`,
+    `A los 61${nbsp}s, cuando vence el minuto.`,
+  ]);
+  const second = page.getByRole("group").filter({ hasText: "¿Qué termina la Activity" });
+  expect(await second.locator("legend").textContent()).toBe(
+    `2. Con el código de la idea, el Worker muere a los 3${nbsp}s y nadie enciende otro en una hora. ¿Qué termina la Activity, y cuándo?`,
+  );
+  expect(await second.locator("label").allTextContents()).toEqual([
+    `Start-To-Close, a los 10${nbsp}s.`,
+    `Schedule-To-Close, a los 2${nbsp}min.`,
+    "Nada, mientras no vuelva un Worker.",
+  ]);
+
+  await page.goto("/es/learn/timeouts/explanation/");
+  // In a note. A block of code keeps its spaces.
+  expect(await page.getByRole("note").filter({ hasText: "cancellationSignal" }).textContent()).toBe(
+    `En TypeScript, el Worker también avisa al intento vencido con una cancelación, unos 5${nbsp}s después del plazo. Solo se detiene el código que la escucha, como un fetch que recibe cancellationSignal.`,
+  );
+  expect(await main.locator("pre", { hasText: "attempt 1 starts" }).textContent()).toContain(
+    "laptop: attempt 1 starts at 0 s\nlaptop: attempt 2 starts at 11 s\n",
+  );
+
+  await page.goto("/es/learn/timeouts/recap/");
+  // In a list. Inline code keeps its spaces.
+  expect(await main.locator("li", { hasText: "Reinícialo" }).textContent()).toBe(
+    `En una tercera, ejecuta node client.ts phone. El Worker muere a los 3${nbsp}s. Reinícialo antes del segundo 11: el intento 2 empieza a los 11${nbsp}s, no antes.`,
+  );
+  expect(await main.locator("li", { hasText: "Cambia" }).textContent()).toBe(
+    `Cambia '10 seconds' por '1 minute' en workflows.ts, reinicia el Worker y repite el paso 3. El intento 2 empieza a los 61${nbsp}s.`,
+  );
+
+  // In the title of a timeline.
+  await page.goto("/es/learn/retries/explanation/");
+  expect(await main.locator("figcaption", { hasText: "El Worker muere" }).allTextContents()).toEqual([
+    `El Worker muere a los 5${nbsp}s`,
+    `El Worker muere a los 5${nbsp}s`,
+  ]);
+
+  // In bold, next to a number in bold that has no unit.
+  await page.goto("/es/learn/continue-as-new/explanation/");
+  const threshold = main.locator("p", { hasText: "enviadas una a una" });
+  expect(await threshold.locator("strong").allTextContents()).toEqual([
+    "4.096 Events",
+    `4${nbsp}MB`,
+  ]);
+  expect(await threshold.textContent()).toContain(`con Signals de 100${nbsp}KB enviadas`);
+
+  await page.goto("/es/learn/continue-as-new/practice/");
+  expect(await main.locator("p", { hasText: "las visitas llegan" }).textContent()).toContain(
+    `tarda 2 segundos en salir, y las visitas llegan cada 200${nbsp}ms. Esta`,
+  );
+
+  await page.goto("/es/learn/durable-timers/explanation/");
+  expect(await main.locator("li", { hasText: "Para que venza" }).textContent()).toContain(
+    `Para que venza a las 72${nbsp}h del presupuesto`,
+  );
+
+  await page.goto("/es/learn/workflows-and-activities/");
+  expect(await main.locator("p", { hasText: "cuesta más de" }).textContent()).toContain(
+    `cuesta más de 200${nbsp}USD, no conviene hacerlo.`,
+  );
+
+  await page.goto("/es/learn/cloud-or-self-hosted/practice/");
+  expect(await main.locator("legend", { hasText: "El disco" }).textContent()).toBe(
+    `3. El disco de la base del servicio llega al 95${nbsp}%.`,
+  );
+
+  // Code that holds a number and its unit keeps it as it is.
+  await page.goto("/es/learn/first-workflow/");
+  expect(await main.locator("p", { hasText: "Recibe" }).locator("code").allTextContents()).toEqual([
+    "phone",
+    "phone: 85 USD",
+  ]);
+
+  // Emphasis keeps its words.
+  await page.goto("/es/learn/child-workflows/");
+  await expect(main.locator("p em")).toHaveText(["child"]);
+
+  await page.goto("/en/learn/timeouts/");
+  expect(await main.locator("li", { hasText: "of 2 min" }).textContent()).toContain(
+    `16${nbsp}s of 2${nbsp}min`,
+  );
+  expect(await main.locator("p", { hasText: "died at" }).textContent()).toContain(`3${nbsp}s`);
+});
+
 for (const { path, options, right } of questionPages)
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
