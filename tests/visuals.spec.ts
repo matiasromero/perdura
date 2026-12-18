@@ -276,16 +276,32 @@ test("options are as tall as the chosen panel, which starts in one place, withou
     await expect(messages.locator("pre").filter({ hasText: code })).toBeFocused();
   }
 
-  // Here a name takes one more line in bold. Each name keeps that room chosen
-  // or not, so the panels keep their top.
-  await page.goto("/es/learn/child-workflows/practice/");
-  const ways = page.getByRole("group", { name: "Elige una forma y mira qué pasó" });
-  const tops = [];
-  for (const radio of await ways.getByRole("radio").all()) {
-    await radio.check();
-    tops.push((await box(ways.locator("[aria-live=polite] > :visible"))).top);
+  // Choosing moves nothing. A name is wider in bold, and in the second lesson
+  // it holds code: each keeps that room chosen or not, so the names stay on one
+  // line, and every radio and the panel stay where they were.
+  for (const [path, ask] of [
+    ["/es/learn/child-workflows/practice/", "Elige una forma y mira qué pasó"],
+    ["/es/learn/schedules/practice/", "¿Qué Overlap Policy tiene el Schedule?"],
+  ] as const) {
+    await page.goto(path);
+    const group = page.getByRole("group", { name: ask });
+    const places = [];
+    for (const radio of await group.getByRole("radio").all()) {
+      await radio.check();
+      const names = await group.locator("label").evaluateAll((labels) =>
+        labels.map((label) => {
+          const { x, y, width, height } = label.getBoundingClientRect();
+          const name = label.querySelector("span")!;
+          const lines = name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight);
+          return [x, y + scrollY, width, height, Math.round(lines)];
+        }),
+      );
+      expect(names.map(([, , , , lines]) => lines), path).toEqual([1, 1, 1]);
+      const { top } = await box(group.locator("[aria-live=polite] > :visible"));
+      places.push(JSON.stringify([names, top]));
+    }
+    expect(new Set(places).size, path).toBe(1);
   }
-  expect(new Set(tops).size).toBe(1);
   await context.close();
 });
 
