@@ -1,23 +1,259 @@
 <Stage name="idea">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="two-reports">A las 6:00, dos reportes o ninguno</h2>
+
+Cada mañana a las 6:00, el taller arma el reporte del día anterior. Hoy, a las 6:00, el de ayer sigue en curso, esperando a un proveedor lento.
+
+Con cron, la línea `0 6 * * *` inicia otro, y los dos escriben a la vez sobre los mismos datos. Si la máquina del cron estaba apagada a las 6:00, no se inicia ninguno, y nadie se entera. Cron solo sabe **cuándo**.
+
+Un **Schedule** es un objeto del Temporal Service, con su propio Id. Este programa lo crea una vez:
+
+<ExampleCode file="schedules/client.ts" />
+
+Tiene tres decisiones:
+
+- **`spec`, cuándo:** cada día a las 6:00, hora de Madrid.
+- **`overlap`, qué hacer si el anterior sigue abierto:** con `'BUFFER_ONE'`, el de hoy espera a que cierre el de ayer.
+- **`catchupWindow`, qué hacer con un inicio perdido:** si el servicio estaba caído, lo inicia al volver, hasta un día tarde.
+
+<Diagram>
+  <Programs>
+    <Program name="Client">
+      Crea el Schedule y lo opera.
+      <Call>“Inicia reportWorkflow cada día a las 6:00.”</Call>
+    </Program>
+    <Program name="Worker">
+      Ejecuta cada reporte; si está apagado, el reporte lo espera.
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Guarda el Schedule e inicia cada ejecución.
+    <Piece name="Schedule">Sus tres decisiones, y si está en pausa.</Piece>
+    <Piece name="Ejecuciones">Una por inicio, con la hora en UTC: nightly-report-2026-12-18T05:00:00Z.</Piece>
+  </Service>
+</Diagram>
+
+**Un Schedule no es una expresión de cron: es un objeto del servicio que guarda esas tres decisiones.** Por eso puedes pausarlo, ejecutarlo ahora y rellenar el pasado sin tocar tu código.
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="overlap">Un reporte tarda más que el intervalo</h2>
+
+Otro Schedule inicia el reporte cada 10 minutos, cuatro veces, y no tiene la línea `overlap`. Cada reporte tarda 3 minutos, menos el primero, que tarda 25.
+
+<Question
+  ask="1. ¿Qué reportes se inician?"
+  options={["Los cuatro, cada uno a su hora.", "Solo los de los minutos 0 y 30.", "Los cuatro, uno detrás del otro."]}
+  right={2}
+>
+  Sin la línea, la Overlap Policy es `'SKIP'`: si el anterior sigue abierto, el inicio se descarta para siempre.
+</Question>
+
+<Question
+  ask="2. Con `overlap: 'BUFFER_ONE'`, ¿qué pasa con el reporte del minuto 20?"
+  options={["Empieza en el minuto 28, al cerrar el del 10.", "Empieza en el minuto 25, a la vez que el del 10.", "No se inicia: ya hay otro en espera."]}
+  right={3}
+>
+  `'BUFFER_ONE'` guarda un solo inicio, y en el minuto 20 ese lugar lo ocupaba el del 10.
+</Question>
+
+Estas son las ejecuciones reales, en las que un minuto duró un segundo:
+
+<Options ask="¿Qué Overlap Policy tiene el Schedule?">
+  <Option name="`'ALLOW_ALL'`, como cron">
+
+    Mientras el primero sigue abierto, empiezan otros dos.
+
+    <Timeline title="Con `'ALLOW_ALL'`" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
+      <Track name="min 0">
+        <Span from={0} to={25} as="done" />
+      </Track>
+      <Track name="min 10">
+        <Span from={10} to={13} as="done" />
+      </Track>
+      <Track name="min 20">
+        <Span from={20} to={23} as="done" />
+      </Track>
+      <Track name="min 30">
+        <Span from={30} to={33} as="done" />
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="`'SKIP'`">
+
+    Los de los minutos 10 y 20 se descartan.
+
+    <Timeline title="Con `'SKIP'`" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
+      <Track name="min 0">
+        <Span from={0} to={25} as="done" />
+      </Track>
+      <Track name="min 10">
+        <Span from={10} to={10} as="skipped">descartado</Span>
+      </Track>
+      <Track name="min 20">
+        <Span from={20} to={20} as="skipped">descartado</Span>
+      </Track>
+      <Track name="min 30">
+        <Span from={30} to={33} as="done" />
+      </Track>
+    </Timeline>
+
+  </Option>
+  <Option name="`'BUFFER_ONE'`">
+
+    El del minuto 10 espera hasta que cierra el primero. El del 20 se descarta.
+
+    <Timeline title="Con `'BUFFER_ONE'`" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
+      <Track name="min 0">
+        <Span from={0} to={25} as="done" />
+      </Track>
+      <Track name="min 10">
+        <Span from={10} to={25} as="wait">espera</Span>
+        <Span from={25} to={28} as="done" />
+      </Track>
+      <Track name="min 20">
+        <Span from={20} to={20} as="skipped">descartado</Span>
+      </Track>
+      <Track name="min 30">
+        <Span from={30} to={33} as="done" />
+      </Track>
+    </Timeline>
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="policies">Seis respuestas cuando el anterior sigue abierto</h2>
+
+<table>
+  <caption>Qué hace cada Overlap Policy con el inicio nuevo</caption>
+  <thead>
+    <tr>
+      <th scope="col">Política</th>
+      <th scope="col">Qué hace</th>
+      <th scope="col">Elígela si</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row"><code>SKIP</code>, por defecto</th>
+      <td>Lo descarta</td>
+      <td>Cada ejecución cubre todo lo pendiente</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>BUFFER_<wbr />ONE</code></th>
+      <td>Guarda uno</td>
+      <td>Basta con ponerse al día una vez</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>BUFFER_<wbr />ALL</code></th>
+      <td>Los guarda todos, en fila</td>
+      <td>Cada inicio cuenta, como un reporte por día</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>ALLOW_<wbr />ALL</code></th>
+      <td>Lo inicia enseguida</td>
+      <td>Las ejecuciones no comparten datos</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>CANCEL_<wbr />OTHER</code></th>
+      <td>Cancela el anterior</td>
+      <td>El nuevo vuelve inútil al anterior</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>TERMINATE_<wbr />OTHER</code></th>
+      <td>Termina el anterior</td>
+      <td>Lo mismo, sin dejarlo limpiar (<Lesson to="cancel-or-terminate" />)</td>
+    </tr>
+  </tbody>
+</table>
+
+Cancelar o terminar cierra el Workflow anterior; su Activity solo se entera si envía Heartbeats (<Lesson to="heartbeat" />). Aquí no los enviaba, y la del primer reporte siguió escribiendo 15 s más, mientras se ejecutaban los dos siguientes.
+
+<h2 id="catchup">Lo perdido se recupera dentro de la ventana</h2>
+
+Al volver de una caída, el servicio recupera los inicios perdidos con menos atraso que `catchupWindow` (sin la línea, **365 días**), según la Overlap Policy.
+
+Aquí, un Schedule cada 10 s perdió siete inicios en 66 s de caída. Con la ventana por defecto, se inició el más antiguo y `SKIP` descartó los otros seis. Con una ventana de 10 s, solo el último llegó a tiempo, y `describe` contó los otros seis en `MissedCatchupWindow`.
+
+<h2 id="operate">Lo que cron no tiene: se opera</h2>
+
+```bash
+temporal schedule toggle -s nightly-report \
+  --pause --reason "Migrating the database"
+temporal schedule trigger -s nightly-report
+temporal schedule backfill -s nightly-report \
+  --start-time 2026-12-01T00:00:00Z \
+  --end-time 2026-12-03T23:59:59Z \
+  --overlap-policy AllowAll
+```
+
+- **Pausar** detiene los inicios futuros, no los reportes en curso. Al reanudar, lo que tocaba en la pausa no se inicia.
+- **`trigger`** inicia un reporte ahora, aun en pausa, pero no si hay otro abierto.
+- **`backfill`** inicia ahora lo programado en un rango: el 1, 2 y 3 de diciembre.
+
+Sin `--overlap-policy`, `trigger` y `backfill` usan `Skip`, no la política del Schedule: aquí, el backfill inició uno solo.
+
+<h2 id="scheduled-time">Cada reporte sabe para qué hora era</h2>
+
+La hora programada va en el `workflowId` y llega como el Search Attribute `TemporalScheduledStartTime` (<Lesson to="find-and-follow" />). El Workflow la usa para decidir qué día cubre:
+
+<ExampleCode file="schedules/workflows.ts" />
+
+Con `new Date()` en su lugar, los tres reportes del backfill cubrieron el mismo día: ayer.
+
+Sin `timezone`, `spec` usa UTC, como recomienda la documentación. Con zona horaria, según `temporal schedule list-matching-times` (experimental), un Schedule a las 2:30 de `Europe/Madrid` no se inicia el 29 de marzo de 2026, y uno a las 1:30 de `America/New_York` se inicia dos veces el 1 de noviembre; a las 2:30 repetidas de Madrid, el 25 de octubre, una sola.
+
+<Note>La opción `cronSchedule` de `workflow.start` todavía funciona, pero no se pausa ni se rellena. La documentación recomienda Schedules.</Note>
+
+<h2 id="production">En producción</h2>
+
+- **Vigila que el reporte se haya hecho, no que se haya iniciado.** Un Schedule en pausa no avisa, y `describe` sigue mostrando su próxima hora.
+- **Dale a cada Schedule su propio `workflowId`.** Aquí, dos Schedules con `workflowId: 'report'` a la misma hora generaron el mismo Id (<Lesson to="workflow-id" />), y un inicio se perdió sin rastro en su Schedule.
+- **Un Schedule inicia procesos; para esperar dentro de uno, usa un Timer** (<Lesson to="durable-timers" />).
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="El servicio estuvo caído de 5:00 a 9:00. ¿Qué pasa con el reporte de las 6:00?"
+  options={["Se pierde: su hora ya pasó.", "Se inicia a las 9:00 y cubre el día de ayer.", "Se inicia mañana, junto con el siguiente."]}
+  right={2}
+>
+  Tiene 3 horas de atraso, menos que la ventana de un día, y conserva su hora programada.
+</Question>
+
+<Question
+  ask="Pausas `nightly-report` del viernes al domingo por la noche. ¿Qué pasa con los reportes del fin de semana?"
+  options={["Se inician al reanudar, en fila.", "No se inician, salvo que pidas un backfill.", "El lunes, un reporte cubre los dos días."]}
+  right={2}
+>
+  El Schedule no recupera lo que tocaba en pausa; un backfill sí.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/schedules">examples/schedules</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otra terminal, inicia el Worker con `node worker.ts`.
+3. En una tercera, ejecuta `node client.ts` y luego `temporal schedule describe -s nightly-report`. Muestra `BufferOne` y la próxima hora en `NextRunTime`.
+4. Ejecuta `node overlap.ts`: tarda hasta dos minutos y termina con `skipped: 2`. Luego, `node overlap.ts BUFFER_ONE` termina con `skipped: 1`.
+5. Ejecuta los tres comandos de la explicación. El Worker escribe el reporte de ayer y los que cubren el 30 de noviembre y el 1 y 2 de diciembre.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Un Schedule es un objeto del servicio: cuándo iniciar, qué hacer si se superponen y qué hacer con lo perdido. Se opera sin tocar el código.
+2. Por defecto, lo que se superpone se descarta, y tras una caída solo se recupera el inicio más antiguo, hasta un año tarde.
+3. Cada ejecución usa su hora programada, no la actual.
 
 </Stage>

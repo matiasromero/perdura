@@ -178,6 +178,33 @@ test("a timeline tells a screen reader what happens in each track, and when", as
   );
 });
 
+test("a start that never began is drawn as skipped, not as a failure", async ({ page }) => {
+  const paths = (icons: Locator) =>
+    icons.evaluateAll((elements) =>
+      elements.map((icon) => icon.querySelector("path")?.getAttribute("d")),
+    );
+  await page.goto("/es/learn/schedules/practice/");
+  await options(page).getByRole("radio", { name: "'SKIP'", exact: true }).check();
+  const figure = timeline(page);
+  // Nothing failed in this drawing, so its legend does not say so.
+  const legend = figure.locator("[aria-hidden=true] > li:visible");
+  await expect(legend).toHaveText(["Terminó", "No empezó"]);
+  await expect(row(figure, "descartado")).toHaveText([
+    "No empezó: descartado 10",
+    "No empezó: descartado 20",
+  ]);
+  // A bar across the circle, where a failure has a cross.
+  expect(await paths(row(figure, "descartado").locator("svg"))).toEqual(["M5 8h6", "M5 8h6"]);
+  expect(await paths(legend.locator("svg"))).toEqual(["m5 8.2 2.1 2.1L11 6.2", "M5 8h6"]);
+
+  await page.goto("/en/learn/schedules/practice/");
+  await options(page).getByRole("radio", { name: "'SKIP'", exact: true }).check();
+  await expect(timeline(page).locator("[aria-hidden=true] > li:visible")).toHaveText([
+    "Finished",
+    "Did not start",
+  ]);
+});
+
 test("options show the chosen panel, in the same place, without JavaScript", async ({
   browser,
 }) => {

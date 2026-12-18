@@ -194,7 +194,14 @@ export const levels = [
         slug: "schedules",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["schedule", "develop/typescript/workflows/schedules"],
+        sources: [
+          "develop/typescript/workflows/schedules",
+          "schedule",
+          "cli/command-reference/schedule",
+          "troubleshooting/schedule-missed-actions",
+          "cron-job",
+          "evaluate/features/schedules",
+        ],
       },
       {
         slug: "child-workflows",
