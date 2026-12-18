@@ -1274,6 +1274,40 @@ test("the right answers are the right ones, and names look like code", async ({ 
   ]);
 });
 
+test("a right answer and a wrong one differ in their mark, their stroke and their words", async ({
+  page,
+}) => {
+  // A drawing as the page has it.
+  const drawing = (svg: Locator) =>
+    svg.evaluate((element) => [element.getAttribute("viewBox"), element.innerHTML]);
+  // One drawing for one meaning: the marks a timeline uses for finished and failed.
+  await page.goto("/es/learn/durable-execution/explanation/");
+  const done = await drawing(page.locator("li[data-as=done] svg").first());
+  const failed = await drawing(page.locator("li[data-as=failed] svg").first());
+  for (const [path, right, wrong] of [
+    ["/es/learn/who-does-what/practice/", "Así es.", "No es así."],
+    ["/en/learn/who-does-what/practice/", "That's right.", "Not quite."],
+  ] as const) {
+    await page.goto(path);
+    const question = page.locator("fieldset").first();
+    const answer = question.locator("[aria-live=polite] > div");
+    const verdict = answer.locator(":scope > strong:visible");
+    const seen = async () => ({
+      words: await verdict.textContent(),
+      mark: await drawing(verdict.locator("svg")),
+      stroke: await answer.evaluate((element) => getComputedStyle(element).borderStyle),
+    });
+    await question.locator("input[data-right=false]").first().check();
+    expect(await seen()).toEqual({ words: wrong, mark: failed, stroke: "dashed" });
+    await question.locator("input[data-right=true]").check();
+    expect(await seen()).toEqual({ words: right, mark: done, stroke: "solid" });
+    // The words already say it to a screen reader.
+    await expect(answer.locator("svg")).toHaveCount(2);
+    for (const mark of await answer.locator("svg").all())
+      await expect(mark).toHaveAttribute("aria-hidden", "true");
+  }
+});
+
 test("the pieces sit on the side of the line where they live", async ({ page }) => {
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });

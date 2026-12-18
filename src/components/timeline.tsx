@@ -10,7 +10,7 @@ type Kind = "wait" | "failed" | "done" | "lost" | "skipped";
 const kinds: Kind[] = ["wait", "failed", "done", "lost", "skipped"];
 
 // Waiting has no icon: its bar is dashed and empty.
-const shapes: Record<Kind, ReactNode> = {
+export const shapes: Record<Kind, ReactNode> = {
   wait: null,
   failed: (
     <>

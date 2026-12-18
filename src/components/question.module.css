@@ -34,12 +34,36 @@
   transform: translateY(0.125rem);
 }
 
+/* Right and wrong differ in their mark, their words and their stroke: solid
+   for right, dashed for wrong, in the colour of the text. */
 .answer {
   margin-top: 0.5rem;
   padding: 0.875rem 1.125rem 1rem;
-  border: 1px solid var(--control-border);
+  border: 1.5px solid var(--text);
   border-radius: 4px;
   background: var(--process);
+}
+
+.question:has([data-right="false"]:checked) .answer {
+  border-style: dashed;
+}
+
+.answer > strong svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 0.4375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  vertical-align: -0.1875rem;
+}
+
+.answer > strong [data-fill] {
+  fill: currentColor;
+}
+
+.answer > strong [data-cut] {
+  stroke: var(--process);
 }
 
 .question:not(:has(:checked)) .answer,
