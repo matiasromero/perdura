@@ -49,6 +49,8 @@ export const es = {
     lost: "Se ejecutó, pero el servicio no recibió su resultado",
     skipped: "No empezó",
     saved: "en el Temporal Service",
+    // The decimal mark of a time: 12,3 or 12.3.
+    decimal: ",",
   },
 
   lesson: {

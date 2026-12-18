@@ -205,6 +205,50 @@ test("a start that never began is drawn as skipped, not as a failure", async ({ 
   ]);
 });
 
+test("a timeline writes its decimals as the page's language does, and draws them to scale", async ({
+  page,
+}) => {
+  // The time of each span or moment: what comes after its words.
+  const times = (items: Locator) =>
+    items.evaluateAll((elements) => elements.map((element) => element.children[1].textContent));
+  for (const [lang, mark] of [
+    ["es", ","],
+    ["en", "."],
+  ]) {
+    // Sixty from Norte, then three from Sur that wait behind them.
+    await page.goto(`/${lang}/learn/volume/practice/`);
+    const figure = timeline(page);
+    const spans = figure.getByRole("listitem");
+    expect((await times(spans)).slice(0, 3)).toEqual([
+      `0–12${mark}3`,
+      `1${mark}1–12${mark}3`,
+      `12${mark}3–13`,
+    ]);
+    // The bars still take the numbers with a point.
+    const [norte, waits] = await Promise.all([bar(spans.nth(0)), bar(spans.nth(1))]);
+    const scale = norte.width / 12.3;
+    near(waits.x, norte.x + 1.1 * scale);
+    near(waits.width, 11.2 * scale);
+
+    // A server stopped from 5 to 75.5 s: a span, an instant and a moment.
+    await page.goto(`/${lang}/learn/cloud-or-self-hosted/explanation/`);
+    const stopped = page.locator("figure").filter({ has: page.getByRole("listitem") });
+    expect(await times(stopped.getByRole("listitem"))).toEqual([
+      `5–75${mark}5`,
+      "78",
+      `5${mark}5–16`,
+      "0–60",
+      `60–75${mark}5`,
+      `75${mark}5`,
+    ]);
+    const moments = stopped.locator("p").filter({ has: page.locator("[aria-hidden=true]") });
+    expect(await times(moments)).toEqual(["5", `75${mark}5`]);
+    const polls = await bar(stopped.getByRole("listitem").first());
+    const back = (await moments.nth(1).locator("[aria-hidden=true] > span").boundingBox())!;
+    near(back.x + back.width / 2, polls.x + polls.width);
+  }
+});
+
 test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
   browser,
 }) => {

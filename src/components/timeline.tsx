@@ -126,6 +126,9 @@ export function Track({
   );
 }
 
+// A lesson writes 12.3; a Spanish page reads 12,3. Positions keep the point.
+const time = (t: Texts, value: number) => String(value).replace(".", t.decimal);
+
 // From one moment to another. Without a kind, something runs.
 export function Span({
   t,
@@ -155,7 +158,9 @@ export function Span({
         )}
         {keepUnits(children)}
       </span>{" "}
-      <span className={styles.time}>{from === to ? from : `${from}–${to}`}</span>
+      <span className={styles.time}>
+        {from === to ? time(t, from) : `${time(t, from)}–${time(t, to)}`}
+      </span>
       <span className={styles.plot} aria-hidden="true">
         <span className={styles.bar} />
       </span>
@@ -164,14 +169,14 @@ export function Span({
 }
 
 // An instant that crosses every track: a Worker dies, a deadline passes.
-export function Moment({ at, children }: { at: number; children: ReactNode }) {
+export function Moment({ t, at, children }: { t: Texts; at: number; children: ReactNode }) {
   return (
     <p
       className={`${styles.row} ${styles.moment}`}
       style={{ "--from": at, "--to": at } as CSSProperties}
     >
       <span className={styles.label}>{children}</span>{" "}
-      <span className={styles.time}>{at}</span>
+      <span className={styles.time}>{time(t, at)}</span>
       <span className={styles.plot} aria-hidden="true">
         <span className={styles.bar} />
       </span>
