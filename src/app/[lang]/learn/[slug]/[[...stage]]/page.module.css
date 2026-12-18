@@ -312,6 +312,12 @@
   .lesson > table:not(:has(td + td)) tbody th code > span {
     overflow-wrap: normal;
   }
+
+  /* A row's name of one word is not broken at its hyphens: Schedule-To-Start.
+     A phone needs the room. */
+  .lesson > table tbody th[data-word] {
+    white-space: nowrap;
+  }
 }
 
 /* On a phone a table's columns hold a few words each: smaller type and

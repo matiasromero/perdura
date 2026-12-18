@@ -1914,6 +1914,47 @@ test("a row's short name stays on one line on a wide screen, and the short phras
   }
 });
 
+test("a row's name of one word stays on one line on a wide screen, and a phone breaks it at a hyphen", async ({
+  page,
+}) => {
+  const header = (name: string) => page.getByRole("main").getByRole("rowheader", { name, exact: true });
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/timeouts/explanation/`);
+    for (const name of ["Schedule-To-Start", "Schedule-To-Close"]) {
+      await expect(header(name)).toHaveAttribute("data-word", "");
+      // Each broke at its last hyphen, with room in its row.
+      for (const width of [768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await linesOf(header(name)), `${name} at ${width}px`).toEqual([name]);
+      }
+      await page.setViewportSize({ width: 390, height: 900 });
+      expect(await linesOf(header(name)), lang).toEqual(["Schedule-", name.slice(9)]);
+    }
+  }
+});
+
+test("only a row's name that is one word of plain text is marked", async ({ page }) => {
+  const main = page.getByRole("main");
+  const cell = (text: string) => main.locator("table :is(th, td)").filter({ hasText: new RegExp(`^${text}$`) });
+  const unmarked = async (text: string) => {
+    await expect(cell(text)).toHaveCount(1);
+    await expect(cell(text)).not.toHaveAttribute("data-word");
+  };
+  // Words wrap between them.
+  await page.goto("/en/learn/when-not-to-use-temporal/");
+  await unmarked("Standalone Activity");
+  // Code, alone or with words and a line break.
+  await page.goto("/es/learn/schedules/explanation/");
+  await unmarked("TERMINATE_OTHER");
+  await page.goto("/en/learn/patching/explanation/");
+  await unmarked("1\\.\\sif \\(patched\\(…\\)\\)and both paths");
+  // A word that heads a column, or that is a cell's value, is no row's name.
+  await page.goto("/en/learn/cloud-or-self-hosted/");
+  await unmarked("Self-hosted");
+  await page.goto("/en/learn/bottlenecks/explanation/");
+  await unmarked("Slots");
+});
+
 test("a name that is all its cell says stays whole where its column has room, and one in a sentence leaves its column to the words", async ({
   page,
 }) => {
