@@ -413,6 +413,22 @@ test("the line of a moment passes behind the bars it crosses, and on a phone it 
   expect(await onTop(row(figure, "sin trabajo"), x, (box) => box.y + 12)).toBe(true);
 });
 
+test("a start that never began is crossed, as its icon is, and not drawn as one that worked", async ({
+  page,
+}) => {
+  await page.goto("/es/learn/schedules/practice/");
+  await options(page).getByRole("radio", { name: "'SKIP'", exact: true }).check();
+  const figure = timeline(page);
+  // The stroke across a bar, if it has one.
+  const across = (row: Locator) =>
+    row
+      .locator("[aria-hidden=true] > span")
+      .evaluate((bar) => getComputedStyle(bar, "::after").borderTopStyle);
+  expect(await across(row(figure, "descartado").first())).toBe("solid");
+  expect(await across(figure.getByRole("listitem").first())).toBe("none");
+  await expect(figure.getByRole("listitem").first()).toHaveText("Terminó: 0–25");
+});
+
 // The words of a span, without its time.
 const words = (figure: Locator, text: string) =>
   row(figure, text).locator(":scope > span").first();

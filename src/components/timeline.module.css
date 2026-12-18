@@ -359,10 +359,22 @@
   content: "";
 }
 
-/* Nothing ran: the outline of where it would have been. */
+/* Nothing ran: the outline of where it would have been, with a bar across as
+   its icon has. Its stroke is as dark as one that worked, so the bar tells them
+   apart, not the fill. */
 .row[data-as="skipped"] .bar {
   border-color: var(--text);
   background: var(--surface);
+}
+
+.row[data-as="skipped"] .bar::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: inherit;
+  translate: 0 -50%;
+  content: "";
 }
 
 /* The instant, and its line across every track. The diamond is cut out of its
