@@ -920,11 +920,23 @@ test("a name in code moves to the next line in one piece, and one longer than th
   expect(await linesOf(second.locator("legend code", { hasText: "charge-17" }))).toEqual([
     "charge-17",
   ]);
+  // Nor in a paragraph, where a hyphen after letters is an ordinary break.
+  await page.goto("/en/learn/retries/explanation/");
+  expect(await linesOf(code("Retry-After"))).toEqual(["Retry-After"]);
+  // Nor in what a simulator says.
+  await page.goto("/es/learn/idempotency/practice/");
+  await main.locator("details summary").first().click();
+  expect(await linesOf(main.locator("details code", { hasText: /^charge-2$/ }))).toEqual([
+    "charge-2",
+  ]);
 
   // On a wide screen, a name is one piece on its line.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/timeouts/explanation/");
   expect(await linesOf(code("workflowExecutionTimeout"))).toEqual(["workflowExecutionTimeout"]);
+  // In a narrow column, a name in capitals breaks after its underscore, not between two capitals.
+  await page.goto("/es/learn/workflow-id/practice/");
+  expect(await linesOf(code("'TERMINATE_EXISTING'"))).toEqual(["'TERMINATE_", "EXISTING'"]);
 });
 
 for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))

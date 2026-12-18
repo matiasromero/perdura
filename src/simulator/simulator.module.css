@@ -897,12 +897,16 @@
   }
 }
 
-/* The same texts take one more line. */
-@media (max-width: 23rem) {
+/* The longest story takes four lines: a name in it moves to the next line
+   whole. */
+@media (max-width: 23.75rem) {
   .narration {
     min-height: 6em;
   }
+}
 
+/* The same texts take one more line. */
+@media (max-width: 23rem) {
   .bar code {
     display: none;
   }

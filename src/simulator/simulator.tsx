@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { breakable } from "@/components/code";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
 import type { Action, Frame, Mark, RecordedEvent, Scenario } from "./scenario";
@@ -41,7 +42,7 @@ const internal = /WorkflowTask(?!Failed)|ActivityTaskStarted/;
 function WithCode({ text }: { text: string }) {
   return text
     .split(/(createQuote|remindCustomer|notifyShop|chargeCard|fetch failed|charge-\d|repair-17-charge)/)
-    .map((part, index) => (index % 2 ? <code key={index}>{part}</code> : part));
+    .map((part, index) => (index % 2 ? <code key={index}>{breakable(part)}</code> : part));
 }
 
 // Lets long event names wrap between words on narrow screens.
