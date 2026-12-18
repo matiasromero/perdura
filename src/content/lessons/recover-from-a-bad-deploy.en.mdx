@@ -1,23 +1,254 @@
 <Stage name="idea">
 
-<h2 id="pending">Pending</h2>
+<h2 id="two-damages">One deploy, two kinds of damage</h2>
+
+Friday, 5:00 p.m. The shop deploys version 2.0 of `repairWorkflow`: it charges before ordering the part, and `findPrice` reads a new catalog. By 5:40 there are 12 stuck repairs and 40 quotes of 8,500 USD for an 85 USD screen.
+
+The first impulse is to terminate them all and start over. That repeats every step that went well: another text, approval and part.
+
+**First, stop the damage.** Deploy 1.0 again, or stop the Workers: while nobody works on them, the executions wait and lose nothing, though their timeouts keep running.
+
+**Then open the history of one damaged repair** and ask: did something wrong get written in it?
+
+<table>
+  <caption>Where the mistake is, for each kind of damage</caption>
+  <thead>
+    <tr>
+      <th scope="col">Damage</th>
+      <th scope="col">Its history</th>
+      <th scope="col">What fixes it</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Stuck</th>
+      <td>Fine; the 2.0 code does not match it</td>
+      <td>Going back to 1.0: it goes on by itself</td>
+    </tr>
+    <tr>
+      <th scope="row">8,500 USD</th>
+      <td>It holds the mistake: <code>findPrice</code> returned 8500</td>
+      <td>A Reset to a point before <code>findPrice</code></td>
+    </tr>
+  </tbody>
+</table>
+
+A **Reset** terminates the execution and opens another with the same Workflow Id. The new one copies the history up to the point you choose, and from there the Worker runs the code again.
+
+**If the mistake is only in the code, change the code and the executions go on by themselves. If it is written in the history, the correct code reads it again: that part has to be redone.**
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pending</h2>
+<h2 id="diagnose">Two histories, two remedies</h2>
+
+In 2.0, `chargeCard` moves from the end to right after the approval, and `findPrice` returns 8500.
+
+<Compare>
+  <ExampleCode file="recover-from-a-bad-deploy/workflows-1.0.ts" only="repairWorkflow" />
+  <ExampleCode file="recover-from-a-bad-deploy/workflows-2.0.ts" only="repairWorkflow" />
+</Compare>
+
+Repair 17 started on 1.0 and was waiting for the part. It arrived with 2.0 deployed:
+
+<EventHistory of="recover-from-a-bad-deploy/stuck" brief caption="Repair 17, after the part arrived" />
+
+```text
+Worker 2.0:
+[TMPRL1100]
+Nondeterminism error:
+Activity type of scheduled
+event 'orderPart' does not
+match activity type of
+activity command 'chargeCard'
+```
+
+<Question
+  ask="1. You go back to 1.0. What does repair 17 need to go on?"
+  options={["Nothing: the next retry picks it up, `partArrived` included.", "Sending `partArrived` again: 2.0 did not process it.", "A Reset: the 2.0 error got written in its history."]}
+  right={1}
+>
+  `partArrived` is already in Event 27; only a turn of the Worker failed. In a test, 1.0 took that turn and charged 85 USD.
+</Question>
+
+Repair 18 started on 2.0 and is waiting for approval. Its history is below, under **Before the Reset**.
+
+<Question
+  ask="2. You are back on 1.0. The customer approves repair 18 and the part arrives. How much does `chargeCard` charge?"
+  options={["85 USD: 1.0 has the correct `findPrice`.", "8,500 USD: the price comes from the history.", "Nothing: 1.0 does not match its history."]}
+  right={2}
+>
+  In the replay, 1.0 takes the 8500 from Event 7 without running `findPrice`. It does not get stuck: the 2.0 change comes after the approval, which 18 has not reached. In a test, it charged 8,500 USD.
+</Question>
+
+<Question
+  ask="3. You reset it to Event 4, the Worker's last turn before `findPrice`. What happens to `textCustomer`, which already sent 8,500 USD?"
+  options={["It runs again: the customer gets a second text.", "It does not run: its result is copied to the new execution.", "It does not run: the Reset cancels the first text."]}
+  right={1}
+>
+  The new execution copies Events 1 to 3; as Event 4 it writes a `WorkflowTaskFailed`, and the rest runs again. The first text is already out: the Reset does not undo it.
+</Question>
+
+<Options ask="Which history of repair 18 do you want to see?">
+  <Option name="Before the Reset">
+
+    On 2.0, the Worker printed:
+
+    ```text
+    findPrice 18: 8500
+    textCustomer 18: Your quote: 8500 USD
+    ```
+
+    <EventHistory of="recover-from-a-bad-deploy/cents" caption="Repair 18, started on 2.0" />
+
+  </Option>
+  <Option name="After the Reset">
+
+    On 1.0, the Worker printed:
+
+    ```text
+    findPrice 18: 85
+    textCustomer 18: Your quote: 85 USD
+    ```
+
+    <EventHistory of="recover-from-a-bad-deploy/reset" caption="Repair 18, in the new execution" />
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pending</h2>
+<h2 id="reset">A Reset redoes everything after the point</h2>
+
+In the new 18, Event 4 holds the reason, after your username if you use the CLI.
+
+- **The point is a turn of the Worker:** the last `WorkflowTaskCompleted` before the first wrong Event. `--type FirstWorkflowTask` picks the first; `--event-id`, any other.
+- **It undoes nothing outside.** If the point is before `chargeCard`, there is a second charge, unless the Activity sends the key of <Lesson to="idempotency" />.
+- **Later Signals are copied,** by default right after the point. In a test, the approval of the 8,500 USD quote landed before the 85 one, and the part was ordered with no new approval. `--reapply-exclude Signal` prevents it.
+
+<h2 id="many">With 40 of them, count first</h2>
+
+The 8,500 USD ones ran `findPrice` on 2.0. The query approximates them by `StartTime`, from shortly before the deploy to the rollback. In a test, 3:
+
+```bash
+q="ExecutionStatus='Running'
+AND StartTime BETWEEN
+'2026-12-18T02:35:43Z' AND
+'2026-12-18T02:35:55Z'"
+temporal workflow count \
+  --query "$q"
+temporal workflow reset \
+  --query "$q" \
+  --type FirstWorkflowTask \
+  --reapply-exclude Signal \
+  --reason "price in cents" --yes
+```
+
+```text
+Total: 3
+Started batch for job ID: 49c7d104-…
+```
+
+With `--query`, a batch job resets them all to the same point. Going back to 1.0 also sticks those past the change on 2.0: in a test, repair 20, already charged 8,500 USD, failed with a `Nondeterminism error` when the part arrived. The Reset gets it out; the 8,500 are refunded separately, and approving it orders the part again.
+
+<h2 id="pinned">Pinned executions do not come back by themselves</h2>
+
+With Worker Versioning (<Lesson to="worker-versioning" />), making 1.0 Current again moves new and Auto-Upgrade executions. A Pinned execution that started on 2.0 stays there: in a test, one left there was charged 8,500 USD when approved. This resets it and moves it to 1.0 before the approval:
+
+```bash
+temporal workflow reset \
+  with-workflow-update-options \
+  -w repair-35 \
+  --type FirstWorkflowTask \
+  --reason "price in cents" \
+  --versioning-override-behavior pinned \
+  --versioning-override-deployment-name \
+    workshop \
+  --versioning-override-build-id 1.0
+```
+
+`temporal workflow update-options` moves it without a Reset: it keeps the 8500, and gets stuck if it went past the change.
+
+<h2 id="remedies">Each kind of damage has its remedy</h2>
+
+<table>
+  <caption>Where the mistake is, and its remedy</caption>
+  <thead>
+    <tr>
+      <th scope="col">The mistake</th>
+      <th scope="col">Remedy</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Only in the code</th>
+      <td>Go back, or fix it</td>
+    </tr>
+    <tr>
+      <th scope="row">Data the code knows how to correct</th>
+      <td>A Signal or an Update</td>
+    </tr>
+    <tr>
+      <th scope="row">Data in the history</th>
+      <td>A Reset</td>
+    </tr>
+    <tr>
+      <th scope="row">An effect outside</th>
+      <td>Compensate it, as with <code>refundCard</code></td>
+    </tr>
+    <tr>
+      <th scope="row">Nothing works</th>
+      <td>Terminate and start again</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="production">In production</h2>
+
+- **If only one Activity fails, pause it** with `temporal activity pause` (Public Preview): it is not retried until `unpause`, after your fix.
+- **Keep the history of a stuck execution** for the replay in CI (<Lesson to="replay-in-ci" />).
+- **The Retention Period limits how far back you can look:** when it runs out, a closed execution is deleted.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pending</h2>
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="A deploy charged 8,500 USD in 30 repairs that are already closed. You reset them to the Worker's first turn. What happens to those charges?"
+  options={["They are refunded: the new history no longer has them.", "They stay done, and each new execution charges again.", "Nothing: a closed execution cannot be reset."]}
+  right={2}
+>
+  In a test, the closed one stayed Completed, and the new one, with the Signals copied, charged 85 USD: two charges. The remedy is a refund.
+</Question>
+
+<Question
+  ask="Another deploy leaves 12 repairs stuck with healthy histories, and you can no longer deploy the previous version. What do you do?"
+  options={["Publish a fix that matches the history: they go on by themselves.", "A Reset to the first turn: without it, they stay stuck.", "Terminate them and start over: there is no other way."]}
+  right={1}
+>
+  The history is fine: fixing the code is enough. A Reset also works, but it repeats the text and the order of the part.
+</Question>
+
+<h2 id="run">Break and recover two repairs</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/recover-from-a-bad-deploy">examples/recover-from-a-bad-deploy</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, run `node worker.ts 1.0`. In a third, `node client.ts 17` and `temporal workflow signal --workflow-id repair-17 --name approve`. The Worker shows `orderPart 17`.
+3. Stop the Worker with Ctrl+C, run `node worker.ts 2.0` and then `node client.ts 18`. The Worker shows `findPrice 18: 8500`.
+4. Repeat the Signal of step 2 with `--name partArrived`. The Worker shows `Nondeterminism error`.
+5. Ctrl+C and `node worker.ts 1.0`. At the next retry, which can take a few minutes, it shows `chargeCard 17: 85 USD`.
+6. Run `temporal workflow reset --workflow-id repair-18 --type FirstWorkflowTask --reason "price in cents"`. The Worker shows `findPrice 18: 85` and another `textCustomer`.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. First stop the damage: go back to the previous code or stop the Workers.
+2. If the history is fine, fixing the code is enough. If the mistake got written, Reset to an earlier point.
+3. A Reset repeats everything after the point, charges and texts included.
 
 </Stage>
