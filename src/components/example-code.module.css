@@ -12,17 +12,19 @@
   font-size: 0.9375rem;
 }
 
-/* The declaration a listing shows, after its file. Each goes down whole. */
-.figure figcaption code {
+/* The declaration a listing shows, after its file. Each goes down whole, the
+   declaration with the dot before it. */
+.figure figcaption code,
+.figure figcaption > span {
   white-space: nowrap;
 }
 
-.figure figcaption span {
-  padding-inline: 0.25em;
+.figure figcaption span code {
+  color: var(--text);
 }
 
-.figure figcaption span + code {
-  color: var(--text);
+.figure figcaption [aria-hidden] {
+  padding-inline: 0.25em;
 }
 
 .figure pre {

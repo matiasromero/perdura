@@ -24,11 +24,13 @@ export const fits = new RegExp(`.{1,${longest}}`, "g");
 // there as it would inside a longer name: a history breaks a value so.
 const ends = new RegExp(`(?:${part.source})$`);
 
+// The units a number is never parted from, in a sentence or in a block.
+export const units = "days?|hours?|minutes?|seconds?|s|USD|Events?";
+
 // What breaks only between its parts: what lies between two spaces, and a
-// unit with the number before it, which no line separates, as in '3 days'. In
-// the lessons a unit always follows a number. The space stays a space, so that
-// what is copied still runs.
-export const runs = /((?:\S| (?=(?:days?|hours?|minutes?|seconds|s|USD)\b))+)/;
+// number with its unit, which no line separates, as in '3 days'. The space
+// stays a space, so that what is copied still runs.
+export const runs = new RegExp(`((?:\\S|(?<=\\d) (?=(?:${units})\\b))+)`);
 
 // Inline code. A name moves to the next line in one piece while it fits, and
 // one longer than the line breaks between its parts, never inside one. Its last

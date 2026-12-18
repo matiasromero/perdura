@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { fits, part } from "./code";
+import { fits, part, units } from "./code";
 import styles from "./code-block.module.css";
 
 // What a listing colours: the keywords that declare, and strings.
@@ -16,57 +16,70 @@ const short = (string: string) => (string.length > 20 ? string : "0".repeat(stri
 const keywords = "await|return|const|new|export|async|function|import|from|typeof|type";
 // A piece that is only a keyword, and the end of one that a piece starts with.
 // The space after a keyword starts the next piece: Chrome never breaks after a
-// space that cannot wrap. So a line that breaks after a keyword goes on one
-// character further in than the others.
+// space that cannot wrap.
 const lone = new RegExp(`^ ?(?:${keywords})$`);
 const after = new RegExp(`(?<=^(?:${keywords}))(?= )`);
-// Where a line breaks: at a space (captured), but not in its indentation nor
-// right after a keyword. And only when a run between two spaces is longer than
-// the line: after a keyword that starts the run, after an opening bracket, a
-// comma, a semicolon, a colon or an equals sign (not before a closing bracket),
-// and before a dot, a slash or a hyphen that starts a name. A keyword inside a
-// run, as in push(await f(, stays with what follows it.
+// Where a line breaks: at a space (captured), but not in its indentation, nor
+// right after a keyword (not the end of a name, as in --task-queue-type), nor
+// before a closing bracket or the last few characters of the line, which would
+// stand alone below, nor between a number and its unit, as in 10 seconds ago.
+// And only when a run between two spaces is longer than the line: after a
+// keyword that starts the run, after an opening bracket that does not start a
+// value in a template, a comma, a semicolon, a colon or an equals sign (not
+// before a closing bracket), and before a dot, a slash or a hyphen that starts
+// a name. A keyword inside a run, as in push(await f(, stays with what follows
+// it.
 const breaks = new RegExp(
-  `((?<=\\S)(?<!\\b(?:${keywords})) +)|(?<=(?:^|\\s)(?:${keywords}))(?= )|(?<=[([{<,;:]|=(?![=>]))(?=[^\\s)\\]}>])|(?<=[\\w)\\]>])(?=[-./][A-Za-z])`,
+  `((?<=\\S)(?<!(?<![\\w$.-])(?:${keywords})) +(?! |[)\\]}]|.{1,4}$|(?<=\\d +)(?:${units})\\b))|(?<=(?:^|\\s)(?:${keywords}))(?= )|(?<=[([<,;:]|(?<!\\$)\\{|=(?![=>]))(?=[^\\s)\\]}>])|(?<=[\\w)\\]>])(?=[-./][A-Za-z])`,
 );
 
 // The pieces of a line, where each starts and ends, and whether it is a space
 // where the line may break. A piece breaks between the parts of its names, as
 // inline code does, only when it would not fit whole on the line below in the
 // narrowest box that shows it: else the line would break inside a name when it
-// could break before it. And the longest piece that may go down, whole.
+// could break before it. And the longest of what may go down, whole.
 function piecesOf(line: string, room: number) {
   const indent = line.length - line.trimStart().length;
-  let end = 0;
-  let longest = 0;
+  // What a line below holds, at the least it is indented. The first piece fits
+  // whole on the first line when it is no longer than that: then where else it
+  // might break makes no difference.
+  const most = room - indent - 1;
+  // A piece that would not fit whole on a line below breaks after the keyword
+  // it starts with, and then, if it must, between the parts of its names.
+  const fit = (piece: string): string[] =>
+    // Stryker disable next-line EqualityOperator: no piece of the site is as long as the room left for it.
+    // Stryker disable next-line ConditionalExpression: the one piece of the site this splits has no part that fits beside the keyword before it, so its line breaks where it did.
+    piece.length > most ? piece.split(part).flatMap((name) => name.match(fits)!) : [piece];
   const pieces = line
     .replace(strings, short)
     .replace(doubleQuoted, short)
     .split(breaks)
     .filter(Boolean)
-    .flatMap((piece, index, all) => {
-      // The first piece never starts a line below, nor does a space. A keyword
-      // goes down with the piece after it.
-      // Stryker disable next-line MethodExpression: no run of spaces of the site is long enough to change the hang.
-      if (index > 0 && piece.trim())
-        longest = Math.max(
-          longest,
-          (lone.test(piece) ? all.slice(index, index + 2).join("") : piece).length,
-        );
-      // A piece that would not fit whole on a line below breaks after the
-      // keyword it starts with, and then, if it must, between the parts of its
-      // names. The first piece fits whole on the first line when it is no
-      // longer than that: then where else it might break makes no difference.
-      const most = room - indent - 1;
-      const fit = (piece: string): string[] =>
-        // Stryker disable next-line EqualityOperator: no piece of the site is as long as the room left for it.
-        // Stryker disable next-line ConditionalExpression: the one piece of the site this splits has no part that fits beside the keyword before it, so its line breaks where it did.
-        piece.length > most ? piece.split(part).flatMap((name) => name.match(fits)!) : [piece];
-      // Stryker disable next-line EqualityOperator: as above.
-      return piece.length > most ? piece.split(after).flatMap(fit) : [piece];
-    })
-    .map((piece) => ({ from: end, to: (end += piece.length), space: !piece.trim() }));
-  return { indent, pieces, longest };
+    // Stryker disable next-line EqualityOperator: as above.
+    .flatMap((piece) => (piece.length > most ? piece.split(after).flatMap(fit) : [piece]))
+    // A keyword goes down with the piece after it. When the two would not fit
+    // on a line below, the line may break at the space after the keyword
+    // instead: then the line below starts where the others do, not one
+    // character further in, and the keyword ends the line above if it fits.
+    .flatMap((piece, index, all) =>
+      // Stryker disable next-line EqualityOperator: the one line of the site where the two are as long as the room breaks after the keyword either way, one character apart.
+      lone.test(all[index - 1]) && all[index - 1].length + piece.length > most
+        ? [" ", piece.slice(1)]
+        : [piece],
+    );
+  // The longest of what goes down whole: a piece, or a keyword with the piece
+  // after it. The first piece never starts a line below.
+  const longest = Math.max(
+    ...pieces.map((piece, index) =>
+      index ? pieces.slice(index, index + (lone.test(piece) ? 2 : 1)).join("").length : 0,
+    ),
+  );
+  let end = 0;
+  return {
+    indent,
+    longest,
+    pieces: pieces.map((piece) => ({ from: end, to: (end += piece.length), space: !piece.trim() })),
+  };
 }
 
 // One line of a block of code, in its own box. A line that does not fit goes on

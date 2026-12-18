@@ -44,27 +44,32 @@ const rowsOf = (element: Locator) =>
   });
 const textsOf = async (element: Locator) => (await rowsOf(element)).map(({ text }) => text);
 
-// Every block in sight keeps its code inside it: none scrolls sideways, and no
-// line of it reaches past its right edge.
-async function whole(page: Page, where: string) {
-  const cut = await page.locator("pre").evaluateAll((blocks) =>
-    blocks
-      .filter((block) => block.getClientRects().length)
-      .flatMap((block) => {
+// Every block keeps its code inside it: none scrolls sideways, and no line of
+// it reaches past its right edge. Each option of every <Options> is chosen in
+// turn, in the page, so that the code of each is in sight once; a question's
+// answer holds no code.
+const cutIn = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const cut = new Set<string>();
+    const look = (chosen: string) => {
+      for (const block of main.querySelectorAll("pre")) {
+        if (!block.getClientRects().length) continue;
         const { right } = block.getBoundingClientRect();
         const edge = right - parseFloat(getComputedStyle(block).paddingRight) + 0.5;
-        const lines = [...block.querySelectorAll("span[style*='--indent']")];
-        const past = lines.filter((line) =>
-          [...line.getClientRects()].some((rect) => rect.width && rect.right > edge),
-        );
-        return [
-          ...(block.scrollWidth > block.clientWidth ? [`${block.textContent!.slice(0, 40)} scrolls`] : []),
-          ...past.map((line) => `${line.textContent!.slice(0, 40)} is cut`),
-        ];
-      }),
-  );
-  expect(cut, where).toEqual([]);
-}
+        const start = `${chosen}${block.textContent!.slice(0, 40)}`;
+        if (block.scrollWidth > block.clientWidth) cut.add(`${start} scrolls`);
+        for (const line of block.querySelectorAll("span[style*='--indent']"))
+          if ([...line.getClientRects()].some((rect) => rect.width && rect.right > edge))
+            cut.add(`${start}: ${line.textContent!.slice(0, 40)} is cut`);
+      }
+    };
+    look("");
+    main.querySelectorAll("fieldset[class*='_options'] input").forEach((radio, index) => {
+      (radio as HTMLInputElement).checked = true;
+      look(`option ${index + 1}: `);
+    });
+    return [...cut];
+  });
 
 for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
   test(`${number} shows its code whole at every width, in every stage, language and option`, async ({
@@ -75,14 +80,9 @@ for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
         const path = `/${lang}/learn/${slug}/${stage}`;
         await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(path);
-        const radios = page.getByRole("main").locator("fieldset input[type=radio]");
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 800 });
-          await whole(page, `${path} at ${width}px`);
-          for (const radio of await radios.all()) {
-            await radio.check();
-            await whole(page, `${path} at ${width}px, with ${await radio.getAttribute("value")}`);
-          }
+          expect(await cutIn(page), `${path} at ${width}px`).toEqual([]);
         }
       }
   });
@@ -175,6 +175,63 @@ test("a line breaks at a space, but not after a keyword nor inside a short strin
     "failure });",
   ]);
   await expect(failed.locator("i")).toHaveText(["'Compensation failed'"]);
+  // A number never leaves its unit, in what a command prints too.
+  await page.goto("/en/learn/retries/explanation/");
+  expect(await textsOf(line(page, "ScheduledTime"))).toEqual([
+    "ScheduledTime       ",
+    "11 seconds from now",
+  ]);
+  await page.goto("/en/learn/find-and-follow/");
+  expect(await textsOf(line(page, "Running    repair-22"))).toEqual([
+    "  Running    repair-22   ",
+    "repairWorkflow  ",
+    "3 seconds ago",
+  ]);
+
+  // A keyword and what follows it that would not fit on a line below either:
+  // the line breaks after the keyword, and the next starts where the others do.
+  await page.goto("/en/learn/test-days-in-seconds/explanation/");
+  expect(await rowsOf(line(page, "env = await TestWorkflowEnvironment"))).toEqual([
+    { text: "  env = await ", left: 0 },
+    { text: "TestWorkflowEnvironment", left: 5 },
+  ]);
+  await page.goto("/en/learn/retries/");
+  expect(await rowsOf(line(page, "    if (status === 200) return"))).toEqual([
+    { text: "    if (status === 200) ", left: 0 },
+    { text: "return ", left: 7 },
+    { text: "`${model} ordered`;", left: 7 },
+  ]);
+  // A name that ends like a keyword is no keyword.
+  await page.goto("/en/learn/volume/recap/");
+  expect(await textsOf(line(page, "--task-queue-type activity"))).toEqual([
+    "  --task-queue-type ",
+    "activity \\",
+  ]);
+
+  // A closing bracket, or the last few characters of a line, never stand
+  // alone, and spaces in a row stay together.
+  await page.goto("/en/learn/first-workflow/practice/");
+  expect(await textsOf(line(page, "import { Client, Connection }"))).toEqual([
+    "import { Client, ",
+    "Connection } ",
+    "from '@temporalio/client';",
+  ]);
+  await page.goto("/en/learn/recover-from-a-bad-deploy/practice/");
+  expect(await textsOf(line(page, "setHandler(partArrived, () => {"))).toEqual([
+    "  setHandler(partArrived, ",
+    "() => {",
+  ]);
+  await page.goto("/en/learn/child-workflows/");
+  expect(await textsOf(line(page, "const reports: string[]"))).toEqual([
+    "  const reports: string[] ",
+    "= [];",
+  ]);
+  await page.goto("/en/learn/continue-as-new/explanation/");
+  expect(await textsOf(line(page, "Status          WorkflowId"))).toEqual([
+    "  Status          ",
+    "WorkflowId  Type",
+  ]);
+
   // A template of 20 characters is short too, though it has spaces.
   await page.goto("/en/learn/replay-in-ci/explanation/");
   expect(await textsOf(line(page, "console.log(`ok"))).toEqual([
@@ -219,17 +276,18 @@ test("a run longer than the line breaks before a dot or after a bracket, and ins
   // the keyword, and the name goes down whole while it fits there.
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/en/learn/continue-as-new/");
-  expect(await textsOf(line(page, "continueAsNew<typeof deviceFileWorkflow>"))).toEqual([
-    "  await continueAsNew<typeof",
-    " deviceFileWorkflow>(",
-    "file);",
+  expect(await rowsOf(line(page, "continueAsNew<typeof deviceFileWorkflow>"))).toEqual([
+    { text: "  await continueAsNew<typeof ", left: 0 },
+    { text: "deviceFileWorkflow>(", left: 5 },
+    { text: "file);", left: 5 },
   ]);
-  // When it does not, it breaks between its parts, and new stays with it.
+  // When it does not, it breaks between its parts, and new stays with it. The
+  // pieces that go down are short: the line goes on as far in as any.
   await page.goto("/en/learn/test-days-in-seconds/explanation/");
-  expect(await textsOf(line(page, "new MockActivityEnvironment()"))).toEqual([
-    "  const env = ",
-    "new MockActivity",
-    "Environment();",
+  expect(await rowsOf(line(page, "new MockActivityEnvironment()"))).toEqual([
+    { text: "  const env = ", left: 0 },
+    { text: "new MockActivity", left: 5 },
+    { text: "Environment();", left: 5 },
   ]);
 
   // An address in a command breaks before a slash.
@@ -311,6 +369,8 @@ test("two listings side by side start at the same height, each as tall as its co
     ]);
     await expect(figures.locator('pre[aria-label="cron.ts"]')).toHaveCount(1);
     await expect(figures.locator('pre[aria-label="workflows.ts"]')).toHaveCount(1);
+    // Read aloud, the caption says both, without the dot.
+    await expect(page.getByRole("figure", { name: "cron.ts everyTenMinutes" })).toBeVisible();
     // Each name of the caption stays on one line.
     for (const name of await figures.locator("figcaption code").all())
       expect(await name.evaluate((name) => name.getClientRects().length), `at ${width}px`).toBe(1);
@@ -328,4 +388,64 @@ test("two listings side by side start at the same height, each as tall as its co
   expect(right.x).toBeGreaterThan(left.x + left.width);
   expect(right.y).toBe(left.y);
   expect(right.height).not.toBe(left.height);
+});
+
+test("a caption that does not fit takes the dot down with the declaration", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/en/learn/saga/practice/");
+  const captions = page.locator("figcaption:has(span)");
+  await expect(captions).toHaveCount(2);
+  for (const caption of await captions.all()) {
+    const [file, dot, declaration] = await caption
+      .locator("code, [aria-hidden]")
+      .evaluateAll((parts) =>
+        parts.map((part) => part.getBoundingClientRect().toJSON() as DOMRect),
+      );
+    expect(dot.y).toBeGreaterThan(file.y);
+    expect(dot.y).toBe(declaration.y);
+  }
+});
+
+// The width of a character of a block, and how far in from its edge its lines
+// start.
+const setting = (block: Locator) =>
+  block.evaluate((pre) => {
+    const probe = document.createElement("span");
+    probe.textContent = "0".repeat(10);
+    probe.style.whiteSpace = "pre";
+    pre.querySelector("span[style*='--indent']")!.prepend(probe);
+    const { width, left } = probe.getBoundingClientRect();
+    probe.remove();
+    return { ch: width / 10, inset: left - pre.getBoundingClientRect().left };
+  });
+
+test("on a phone a block is set smaller and nearer its edges, in a page and in an option", async ({
+  page,
+}) => {
+  for (const [path, block] of [
+    ["/en/learn/half-finished-process/practice/", "main pre"],
+    ["/es/learn/child-workflows/practice/", "[class*='_panel'] > pre"],
+  ]) {
+    await page.goto(path);
+    await page.setViewportSize({ width: 1440, height: 800 });
+    const desktop = await setting(page.locator(block).first());
+    await page.setViewportSize({ width: 390, height: 800 });
+    const phone = await setting(page.locator(block).first());
+    // 14px instead of 15, and 12px of padding instead of 20, inside a border.
+    expect(phone.ch / desktop.ch, path).toBeCloseTo(14 / 15, 2);
+    expect([desktop.inset, phone.inset], path).toEqual([21, 13]);
+  }
+});
+
+test("a block of Markdown has the line height it had as plain text", async ({ page }) => {
+  await page.goto("/en/learn/half-finished-process/practice/");
+  const heights = await page.locator("main pre").evaluate((pre) => {
+    const plain = pre.cloneNode(true) as HTMLElement;
+    plain.firstElementChild!.textContent = pre.textContent;
+    pre.after(plain);
+    const heights = [pre, plain].map((block) => block.getBoundingClientRect().height);
+    plain.remove();
+    return heights;
+  });
+  expect(heights[0]).toBe(heights[1]);
 });

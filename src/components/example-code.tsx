@@ -66,11 +66,13 @@ export function ExampleCode({ file, only }: { file: string; only?: string }) {
       <figcaption>
         <code>{name}</code>
         {/* Two listings of one file can stand one under the other: what tells
-            them apart is said too. */}
+            them apart is said too, and goes down with its dot. */}
         {only && (
           <>
-            <span aria-hidden="true"> · </span>
-            <code>{only}</code>
+            {" "}
+            <span>
+              <span aria-hidden="true">·</span> <code>{only}</code>
+            </span>
           </>
         )}
       </figcaption>

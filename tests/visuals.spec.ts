@@ -1700,7 +1700,7 @@ test("a flag moves to the next line in one piece", async ({ page }) => {
   await page.goto("/es/learn/workflow-id/");
   const block = page.locator("pre > code[class]").first();
   await expect(block).toHaveText(/\S-\S/);
-  await expect(block.locator("[data-short]")).toHaveCount(0);
+  await expect(block.locator("[class*='_name']")).toHaveCount(0);
   expect(await block.locator(":scope > span[style*='--indent']").allTextContents()).toEqual(
     (await block.textContent())!.split(/(?<=\n)/),
   );

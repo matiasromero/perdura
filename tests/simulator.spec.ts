@@ -4,7 +4,7 @@ import { es } from "../src/i18n/es";
 import quote from "../src/simulator/histories/quote.json";
 import reminder from "../src/simulator/histories/reminder.json";
 import wait from "../src/simulator/histories/wait.json";
-import { expect, test } from "./test";
+import { expect, phoneCode, test } from "./test";
 
 const histories = { wait, quote, reminder };
 type Crash = keyof typeof histories;
@@ -214,42 +214,6 @@ const moments = (page: Page) => page.getByRole("group", { name: "¿Cuándo muere
 
 // Every button that can be pressed, apart from the ones in the history.
 const buttons = (page: Page) => simulator(page).getByRole("button");
-
-// On a phone, each line of the code that does not fit goes on below, further
-// in than it starts, beside its marks and inside the panel: the rows of each
-// line, the marks left of its code, and the coloured line behind all its rows.
-const phoneCode = (page: Page) =>
-  page.locator("pre code > span").evaluateAll((lines) =>
-    lines.map((line) => {
-      const code = line.querySelector("span[style*='--indent']")!;
-      const pre = line.closest("pre")!;
-      const rows: { text: string; left: number }[] = [];
-      let top = -Infinity;
-      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
-      for (let text = walker.nextNode(); text; text = walker.nextNode())
-        for (let index = 0; index < text.textContent!.length; index++) {
-          const range = document.createRange();
-          range.setStart(text, index);
-          range.setEnd(text, index + 1);
-          const rect = range.getClientRects()[0];
-          if (!rect) continue;
-          if (rect.top - top > 4) rows.push({ text: "", left: Math.round(rect.left) });
-          top = rect.top;
-          rows[rows.length - 1].text += text.textContent![index];
-        }
-      const box = line.getBoundingClientRect();
-      const codeBox = code.getBoundingClientRect();
-      return {
-        rows: rows.map(({ text }) => text),
-        further: rows.slice(1).every(({ left }) => left > rows[0].left + 8),
-        marks: [...line.querySelectorAll("svg")].every(
-          (mark) => mark.getBoundingClientRect().right <= rows[0].left,
-        ),
-        inside: codeBox.right <= pre.getBoundingClientRect().right && pre.scrollWidth <= pre.clientWidth,
-        behind: box.top <= codeBox.top && box.bottom >= codeBox.bottom,
-      };
-    }),
-  );
 
 // Reads the marks next to the code, one list for each Worker.
 const marksOf = (page: Page) =>

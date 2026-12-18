@@ -817,7 +817,7 @@ test("a flag in a sentence is not cut at its hyphens, and a block of code is lef
   const block = page.locator("pre", { hasText: "--dynamic-config-value" });
   await expect(block).toHaveCount(1);
   // Each line is its own, and no name of it is broken as inline code breaks one.
-  await expect(block.locator("[data-short]")).toHaveCount(0);
+  await expect(block.locator("[class*='_name']")).toHaveCount(0);
   expect(await block.locator("code > span[style*='--indent']").allTextContents()).toEqual(
     (await block.textContent())!.split(/(?<=\n)/),
   );
