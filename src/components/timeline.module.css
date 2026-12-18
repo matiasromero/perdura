@@ -80,7 +80,9 @@
 }
 
 /* On a phone the words go above their bar and the bars take the whole width.
-   With room, they go beside it, in a column of their own. */
+   With room, they go beside it, in a column of their own. The rail keeps 17rem,
+   and what a wider drawing has beyond that goes to the words, up to 57% of it:
+   enough for the longest words of a span to fit on one line on a desktop. */
 .chart {
   --pad: 0.75rem;
   --side: 0rem;
@@ -91,8 +93,8 @@
 @container (width >= 34rem) {
   .chart {
     --pad: 1.25rem;
-    --side: 40cqi;
-    --gap: 1rem;
+    --side: clamp(40cqi, 100cqi - 20rem, 57cqi);
+    --gap: 0.5rem;
   }
 }
 
@@ -198,11 +200,36 @@
   line-height: 1.4;
 }
 
+/* Every row takes its columns from the whole drawing, so every label has the
+   same room, whatever the time beside it. A row's padding is part of its
+   first and last column. */
 @container (width >= 34rem) {
+  .tracks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto calc(100% - var(--side) - var(--pad));
+    column-gap: 0.75rem;
+  }
+
+  .track,
+  .spans.spans,
+  .tracks .row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .name {
+    grid-column: 1 / -1;
+  }
+
   .tracks .row {
     grid-template-areas: "label time plot";
-    grid-template-columns: minmax(0, 1fr) auto calc(100% - var(--side));
     align-items: center;
+  }
+
+  /* A label that still takes two lines takes two of the same length. */
+  .label {
+    text-wrap: balance;
   }
 }
 
@@ -236,6 +263,12 @@
 .label {
   grid-area: label;
   justify-self: start;
+}
+
+/* Its second line starts under its first word, as in the legend. */
+.label:has(> .icon:not(:empty)) {
+  padding-left: 1.375rem;
+  text-indent: -1.375rem;
 }
 
 .time {

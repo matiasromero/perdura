@@ -413,6 +413,102 @@ test("the line of a moment passes behind the bars it crosses, and on a phone it 
   expect(await onTop(row(figure, "sin trabajo"), x, (box) => box.y + 12)).toBe(true);
 });
 
+// The words of a span, without its time.
+const words = (figure: Locator, text: string) =>
+  row(figure, text).locator(":scope > span").first();
+const lines = (label: Locator) =>
+  label.evaluate((element) => {
+    const { lineHeight } = getComputedStyle(element);
+    return Math.round(element.getBoundingClientRect().height / parseFloat(lineHeight));
+  });
+// Where each line of a label's words starts, after its icon.
+const starts = (label: Locator) =>
+  label.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    range.setStartAfter(element.querySelector("svg")!);
+    const height = parseFloat(getComputedStyle(element).lineHeight);
+    const found: { top: number; left: number }[] = [];
+    for (const { top, left, width } of range.getClientRects()) {
+      if (!width) continue;
+      const line = found.find((other) => Math.abs(other.top - top) < height / 2);
+      if (line) line.left = Math.min(line.left, left);
+      else found.push({ top, left });
+    }
+    return found.map(({ left }) => left);
+  });
+
+test("on a desktop the words of a timeline fit beside it, and all of them get the same room", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // What two designers saw take two lines.
+  for (const [path, choice, labels] of [
+    ["/es/learn/durable-execution/explanation/", "", ["crea el presupuesto y lo informa"]],
+    [
+      "/es/learn/durable-execution/explanation/",
+      "Antes de informarlo",
+      ["intento 1, se agota el plazo", "intento 2, resultado guardado"],
+    ],
+    [
+      "/es/learn/idempotency/explanation/",
+      "",
+      [
+        "cobra, y nadie usa su respuesta",
+        "cobra, y su resultado se guarda",
+        "intento 1, se agota el plazo",
+      ],
+    ],
+    [
+      "/en/learn/idempotency/explanation/",
+      "",
+      ["charges, and nobody uses its answer", "attempt 1, runs out of time"],
+    ],
+    [
+      "/es/learn/child-workflows/",
+      "",
+      ["ActivityTaskScheduled seguidos", "12 ActivityTaskCompleted"],
+    ],
+    ["/en/learn/child-workflows/", "", ["one at a time"]],
+    ["/es/learn/worker-versioning/", "", ["ejecuta workflows-2.0.ts"]],
+  ] as const) {
+    await page.goto(path);
+    if (choice) await options(page).getByRole("radio", { name: choice }).check();
+    const figure = page.locator("main figure:visible").filter({ has: page.getByRole("list") });
+    for (const label of labels) expect(await lines(words(figure, label)), label).toBe(1);
+  }
+
+  // Two rows of the same kind look the same, whatever the time beside them.
+  const workers = await page
+    .getByRole("listitem")
+    .filter({ hasText: "ejecuta workflows" })
+    .locator(":scope > span:first-child")
+    .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().width));
+  expect(workers).toHaveLength(2);
+  expect(workers[1]).toBe(workers[0]);
+});
+
+test("a label that takes two lines starts both under its first word, not under its icon", async ({
+  page,
+}) => {
+  // On a phone, and beside the bars of a drawing that is not wide enough for them.
+  for (const [width, path, text] of [
+    [320, "/es/learn/heartbeat/", "bloques 1 a 44, avisados"],
+    [320, "/es/learn/timeouts/", "intento 1, sin respuesta"],
+    [768, "/es/learn/worker-versioning/", "sin inspección"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    const label = words(page.locator("main"), text);
+    const [first, second, ...rest] = await starts(label);
+    expect(second).toBeDefined();
+    expect(rest).toEqual([]);
+    near(second, first);
+    const icon = (await label.locator("svg").boundingBox())!;
+    expect(first).toBeGreaterThan(icon.x + icon.width);
+  }
+});
+
 test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
   browser,
 }) => {
