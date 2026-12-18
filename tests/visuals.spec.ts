@@ -292,9 +292,37 @@ const outline = (row: Locator) =>
     };
   });
 
+// Three rows of pixels across the first half of a bar, from the drawing's top
+// left corner: its top edge, the row below, and a row a quarter down, above the
+// bar across one that never ran. They start 3 px in, past its rounded corner
+// and its anti-aliased end, stop before the middle, where a lost result breaks
+// into dashes, and skip 4 px on either side of the line of a moment. A border
+// is drawn on whole pixels, from the one its edge rounds to.
+const across = (row: Locator) =>
+  row.locator("[aria-hidden=true] > span").evaluate((bar) => {
+    const figure = bar.closest("figure")!;
+    const origin = figure.getBoundingClientRect();
+    const lines = [...figure.querySelectorAll("p > span[aria-hidden=true] > span")].map(
+      (diamond) => {
+        const { left, width } = diamond.getBoundingClientRect();
+        return left + width / 2;
+      },
+    );
+    const { left, top, width, height } = bar.getBoundingClientRect();
+    const columns = Array.from(
+      { length: Math.floor(width / 2) - 3 },
+      (_, i) => Math.round(left) + 3.5 + i,
+    ).filter((x) => lines.every((line) => Math.abs(line - x) > 4));
+    return [0, 1, Math.round(height / 4)].map((down) =>
+      columns.map((x) => ({ x: x - origin.left, y: Math.round(top) + down + 0.5 - origin.top })),
+    );
+  });
+
 test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker for a failure", async ({
   page,
 }) => {
+  // Tall enough for any drawing.
+  await page.setViewportSize({ width: 1440, height: 1400 });
   // On a screen of one pixel per px a border is drawn on whole pixels: 1.5px
   // as 1, and 2.5px as 2.
   for (const [path, choice, text, style, width] of [
@@ -309,6 +337,26 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
     if (choice) await options(page).getByRole("radio", { name: choice, exact: true }).check();
     const figure = page.locator("main figure:visible");
     const { own, color, edge } = await outline(row(figure, text).first());
+    // What the reader sees, first: the stroke all along the top edge, or dashes
+    // and gaps for a wait; a second row of it for a failure; and not inside.
+    const [top, below, inside] = await across(row(figure, text).first());
+    const colors = await painted(row(figure, text).first().locator("xpath=ancestor::figure"), [
+      ...top,
+      ...below,
+      ...inside,
+    ]);
+    const [first, second, within] = [0, 1, 2].map((part) =>
+      colors.slice(part * top.length, (part + 1) * top.length),
+    );
+    expect(top.length, text).toBeGreaterThan(style === "dashed" ? 5 : 1);
+    if (style === "dashed") {
+      expect(first, text).toContain(edge.color);
+      expect(first.filter((pixel) => pixel !== edge.color), text).not.toEqual([]);
+    } else expect(first, text).toEqual(top.map(() => edge.color));
+    if (width === "2px") expect(second, text).toEqual(top.map(() => edge.color));
+    else expect(second, text).not.toContain(edge.color);
+    expect(within, text).not.toContain(edge.color);
+    // Then how: the ::before draws it, and the bar's own border is none.
     expect(own, text).toBe("0px");
     expect(edge, text).toEqual({ content: '""', style, color, width });
   }
@@ -468,7 +516,9 @@ for (const width of [320, 768, 1440]) {
 const painted = async (figure: Locator, points: { x: number; y: number }[]) => {
   await figure.evaluate((figure) => figure.scrollIntoView());
   const { x, y, width, height } = (await figure.boundingBox())!;
-  const clip = { x: Math.floor(x), y: Math.floor(y) };
+  // Scrolled to the top, a drawing can start a fraction of a pixel above the
+  // screen, and the picture starts at the screen's edge.
+  const clip = { x: Math.max(0, Math.floor(x)), y: Math.max(0, Math.floor(y)) };
   const picture = await figure.page().screenshot({
     clip: { ...clip, width: Math.ceil(x + width) - clip.x, height: Math.ceil(y + height) - clip.y },
   });
@@ -745,12 +795,24 @@ const covered = (figure: Locator) =>
     });
   });
 
-// A long bar a moment crosses, in each of its colours, in each half of the lessons.
-for (const [width, part, bars] of [
-  [390, 0, ["intento 1, se agota el plazo"]],
-  [390, 1, ["vence el plazo", "ejecuta workflows-1.0.ts", "espera la aprobación"]],
-  [320, 0, ["intento 1, se agota el plazo"]],
-  [320, 1, ["vence el plazo", "ejecuta workflows-1.0.ts", "espera la aprobación"]],
+// A long bar a moment crosses, in each of its colours, and the page it is on.
+const crossed = [
+  ["/es/learn/durable-execution/explanation/", "intento 1, se agota el plazo"],
+  ["/es/learn/timeouts/practice/", "vence el plazo"],
+  ["/es/learn/worker-versioning/", "ejecuta workflows-1.0.ts"],
+  ["/es/learn/worker-versioning/", "espera la aprobación"],
+] as const;
+
+// A page renamed, or a moment taken out of it, would leave its bar unchecked.
+test("every page with a long bar a moment crosses has a moment", () => {
+  for (const [path] of crossed) expect(moments, path).toContain(path);
+});
+
+for (const [width, part] of [
+  [390, 0],
+  [390, 1],
+  [320, 0],
+  [320, 1],
 ] as const)
   test(`on a phone the line of a moment shows on every bar it crosses, at ${width} px, in half ${part + 1} of the lessons`, async ({
     page,
@@ -766,7 +828,11 @@ for (const [width, part, bars] of [
           found.push(...points.map(({ at }, i) => ({ at, color: colors[i] })));
         }
       });
-    for (const text of bars) expect(found.some(({ at }) => at.includes(text)), text).toBe(true);
+    for (const [path, text] of crossed.filter(([lesson]) => half(part).includes(lesson)))
+      expect(
+        found.some(({ at }) => at.startsWith(`${path} `) && at.includes(text)),
+        `${text} on ${path}`,
+      ).toBe(true);
     for (const { at, color } of found) expect(color, `${at} at ${width} px`).toBe(line);
   });
 
