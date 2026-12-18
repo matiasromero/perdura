@@ -335,6 +335,13 @@ test("the programs sit above the line, and both call the service", async ({ page
       await expect(page.locator("dd p")).toHaveText([...calls]);
       // Drawn arrows, pointing at the line. They say nothing to a screen reader.
       await expect(page.locator("dd p svg[aria-hidden=true]")).toHaveCount(2);
+      // A call is one sentence: nothing separates its code from the mark after it.
+      const gap = await page.locator("dd p code").evaluate((code) => {
+        const rest = document.createRange();
+        rest.selectNodeContents(code.nextSibling!);
+        return rest.getClientRects()[0].left - code.getBoundingClientRect().right;
+      });
+      expect(Math.abs(gap)).toBeLessThan(2);
 
       const line = (await page.getByText("Temporal Service", { exact: true }).boundingBox())!;
       const [client, worker] = await Promise.all(

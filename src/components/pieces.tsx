@@ -78,7 +78,8 @@ export function Call({ children }: { children: ReactNode }) {
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path d="M8 2v11M3.5 8.5 8 13l4.5-4.5" />
       </svg>
-      {children}
+      {/* One sentence: its code flows with the words, never as a column of its own. */}
+      <span>{children}</span>
     </p>
   );
 }
