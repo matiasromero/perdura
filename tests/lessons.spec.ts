@@ -1741,6 +1741,19 @@ test("a name that is all its cell says stays whole where its column has room, an
   const cell = main.locator("table th", { hasText: "'ALLOW_DUPLICATE', por defecto" });
   await expect(cell).toHaveCount(1);
   await expect(cell).not.toHaveAttribute("data-only");
+  // Nor is a cell that holds only a link.
+  await page.goto("/en/learn/architecture-review/explanation/");
+  const link = main.locator("table td").filter({ has: page.getByRole("link", { name: "Alerts", exact: true }) });
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveText("Alerts");
+  await expect(link).not.toHaveAttribute("data-only");
+  // Code of a few names is marked by the longest: beside "await" and "quote)",
+  // "remindCustomer(id," has 18 characters, within the step of 20 alone.
+  await page.goto("/es/learn/replay-and-determinism/");
+  await expect(main.locator("table th", { hasText: /^await remindCustomer\(id, quote\)$/ })).toHaveAttribute(
+    "data-only",
+    "20",
+  );
 
   // A short name in a sentence used to widen its column, and the row's name
   // beside it took four lines, "longer" alone on one.
