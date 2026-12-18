@@ -53,7 +53,9 @@ const config = {
   concurrency: process.env.CI ? 6 : undefined,
   commandRunner: {
     // Only a failed test detects a mutant. Any other error counts against the score.
-    command: "! playwright test --max-failures=1 --reporter=line | grep -E '^ +[0-9]+ failed'",
+    // The line after the count names the test that failed: the report says which
+    // test detected each mutant, and a first pass that fails says where.
+    command: "! playwright test --max-failures=1 --reporter=line | grep -A1 -E '^ +[0-9]+ failed'",
   },
   reporters: ["clear-text", "progress", "html"],
   // A mutant that hangs a page fails a test within its 15 s, and that stops the
