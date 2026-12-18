@@ -103,7 +103,7 @@ El servicio no necesita saber dónde están tus Workers. Cada uno se conecta, pr
 - El Worker no abre puertos: la conexión siempre sale de tu lado.
 - Solo pide trabajo cuando tiene capacidad. Para repartir la carga, enciendes otro Worker en la misma cola.
 
-<Note>Los Serverless Workers, en vista previa pública, cambian una parte: Temporal enciende el Worker cuando hay tareas. El código sigue corriendo en tu cuenta y el Worker sigue preguntando.</Note>
+<Note>Los Serverless Workers en AWS Lambda y Cloud Run (Public Preview: puedes usarlos en producción, aunque su API todavía no es definitiva) cambian una parte: Temporal enciende el Worker cuando hay tareas. El código sigue corriendo en tu cuenta y el Worker sigue preguntando.</Note>
 
 <h2 id="production">En producción</h2>
 

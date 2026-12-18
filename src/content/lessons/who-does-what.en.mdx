@@ -103,7 +103,7 @@ The service does not need to know where your Workers are. Each one connects, ask
 - The Worker opens no ports: the connection always leaves from your side.
 - It only asks for work when it has capacity. To spread the load, you start another Worker on the same queue.
 
-<Note>Serverless Workers, in public preview, change one part: Temporal starts the Worker when there are tasks. The code still runs in your account, and the Worker still asks.</Note>
+<Note>Serverless Workers on AWS Lambda and Cloud Run (Public Preview: you can use them in production, though their API is not final yet) change one part: Temporal starts the Worker when there are tasks. The code still runs in your account, and the Worker still asks.</Note>
 
 <h2 id="production">In production</h2>
 
