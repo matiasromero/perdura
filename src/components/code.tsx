@@ -17,7 +17,6 @@ export const part = /(?<=[a-z])(?=[A-Z])|(?<=[\w>)\]])(?=-|[./][A-Za-z])|(?<=[_=
 // between only when it must, as it does between parts. No lesson has a part
 // longer than 17 characters.
 const longest = 20;
-// Stryker disable next-line all: no page can tell this limit from none.
 export const fits = new RegExp(`.{1,${longest}}`, "g");
 
 // A name that ends where a part does, after a comma for one, may end its line
@@ -42,7 +41,6 @@ export const breakable = (code: string) =>
     if (!(index % 2)) return run;
     const pieces = run
       .split(part)
-      // Stryker disable next-line all: as above, no page has such a part.
       .flatMap((name) => name.match(fits)!);
     const last = !ends.test(run) && pieces.pop();
     return (
