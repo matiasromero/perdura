@@ -222,7 +222,7 @@ const durable = {
     ],
     outcome: /^Al terminar podrás explicar/,
     tested:
-      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 16 de diciembre de 2026\. Reportar un error$/,
+      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. Reportar un error$/,
     report: "Reportar un error",
   },
   en: {
@@ -236,7 +236,7 @@ const durable = {
     ],
     outcome: /^After this lesson you can explain/,
     tested:
-      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 16, 2026\. Report a mistake$/,
+      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 18, 2026\. Report a mistake$/,
     report: "Report a mistake",
   },
 };
@@ -316,7 +316,7 @@ test("the first lesson draws the split process and does not claim tested code", 
   // Long lines scroll, so the keyboard has to reach them.
   await expect(page.locator("pre")).toHaveAttribute("tabindex", "0");
   await page.goto("/es/learn/half-finished-process/recap/");
-  await expect(page.getByText(/^Revisado el 16 de diciembre de 2026\./)).toBeVisible();
+  await expect(page.getByText(/^Revisado el 18 de diciembre de 2026\./)).toBeVisible();
 });
 
 test("the programs sit above the line, and both call the service", async ({ page }) => {
