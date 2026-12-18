@@ -690,9 +690,12 @@ const instant = async (moment: Locator) => {
 };
 const middle = (box: Box) => box.y + box.height / 2;
 
-test("the line of a moment passes behind the bars it crosses, and on a phone it shows only on the rails", async ({
+test("the line of a moment passes behind the bars it crosses, on a phone behind their stroke alone, and behind the name of a track", async ({
   page,
 }) => {
+  // What is in front of the line where it crosses a bar: on a desktop the whole
+  // bar, and on a phone the layer that draws its stroke, with its fill behind
+  // the line (the tests below look at what is painted there).
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/es/learn/timeouts/practice/");
