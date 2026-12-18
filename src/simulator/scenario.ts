@@ -55,6 +55,8 @@ export type Scenario<Choice extends string, F extends Frame> = {
   // Above the two columns next to the code, and what they say about each line.
   heads: [string, string];
   gutter: (frames: F[], step: number, line: number) => Note[];
+  // The line the saved value comes from, when it is not the first one in the body.
+  source?: (frame: F) => number;
   // Explains something else about the code, after the marks.
   legend?: ReactNode;
   // What the Worker knows, when it is not the variable of the workflow.

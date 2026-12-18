@@ -251,6 +251,8 @@ for (const change of changes)
       );
       if (step.flight)
         await expect(page.locator("[data-kind]")).toHaveAttribute("data-flight", step.flight);
+      // A saved value would leave from the call that returned it.
+      await expect(page.locator("[data-stop=source]")).toHaveText([quote]);
 
       await expect(buttons(page)).toHaveText(index ? [step.press, s.back] : [step.press]);
       await expect(button(page, step.press)).toHaveAccessibleDescription(step.hint);
@@ -340,6 +342,29 @@ test("a step that does not match looks different from one that does", async ({ p
   await expect(page.locator("pre [data-new]")).toHaveCount(0);
   await button(page, scenarios.reorder[4].press).click();
   await expect(page.locator("pre [data-new]")).toHaveCount(1);
+});
+
+test("a Workflow Task that failed is not a retry: it says only what failed", async ({ page }) => {
+  const failed = reorder.find(({ type }) => type === "WorkflowTaskFailed")!;
+  for (const [language, texts] of [
+    ["es", es],
+    ["en", en],
+  ] as const)
+    for (const width of [375, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(at("reorder", 4).replace("/es/", `/${language}/`));
+      const row = page
+        .locator("tbody tr")
+        .filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${failed.id}$`) }) });
+      const event = row.locator("td").nth(1);
+      // Its sentence and its type, and nothing about an attempt.
+      await expect(event.locator(":scope > div > *")).toHaveText([
+        texts.simulator.events.WorkflowTaskFailed,
+        "WorkflowTaskFailed",
+      ]);
+      await expect(event).toHaveText(`${texts.simulator.events.WorkflowTaskFailed}WorkflowTaskFailed`);
+      await expect(event).not.toContainText("undefined");
+    }
 });
 
 test("says what each mark means, and which column has the Events", async ({ page }) => {

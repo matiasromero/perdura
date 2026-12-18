@@ -996,6 +996,11 @@
     animation-delay: 0ms;
   }
 
+  /* A charge arrives like a row: the payment system made it before any answer. */
+  .world li[data-new] {
+    animation: arrive 260ms var(--ease) backwards;
+  }
+
   [data-moving][data-kind="down"] .memory s::after {
     animation: cross 250ms var(--ease) 100ms backwards;
   }

@@ -107,6 +107,10 @@ function MarkIcon({ mark, label, fresh }: { mark: Mark; label?: string; fresh?: 
   );
 }
 
+// An attempt after one that failed. A failure alone, like a Workflow Task that
+// failed, is not a retry.
+const retry = (event: RecordedEvent) => Boolean(event.attempt && event.failure);
+
 // The Event that keeps what createQuote returned.
 const quoteOf = (history: RecordedEvent[]) => history.find((event) => event.result)!;
 
@@ -128,7 +132,7 @@ function History({
   const [showAll, setShowAll] = useState(false);
   const saved = history.slice(0, frame.saved);
   // A later attempt is the only trace of a retry: it stays in sight.
-  const rows = saved.filter((event) => showAll || !internal.test(event.type) || event.failure);
+  const rows = saved.filter((event) => showAll || !internal.test(event.type) || retry(event));
   const { pending, compared } = frame;
   const toggle = () => {
     settle();
@@ -169,7 +173,7 @@ function History({
                           {t.result} <code data-stop="stored">&apos;{event.result}&apos;</code>
                         </span>
                       )}
-                      {event.failure && (
+                      {retry(event) && (
                         <span>
                           {fill(t.retried, { attempt: event.attempt! })}{" "}
                           <span className={styles.failure}>
@@ -276,6 +280,7 @@ export function Simulator<Choice extends string, F extends Frame>({
   const previous = moving ? frames[step - 1] : null;
   const stored = quoteOf(history);
   const value = `'${stored.result}'`;
+  const source = scenario.source?.(frame) ?? 1;
   // The value goes down when it is saved, and up when a Worker gets it.
   const flight =
     previous &&
@@ -465,7 +470,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                         <span key={column}>{note?.text}</span>
                       ),
                     )}
-                    <span data-stop={index === 1 ? "source" : undefined}>{content}</span>
+                    <span data-stop={index === source ? "source" : undefined}>{content}</span>
                   </span>
                 ))}
               </code>

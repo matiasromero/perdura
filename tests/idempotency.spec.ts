@@ -255,6 +255,8 @@ for (const loss of losses)
         index === 4 ? [`'${result}'`] : [],
       );
       if (index === 4) await expect(page.locator("[data-kind]")).toHaveAttribute("data-flight", "save");
+      // It leaves from the line that sends the request, with the key or without it.
+      await expect(page.locator("[data-stop=source]")).toHaveText([code[sends]]);
 
       await expect(buttons(page)).toHaveText(index ? [step.press, s.back] : [step.press]);
       await expect(button(page, step.press)).toHaveAccessibleDescription(step.hint);
@@ -401,6 +403,18 @@ test("a new charge arrives only with a press that goes forward", async ({ page }
   await button(page, "Dejar que chargeCard termine").click();
   await expect(payments(page).getByRole("listitem")).toHaveCount(2);
   await expect(fresh).toHaveText([/^charge-2/]);
+  // It arrives as a new row of the history does, and the charge before it stays still.
+  await expect(fresh).toHaveCSS("animation-name", /_arrive$/);
+  await expect(page.locator("tr[data-new]").first()).toHaveCSS("animation-name", /_arrive$/);
+  await expect(payments(page).getByRole("listitem").first()).toHaveCSS("animation-name", "none");
+
+  // With reduced motion, it is simply there.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(at("lost-answer", 3));
+  await button(page, "Dejar que chargeCard termine").click();
+  await expect(fresh).toHaveText([/^charge-2/]);
+  await expect(fresh).toHaveCSS("animation-name", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // Losing the request charges nothing.
   await page.goto(at("lost-request", 1));

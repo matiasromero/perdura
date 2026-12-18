@@ -101,6 +101,8 @@ export function LostAnswerSimulator({
                 }
               : null;
           }),
+        // The value comes from the line that sends the request.
+        source: ({ request }) => request,
         legend: (
           <>
             <span>{t.attempts}</span>
