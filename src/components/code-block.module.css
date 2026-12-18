@@ -1,0 +1,31 @@
+/* A line of a block, in its own box. It breaks at a space, and between two of
+   its pieces only when nothing else can. What does not fit goes on below, four
+   characters further in than the line starts, three on a phone. Less when the
+   longest name that may go down would not fit there whole, but always at least
+   one character in. The pixel is room for rounding. */
+.line {
+  --hang: 4;
+  display: block;
+  overflow-wrap: anywhere;
+  text-indent: max(
+      (var(--indent) + 1) * 1ch,
+      min((var(--indent) + var(--hang)) * 1ch, 100% - var(--longest) * 1ch - 1px)
+    )
+    hanging;
+  white-space: pre-wrap;
+}
+
+.line span {
+  white-space: pre;
+}
+
+/* A long string breaks between its pieces. */
+.line .string {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 52rem) {
+  .line {
+    --hang: 3;
+  }
+}

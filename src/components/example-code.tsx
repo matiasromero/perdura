@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
+import { CodeLine } from "./code-block";
 import styles from "./example-code.module.css";
 
 // The lessons show the files that run in examples/, never a copy. `file` is a
@@ -74,13 +75,12 @@ export function ExampleCode({ file, only }: { file: string; only?: string }) {
       <figcaption>
         <code>{name}</code>
       </figcaption>
-      <pre tabIndex={0} aria-label={name}>
+      <pre aria-label={name}>
         <code>
           {lines.map((line, index) => (
-            <span key={index}>
-              <Line text={line} />
+            <CodeLine key={index} text={line} colour>
               {"\n"}
-            </span>
+            </CodeLine>
           ))}
         </code>
       </pre>

@@ -8,7 +8,7 @@ import styles from "./code.module.css";
 // after it, where some browsers break by themselves. An underscore, an equals
 // sign, a colon or a comma ends a part, but not a colon after a digit: a time
 // such as 05:00:00 is one piece.
-const part = /(?<=[a-z])(?=[A-Z])|(?<=[\w>)\]])(?=-|[./][A-Za-z])|(?<=[_=,]|(?<!\d):)/;
+export const part = /(?<=[a-z])(?=[A-Z])|(?<=[\w>)\]])(?=-|[./][A-Za-z])|(?<=[_=,]|(?<!\d):)/;
 
 // A part is never cut, so none may be longer than the narrowest line that
 // holds code. Measured: 20.9 characters in a history, a list or a paragraph at
@@ -18,7 +18,7 @@ const part = /(?<=[a-z])(?=[A-Z])|(?<=[\w>)\]])(?=-|[./][A-Za-z])|(?<=[_=,]|(?<!
 // longer than 17 characters.
 const longest = 20;
 // Stryker disable next-line all: no page can tell this limit from none.
-const fits = new RegExp(`.{1,${longest}}`, "g");
+export const fits = new RegExp(`.{1,${longest}}`, "g");
 
 // A name that ends where a part does, after a comma for one, may end its line
 // there as it would inside a longer name: a history breaks a value so.

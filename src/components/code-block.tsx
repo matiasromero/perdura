@@ -1,0 +1,149 @@
+import type { CSSProperties, ReactNode } from "react";
+import { fits, part } from "./code";
+import styles from "./code-block.module.css";
+
+// What a listing colours: the keywords that declare, and strings.
+const colours = /\b(import|type|from|const|export|async|function|await|typeof)\b|'[^']*'/g;
+
+// A string of at most 20 characters, quotes included, never breaks: '10 seconds'
+// keeps its number with its unit. One in double quotes is a string too, after
+// the others, so that one in single quotes inside it is still found.
+const strings = /'[^']*'|`[^`]*`/g;
+// Stryker disable next-line Regex: no line of the site breaks otherwise if a string in double quotes is not found; the other two kinds are tested.
+const doubleQuoted = /"[^"]*"/g;
+const short = (string: string) => (string.length > 20 ? string : "0".repeat(string.length));
+// A keyword goes down with what follows it.
+const keywords = "await|return|const|new|export|async|function|import|from|typeof|type";
+// A piece that is only a keyword, and the end of one that a piece starts with.
+// The space after a keyword starts the next piece: Chrome never breaks after a
+// space that cannot wrap. So a line that breaks after a keyword goes on one
+// character further in than the others.
+const lone = new RegExp(`^ ?(?:${keywords})$`);
+const after = new RegExp(`(?<=^(?:${keywords}))(?= )`);
+// Where a line breaks: at a space (captured), but not in its indentation nor
+// right after a keyword. And only when a run between two spaces is longer than
+// the line: after a keyword that starts the run, after an opening bracket, a
+// comma, a semicolon, a colon or an equals sign (not before a closing bracket),
+// and before a dot, a slash or a hyphen that starts a name. A keyword inside a
+// run, as in push(await f(, stays with what follows it.
+const breaks = new RegExp(
+  `((?<=\\S)(?<!\\b(?:${keywords})) +)|(?<=(?:^|\\s)(?:${keywords}))(?= )|(?<=[([{<,;:]|=(?![=>]))(?=[^\\s)\\]}>])|(?<=[\\w)\\]>])(?=[-./][A-Za-z])`,
+);
+
+// The pieces of a line, where each starts and ends, and whether it is a space
+// where the line may break. A piece breaks between the parts of its names, as
+// inline code does, only when it would not fit whole on the line below in the
+// narrowest box that shows it: else the line would break inside a name when it
+// could break before it. And the longest piece that may go down, whole.
+function piecesOf(line: string, room: number) {
+  const indent = line.length - line.trimStart().length;
+  let end = 0;
+  let longest = 0;
+  const pieces = line
+    .replace(strings, short)
+    .replace(doubleQuoted, short)
+    .split(breaks)
+    .filter(Boolean)
+    .flatMap((piece, index, all) => {
+      // The first piece never starts a line below, nor does a space. A keyword
+      // goes down with the piece after it.
+      // Stryker disable next-line MethodExpression: no run of spaces of the site is long enough to change the hang.
+      if (index > 0 && piece.trim())
+        longest = Math.max(
+          longest,
+          (lone.test(piece) ? all.slice(index, index + 2).join("") : piece).length,
+        );
+      // A piece that would not fit whole on a line below breaks after the
+      // keyword it starts with, and then, if it must, between the parts of its
+      // names. The first piece fits whole on the first line when it is no
+      // longer than that: then where else it might break makes no difference.
+      const most = room - indent - 1;
+      const fit = (piece: string): string[] =>
+        // Stryker disable next-line EqualityOperator: no piece of the site is as long as the room left for it.
+        piece.length > most ? piece.split(part).flatMap((name) => name.match(fits)!) : [piece];
+      // Stryker disable next-line EqualityOperator: as above.
+      return piece.length > most ? piece.split(after).flatMap(fit) : [piece];
+    })
+    .map((piece) => ({ from: end, to: (end += piece.length), space: !piece.trim() }));
+  return { indent, pieces, longest };
+}
+
+// One line of a block of code, in its own box. A line that does not fit goes on
+// below, further in than it starts. What breaks only between its pieces is a
+// span, and a long string holds its pieces, so that it is still one string.
+// Nothing is added to the text: it is copied and read aloud as it is.
+// `room` is the narrowest the box gets, in characters: measured at 320px, 28.7
+// in a page and 25 in the code of a simulator, beside its marks.
+export function CodeLine({
+  text,
+  colour = false,
+  room = 28,
+  children,
+}: {
+  text: string;
+  colour?: boolean;
+  room?: number;
+  children?: ReactNode;
+}) {
+  const { indent, pieces, longest } = piecesOf(text, room);
+  const marks = [...text.matchAll(colours)]
+    .filter(() => colour)
+    .map(({ 0: found, 1: keyword, index }) => ({
+      from: index,
+      to: index + found.length,
+      Tag: keyword ? ("b" as const) : ("i" as const),
+    }));
+  // The text from one place to another, coloured.
+  const coloured = (from: number, to: number) => {
+    const nodes: ReactNode[] = [];
+    for (const { from: start, to: end, Tag } of marks.filter(
+      (mark) => mark.from >= from && mark.to <= to,
+    )) {
+      nodes.push(text.slice(from, start), <Tag key={start}>{text.slice(start, end)}</Tag>);
+      from = end;
+    }
+    return [...nodes, text.slice(from, to)];
+  };
+
+  const nodes: ReactNode[] = [];
+  for (let index = 0; index < pieces.length; index++) {
+    const { from, to, space } = pieces[index];
+    // A string that goes on past this piece holds the next ones, and the piece
+    // that holds it, what is glued to it on either side.
+    const string = marks.find((mark) => mark.from < to && mark.to > to);
+    if (!string) {
+      nodes.push(space ? text.slice(from, to) : <span key={from}>{coloured(from, to)}</span>);
+      continue;
+    }
+    // Stryker disable next-line EqualityOperator: on the site what follows a long string is always glued to it, so no piece ends where one does.
+    const last = pieces.findIndex((piece) => piece.to >= string.to);
+    nodes.push(
+      <span key={from}>
+        {coloured(from, string.from)}
+        <i>
+          {/* Chrome breaks after the end of what may break: its last piece is
+              outside, so nothing glued after the string goes down alone. */}
+          <span className={styles.string}>
+            {pieces.slice(index, last).map((piece) => {
+              const inside = text.slice(Math.max(piece.from, string.from), piece.to);
+              return piece.space ? inside : <span key={piece.from}>{inside}</span>;
+            })}
+          </span>
+          {text.slice(pieces[last].from, string.to)}
+        </i>
+        {coloured(string.to, pieces[last].to)}
+      </span>,
+    );
+    index = last;
+  }
+  return (
+    <span
+      className={styles.line}
+      style={{ "--indent": indent, "--longest": longest } as CSSProperties}
+    >
+      {nodes}
+      {children}
+    </span>
+  );
+}
+

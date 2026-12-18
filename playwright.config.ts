@@ -30,6 +30,8 @@ const specs = [
   ["site", "base.spec.ts"],
   ["i18n/", "base.spec.ts"],
   ["app/[lang]/page", "base.spec.ts"],
+  ["components/code-block", "code.spec.ts", "lessons.spec.ts"],
+  ["components/example-code", "code.spec.ts", "lessons.spec.ts"],
   ["components/", "lessons.spec.ts"],
   ["content/", "lessons.spec.ts"],
   ["app/", "lessons.spec.ts"],
@@ -38,6 +40,7 @@ const specs = [
 // the simulators last. Then any spec this list does not name.
 const rest = [
   "visuals.spec.ts",
+  "code.spec.ts",
   "lessons.spec.ts",
   "base.spec.ts",
   "simulator.spec.ts",

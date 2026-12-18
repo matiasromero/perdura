@@ -13,10 +13,21 @@
 }
 
 .figure pre {
-  overflow-x: auto;
   padding: 1rem 1.25rem;
   font-size: 0.9375rem;
   line-height: 1.667;
+}
+
+/* On a phone every character of a line counts. */
+@media (max-width: 52rem) {
+  .figure figcaption,
+  .figure pre {
+    padding-inline: 0.75rem;
+  }
+
+  .figure pre {
+    font-size: 0.875rem;
+  }
 }
 
 .figure b {
