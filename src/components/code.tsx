@@ -6,8 +6,9 @@ import styles from "./code.module.css";
 // part and no line begins with a lone dot or slash. A line breaks before the
 // separator, as a method call or an address is broken in print, and never
 // after it, where some browsers break by themselves. An underscore, an equals
-// sign, a colon or a comma ends a part.
-const part = /(?<=[a-z])(?=[A-Z])|(?<=[\w>)\]])(?=-|[./][A-Za-z])|(?<=[_=:,])/;
+// sign, a colon or a comma ends a part, but not a colon after a digit: a time
+// such as 05:00:00 is one piece.
+const part = /(?<=[a-z])(?=[A-Z])|(?<=[\w>)\]])(?=-|[./][A-Za-z])|(?<=[_=,]|(?<!\d):)/;
 
 // A part is never cut, so none may be longer than the narrowest line that
 // holds code. Measured: 20.9 characters in a history, a list or a paragraph at
@@ -24,10 +25,10 @@ const fits = new RegExp(`.{1,${longest}}`, "g");
 const ends = new RegExp(`(?:${part.source})$`);
 
 // What breaks only between its parts: what lies between two spaces, and a
-// number with its unit, which no line separates, as in '3 days'. The space
-// stays a space, so that what is copied still runs.
-// Stryker disable next-line Regex: in the lessons a unit only ever follows a number, so no page tells \d from any character.
-export const runs = /((?:\S|(?<=\d) (?=(?:days?|hours?|minutes?|seconds|s|USD)\b))+)/;
+// unit with the number before it, which no line separates, as in '3 days'. In
+// the lessons a unit always follows a number. The space stays a space, so that
+// what is copied still runs.
+export const runs = /((?:\S| (?=(?:days?|hours?|minutes?|seconds|s|USD)\b))+)/;
 
 // Inline code. A name moves to the next line in one piece while it fits, and
 // one longer than the line breaks between its parts, never inside one. Its last

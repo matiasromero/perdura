@@ -1279,6 +1279,22 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
       "/reservations",
     ]);
   }
+  // After a letter a colon ends a part; after a digit it does not, so that a
+  // time is one piece.
+  expect(await partsOf(code("curl localhost:4343/reservations"))).toEqual([
+    "curl",
+    "localhost:",
+    "4343",
+    "/reservations",
+  ]);
+  await page.goto("/es/learn/schedules/");
+  expect(await partsOf(code("nightly-report-2026-12-18T05:00:00Z"))).toEqual([
+    "nightly",
+    "-report",
+    "-2026",
+    "-12",
+    "-18T05:00:00Z",
+  ]);
   // A slash starts a part before a capital too.
   await page.goto("/es/learn/schedules/explanation/");
   expect(await partsOf(code("Europe/Madrid"))).toEqual(["Europe", "/Madrid"]);
@@ -1780,12 +1796,15 @@ test("in code, a number stays with its unit, and other words break at their spac
   expect(await linesOf(main.locator("figure code", { hasText: /^3 days$/ }).first())).toEqual([
     "3 days",
   ]);
-  // Words with no number still break at their spaces.
+  // Words with no number still break at their spaces: a pixel narrower than
+  // itself, the last word goes to the next line.
   await page.goto("/es/learn/workflows-and-activities/recap/");
-  expect(await linesOf(main.locator("code", { hasText: /^not worth it$/ }))).toEqual([
-    "not worth",
-    "it",
-  ]);
+  const words = main.locator("code", { hasText: /^not worth it$/ });
+  await words.evaluate((code) => {
+    code.style.display = "inline-block";
+    code.style.width = `${code.getBoundingClientRect().width - 1}px`;
+  });
+  expect(await linesOf(words)).toEqual(["not worth", "it"]);
 });
 
 test("an address shown as a link breaks before a slash or a hyphen, never inside a word", async ({
