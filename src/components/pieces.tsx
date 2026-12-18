@@ -6,12 +6,12 @@ import { Paragraph } from "./units";
 // MDX wraps the text and whatever follows it in a paragraph: its content goes
 // straight in, and each kind of child takes its own place.
 function Part({ name, children }: { name: string; children: ReactNode }) {
-  const content =
-    Children.map(children, (child) =>
-      isValidElement<{ children: ReactNode }>(child) && child.type === Paragraph
-        ? child.props.children
-        : child,
-    ) ?? [];
+  // As a list first: a part with nothing inside is an empty list, not null.
+  const content = Children.map(Children.toArray(children), (child) =>
+    isValidElement<{ children: ReactNode }>(child) && child.type === Paragraph
+      ? child.props.children
+      : child,
+  );
   const of = (type: unknown) =>
     content.filter((child) => isValidElement(child) && child.type === type);
   const said = content.filter(
