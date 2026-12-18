@@ -1717,9 +1717,11 @@ test("a name that is all its cell says stays whole where its column has room, an
     await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
   };
-  // With three columns, a phone keeps a name of 12 characters or fewer whole;
-  // from 30rem, one of 20 or fewer.
-  await open(320, "/es/learn/workflows-and-activities/explanation/");
+  // With three columns, a phone keeps a name of 12 characters or fewer whole
+  // from 22.5rem, and none below; from 30rem, one of 20 or fewer.
+  await open(320, "/en/learn/workflows-and-activities/explanation/");
+  expect(await linesOf(name("textCustomer"))).toEqual(["text", "Customer"]);
+  await open(360, "/en/learn/workflows-and-activities/explanation/");
   expect(await linesOf(name("textCustomer"))).toEqual(["textCustomer"]);
   await open(390, "/es/learn/schedules/explanation/");
   expect(await linesOf(name("CANCEL_OTHER"))).toEqual(["CANCEL_OTHER"]);

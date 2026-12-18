@@ -264,9 +264,10 @@
 
 /* A name that is all its cell says is kept whole, cut it reads as two: from
    30rem, one of 20 characters or fewer. On a phone, only one its column has
-   room for: in a table of three columns, 12 characters or fewer; in one of
-   two, 16 below 22.5rem and 20 from there. A name in a sentence breaks as it
-   does anywhere, and leaves its column to the words. */
+   room for: in a table of two columns, 16 characters or fewer below 22.5rem
+   and 20 from there; in one of three, 12 or fewer from 22.5rem, and none
+   below, where a name of 12 pushed a table past its place. A name in a
+   sentence breaks as it does anywhere, and leaves its column to the words. */
 @media (min-width: 30rem) {
   .lesson > table [data-only] code > span {
     overflow-wrap: normal;
@@ -274,13 +275,13 @@
 }
 
 @media (width < 30rem) {
-  .lesson > table [data-only~="12"] code > span,
   .lesson > table:not(:has(td + td)) [data-only~="16"] code > span {
     overflow-wrap: normal;
   }
 }
 
 @media (22.5rem <= width < 30rem) {
+  .lesson > table [data-only~="12"] code > span,
   .lesson > table:not(:has(td + td)) [data-only] code > span {
     overflow-wrap: normal;
   }
