@@ -9,7 +9,6 @@ const colours = /\b(import|type|from|const|export|async|function|await|typeof)\b
 // keeps its number with its unit. One in double quotes is a string too, after
 // the others, so that one in single quotes inside it is still found.
 const strings = /'[^']*'|`[^`]*`/g;
-// Stryker disable next-line Regex: no line of the site breaks otherwise if a string in double quotes is not found; the other two kinds are tested.
 const doubleQuoted = /"[^"]*"/g;
 const short = (string: string) => (string.length > 20 ? string : "0".repeat(string.length));
 // A keyword goes down with what follows it.
@@ -48,7 +47,6 @@ function piecesOf(line: string, room: number) {
   // it starts with, and then, if it must, between the parts of its names.
   const fit = (piece: string): string[] =>
     // Stryker disable next-line EqualityOperator: no piece of the site is as long as the room left for it.
-    // Stryker disable next-line ConditionalExpression: the one piece of the site this splits has no part that fits beside the keyword before it, so its line breaks where it did.
     piece.length > most ? piece.split(part).flatMap((name) => name.match(fits)!) : [piece];
   const pieces = line
     .replace(strings, short)
@@ -70,8 +68,9 @@ function piecesOf(line: string, room: number) {
         : [piece],
     );
   // The longest of what goes down whole: a piece, or a keyword with the piece
-  // after it. The first piece never starts a line below.
+  // after it. The first piece never starts a line below; an empty line has none.
   const longest = Math.max(
+    0,
     ...pieces.map((piece, index) =>
       index ? pieces.slice(index, index + (lone.test(piece) ? 2 : 1)).join("").length : 0,
     ),

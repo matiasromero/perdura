@@ -18,8 +18,9 @@ export const test = base.extend({
 });
 
 // On a phone, each line of the code that does not fit goes on below, further
-// in than it starts, beside its marks and inside the panel: the rows of each
-// line, the marks left of its code, and the coloured line behind all its rows.
+// in than its first letter, beside its marks and inside the panel: the rows of
+// each line, the marks left of its code, its text drawn between where its code
+// starts and the padding of the block, and the coloured line behind all its rows.
 export const phoneCode = (page: Page) =>
   page.locator("pre code > span").evaluateAll((lines) =>
     lines.map((line) => {
@@ -27,6 +28,8 @@ export const phoneCode = (page: Page) =>
       const pre = line.closest("pre")!;
       const rows: { text: string; left: number }[] = [];
       let top = -Infinity;
+      let letter = NaN;
+      const drawn: DOMRect[] = [];
       const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
       for (let text = walker.nextNode(); text; text = walker.nextNode())
         for (let index = 0; index < text.textContent!.length; index++) {
@@ -38,16 +41,26 @@ export const phoneCode = (page: Page) =>
           if (rect.top - top > 4) rows.push({ text: "", left: Math.round(rect.left) });
           top = rect.top;
           rows[rows.length - 1].text += text.textContent![index];
+          // A space draws nothing, and one at the end of a row hangs past it.
+          if (/\s/.test(text.textContent![index])) continue;
+          if (Number.isNaN(letter)) letter = Math.round(rect.left);
+          drawn.push(rect);
         }
       const box = line.getBoundingClientRect();
       const codeBox = code.getBoundingClientRect();
+      const block = pre.getBoundingClientRect();
+      const style = getComputedStyle(pre);
+      const edge = block.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
       return {
         rows: rows.map(({ text }) => text),
-        further: rows.slice(1).every(({ left }) => left > rows[0].left + 8),
+        further: rows.slice(1).every(({ left }) => left > letter + 8),
         marks: [...line.querySelectorAll("svg")].every(
           (mark) => mark.getBoundingClientRect().right <= rows[0].left,
         ),
-        inside: codeBox.right <= pre.getBoundingClientRect().right && pre.scrollWidth <= pre.clientWidth,
+        inside:
+          codeBox.right <= block.right &&
+          pre.scrollWidth <= pre.clientWidth &&
+          drawn.every(({ left, right }) => left >= codeBox.left - 0.5 && right <= edge + 0.5),
         behind: box.top <= codeBox.top && box.bottom >= codeBox.bottom,
       };
     }),

@@ -44,23 +44,45 @@ const rowsOf = (element: Locator) =>
   });
 const textsOf = async (element: Locator) => (await rowsOf(element)).map(({ text }) => text);
 
-// Every block keeps its code inside it: none scrolls sideways, and no line of
-// it reaches past its right edge. Each option of every <Options> is chosen in
-// turn, in the page, so that the code of each is in sight once; a question's
-// answer holds no code.
+// Every block keeps its code inside it: none scrolls sideways, and the text of
+// no line is drawn past either side of it, over its padding. Each option of
+// every <Options> is chosen in turn, in the page, so that the code of each is
+// in sight once; a question's answer holds no code.
 const cutIn = (page: Page) =>
   page.getByRole("main").evaluate((main) => {
     const cut = new Set<string>();
+    // The sides of its block that a line is drawn past, over its padding. The
+    // box of a line fills its block, and its text may still be drawn outside
+    // that box: both are measured. A space at the end of a row hangs past it
+    // and draws nothing, so only the text from one glyph to another counts.
+    const sides = (line: Element, block: Element) => {
+      const style = getComputedStyle(block);
+      const box = block.getBoundingClientRect();
+      const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+      const drawn = [...line.getClientRects()];
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        const glyphs = /\S([^]*\S)?/.exec(text.textContent!);
+        if (!glyphs) continue;
+        const range = document.createRange();
+        range.setStart(text, glyphs.index);
+        range.setEnd(text, glyphs.index + glyphs[0].length);
+        drawn.push(...range.getClientRects());
+      }
+      return [
+        ...(drawn.some((rect) => rect.width && rect.left < left - 0.5) ? ["left"] : []),
+        ...(drawn.some((rect) => rect.width && rect.right > right + 0.5) ? ["right"] : []),
+      ];
+    };
     const look = (chosen: string) => {
       for (const block of main.querySelectorAll("pre")) {
         if (!block.getClientRects().length) continue;
-        const { right } = block.getBoundingClientRect();
-        const edge = right - parseFloat(getComputedStyle(block).paddingRight) + 0.5;
         const start = `${chosen}${block.textContent!.slice(0, 40)}`;
         if (block.scrollWidth > block.clientWidth) cut.add(`${start} scrolls`);
         for (const line of block.querySelectorAll("span[style*='--indent']"))
-          if ([...line.getClientRects()].some((rect) => rect.width && rect.right > edge))
-            cut.add(`${start}: ${line.textContent!.slice(0, 40)} is cut`);
+          for (const side of sides(line, block))
+            cut.add(`${start}: ${line.textContent!.slice(0, 40)} is cut on the ${side}`);
       }
     };
     look("");
@@ -164,6 +186,12 @@ test("a line breaks at a space, but not after a keyword nor inside a short strin
   expect(await textsOf(line(page, "'10 seconds'"))).toEqual([
     "    startToCloseTimeout: ",
     "'10 seconds',",
+  ]);
+  // One in double quotes too.
+  await page.goto("/en/learn/recover-from-a-bad-deploy/explanation/");
+  expect(await textsOf(line(page, '--reason "price in cents" \\'))).toEqual([
+    "  --reason ",
+    '"price in cents" \\',
   ]);
   // A longer one breaks at its spaces, and is still one string.
   await page.goto("/en/learn/saga/");
@@ -332,6 +360,15 @@ test("a block copies and reads as the code it shows", async ({ page }) => {
   expect(await block.locator("span[style*='--indent']").allTextContents()).toEqual(
     text.split(/(?<=\n)/),
   );
+  // An empty line has nothing that goes down: the longest of it is 0.
+  const empty = await block
+    .locator("span[style*='--indent']")
+    .evaluateAll((lines) =>
+      lines
+        .filter((line) => line.textContent === "\n")
+        .map((line) => (line as HTMLElement).style.getPropertyValue("--longest")),
+    );
+  expect(empty).toEqual(["0", "0"]);
 
   // A simulator, as before: each line on its own, and nothing added.
   await page.goto("/es/learn/durable-execution/practice/?crash=quote&step=6");
