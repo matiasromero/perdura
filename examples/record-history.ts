@@ -50,8 +50,13 @@ function valueOf(payload?: Payload) {
   return typeof value === 'number' ? value : JSON.stringify(value);
 }
 // Most fields hold a list of payloads. Nexus holds one.
-const first = (payloads?: { payloads?: Payload[] } & Payload) =>
-  payloads?.payloads?.[0] ?? (payloads?.metadata ? payloads : undefined);
+type Payloads = { payloads?: Payload[] } & Payload;
+const all = (payloads?: Payloads) => payloads?.payloads ?? (payloads?.metadata ? [payloads] : []);
+// Several arguments are shown as the call writes them: 18, 120.
+function shown(payloads?: Payloads) {
+  const values = all(payloads).map(valueOf);
+  return values.length > 1 ? values.join(', ') : values[0];
+}
 
 // "TIMEOUT_TYPE_START_TO_CLOSE" is the option that ran out: startToCloseTimeout.
 const optionOf = (timeoutType: string) =>
@@ -110,7 +115,7 @@ for (const event of events) {
       ? Object.entries<Payload>(about.searchAttributes.indexedFields)[0]
       : [];
   // The SDK marks a patch with its id, and a Local Activity with its type.
-  const markerData = first(about.details?.['patch-data'] ?? about.details?.data)?.data;
+  const markerData = all(about.details?.['patch-data'] ?? about.details?.data)[0]?.data;
   const marker = markerData ? JSON.parse(decode(markerData)) : {};
   const opened = opener ? rows.get(opener) : undefined;
   const id = Number(event.eventId);
@@ -129,16 +134,14 @@ for (const event of events) {
       searchAttribute ??
       opened?.name ??
       about.workflowExecution?.workflowId,
-    value: valueOf(
-      first(
-        about.input ??
-          about.result ??
-          about.details?.result ??
-          about.details ??
-          about.acceptedRequest?.input.args ??
-          about.outcome?.success ??
-          searchValue,
-      ),
+    value: shown(
+      about.input ??
+        about.result ??
+        about.details?.result ??
+        about.details ??
+        about.acceptedRequest?.input.args ??
+        about.outcome?.success ??
+        searchValue,
     ),
     ...failureOf(about.failure ?? about.outcome?.failure),
     // A Workflow Task says it without a failure.
