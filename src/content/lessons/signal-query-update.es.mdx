@@ -139,9 +139,9 @@ Antes de elegir cada caso, decide qué recibe el remitente y qué queda en el hi
 
 <h2 id="who-answers">Quién responde cada mensaje</h2>
 
-- **Una Signal termina cuando el servicio la guarda.** El proveedor sabe que su aviso quedó guardado, no qué hizo tu código. Para guardarla no hace falta un Worker, pero sí una ejecución abierta.
+- **Una Signal termina cuando el servicio la guarda.** No necesita un Worker, pero sí una ejecución abierta. Otro Workflow puede enviarla con `getExternalWorkflowHandle`; un Update o una Query, solo desde una Activity.
 - **Un Update termina cuando un Worker ejecutó tu código.** El remitente recibe lo que devolvió el handler, o el `ApplicationFailure` que lanzó: otro error falla la Workflow Task.
-- **Una Query no escribe nada.** Un Worker la responde con el estado que tiene en memoria. Sirve también con una ejecución cerrada que el servicio aún guarda, salvo si se terminó con `terminate`, y no debe cambiar el estado: nada lo recordaría.
+- **Una Query no escribe nada.** Un Worker la responde con el estado que tiene en memoria, y su handler no puede usar `await` ni Activities. Sirve también con una ejecución cerrada que el servicio aún guarda, salvo si se terminó con `terminate`, y no debe cambiar el estado: nada lo recordaría.
 
 <h2 id="validator">El validador rechaza antes de escribir</h2>
 
@@ -150,7 +150,7 @@ El validador se ejecuta en el Worker, antes de que el Update entre al historial.
 <h2 id="anytime">Los mensajes llegan en cualquier momento</h2>
 
 - **Antes del handler.** Una Signal espera a que el código registre su handler; un Update se rechaza. Registra los handlers antes del primer `await`.
-- **Mientras un handler espera.** Un handler con `await` se pausa ahí, y el Workflow sigue mientras tanto. Si el Workflow termina antes, el Update falla.
+- **Mientras un handler espera.** Un handler con `await` se pausa ahí, y el Workflow y otros handlers siguen. Si el Workflow termina antes, el Update falla. Si dos handlers no deben solaparse, usa un lock, como `Mutex` de `async-mutex`.
 - **Dos veces.** Cada Update lleva un Update Id, y en una misma ejecución el handler se ejecuta una sola vez por Id. El SDK genera uno en cada llamada: para reintentar, pasa tú el mismo. Dos Signals iguales son dos Events: pon tu clave en los datos.
 
 Si tus handlers usan `await`, importa `allHandlersFinished` y agrega antes del `return`:
@@ -161,13 +161,13 @@ await condition(
 );
 ```
 
-Para crear la ejecución si no existe y enviarle un mensaje en una llamada, `signalWithStart` lo hace en un paso atómico. Update-with-Start no: sin Worker, la ejecución empieza y el Update queda pendiente, sin garantía.
+`signalWithStart` crea la ejecución si hace falta y le envía la Signal en un paso atómico. Update-with-Start no: sin Worker, la ejecución empieza y el Update queda pendiente, sin garantía.
 
 <h2 id="production">En producción</h2>
 
-- **Ponle un plazo propio a un Update que nace en una solicitud web.** Sin Worker, el Client sigue esperando. Cuando venza tu plazo, no confirmes nada: el Update aún puede aplicarse, perderse o ser rechazado. Reintenta con el mismo Update Id.
+- **Ponle un plazo propio a un Update que nace en una solicitud web.** Cuando venza tu plazo, no confirmes nada: el Update aún puede aplicarse, perderse o ser rechazado.
 - **Cuenta los mensajes que recibirá cada ejecución.** Acepta 10 Updates en curso, 2.000 en total y 10.000 Signals. Si los mensajes no terminan nunca, sigue la <Lesson to="continue-as-new" />.
-- **Trata los mensajes como una API pública.** Con un solo objeto por mensaje, puedes agregar campos sin romper el código que lo envía. El handler no sabe quién lo envió: autoriza en tu API.
+- **Trata los mensajes como una API pública.** Con un objeto por mensaje, agregas campos sin romper el código que lo envía. El handler no sabe quién lo envió: autoriza en tu API.
 
 </Stage>
 
