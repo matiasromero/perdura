@@ -80,23 +80,20 @@ function Lines({ parts, count }: { parts: (string | undefined)[]; count: number 
 }
 
 // A value this short moves to the next line whole, on the narrowest phone too.
-const whole = 16;
+const short = (value: string) => value.length <= 16;
 
 // What the Event says. A short value is never cut, not even at a space. A long
 // one breaks after a comma, so that a key keeps its value, and breaks as code
-// does only in a piece that is longer than a short value.
+// does only in a piece that is longer than a short value. A comma followed by a
+// quote is no place to break by itself, so each piece after the first starts
+// with one.
 function Value({ value }: { value: string }) {
-  return value
-    .split(/(?<=,)/)
-    .map((piece, index) =>
-      piece.length > whole ? (
-        <Fragment key={index}>{breakable(piece)}</Fragment>
-      ) : (
-        <span key={index} className={styles.whole}>
-          {piece}
-        </span>
-      ),
-    );
+  return value.split(/(?<=,)/).map((piece, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {short(piece) ? <span className={styles.whole}>{piece}</span> : breakable(piece)}
+    </Fragment>
+  ));
 }
 
 // "{name} returned {value}", with what the Event says set as code. A part in
@@ -108,18 +105,22 @@ function Sentence({
   text: string;
   event: { [key: string]: string | number | undefined };
 }) {
-  return text
+  const parts = text
     .replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]/g, (_, part, key) => (key in event ? part : ""))
-    .split(/\{(\w+)\}/)
-    .map((part, index) =>
-      index % 2 ? (
+    .split(/\{(\w+)\}/);
+  return parts.map((part, index) => {
+    if (index % 2)
+      return (
         <code key={index}>
           <Value value={String(event[part])} />
         </code>
-      ) : (
-        part
-      ),
-    );
+      );
+    // A short value keeps the colon before it, as a number keeps the word it
+    // counts: "started: 17" is never cut there. A long one may start a line,
+    // or its first piece would pull the words before it along.
+    const glued = part.endsWith(": ") && short(String(event[parts[index + 1]]));
+    return glued ? `${part.slice(0, -1)}\u00a0` : part;
+  });
 }
 
 // A history may have any Event, and each one needs its text.

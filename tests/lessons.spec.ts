@@ -1239,7 +1239,7 @@ test("a name in code moves to the next line in one piece, and one longer than th
   expect(await linesOf(bold)).toEqual(await linesOf(shown));
 });
 
-test("a name in code longer than its line breaks before a slash or a hyphen after a bracket, and after a colon or a comma, in a history too", async ({
+test("a name in code longer than its line breaks before a slash or a hyphen after a bracket, and after a comma, in a history too", async ({
   page,
 }) => {
   const main = page.getByRole("main");
@@ -1341,19 +1341,42 @@ test("the histories of a group of options keep their columns where the others ha
   }
 
   // Out of a group, a history takes the room it needs: the second run needs one
-  // line and the first two, and the second, in an answer, is narrow.
+  // line and the first two. On a desktop the second, in an answer, is narrow:
+  // its cells are as close as on a phone, 0.75rem a line where the first has
+  // 0.875rem.
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/continue-as-new/practice/");
   await main.getByRole("radio").first().check();
   const run = (name: RegExp) =>
     start(main.locator("figure", { has: page.getByRole("table", { name }) }));
-  expect(Math.abs((await run(/primera/)) - (await run(/segunda/)) - 12)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await run(/primera/)) - (await run(/segunda/)) - 28)).toBeLessThanOrEqual(1);
+
+  // The ids end where the column does, the units of 10 under those of 9.
+  await page.goto("/es/learn/read-an-event-history/");
+  const ends = await main
+    .locator("figure tbody tr")
+    .filter({ has: page.getByRole("cell", { name: /^(9|10)$/, exact: true }) })
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const range = document.createRange();
+        range.selectNodeContents((row as HTMLTableRowElement).cells[0].lastChild!);
+        return range.getBoundingClientRect().right;
+      }),
+    );
+  expect(ends.length).toBeGreaterThanOrEqual(2);
+  for (const end of ends) expect(Math.abs(end - ends[0])).toBeLessThanOrEqual(0.5);
 });
 
-test("beside a phone, the name of each Event is on one line, as wide as the longest of its lesson", async ({
+test("beside a phone, the name of each Event is on one line, and its column is no wider than the names need", async ({
   page,
 }) => {
   const main = page.getByRole("main");
-  for (const width of [1440, 768]) {
+  // The padding of the cell of a name: 1.25rem, or 0.75rem in a history
+  // narrower than 45rem, less the 0.25rem the name keeps to spare.
+  for (const [width, padding] of [
+    [1440, 16],
+    [768, 8],
+  ]) {
     await page.setViewportSize({ width, height: 900 });
     // The first has the longest name of the site, WorkflowExecutionCancelRequested.
     for (const [path, ask] of [
@@ -1368,15 +1391,59 @@ test("beside a phone, the name of each Event is on one line, as wide as the long
         const rows = group.locator("figure:visible tbody tr");
         for (const name of await rows.locator("td:nth-child(2):not([colspan]) code").all())
           expect(await linesOf(name), `at ${width}px`).toEqual([await name.textContent()]);
-        // What it says starts where it does in the other options.
-        says.push(await rows.first().locator("td").last().evaluate((cell) => cell.getBoundingClientRect().left));
+        // What it says starts where it does in the other options, right after
+        // the room of the longest name of the lesson and the padding.
+        const [name, sentence] = await rows
+          .first()
+          .evaluate((row: HTMLTableRowElement) => [
+            row.cells[1].querySelector("code")!.getBoundingClientRect().right,
+            row.cells[2].getBoundingClientRect().left,
+          ]);
+        expect(Math.abs(sentence - name - padding), `${path} at ${width}px`).toBeLessThanOrEqual(1);
+        says.push(sentence);
       }
       for (const x of says) expect(Math.abs(x - says[0]), `${path} at ${width}px`).toBeLessThanOrEqual(1);
     }
+    // Out of a group too, where a name broke in two.
+    for (const path of ["/es/learn/find-and-follow/explanation/", "/es/learn/continue-as-new/practice/"]) {
+      await page.goto(path);
+      const names = main.locator("figure:visible tbody td:nth-child(2):not([colspan]) code");
+      expect(await names.count()).toBeGreaterThan(5);
+      for (const name of await names.all())
+        expect(await linesOf(name), `${path} at ${width}px`).toEqual([await name.textContent()]);
+    }
+  }
+
+  // In a history narrower than 40rem, the names of each option are as wide as
+  // its own longest, so the sentence starts right after them, not after the
+  // room of WorkflowExecutionUpdateCompleted. Its names still start where they
+  // do in the others: see above.
+  await page.setViewportSize({ width: 641, height: 900 });
+  await page.goto("/es/learn/signal-query-update/practice/");
+  const group = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  for (const radio of await group.getByRole("radio").all()) {
+    await radio.check();
+    const gap = await group.locator("figure:visible tbody").evaluate((body: HTMLTableSectionElement) => {
+      const ends = [...body.querySelectorAll("td:nth-child(2):not([colspan]) code")].map((code) => {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        return range.getBoundingClientRect().right;
+      });
+      return body.rows[0].cells[2].getBoundingClientRect().left - Math.max(...ends);
+    });
+    // The cell's 0.5rem, and the 0.25rem the name keeps to spare.
+    expect(gap, `${await radio.getAttribute("value")}`).toBeLessThanOrEqual(8 + 4 + 1);
   }
   await page.goto("/es/learn/cancel-or-terminate/practice/");
   const longest = main.locator("figure:visible code", { hasText: /^WorkflowExecutionCancelRequested$/ });
   expect(await linesOf(longest)).toEqual(["WorkflowExecutionCancelRequested"]);
+  // Its box keeps 0.25rem to spare, for a font that lays it out a little wider.
+  const spare = await longest.evaluate((code) => {
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    return code.getBoundingClientRect().width - range.getBoundingClientRect().width;
+  });
+  expect(spare).toBeGreaterThan(3.5);
   // On a phone it still breaks between its words.
   await page.setViewportSize({ width: 390, height: 900 });
   expect(await linesOf(longest)).toEqual(["WorkflowExecution", "CancelRequested"]);
@@ -1408,6 +1475,17 @@ test("in a history a short value is never cut, and a number stays with the word 
     main.locator("figure", { hasText: `${run} ejecución` }).locator("code", { hasText: '{"owner":"Bruno"' });
   for (const run of ["primera", "segunda"])
     expect(await linesOf(bruno(run))).toEqual(['{"owner":"Bruno","visits":10}']);
+  // After a comma it breaks by itself, not only because code may break
+  // anywhere: between a comma and a quote no line ends of its own.
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.addStyleTag({ content: "main figure code { overflow-wrap: normal !important }" });
+  const ana = main.locator("figure", { hasText: "primera ejecución" }).locator("code", { hasText: '{"owner":"Ana"' });
+  expect(await linesOf(ana)).toEqual(['{"owner":"Ana",', '"visits":0}']);
+  expect(await linesOf(bruno("segunda"))).toEqual(['{"owner":"Bruno",', '"visits":10}']);
+  for (const run of ["primera", "segunda"]) {
+    const history = main.locator("figure", { hasText: `${run} ejecución` });
+    expect(await history.evaluate((figure) => figure.scrollWidth - figure.clientWidth), run).toBe(0);
+  }
 
   // A piece of 16 characters is short: it moves to the next line whole, where
   // it would break after its colon.
@@ -1429,6 +1507,23 @@ test("in a history a short value is never cut, and a number stays with the word 
   };
   expect(await tracking.evaluate(overflow)).toBe(0);
 
+  // A short value keeps the word before it, where 17 was alone after its colon
+  // in the options with the longest names.
+  await page.setViewportSize({ width: 641, height: 900 });
+  await page.goto("/es/learn/signal-query-update/practice/");
+  const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  for (const radio of await messages.getByRole("radio").all()) {
+    await radio.check();
+    const says = messages.locator("figure:visible tbody tr").first().locator("td").last();
+    expect(await says.textContent()).toBe(`Empezó la ejecución:${nbsp}17`);
+    const lines = await linesOf(says);
+    expect(lines[lines.length - 1], `${await radio.getAttribute("value")}`).toContain(`ejecución:${nbsp}17`);
+    // Only after a colon: a name keeps its space, or "Update answerQuote" would
+    // leave "El" alone. The other no-break spaces are the templates'.
+    for (const text of await messages.locator("figure:visible tbody td:last-child").allTextContents())
+      expect(text.replace(/(:|intento|de|devolvió)\u00a0/g, ""), text).not.toContain(nbsp);
+  }
+
   // The attempt and its number, on the narrowest phone, where the number was alone.
   await page.setViewportSize({ width: 320, height: 900 });
   for (const [path, id, says] of [
@@ -1444,12 +1539,29 @@ test("in a history a short value is never cut, and a number stays with the word 
   }
 });
 
-test("the caption of a history does not end in a line of one word", async ({ page }) => {
+test("the caption of a history, or a sentence with no value, does not end in a line of one word", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 900 });
   for (const lang of ["es", "en"]) {
     await page.goto(`/${lang}/learn/heartbeat/explanation/`);
     // "…solo figura el intento" and "2" alone, or "there" alone in English.
     const lines = await linesOf(page.getByRole("main").locator("figure figcaption").first());
+    expect(lines.length, lang).toBe(2);
+    expect(lines[1].trim(), lang).toContain(" ");
+  }
+
+  // "…a la fuerza, desde" and "afuera" alone, where the names of the lesson
+  // leave the sentence less room.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [lang, ask, option, last] of [
+    ["es", "¿Cómo se detiene la reparación 17?", "Terminar", "afuera"],
+    ["en", "How is repair 17 stopped?", "Terminate", "outside"],
+  ]) {
+    await page.goto(`/${lang}/learn/cancel-or-terminate/practice/`);
+    const group = page.getByRole("group", { name: ask });
+    await group.getByRole("radio", { name: option, exact: true }).check();
+    const lines = await linesOf(group.locator("figure:visible td:last-child", { hasText: new RegExp(`${last}$`) }));
     expect(lines.length, lang).toBe(2);
     expect(lines[1].trim(), lang).toContain(" ");
   }

@@ -68,19 +68,46 @@
 
 /* Wider than a phone, the name of each Event is on one line: as wide as the
    longest, --type characters, each with the spacing it inherits, 0.005em of
-   the body's 1.125rem, and a pixel to spare, or it would break where a phone
-   may break it. */
+   the body's 1.125rem. nowrap does not hold its <wbr>, so the width alone
+   keeps it whole: 0.25rem spare for a font that lays out a little wider, which
+   the cell takes from its padding. */
 @media (width > 40rem) {
+  .history td:nth-child(2):not([colspan]) {
+    padding-right: 1rem;
+  }
+
   .history td:nth-child(2):not([colspan]) code {
     display: inline-block;
-    min-width: calc(var(--type) * (1ch + 0.005625rem) + 1px);
+    min-width: calc(var(--type) * (1ch + 0.005625rem) + 0.25rem);
     white-space: nowrap;
+  }
+
+  @container (width < 45rem) {
+    .history td:nth-child(2):not([colspan]) {
+      padding-right: 0.5rem;
+    }
+  }
+
+  /* In a history narrower than 40rem, the sentence needs the room more than
+     the options need it to start where it does in the others: the names are
+     as wide as its own longest. They still start where they do in the others,
+     where --room puts them. */
+  @container (width < 40rem) {
+    .history td:nth-child(2):not([colspan]) code {
+      min-width: calc(var(--longest) * (1ch + 0.005625rem) + 0.25rem);
+    }
   }
 }
 
 .history code {
   font-size: 0.9375em;
   overflow-wrap: anywhere;
+}
+
+/* No sentence ends in a line of one word. Not one with a value: to even its
+   lines, the browser would cut the value where it reads worst. */
+.history td:last-child:not(:has(code)) {
+  text-wrap: pretty;
 }
 
 /* A short value, or a piece of a long one between two commas. */
