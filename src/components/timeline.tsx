@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { withCode } from "./question";
 import styles from "./timeline.module.css";
+import { keepUnits } from "./units";
 
 type Texts = Dictionary["timeline"];
 type Kind = "wait" | "failed" | "done" | "lost" | "skipped";
@@ -152,7 +153,7 @@ export function Span({
             <Icon kind={as} />
           </>
         )}
-        {children}
+        {keepUnits(children)}
       </span>{" "}
       <span className={styles.time}>{from === to ? from : `${from}–${to}`}</span>
       <span className={styles.plot} aria-hidden="true">
