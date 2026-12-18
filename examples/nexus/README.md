@@ -14,13 +14,13 @@ El Endpoint `parts` lleva las llamadas a la cola `parts` de `parts-prd`. Sin él
 temporal operator nexus endpoint create --name parts --target-namespace parts-prd --target-task-queue parts
 ```
 
-El Worker de Repuestos escucha `parts` en `parts-prd`. Tiene el Workflow `reservePartWorkflow` y el handler de la operación:
+El Worker de Repuestos pregunta en `parts`, en `parts-prd`. Tiene el Workflow `reservePartWorkflow` y el handler de la operación:
 
 ```bash
 node parts-worker.ts
 ```
 
-El de Reparaciones escucha `repairs` en `workshop-prd`:
+El de Reparaciones pregunta en `repairs`, en `workshop-prd`:
 
 ```bash
 node worker.ts

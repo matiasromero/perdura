@@ -24,7 +24,7 @@ Con `laptop`, el proveedor tarda 20 segundos en el primer intento, más que `sta
 node client.ts laptop
 ```
 
-Con `console`, el proveedor falla en cada intento. El Client muestra lo que recibió el Workflow cuando el servicio dejó de reintentar, cerca de un minuto después.
+Con `console`, el proveedor falla en cada intento. El Client muestra lo que recibió el Workflow cuando el servicio dejó de reintentar, a los 63 s.
 
 ```bash
 node client.ts console

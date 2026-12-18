@@ -8,13 +8,13 @@ Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli).
 temporal server start-dev --namespace workshop-prd --namespace workshop-dev
 ```
 
-El Worker de Reparaciones escucha `repairs` en `workshop-prd`:
+El Worker de Reparaciones pregunta en `repairs`, en `workshop-prd`:
 
 ```bash
 node worker.ts
 ```
 
-El de Repuestos escucha `parts`, en el mismo Namespace:
+El de Repuestos pregunta en `parts`, en el mismo Namespace:
 
 ```bash
 node parts-worker.ts
@@ -30,7 +30,7 @@ node client.ts workshop-prd 17
 node client.ts workshop-dev 17
 ```
 
-La segunda queda abierta: ningún Worker escucha `repairs` en `workshop-dev`. Compruébalo con:
+La segunda queda abierta: en `workshop-dev`, ningún Worker pregunta en `repairs`. Compruébalo con:
 
 ```bash
 temporal workflow list --namespace workshop-dev

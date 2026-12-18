@@ -5,7 +5,7 @@ const connection = await Connection.connect();
 const client = new Client({ connection });
 
 const result = await client.workflow.execute(quoteWorkflow, {
-  taskQueue: 'quotes',
+  taskQueue: 'repairs',
   workflowId: 'quote-1',
   args: ['phone'],
 });
