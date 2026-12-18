@@ -57,7 +57,8 @@ export const en: Dictionary = {
 
   lesson: {
     number: "Lesson {number}",
-    reference: "lesson {number}",
+    // A no-break space: the number never starts a line by itself.
+    reference: "lesson\u00a0{number}",
     outcome: "After this lesson you can {outcome}",
     tested: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3.",
     reviewed: "Reviewed on {date}.",

@@ -55,7 +55,8 @@ export const es = {
 
   lesson: {
     number: "Lección {number}",
-    reference: "lección {number}",
+    // A no-break space: the number never starts a line by itself.
+    reference: "lección\u00a0{number}",
     outcome: "Al terminar podrás {outcome}",
     tested: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3.",
     reviewed: "Revisado el {date}.",

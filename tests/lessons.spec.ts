@@ -823,6 +823,27 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   expect(await main.locator("p", { hasText: "died at" }).textContent()).toContain(`3${nbsp}s`);
 });
 
+test("a reference to a lesson keeps its word and its number on the same line", async ({
+  page,
+}) => {
+  // Widths where "(lección" or "lesson" ended a line in the closing drawing.
+  for (const lang of ["es", "en"])
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/learn/architecture-review/recap/`);
+      const lines = await page
+        .getByRole("main")
+        .locator("a:visible")
+        .evaluateAll((links) =>
+          links
+            .filter((link) => /^(lección|lesson)\s\d\.\d$/.test(link.textContent!))
+            .map((link) => link.getClientRects().length),
+        );
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines, `${lang} at ${width}px`).toEqual(lines.map(() => 1));
+    }
+});
+
 for (const { path, options, right } of questionPages)
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
