@@ -683,6 +683,23 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
     .filter(({ options }) => options.length > 0);
 });
 
+test("a flag in a sentence is not cut at its hyphens, and a block of code is left as it is", async ({
+  page,
+}) => {
+  await page.goto("/es/learn/read-an-event-history/recap/");
+  const command = page.getByRole("main").locator("li code", { hasText: /repair-phone$/ });
+  await expect(command).toHaveText("temporal workflow show --workflow-id repair-phone");
+  // Only the words with a hyphen are held together, each one whole.
+  await expect(command.locator("span")).toHaveText(["--workflow-id", "repair-phone"]);
+  for (const word of await command.locator("span").all())
+    await expect(word).toHaveCSS("display", "inline-block");
+
+  await page.goto("/es/learn/continue-as-new/recap/");
+  const block = page.locator("pre", { hasText: "--dynamic-config-value" });
+  await expect(block).toHaveCount(1);
+  await expect(block.locator("span")).toHaveCount(0);
+});
+
 for (const { path, options, right } of questionPages)
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
