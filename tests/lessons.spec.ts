@@ -1404,13 +1404,26 @@ test("beside a phone, the name of each Event is on one line, and its column is n
       }
       for (const x of says) expect(Math.abs(x - says[0]), `${path} at ${width}px`).toBeLessThanOrEqual(1);
     }
-    // Out of a group too, where a name broke in two.
-    for (const path of ["/es/learn/find-and-follow/explanation/", "/es/learn/continue-as-new/practice/"]) {
+    // Out of a group too, where a name broke in two. Where the data is short,
+    // its column takes the room the names leave, not a share of it.
+    for (const path of [
+      "/es/learn/find-and-follow/explanation/",
+      "/es/learn/continue-as-new/practice/",
+      "/es/learn/heartbeat/explanation/",
+    ]) {
       await page.goto(path);
       const names = main.locator("figure:visible tbody td:nth-child(2):not([colspan]) code");
-      expect(await names.count()).toBeGreaterThan(5);
+      expect(await names.count()).toBeGreaterThan(4);
       for (const name of await names.all())
         expect(await linesOf(name), `${path} at ${width}px`).toEqual([await name.textContent()]);
+      const gap = await main
+        .locator("figure:visible tbody tr")
+        .first()
+        .evaluate(
+          (row: HTMLTableRowElement) =>
+            row.cells[2].getBoundingClientRect().left - row.cells[1].querySelector("code")!.getBoundingClientRect().right,
+        );
+      expect(Math.abs(gap - padding), `${path} at ${width}px`).toBeLessThanOrEqual(1);
     }
   }
 
