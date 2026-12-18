@@ -1601,73 +1601,101 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
   }
 });
 
-test("beside a phone, the name of each Event is on one line, and its column is no wider than the names need", async ({
+// The names of the Events of a history, and those of them that take more than
+// one line.
+const names = (history: Locator) =>
+  history.locator("tbody td:nth-child(2):not([colspan]) code").evaluateAll((all) => ({
+    count: all.length,
+    broken: all
+      .filter((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        const tops = [...range.getClientRects()].map(({ top }) => top);
+        return Math.max(...tops) - Math.min(...tops) > 4;
+      })
+      .map((name) => name.textContent),
+  }));
+
+// From the right of the first name of a history to where what it says starts.
+const gapAfterName = (history: Locator) =>
+  history
+    .locator("tbody tr")
+    .first()
+    .evaluate((row: HTMLTableRowElement) => [
+      row.cells[1].querySelector("code")!.getBoundingClientRect().right,
+      row.cells[2].getBoundingClientRect().left,
+    ]);
+
+// The padding of the cell of a name: 1.25rem, or 0.75rem in a history narrower
+// than 45rem, less the 0.25rem the name keeps to spare. From the first screen
+// on which a history is a table.
+const paddings = (first: number) => [
+  [first, 8],
+  [768, 8],
+  [1024, 8],
+  [1440, 16],
+];
+
+test("in a table, the name of each Event of a group of options is on one line, and what it says starts after the room of the longest", async ({
   page,
 }) => {
-  const main = page.getByRole("main");
-  await page.goto("/es/learn/find-and-follow/explanation/");
-  const first = await firstTable(page, main.locator("figure:has(table)"));
-  // The padding of the cell of a name: 1.25rem, or 0.75rem in a history
-  // narrower than 45rem, less the 0.25rem the name keeps to spare. From the
-  // first screen on which a history is a table.
-  for (const [width, padding] of [
-    [first, 8],
-    [768, 8],
-    [1024, 8],
-    [1440, 16],
+  // The first has the longest name of the site, WorkflowExecutionCancelRequested.
+  for (const [path, ask] of [
+    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
+    ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
   ]) {
-    await page.setViewportSize({ width, height: 900 });
-    // The first has the longest name of the site, WorkflowExecutionCancelRequested.
-    for (const [path, ask] of [
-      ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
-      ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
-    ]) {
-      await page.goto(path);
-      const group = page.getByRole("group", { name: ask });
+    await page.goto(path);
+    const group = page.getByRole("group", { name: ask });
+    const radios = await group.getByRole("radio").all();
+    const history = group.locator("figure:visible");
+    for (const [width, padding] of paddings(await firstTable(page, history))) {
+      await page.setViewportSize({ width, height: 900 });
       const says = [];
-      for (const radio of await group.getByRole("radio").all()) {
+      for (const radio of radios) {
         await radio.check();
-        const rows = group.locator("figure:visible tbody tr");
-        for (const name of await rows.locator("td:nth-child(2):not([colspan]) code").all())
-          expect(await linesOf(name), `at ${width}px`).toEqual([await name.textContent()]);
+        expect((await names(history)).broken, `${path} at ${width}px`).toEqual([]);
         // What it says starts where it does in the other options, right after
         // the room of the longest name of the lesson and the padding.
-        const [name, sentence] = await rows
-          .first()
-          .evaluate((row: HTMLTableRowElement) => [
-            row.cells[1].querySelector("code")!.getBoundingClientRect().right,
-            row.cells[2].getBoundingClientRect().left,
-          ]);
+        const [name, sentence] = await gapAfterName(history);
         expect(Math.abs(sentence - name - padding), `${path} at ${width}px`).toBeLessThanOrEqual(1);
         says.push(sentence);
       }
       for (const x of says) expect(Math.abs(x - says[0]), `${path} at ${width}px`).toBeLessThanOrEqual(1);
     }
-    // Out of a group too, where a name broke in two. Where the data is short,
-    // its column takes the room the names leave, not a share of it.
-    for (const path of [
-      "/es/learn/find-and-follow/explanation/",
-      "/es/learn/continue-as-new/practice/",
-      "/es/learn/heartbeat/explanation/",
-    ]) {
-      await page.goto(path);
-      const names = main.locator("figure:visible tbody td:nth-child(2):not([colspan]) code");
-      expect(await names.count()).toBeGreaterThan(4);
-      for (const name of await names.all())
-        expect(await linesOf(name), `${path} at ${width}px`).toEqual([await name.textContent()]);
-      const gap = await main
-        .locator("figure:visible tbody tr")
-        .first()
-        .evaluate(
-          (row: HTMLTableRowElement) =>
-            row.cells[2].getBoundingClientRect().left - row.cells[1].querySelector("code")!.getBoundingClientRect().right,
-        );
-      expect(Math.abs(gap - padding), `${path} at ${width}px`).toBeLessThanOrEqual(1);
+  }
+});
+
+test("in a table out of a group, the name of each Event is on one line, and its column is no wider than the names need", async ({
+  page,
+}) => {
+  const histories = page.getByRole("main").locator("figure:visible:has(table)");
+  // Where a name broke in two. Where the data is short, its column takes the
+  // room the names leave, not a share of it.
+  for (const path of [
+    "/es/learn/find-and-follow/explanation/",
+    "/es/learn/continue-as-new/practice/",
+    "/es/learn/heartbeat/explanation/",
+  ]) {
+    await page.goto(path);
+    for (const [width, padding] of paddings(await firstTable(page, histories.first()))) {
+      await page.setViewportSize({ width, height: 900 });
+      const { count, broken } = await names(histories);
+      expect(count).toBeGreaterThan(4);
+      expect(broken, `${path} at ${width}px`).toEqual([]);
+      const [name, says] = await gapAfterName(histories);
+      expect(Math.abs(says - name - padding), `${path} at ${width}px`).toBeLessThanOrEqual(1);
     }
   }
+});
 
+test("the longest name keeps room to spare in a table, and breaks between its words on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/cancel-or-terminate/practice/");
-  const longest = main.locator("figure:visible code", { hasText: /^WorkflowExecutionCancelRequested$/ });
+  const longest = page
+    .getByRole("main")
+    .locator("figure:visible code", { hasText: /^WorkflowExecutionCancelRequested$/ });
   expect(await linesOf(longest)).toEqual(["WorkflowExecutionCancelRequested"]);
   // Its box keeps 0.25rem to spare, for a font that lays it out a little wider.
   const spare = await longest.evaluate((code) => {
