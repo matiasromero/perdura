@@ -579,10 +579,13 @@ test("keeps an amount and a wait with their number, in what it says and what it 
   );
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 5${nbsp}segundos`);
   await page.goto(at("lost-answer", 3));
+  // The step comes from the address once the page runs: it is read after that.
+  await expect(page.getByText("Paso 3 de 5")).toBeVisible();
   expect(await narration(page).textContent()).toBe(
     `Pasaron los 5${nbsp}segundos. El Worker A ejecuta chargeCard otra vez, con la misma solicitud.`,
   );
   await page.goto(at("lost-answer", 5));
+  await expect(page.getByText("Paso 5 de 5")).toBeVisible();
   expect(await payments(page).getByRole("listitem").allTextContents()).toEqual([
     `charge-1 85${nbsp}USD`,
     `charge-2 85${nbsp}USD`,
@@ -592,6 +595,7 @@ test("keeps an amount and a wait with their number, in what it says and what it 
     `El próximo cobro es igual: 85${nbsp}USD por la reparación${nbsp}17.`,
   );
   await page.goto(`/en/learn/idempotency/practice/?cut=lost-answer&step=5`);
+  await expect(page.getByText("Step 5 of 5")).toBeVisible();
   expect(await page.locator("p[id$=-hint]").textContent()).toBe(
     `The next charge is the same: 85${nbsp}USD for repair${nbsp}17.`,
   );

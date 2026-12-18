@@ -753,6 +753,8 @@ test("keeps a wait with its number, in what it says and on its button", async ({
     `Tu predicción: no. Los 3${nbsp}días los cuenta el servicio, no el Worker.`,
   );
   await page.goto(at("wait", 4));
+  // The step comes from the address once the page runs: it is read after that.
+  await expect(page.getByText("Paso 4 de 8")).toBeVisible();
   expect(await narration(page).textContent()).toBe(
     `Pasaron los 3${nbsp}días y el Timer venció, sin ningún Worker encendido.`,
   );

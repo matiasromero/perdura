@@ -409,6 +409,8 @@ test("keeps a wait with its number, in its choices, its story and its button", a
     `Esperar 5${nbsp}días, no 3Sin probar`,
   );
   await page.goto(at("longer-wait", 1));
+  // The step comes from the address once the page runs: it is read after that.
+  await expect(page.getByText("Paso 1 de")).toBeVisible();
   expect(await narration(page).textContent()).toBe(
     `El Worker B tiene el código nuevo: espera 5${nbsp}días en lugar de 3. Por ahora no hay ningún error.`,
   );
