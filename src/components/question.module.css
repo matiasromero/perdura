@@ -4,9 +4,11 @@
   border: 0;
 }
 
+/* No word left alone on the last line. */
 .question legend {
   padding: 0;
   font-weight: 700;
+  text-wrap: pretty;
 }
 
 .question code {
@@ -50,6 +52,11 @@
   border: 1.5px solid var(--text);
   border-radius: 4px;
   background: var(--process);
+}
+
+/* What follows the explanation stands apart from it, as in the lesson. */
+.answer > p + * {
+  margin-top: 1.25rem;
 }
 
 .question:has([data-right="false"]:checked) .answer {

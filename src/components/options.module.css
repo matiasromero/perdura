@@ -5,9 +5,11 @@
   border: 0;
 }
 
+/* No word left alone on the last line. */
 .options legend {
   padding: 0;
   font-weight: 700;
+  text-wrap: pretty;
 }
 
 .options code {

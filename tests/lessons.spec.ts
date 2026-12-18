@@ -1348,6 +1348,37 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
   ]);
 });
 
+test("a question leaves no word alone on its last line, and a history stands apart from its answer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/en/learn/who-does-what/practice/");
+  // The line of each of the last two words, which left "on." alone at this width.
+  const legend = page.locator("legend").filter({ hasText: "no Worker is on." });
+  const lines = await legend.evaluate((element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let last = walker.currentNode;
+    while (walker.nextNode()) last = walker.currentNode;
+    const text = last.textContent!;
+    return ["is", "on."].map((word) => {
+      const range = document.createRange();
+      range.setStart(last, text.lastIndexOf(word));
+      range.setEnd(last, text.lastIndexOf(word) + word.length);
+      return range.getBoundingClientRect().top;
+    });
+  });
+  expect(lines[1]).toBe(lines[0]);
+
+  // As in the lesson, 1.25rem between a paragraph and the figure under it.
+  await page.goto("/es/learn/continue-as-new/practice/");
+  const question = page.locator("fieldset").first();
+  await question.locator("input[data-right=true]").check();
+  const answer = question.locator("[aria-live=polite] > div");
+  const paragraph = (await answer.locator(":scope > p").boundingBox())!;
+  const figure = (await answer.locator(":scope > figure").boundingBox())!;
+  expect(figure.y - (paragraph.y + paragraph.height)).toBe(20);
+});
+
 test("the pieces sit on the side of the line where they live", async ({ page }) => {
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
