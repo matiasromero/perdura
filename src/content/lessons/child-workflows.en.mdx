@@ -1,23 +1,197 @@
 <Stage name="idea">
 
-<h2 id="pending">Pending</h2>
+<h2 id="twelve">Twelve laptops, one after another</h2>
+
+A company drops off 12 laptops for diagnosis. The first version of the Workflow diagnoses them in a loop. The second asks for all at once:
+
+<Compare>
+  <ExampleCode file="child-workflows/workflows.ts" only="oneByOne" />
+  <ExampleCode file="child-workflows/workflows.ts" only="allAtOnce" />
+</Compare>
+
+In the loop, each `await` waits for one diagnosis before asking for the next. With `Promise.all`, the Workflow asks for all 12 in one turn, then waits for them. Each diagnosis takes 2 seconds:
+
+<Timeline title="Twelve 2-second diagnoses" end={30} ticks={["0 s", "10 s", "20 s", "30 s"]} unit="s">
+  <Track name="oneByOne">
+    <Span from={0} to={2} as="done">`laptop-1`</Span>
+    <Span from={2} to={4} as="done">`laptop-2`</Span>
+    <Span from={4} to={24.2} as="done">`laptop-3` to `laptop-12`, one at a time</Span>
+  </Track>
+  <Track name="allAtOnce">
+    <Span from={0} to={2} as="done">all 12 at once</Span>
+  </Track>
+  <Track name="allAtOnce history" saved>
+    <Span from={0} to={0}>12 `ActivityTaskScheduled` in a row</Span>
+    <Span from={2} to={2} as="done">12 `ActivityTaskCompleted`</Span>
+  </Track>
+</Timeline>
+
+While it waits, the Workflow runs nothing, and its history does not change. The 12 diagnoses run at the same time in the Worker. **The parallelism is in the Workers, not in the Workflow.**
+
+<h2 id="rule">Parallel first</h2>
+
+Many would use a **Child Workflow** here (a *child*): a Workflow that another Workflow, its parent, starts, with its own history. It is not needed.
+
+**To do several things at once, Activities in parallel are enough. A Child Workflow is worth it when a part needs its own history or its own Id, must go on after the parent closes, or is a process another group deploys.**
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pending</h2>
+<h2 id="three-ways">Three ways to diagnose the twelve</h2>
+
+The third way starts one child per laptop, and each child calls the same Activity:
+
+<ExampleCode file="child-workflows/workflows.ts" only="oneChildEach" />
+
+<ExampleCode file="child-workflows/workflows.ts" only="diagnosisWorkflow" />
+
+Each way ran twice: once to the end, and once with the parent terminated at second 1, as if the company took its laptops back.
+
+<Question
+  ask="1. Per laptop, how many Events does the parent's history write?"
+  options={["3 with Activities, 3 with children.", "3 with Activities, 11 with children.", "3 with Activities, none with children."]}
+  right={1}
+>
+  The parent writes that it asked, that it started and that it finished, for an Activity or a child alike. Each child's 11 Events stay in its own history: the 12 add up to 132.
+</Question>
+
+<Question
+  ask="2. You terminate the parent at second 1. What happens to the 12 children?"
+  options={["They go on and finish their diagnosis.", "The service terminates them too.", "They stay open, without a parent."]}
+  right={2}
+>
+  By default, the service terminates the children when the parent closes. Their own history does not make them independent.
+</Question>
+
+<Options ask="Choose a way and see what happened">
+  <Option name="One after another">
+
+    Twelve times longer. When the parent is terminated, the Worker finishes `laptop-1` and the service discards the result. The other 11 never start.
+
+    ```text
+    $ node client.ts oneByOne
+    12 laptops in 24.2 s
+    oneByOne: COMPLETED, 77 Events
+    $ node client.ts oneByOne terminate
+    oneByOne: TERMINATED, 6 Events
+    ```
+
+  </Option>
+  <Option name="Activities in parallel">
+
+    As long as one diagnosis. When the parent is terminated, the Worker finishes all 12 and the service discards the results.
+
+    ```text
+    $ node client.ts allAtOnce
+    12 laptops in 2.0 s
+    allAtOnce: COMPLETED, 44 Events
+    $ node client.ts allAtOnce terminate
+    allAtOnce: TERMINATED, 17 Events
+    ```
+
+  </Option>
+  <Option name="A child per laptop">
+
+    About as long, with four times the Events. When the parent is terminated, the service terminates the 12 children. The Worker finishes their diagnoses and nobody keeps them.
+
+    ```text
+    $ node client.ts oneChildEach
+    12 laptops in 2.2 s
+    oneChildEach: COMPLETED, 59 Events
+    12 children: COMPLETED, 132 Events
+    $ node client.ts oneChildEach terminate
+    oneChildEach: TERMINATED, 32 Events
+    12 children: TERMINATED, 72 Events
+    ```
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pending</h2>
+<h2 id="whole-execution">A child is a whole execution</h2>
+
+A child has its own Workflow Id, history and Worker turns. This is one of the twelve:
+
+<EventHistory of="child-workflows/diagnosis-laptop-7" explained caption="The child for laptop-7" />
+
+It is not faster: the diagnosis is the same Activity, on the same Worker. Nor does it lighten the parent here: it writes 3 Events per laptop either way.
+
+<h2 id="reasons">Four reasons for a child</h2>
+
+- **Its own history.** A history holds up to 51,200 Events. If a part leaves hundreds, in a child the parent writes only 3.
+- **Its own Id.** You find `diagnosis-laptop-7` without the parent.
+- **Outliving the parent.** The repair closes, and each laptop's warranty runs one more year: a child per warranty, with `ABANDON`.
+- **Another owner.** If the part is a multi-step process another group deploys, a child with `taskQueue` runs it on their Workers, in the same Namespace. For a single call, an Activity with `taskQueue` is enough; across Namespaces, Nexus (<Lesson to="nexus" />).
+
+Not reasons: tidying up the code (functions do that), retrying or going faster.
+
+<h2 id="parent-close">The parent decides what happens when it closes</h2>
+
+The **Parent Close Policy** of each child decides what happens to it when the parent closes:
+
+- **`TERMINATE`, the default:** it terminates the child, as in the practice.
+- **`ABANDON`:** it lets the child go on. With the parent terminated, the 12 children completed their diagnosis.
+- **`REQUEST_CANCEL`:** it asks the child to cancel, and the child's code can clean up (<Lesson to="cancel-or-terminate" />).
+
+None of them covers a child that has not started. `executeChild`, the one in the example, waits for the result. `startChild` only starts it, and if the parent completes without an `await` on it, the child never starts, even with `ABANDON`.
+
+<Note>Cancelling the parent is another matter: the SDK cancels its children even with `ABANDON`, unless you also give them `cancellationType: 'ABANDON'`.</Note>
+
+<h2 id="one-fails">If one of the twelve fails</h2>
+
+`Promise.all` rejects as soon as one fails and does not stop the others: with `laptop-7` failing for good, the parent failed at once and the Worker diagnosed the other 11 for nothing. `Promise.allSettled` waits for all and says which one failed.
+
+<h2 id="how-many">How many at once</h2>
+
+A TypeScript Worker runs up to 100 Activities at once by default: with 200 laptops, `allAtOnce` took 4.2 s. To go faster, raise `maxConcurrentActivityTaskExecutions` or add Workers; children do not help.
+
+An execution accepts 2,000 pending Activities and 2,000 pending children. With 2,001 Activities requested in one turn, that turn failed on every retry and the execution got stuck. The documentation recommends about 500 Activities in progress and at most 1,000 children per parent. Thousands go in batches: <Lesson to="continue-as-new" /> and <Lesson to="volume" />.
+
+<h2 id="production">In production</h2>
+
+- **When in doubt, use an Activity.** The documentation advises it. In this run, the same work left a quarter of the Events.
+- **Give the child a business Workflow Id,** such as `diagnosis-laptop-7`. If two parents ask for it at once, one fails with `Workflow execution already started`.
+- **Count the cost of looking.** With children, an error can be in any of thirteen histories.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pending</h2>
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="The workshop texts 30 customers at once. What do you use?"
+  options={["A child per message.", "An Activity per message, with `Promise.all`.", "One Activity that sends all 30 in a loop."]}
+  right={2}
+>
+  Each message is one action that retries by itself. A child only adds Events, and a single Activity would resend all 30 if one fails.
+</Question>
+
+<Question
+  ask="The parent fails while its children are in progress. What happens to them?"
+  options={["They go on to the end.", "They fail with the same error.", "The service terminates them."]}
+  right={3}
+>
+  Failing also closes the execution, and the default policy terminates the children, as in the practice.
+</Question>
+
+<h2 id="run">Try it on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/child-workflows">examples/child-workflows</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, start the Worker with `node worker.ts`.
+3. In a third one, run `node client.ts oneByOne`, `node client.ts allAtOnce` and `node client.ts oneChildEach`. The Worker's turns, and with them the parent's Events, change from run to run.
+4. Run `node client.ts oneChildEach terminate`. It shows `12 children: TERMINATED`, and the Worker prints `Activity not found on completion` 12 times.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. To do several things at once, ask for several Activities before you wait for them. The parallelism is in the Workers.
+2. A Child Workflow is a whole execution, with its own history and Id. It costs more Events and more to look through.
+3. Use one when a part needs its own history, its own Id, to outlive the parent, or has another owner. By default, it closes with the parent.
 
 </Stage>

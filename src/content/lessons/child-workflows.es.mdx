@@ -1,23 +1,197 @@
 <Stage name="idea">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="twelve">Doce computadoras, una detrás de otra</h2>
+
+Una empresa deja 12 computadoras portátiles para diagnosticar. La primera versión del Workflow las diagnostica en un bucle. La segunda las pide todas juntas:
+
+<Compare>
+  <ExampleCode file="child-workflows/workflows.ts" only="oneByOne" />
+  <ExampleCode file="child-workflows/workflows.ts" only="allAtOnce" />
+</Compare>
+
+En el bucle, cada `await` espera un diagnóstico antes de pedir el siguiente. Con `Promise.all`, el Workflow pide los 12 en el mismo turno y después los espera a todos. Cada diagnóstico tarda 2 segundos:
+
+<Timeline title="Doce diagnósticos de 2 segundos" end={30} ticks={["0 s", "10 s", "20 s", "30 s"]} unit="s">
+  <Track name="oneByOne">
+    <Span from={0} to={2} as="done">`laptop-1`</Span>
+    <Span from={2} to={4} as="done">`laptop-2`</Span>
+    <Span from={4} to={24.2} as="done">de `laptop-3` a `laptop-12`, una por una</Span>
+  </Track>
+  <Track name="allAtOnce">
+    <Span from={0} to={2} as="done">las 12 a la vez</Span>
+  </Track>
+  <Track name="Historial de allAtOnce" saved>
+    <Span from={0} to={0}>12 `ActivityTaskScheduled` seguidos</Span>
+    <Span from={2} to={2} as="done">12 `ActivityTaskCompleted`</Span>
+  </Track>
+</Timeline>
+
+Mientras espera, el Workflow no ejecuta nada, y su historial no cambia. Los 12 diagnósticos se ejecutan a la vez en el Worker. **El paralelismo está en los Workers, no en el Workflow.**
+
+<h2 id="rule">Paralelo primero</h2>
+
+Muchos usarían aquí un **Child Workflow** (un *child*): un Workflow que otro Workflow, el padre, inicia, con su propio historial. Para esto no hace falta.
+
+**Para hacer varias cosas a la vez bastan las Activities en paralelo. Un Child Workflow se justifica cuando una parte necesita su propio historial o su propio Id, seguir después de que el padre se cierre, o es un proceso que despliega otro grupo.**
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="three-ways">Tres formas de diagnosticar las doce</h2>
+
+La tercera forma inicia un child por computadora, y cada uno llama a la misma Activity:
+
+<ExampleCode file="child-workflows/workflows.ts" only="oneChildEach" />
+
+<ExampleCode file="child-workflows/workflows.ts" only="diagnosisWorkflow" />
+
+Cada forma se ejecutó dos veces: una hasta el final, y otra terminando al padre en el segundo 1, como si la empresa retirara sus computadoras.
+
+<Question
+  ask="1. Por cada computadora, ¿cuántos Events anota el historial del padre?"
+  options={["3 con Activities y 3 con children.", "3 con Activities y 11 con children.", "3 con Activities y ninguno con children."]}
+  right={1}
+>
+  El padre anota que pidió, que empezó y que terminó, sea una Activity o un child. Los 11 Events de cada child quedan en su propio historial: los 12 suman 132.
+</Question>
+
+<Question
+  ask="2. Terminas el padre en el segundo 1. ¿Qué pasa con los 12 children?"
+  options={["Siguen y completan su diagnóstico.", "El servicio los termina también.", "Quedan abiertos, sin padre."]}
+  right={2}
+>
+  Por defecto, el servicio termina a los children cuando el padre se cierra. Tener su propio historial no los hace independientes.
+</Question>
+
+<Options ask="Elige una forma y mira qué pasó">
+  <Option name="Una tras otra">
+
+    Doce veces más lento. Con el padre terminado, el Worker termina de diagnosticar `laptop-1` y el servicio descarta el resultado. Las otras 11 no empiezan.
+
+    ```text
+    $ node client.ts oneByOne
+    12 laptops in 24.2 s
+    oneByOne: COMPLETED, 77 Events
+    $ node client.ts oneByOne terminate
+    oneByOne: TERMINATED, 6 Events
+    ```
+
+  </Option>
+  <Option name="Activities en paralelo">
+
+    Lo que tarda un diagnóstico. Con el padre terminado, el Worker termina de diagnosticar las 12 y el servicio descarta los resultados.
+
+    ```text
+    $ node client.ts allAtOnce
+    12 laptops in 2.0 s
+    allAtOnce: COMPLETED, 44 Events
+    $ node client.ts allAtOnce terminate
+    allAtOnce: TERMINATED, 17 Events
+    ```
+
+  </Option>
+  <Option name="Un child por computadora">
+
+    Tarda casi lo mismo que en paralelo, con cuatro veces más Events. Con el padre terminado, el servicio termina a los 12 children. El Worker completa sus diagnósticos y nadie los guarda.
+
+    ```text
+    $ node client.ts oneChildEach
+    12 laptops in 2.2 s
+    oneChildEach: COMPLETED, 59 Events
+    12 children: COMPLETED, 132 Events
+    $ node client.ts oneChildEach terminate
+    oneChildEach: TERMINATED, 32 Events
+    12 children: TERMINATED, 72 Events
+    ```
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="whole-execution">Un child es una ejecución entera</h2>
+
+Un child tiene su propio Workflow Id, historial y turnos de Worker. Este es uno de los doce:
+
+<EventHistory of="child-workflows/diagnosis-laptop-7" explained caption="El child de la computadora 7" />
+
+No va más rápido: el diagnóstico es la misma Activity, en el mismo Worker. Tampoco aligera al padre aquí: anota 3 Events por computadora en los dos casos.
+
+<h2 id="reasons">Cuatro razones para un child</h2>
+
+- **Su propio historial.** Un historial admite hasta 51.200 Events. Si una parte deja cientos, en un child el padre anota solo 3.
+- **Un Id propio.** `diagnosis-laptop-7` se encuentra sin pasar por el padre.
+- **Seguir sin el padre.** La reparación se cierra, y la garantía de cada computadora sigue un año más: un child por garantía, con `ABANDON`.
+- **Otro responsable.** Si la parte es un proceso de varios pasos que despliega otro grupo, un child con `taskQueue` se ejecuta en sus Workers, en el mismo Namespace. Para una sola llamada basta una Activity con `taskQueue`; entre Namespaces, Nexus (<Lesson to="nexus" />).
+
+No son razones: ordenar el código (para eso hay funciones), reintentar o ir más rápido.
+
+<h2 id="parent-close">El padre decide qué pasa al cerrarse</h2>
+
+La **Parent Close Policy** de cada child decide qué le pasa cuando el padre se cierra:
+
+- **`TERMINATE`, por defecto:** lo termina, como en la práctica.
+- **`ABANDON`:** lo deja seguir. Con el padre terminado, los 12 children completaron su diagnóstico.
+- **`REQUEST_CANCEL`:** le pide cancelar, y su código puede limpiar (<Lesson to="cancel-or-terminate" />).
+
+Ninguna cubre a un child que todavía no empezó. `executeChild`, el del ejemplo, espera el resultado. `startChild` solo lo inicia, y si el padre se completa sin hacerle `await`, el child nunca empieza, aun con `ABANDON`.
+
+<Note>Cancelar el padre es otra cosa: el SDK cancela a sus children aunque tengan `ABANDON`, salvo si además les das `cancellationType: 'ABANDON'`.</Note>
+
+<h2 id="one-fails">Si una de las doce falla</h2>
+
+`Promise.all` rechaza en cuanto falla una, y no detiene las demás: con `laptop-7` fallando sin reintentos, el padre falló enseguida y el Worker diagnosticó las otras 11 para nada. `Promise.allSettled` espera a todas y dice cuál falló.
+
+<h2 id="how-many">Cuántas a la vez</h2>
+
+Un Worker de TypeScript ejecuta hasta 100 Activities a la vez por defecto: con 200 computadoras, `allAtOnce` tardó 4,2 s. Para ir más rápido, sube `maxConcurrentActivityTaskExecutions` o agrega Workers; los children no ayudan.
+
+Una ejecución admite 2.000 Activities y 2.000 children pendientes. Con 2.001 Activities pedidas en un turno, el turno falló en cada reintento y la ejecución quedó atascada. La documentación recomienda unas 500 Activities en curso y no más de 1.000 children por padre. Para miles, por tandas: <Lesson to="continue-as-new" /> y <Lesson to="volume" />.
+
+<h2 id="production">En producción</h2>
+
+- **Ante la duda, una Activity.** Lo aconseja la documentación. En esta prueba, el mismo trabajo dejó la cuarta parte de los Events.
+- **Dale al child un Workflow Id de negocio,** como `diagnosis-laptop-7`. Si dos padres lo piden a la vez, uno falla con `Workflow execution already started`.
+- **Cuenta el costo de revisar.** Con children, un error puede estar en cualquiera de trece historiales.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="El taller envía un mensaje de texto a 30 clientes a la vez. ¿Qué usas?"
+  options={["Un child por mensaje.", "Una Activity por mensaje, con `Promise.all`.", "Una Activity que envía los 30 en un bucle."]}
+  right={2}
+>
+  Cada mensaje es una acción que se reintenta sola. Un child solo suma Events, y una sola Activity reenviaría los 30 si falla uno.
+</Question>
+
+<Question
+  ask="El padre falla mientras sus children siguen en curso. ¿Qué pasa con ellos?"
+  options={["Siguen hasta el final.", "Fallan con el mismo error.", "El servicio los termina."]}
+  right={3}
+>
+  Fallar también cierra la ejecución, y la política por defecto termina a los children, igual que en la práctica.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/child-workflows">examples/child-workflows</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otra terminal, inicia el Worker con `node worker.ts`.
+3. En una tercera, ejecuta `node client.ts oneByOne`, `node client.ts allAtOnce` y `node client.ts oneChildEach`. Los turnos del Worker, y con ellos los Events del padre, cambian de una ejecución a otra.
+4. Ejecuta `node client.ts oneChildEach terminate`. Muestra `12 children: TERMINATED`, y el Worker escribe 12 veces `Activity not found on completion`.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Para hacer varias cosas a la vez, pide varias Activities antes de esperarlas. El paralelismo está en los Workers.
+2. Un Child Workflow es una ejecución entera, con su historial y su Id. Cuesta más Events y más cosas que revisar.
+3. Úsalo si una parte necesita su propio historial, su propio Id, seguir sin el padre, o tiene otro responsable. Por defecto, se cierra con el padre.
 
 </Stage>
