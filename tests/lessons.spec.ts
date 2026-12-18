@@ -1040,6 +1040,33 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
   expect(await linesOf(price)).toEqual(["240"]);
 });
 
+test("a short name in code stays whole in a table on a wide screen, and a long one breaks between its parts", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  const cell = (text: string) => main.locator("table code", { hasText: text });
+  // Each broke between its parts at these widths, with room in its row.
+  for (const width of [768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/es/learn/schedules/explanation/");
+    expect(await linesOf(cell("TERMINATE_OTHER")), `at ${width}px`).toEqual(["TERMINATE_OTHER"]);
+    await page.goto("/es/learn/test-days-in-seconds/practice/");
+    expect(await linesOf(cell("expired.test.ts")), `at ${width}px`).toEqual(["expired.test.ts"]);
+    // Whole, it would leave the other columns one word wide.
+    await page.goto("/es/learn/first-five-alerts/");
+    expect(await linesOf(cell("temporal_workflow_task_schedule_to_start_latency"))).toEqual([
+      "temporal_workflow_task_",
+      "schedule_to_start_latency",
+    ]);
+  }
+  // A phone needs the room: there it breaks between its parts.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/es/learn/schedules/explanation/");
+  expect(await linesOf(cell("TERMINATE_OTHER"))).toEqual(["TERMINATE_", "OTHER"]);
+  await page.goto("/es/learn/test-days-in-seconds/practice/");
+  expect(await linesOf(cell("expired.test.ts"))).toEqual(["expired", ".test.ts"]);
+});
+
 for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);

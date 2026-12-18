@@ -15,16 +15,19 @@ const part = /(?<=[a-z])(?=[A-Z])|(?<=[\w>)\]])(?=-|[./][A-Za-z])|(?<=[_=:,])/;
 // names. A longer part is cut in pieces that fit, which the line breaks
 // between only when it must, as it does between parts. No lesson has a part
 // longer than 17 characters.
+const longest = 20;
 // Stryker disable next-line all: no page can tell this limit from none.
-const fits = /.{1,20}/g;
+const fits = new RegExp(`.{1,${longest}}`, "g");
 
 // Inline code. A name moves to the next line in one piece while it fits, and
-// one longer than the line breaks between its parts, never inside one. Nothing
-// is added to its text: it is copied and read aloud as it is written.
+// one longer than the line breaks between its parts, never inside one. A name
+// no longer than a part may be is marked short: a table on a wide screen keeps
+// it whole. Nothing is added to its text: it is copied and read aloud as it is.
 export const breakable = (code: string) =>
   code.split(/(\S+)/).map((run, index) =>
     index % 2 ? (
-      <span key={index} className={styles.name}>
+      // Stryker disable next-line EqualityOperator: the one name of 20 characters in a table fits without the mark.
+      <span key={index} className={styles.name} data-short={run.length <= longest || undefined}>
         {run
           .split(part)
           // Stryker disable next-line all: as above, no page has such a part.

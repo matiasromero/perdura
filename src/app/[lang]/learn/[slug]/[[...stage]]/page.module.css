@@ -238,6 +238,14 @@
   }
 }
 
+/* A name that fits on any line keeps its column as wide as itself: the prose
+   columns have room for it, and only a phone needs it broken. */
+@media (min-width: 48rem) {
+  .lesson > table code [data-short] {
+    overflow-wrap: normal;
+  }
+}
+
 @media (max-width: 24rem) {
   .lesson > table code {
     font-size: 0.875rem;
