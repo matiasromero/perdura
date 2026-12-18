@@ -4,7 +4,7 @@
 
 Antes de reparar una computadora portátil, el taller copia sus datos con la Activity `copyData`. La copia real tarda una hora; este ejemplo la acorta a 60 bloques de un segundo.
 
-Después del bloque 48, el Worker muere. El servicio no lo ve morir (<Lesson to="timeouts" />): solo nota que falta la respuesta. Espera todo el `startToCloseTimeout`, más largo que la copia más lenta, y el intento 2 empieza de cero.
+Después del bloque 48, el Worker muere. El servicio no lo ve morir (<Lesson to="timeouts" />). Espera todo el `startToCloseTimeout`, más largo que la copia más lenta, y el intento 2 empieza de cero.
 
 Un **Heartbeat** es un aviso que la Activity envía mientras trabaja. Dice dos cosas: **sigo viva** y **llegué hasta aquí**.
 
@@ -141,7 +141,7 @@ Con 90 s otra vez, la copia se ejecutó tres veces; en todas, el Worker A murió
 <h2 id="two-things">Cada mitad del aviso necesita algo distinto</h2>
 
 - **“Sigo viva” necesita `heartbeatTimeout`.** Cada Heartbeat que llega reinicia la cuenta. Si se agota, el intento falla y la Retry Policy decide, como con Start-To-Close. Sin Heartbeats, el intento falla a los 6 s.
-- **“Llegué hasta aquí” es el argumento de `heartbeat`.** El servicio guarda el último junto a la Activity pendiente y se lo da al intento siguiente. Los Heartbeats no dejan Events en el historial:
+- **“Llegué hasta aquí” es el argumento de `heartbeat`.** El servicio guarda el último junto a la Activity pendiente. Los Heartbeats no dejan Events en el historial:
 
 <EventHistory of="heartbeat/progress" brief caption="La copia con progreso: solo figura el intento 2" />
 
@@ -157,7 +157,7 @@ Si un temporizador aparte envía los Heartbeats, siguen llegando aunque la copia
 
 <h2 id="production">En producción</h2>
 
-- **Elige un `heartbeatTimeout` varias veces mayor que el tiempo entre dos llamadas a `heartbeat`.** En una prueba, un bloque de 8 s con un plazo de 6 s hizo fallar un intento sano.
+- **Elige un `heartbeatTimeout` varias veces mayor que el tiempo entre dos llamadas a `heartbeat`.** En una prueba, un bloque de 8 s con un plazo de 6 s hizo fallar un intento sano. En Temporal Cloud, cada Heartbeat que llega al servicio es una Action facturable: con un plazo corto llegan más.
 - **Pon también `startToCloseTimeout`.** Cierra el intento de una copia que avisa pero no termina; el código colgado sigue en el Worker y ocupa uno de sus lugares, así que la operación que se cuelga necesita su propio plazo.
 - **Guarda una posición, no los datos.** Lo que pasas a `heartbeat` viaja al servicio en cada envío.
 - **Deja que la cancelación corte el trabajo.** Llega en la respuesta a un Heartbeat, y tu código la ve en `cancellationSignal()` o en `sleep`, no en `heartbeat` (<Lesson to="cancel-or-terminate" />): sin Heartbeat, una copia cancelada a los 10 s siguió hasta el bloque 60.
@@ -187,7 +187,7 @@ Si un temporizador aparte envía los Heartbeats, siguen llegando aunque la copia
 
 <h2 id="run">Mata un Worker a mitad de la copia</h2>
 
-El proyecto es <Repository path="examples/heartbeat">examples/heartbeat</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+El proyecto es <Repository path="examples/heartbeat">examples/heartbeat</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. Inicia dos Workers, cada uno en su terminal, con `node worker.ts`.

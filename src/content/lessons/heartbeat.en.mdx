@@ -4,7 +4,7 @@
 
 Before repairing a laptop, the shop copies its data with the `copyData` Activity. The real copy takes an hour; this example shortens it to 60 blocks of one second.
 
-After block 48, the Worker dies. The service does not see it die (<Lesson to="timeouts" />): it only notices that the answer is missing. It waits for the whole `startToCloseTimeout`, which is longer than the slowest copy, and attempt 2 starts from zero.
+After block 48, the Worker dies. The service does not see it die (<Lesson to="timeouts" />). It waits for the whole `startToCloseTimeout`, which is longer than the slowest copy, and attempt 2 starts from zero.
 
 A **Heartbeat** is a message the Activity sends while it works. It says two things: **I am alive** and **I got this far**.
 
@@ -141,7 +141,7 @@ Back at 90 s, the copy ran three times, and each time Worker A died after block 
 <h2 id="two-things">Each half of the message needs something different</h2>
 
 - **“I am alive” needs `heartbeatTimeout`.** Every Heartbeat that arrives restarts the count. If it runs out, the attempt fails and the Retry Policy decides, as with Start-To-Close. With no Heartbeats, the attempt fails at 6 s.
-- **“I got this far” is the argument of `heartbeat`.** The service keeps the last one next to the pending Activity and hands it to the next attempt. Heartbeats leave no Events in the history:
+- **“I got this far” is the argument of `heartbeat`.** The service keeps the last one next to the pending Activity. Heartbeats leave no Events in the history:
 
 <EventHistory of="heartbeat/progress" brief caption="The copy with progress: only attempt 2 is there" />
 
@@ -157,7 +157,7 @@ If a separate timer sends the Heartbeats, they keep arriving even when the copy 
 
 <h2 id="production">In production</h2>
 
-- **Choose a `heartbeatTimeout` several times longer than the time between two calls to `heartbeat`.** In a test, an 8 s block with a 6 s timeout failed a healthy attempt.
+- **Choose a `heartbeatTimeout` several times longer than the time between two calls to `heartbeat`.** In a test, an 8 s block with a 6 s timeout failed a healthy attempt. On Temporal Cloud, each Heartbeat that reaches the service is a billable Action, and a short timeout sends more of them.
 - **Set `startToCloseTimeout` as well.** It closes the attempt of a copy that reports but never ends; the hung code stays on the Worker and keeps one of its slots, so the operation that hangs needs its own timeout.
 - **Save a position, not the data.** What you pass to `heartbeat` travels to the service on every send.
 - **Let cancellation stop the work.** It arrives in the answer to a Heartbeat, and your code sees it through `cancellationSignal()` or `sleep`, not through `heartbeat` (<Lesson to="cancel-or-terminate" />): without Heartbeat, a copy canceled at 10 s went on to block 60.
@@ -187,7 +187,7 @@ If a separate timer sends the Heartbeats, they keep arriving even when the copy 
 
 <h2 id="run">Kill a Worker in the middle of the copy</h2>
 
-The project is <Repository path="examples/heartbeat">examples/heartbeat</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+The project is <Repository path="examples/heartbeat">examples/heartbeat</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go into that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. Start two Workers, each in its own terminal, with `node worker.ts`.
