@@ -1747,8 +1747,8 @@ test("in a history a short value is never cut, and a number stays with the word 
     expect(await history.evaluate((figure) => figure.scrollWidth - figure.clientWidth), run).toBe(0);
   }
 
-  // A piece of 16 characters is short: it moves to the next line whole, where
-  // it would break after its colon.
+  // The <wbr> after a comma is where the line breaks: the piece after it, of 16
+  // characters, moves to the next line whole.
   await page.setViewportSize({ width: 414, height: 900 });
   await page.goto("/es/learn/nexus/practice/");
   expect(await linesOf(main.locator("figure code", { hasText: '"part":"screen"}' }))).toEqual([
@@ -1767,8 +1767,8 @@ test("in a history a short value is never cut, and a number stays with the word 
   };
   expect(await tracking.evaluate(overflow)).toBe(0);
 
-  // A short value keeps the word before it, where 17 was alone after its colon
-  // in the options with the longest names.
+  // A short value keeps the word before it: the space after its colon does not
+  // break. 17 was alone after it here, when this history was a table.
   await page.setViewportSize({ width: 641, height: 900 });
   await page.goto("/es/learn/signal-query-update/practice/");
   const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });

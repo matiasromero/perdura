@@ -117,8 +117,8 @@ function Sentence({
         </code>
       );
     // A short value keeps the colon before it, as a number keeps the word it
-    // counts: "started: 17" is never cut there. A long one may start a line,
-    // or its first piece would pull the words before it along.
+    // counts: "started: 17" is never cut there. After a colon, a long one may
+    // start a line.
     const glued = part.endsWith(": ") && short(String(event[parts[index + 1]]));
     return glued ? `${part.slice(0, -1)}\u00a0` : part;
   });

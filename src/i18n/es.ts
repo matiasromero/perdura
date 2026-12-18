@@ -74,7 +74,7 @@ export const es = {
     events: {
       WorkflowExecutionStarted: "Empezó la ejecución[: {value}]",
       WorkflowExecutionCompleted: "La ejecución terminó[ y devolvió\u00a0{value}]",
-      WorkflowExecutionFailed: "La ejecución falló[: {failure}][, se agotó {timeout}]",
+      WorkflowExecutionFailed: "La ejecución falló[: {failure}][, se agotó\u00a0{timeout}]",
       WorkflowExecutionTimedOut: "La ejecución se quedó sin tiempo",
       WorkflowExecutionCancelRequested: "Llegó una solicitud para cancelar la ejecución",
       WorkflowExecutionCanceled: "La ejecución se canceló",
