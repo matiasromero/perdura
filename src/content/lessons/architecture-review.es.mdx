@@ -1,23 +1,213 @@
 <Stage name="idea">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="proposal">La reunión aprobó tres nombres</h2>
+
+El taller llega a 200 sucursales. En la reunión de diseño, alguien presenta una página: «Patrones probados: un Entity Workflow por sucursal, una saga para el cobro y un Child Workflow para Cobros». Los tres están en el catálogo, y nadie pregunta nada. Pero cada frase deja una pregunta abierta:
+
+<table>
+  <caption>La propuesta y la revisión</caption>
+  <thead>
+    <tr>
+      <th scope="col">La propuesta dice</th>
+      <th scope="col">La revisión pregunta</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Cada sucursal es un Entity Workflow, que no termina.</th>
+      <td>¿Cuánto crece su historial con cada reparación?</td>
+    </tr>
+    <tr>
+      <th scope="row">El cobro es un paso de la saga.</th>
+      <td>¿Qué pasa si el banco cobra y la respuesta se pierde?</td>
+    </tr>
+    <tr>
+      <th scope="row">Cobros tiene su propio Namespace.</th>
+      <td>¿Quién se entera si un cobro no avanza?</td>
+    </tr>
+    <tr>
+      <th scope="row">Se ejecuta en Temporal Cloud.</th>
+      <td>¿Cuántas Actions por mes, y a qué precio?</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="defend">Un diseño se defiende con fallos, números y responsables</h2>
+
+**El nombre de un patrón no defiende un diseño. Lo defiende decir, para cada pieza, qué pasa cuando falla, cuánto crece, cuánto cuesta y quién responde por ella.**
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="review">Siete partes, una sola sin riesgo</h2>
+
+La propuesta, para 1.000 reparaciones por día:
+
+- **A.** Cada sucursal es un Entity Workflow, `branch-norte`, que recibe cada reparación como Signal y nunca termina.
+- **B.** Reservar, agendar y cobrar forman una saga, con cada compensación registrada antes de su paso.
+- **C.** El cobro es un Child Workflow en la cola `billing`, que Cobros escucha en su propio Namespace, `workshop-billing-prd`.
+- **D.** `chargeCard` tiene `maximumAttempts: 1`, para no cobrar dos veces.
+- **E.** Las fotos del equipo van en la entrada del Workflow.
+- **F.** El teléfono del cliente es un Search Attribute.
+- **G.** Un solo Worker, en la computadora del taller central.
+
+<Question
+  ask="1. A sigue un patrón del catálogo. Norte, la sucursal más grande, recibe 20 reparaciones por día. ¿Qué pasa con `branch-norte`?"
+  options={["Recibe reparaciones durante años.", "Sigue, pero cada vez más lenta.", "El servicio la termina en unos meses."]}
+  right={3}
+>
+  Cada replay se alarga, pero la ejecución no sigue. En un ensayo, cada reparación sumó 10 Events: 200 por día, y 51.200 en unos 256 días. Ahí el servicio la termina; con el límite bajado a 300 Events, lo hizo. El patrón del catálogo incluye <Lesson to="continue-as-new">Continue-As-New</Lesson>.
+</Question>
+
+<Question
+  ask="2. Juzga cada decisión por separado. ¿Cuál de B, C y D está lista para producción?"
+  options={["B, la saga.", "C, el cobro como Child Workflow.", "D, el cobro con un intento."]}
+  right={1}
+>
+  B es correcta (<Lesson to="saga" />). C espera sin error: el child nace en el Namespace del padre, donde nadie escucha `billing`; entre Namespaces, <Lesson to="nexus">Nexus</Lesson>. D no sabe si cobró: en un ensayo, el banco cobró y el Workflow terminó `Failed`. Contra el doble cobro, una clave (<Lesson to="idempotency" />).
+</Question>
+
+<Question
+  ask="3. E, F y G funcionan en la demostración. ¿Cuál falla con el primer cliente real?"
+  options={["E, las fotos en la entrada.", "F, el teléfono como Search Attribute.", "G, un solo Worker."]}
+  right={1}
+>
+  Con una foto de 3 MB, el inicio falló con `Blob data size exceeds limit`: la foto va a tu almacenamiento (<Lesson to="data-size-and-privacy" />). F no falla, se filtra: con un Payload Codec, la entrada quedó codificada y el teléfono, legible. G falla, sin error, cuando esa computadora se apaga.
+</Question>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="questions">Ocho preguntas para cada pieza</h2>
+
+Un patrón del <a href="https://docs.temporal.io/design-patterns">catálogo</a> responde una de estas preguntas, no las ocho: la saga, la primera; Continue-As-New, la tercera.
+
+<table>
+  <caption>Ocho preguntas y sus lecciones</caption>
+  <thead>
+    <tr>
+      <th scope="col">Pregunta</th>
+      <th scope="col">Dónde se responde</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">¿Qué pasa si falla a la mitad?</th>
+      <td><Lesson to="saga">Saga</Lesson>, <Lesson to="timeouts">timeouts</Lesson></td>
+    </tr>
+    <tr>
+      <th scope="row">¿Puede ocurrir dos veces?</th>
+      <td><Lesson to="idempotency">Idempotencia</Lesson></td>
+    </tr>
+    <tr>
+      <th scope="row">¿Cuánto crece su historial?</th>
+      <td><Lesson to="continue-as-new">Continue-As-New</Lesson></td>
+    </tr>
+    <tr>
+      <th scope="row">¿Qué límite encuentra primero?</th>
+      <td><Lesson to="bottlenecks">Cuellos de botella</Lesson></td>
+    </tr>
+    <tr>
+      <th scope="row">¿Cómo cambia el código con ejecuciones abiertas?</th>
+      <td><Lesson to="patching">Patching</Lesson>, <Lesson to="worker-versioning">Worker Versioning</Lesson></td>
+    </tr>
+    <tr>
+      <th scope="row">¿Quién se entera de que se detuvo?</th>
+      <td><Lesson to="first-five-alerts">Alertas</Lesson></td>
+    </tr>
+    <tr>
+      <th scope="row">¿Qué datos quedan escritos?</th>
+      <td><Lesson to="data-size-and-privacy">Datos y privacidad</Lesson></td>
+    </tr>
+    <tr>
+      <th scope="row">¿Quién es el responsable?</th>
+      <td><Lesson to="namespaces-and-task-queues">Namespaces y colas</Lesson></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="estimate">La cuenta se hace antes de construir</h2>
+
+200 sucursales con 5 reparaciones por día son las 1.000 diarias de <Lesson to="cloud-or-self-hosted" />, con 4 Actions cada una: 4 × 1.000 × 30 = 120.000 por mes. A 50 USD por millón, 6 USD. Lo que se escapa:
+
+- **A y C:** cada Signal es una Action, y cada Child Workflow, 2: 1.000 × 30 × 3 = 90.000 más.
+- **Un panel** que pide la etapa con una Query cada hora a cada reparación abierta: si duran 10 días, hay 1.000 × 10 = 10.000 abiertas, y 10.000 × 24 × 30 = 7.200.000 Actions, unos 360 USD.
+- **Cada ejecución de un Schedule:** 3 Actions.
+- **Cada reintento y cada Heartbeat** que llega al servicio: una más.
+
+En un ensayo, `repair-17` dejó 22 Events y 3.132 bytes: si cada reparación ocupa lo que su historial, 10.000 abiertas son 0,0313 GB. Lo abierto cuesta 0,042 USD por GB y hora: 0,0313 × 744 horas × 0,042 ≈ 0,98 USD por mes. Lo cerrado cuesta 40 veces menos: antes de dormir semanas, un Workflow con un historial grande puede hacer Continue-As-New y pasarlo a la tarifa baja. Precios del 17 de diciembre de 2026.
+
+<h2 id="test">Los fallos se prueban a propósito</h2>
+
+La guía oficial de pruebas pide detener todos los Workers, reiniciar entre el 20 y el 30 % cada pocos minutos, cargar hasta que el proveedor no dé más y desplegar un cambio que rompa el replay (<Lesson to="recover-from-a-bad-deploy" />). Estas preguntas no reemplazan haber operado un sistema real.
+
+<h2 id="production">En producción</h2>
+
+- **Exige el cálculo de costos en la propuesta,** con la fecha de cada precio.
+- **Nombra un responsable por cola y por Namespace,** con su alerta.
+- **Aprueba piezas, no nombres:** la que no responde las ocho preguntas vuelve atrás.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Alguien propone un Schedule diario por reparación abierta, para recordarle al cliente. Con 10.000 abiertas, ¿cuántas Actions suman los Schedules por mes?"
+  options={["300.000: una por recordatorio.", "900.000: tres por recordatorio.", "Ninguna: el Schedule es del servicio."]}
+  right={2}
+>
+  Cada ejecución son 3 Actions: 10.000 × 30 × 3 = 900.000.
+</Question>
+
+<Question
+  ask="La parte G pasa a dos Workers, en dos computadoras. ¿Qué pregunta sigue abierta?"
+  options={["Ninguna.", "Quién se entera si los dos se detienen.", "Quién toma las tareas si una computadora se apaga."]}
+  right={2}
+>
+  Si uno muere, el otro retoma desde el historial y repite el paso en curso. Si mueren los dos, no hay error ni métricas: alerta por la ausencia (<Lesson to="first-five-alerts" />).
+</Question>
+
+<h2 id="apply">Revisa tu propio diseño</h2>
+
+Ubica cada pieza de tu sistema: arriba, lo que puede morir; abajo, lo que guarda el servicio.
+
+<Diagram>
+  <Programs>
+    <Program name="Client">
+      Tu aplicación, con tu <Lesson to="data-size-and-privacy">Payload Codec</Lesson>. Envía <Lesson to="signal-query-update">Signals, Queries y Updates</Lesson>.
+      <Call>“Empieza `repair-17`.”</Call>
+    </Program>
+    <Program name="Worker">
+      Ejecuta tus <Lesson to="workflows-and-activities">Workflows y Activities</Lesson>, con el mismo codec. <Lesson to="production-workers">Dos por cola</Lesson>, con <Lesson to="first-five-alerts">alertas</Lesson> por su ausencia.
+      <Call>“¿Hay trabajo en mi <Lesson to="who-does-what">Task Queue</Lesson>?”</Call>
+      <Piece name="Workflow">Decide los pasos, iguales en cada <Lesson to="replay-and-determinism">replay</Lesson>. Cambia con <Lesson to="patching">patched</Lesson> o <Lesson to="worker-versioning">Worker Versioning</Lesson>.</Piece>
+      <Piece name="Activities">Tocan el mundo, con <Lesson to="retries">Retry Policy</Lesson>, <Lesson to="heartbeat">Heartbeats</Lesson> y una <Lesson to="idempotency">clave</Lesson> para repetirse sin daño.</Piece>
+      <Piece name="Compensaciones">Si el proceso falla a la mitad, deshacen los pasos anteriores (<Lesson to="saga" />).</Piece>
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Guarda el <Lesson to="durable-execution">estado</Lesson>, no tu código.
+    <Piece name="Event History">Uno por ejecución, bajo su <Lesson to="workflow-id">Workflow Id</Lesson>. <Lesson to="continue-as-new">Continue-As-New</Lesson> abre otra bajo el mismo; un <Lesson to="child-workflows">Child Workflow</Lesson> tiene el suyo.</Piece>
+    <Piece name="Reloj">Cuenta el tiempo sin un proceso tuyo: <Lesson to="durable-timers">Timers</Lesson>, <Lesson to="schedules">Schedules</Lesson> y <Lesson to="timeouts">timeouts</Lesson>.</Piece>
+    <Piece name="Task Queues">Las tareas esperan aquí: sin Workers, o detrás del <Lesson to="bottlenecks">eslabón más angosto</Lesson>. <Lesson to="volume">Fairness</Lesson> reparte turnos.</Piece>
+    <Piece name="Namespaces">Deciden quién ve y toca (<Lesson to="namespaces-and-task-queues" />); entre ellos, <Lesson to="nexus">Nexus</Lesson>. Los <Lesson to="find-and-follow">Search Attributes</Lesson> no se cifran.</Piece>
+  </Service>
+</Diagram>
+
+1. ¿Qué pieza crece sin límite, y cuándo llega al suyo?
+2. ¿Qué efecto afuera puede ocurrir dos veces, y con qué clave lo reconocen?
+3. ¿Quién se entera, y cómo, si una cola se queda sin Workers?
+
+Para seguir: la <a href="https://docs.temporal.io/">documentación oficial</a>, el <a href="https://docs.temporal.io/design-patterns">catálogo de patrones</a> y el <a href="https://community.temporal.io">foro de la comunidad</a>.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Temporal guarda en qué punto quedó cada proceso; tus Workers lo hacen avanzar, y tus Activities deben soportar repetirse.
+2. Un patrón responde una pregunta; un diseño se defiende con fallos, números y responsables.
+3. Haz la cuenta antes de construir, y provoca los fallos antes de producción.
 
 </Stage>
