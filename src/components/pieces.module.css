@@ -115,3 +115,13 @@
   font-weight: 450;
   letter-spacing: 0.005em;
 }
+
+/* A link on the dark blue takes the color of the words around it: the underline
+   says it is a link. The focus ring is the one of the simulator's saved panel. */
+.saved a {
+  color: inherit;
+}
+
+.saved :focus-visible {
+  outline-color: var(--amber);
+}
