@@ -437,7 +437,7 @@ export const en: Dictionary = {
     },
     world: {
       title: "Payment system",
-      note: "Another company's, over the network. Temporal does not save it.",
+      note: "Another company's, over the network. Not saved by Temporal.",
       charges: "Registered charges",
       empty: "No charges yet.",
       key: "key",
