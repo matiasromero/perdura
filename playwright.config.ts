@@ -14,11 +14,12 @@ const port = mutant
 // Starts with the tests most likely to notice the mutant, to finish sooner.
 const inSimulator =
   mutant &&
-  readdirSync("src/simulator").some(
+  readdirSync("src/simulator").find(
     (file) =>
       /\.tsx?$/.test(file) && readFileSync(`src/simulator/${file}`, "utf8").includes(`("${mutant}")`),
   );
-const simulator = "simulator.spec.ts";
+// A scenario of its own has its own tests.
+const simulator = inSimulator?.startsWith("lost-answer") ? "idempotency.spec.ts" : "simulator.spec.ts";
 
 // Runs against the production build: `pnpm build` first.
 // Set BASE_URL to test a deployment instead.

@@ -345,6 +345,109 @@
   content: "";
 }
 
+/* Scenario D. Next to the Worker, another company's system that it reaches
+   through the network: not saved by the service, so never below the line. */
+.simulator[data-scenario="cut"] .panel {
+  grid-row: span 2;
+}
+
+/* The charges and the history fit on a laptop's screen, together. */
+.simulator[data-scenario="cut"] .guide {
+  padding-bottom: 0.75rem;
+}
+
+.world {
+  position: relative;
+  align-self: end;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--page);
+  font-size: 1rem;
+}
+
+/* The network between them. */
+.world::after {
+  position: absolute;
+  top: 1.125rem;
+  left: 100%;
+  width: clamp(2rem, 5vw, 4rem);
+  border-top: 2px dashed var(--control-border);
+  content: "";
+}
+
+.world > p:first-child {
+  padding: 0.375rem 1rem;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.world strong {
+  color: var(--text);
+}
+
+/* Room for two charges, whatever there is: the line must not move. */
+.world ul,
+.world > p:nth-child(2) {
+  min-height: 5rem;
+  margin: 0;
+  padding: 0.25rem 1rem;
+}
+
+.world ul {
+  list-style: none;
+}
+
+.world li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: baseline;
+  padding-block: 0.25rem;
+  line-height: 1.4;
+}
+
+.world li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.world li > span:last-child:not(:nth-child(2)) {
+  flex-basis: 100%;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.world > p:nth-child(2) {
+  padding-top: 0.625rem;
+  color: var(--text-secondary);
+}
+
+.world code {
+  font-size: 0.9375rem;
+}
+
+.world > p:last-child {
+  padding: 0.375rem 1rem;
+  border-top: 2px solid var(--text);
+  font-weight: 600;
+}
+
+/* Room for the lines the key adds. */
+.room {
+  visibility: hidden;
+}
+
+/* Only what this scenario shows: no replay, and a changed line only with the
+   key. Its place stays, so the legend is always as tall. */
+.simulator[data-scenario="cut"] .legend span:has(> [data-mark="read"]) {
+  display: none;
+}
+
+.panel:not(:has(pre .changed)) .legend [data-changed] {
+  visibility: hidden;
+}
+
 /* The value on its way, over both sides of the line. */
 .token {
   position: absolute;
@@ -700,6 +803,72 @@
   .event code {
     font-size: 0.875rem;
     line-height: 1.45;
+  }
+
+  /* The payment system goes between the Worker and the line, next to the history. */
+  .simulator[data-scenario="cut"] .panel {
+    border-bottom: 1px solid var(--control-border);
+    border-radius: 4px;
+  }
+
+  .world {
+    margin: 0.75rem var(--gutter) 1rem;
+    font-size: 0.9375rem;
+  }
+
+  .world::after {
+    top: -0.875rem;
+    left: 1.5rem;
+    width: 0;
+    height: 0.75rem;
+    border-top: 0;
+    border-left: 2px dashed var(--control-border);
+  }
+
+  .world > p:first-child,
+  .world > p:last-child {
+    padding: 0.375rem 0.75rem;
+  }
+
+  .world ul,
+  .world > p:nth-child(2) {
+    min-height: 5rem;
+    padding: 0.125rem 0.75rem;
+  }
+
+  .world li {
+    padding-block: 0.25rem;
+  }
+
+  /* On a small phone it is short, so that the charges and the history fit. */
+  @media (max-width: 26rem) {
+    .world {
+      margin-bottom: 0.5rem;
+      line-height: 1.35;
+    }
+
+    .world > p:first-child {
+      font-size: 0.8125rem;
+    }
+
+    .world ul,
+    .world > p:nth-child(2) {
+      min-height: 4rem;
+    }
+
+    .world li {
+      padding-block: 0.125rem;
+      line-height: 1.35;
+    }
+
+    .world > p:last-child {
+      padding-block: 0.25rem;
+    }
+
+    /* The attempt stays; how the one before failed was already said. */
+    .failure {
+      display: none;
+    }
   }
 
   /* Names of Events, only with the whole history. */

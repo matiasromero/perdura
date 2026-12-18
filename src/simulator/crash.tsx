@@ -45,6 +45,7 @@ export function CrashSimulator({
         histories,
         simulate,
         actionFor: (frames, step) => actionFor(t, frames, step),
+        file: "workflows.ts",
         code: () => code,
         heads: ["A", "B"],
         gutter: (frames, step, line) =>
