@@ -56,7 +56,12 @@ const config = {
     command: "! playwright test --max-failures=1 --reporter=line | grep -E '^ +[0-9]+ failed'",
   },
   reporters: ["clear-text", "progress", "html"],
-  timeoutMS: 60_000,
+  // A mutant that hangs a page fails a test within its 15 s, and that stops the
+  // run. So the limit of a run only has to tell a slow run from one that never
+  // ends. A mutant detected late takes as long as the whole suite, and five
+  // copies of it at once took up to twice as long as the first pass, alone.
+  timeoutFactor: 3,
+  timeoutMS: 30_000,
   thresholds: { high: 95, low: 90, break: 90 },
 };
 

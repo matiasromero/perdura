@@ -7,19 +7,56 @@ const mutation = process.env.MUTATION === "1";
 const mutant = process.env.__STRYKER_ACTIVE_MUTANT__;
 // Browsers block some ports below 10081, and systems hand out those above 32767.
 // Two mutation runs on one machine need MUTANT_PORTS to tell their servers apart.
-const port = mutant
-  ? Number(process.env.MUTANT_PORTS ?? 20000) + Number(mutant)
+// The first pass, with no mutant, takes the port below them.
+const port = mutation
+  ? Number(process.env.MUTANT_PORTS ?? 20000) + Number(mutant ?? -1)
   : Number(process.env.PORT ?? 3210);
 
-// Starts with the tests most likely to notice the mutant, to finish sooner.
-const inSimulator =
+// Each part of src/, and the spec that knows it best. The first match wins. A
+// wrong entry costs time, never a detection: every test still runs.
+const specs = [
+  ["simulator/change", "change.spec.ts"],
+  ["simulator/lost-answer", "idempotency.spec.ts"],
+  ["simulator/", "simulator.spec.ts"],
+  ["components/timeline", "visuals.spec.ts"],
+  ["components/pieces", "visuals.spec.ts"],
+  ["components/options", "visuals.spec.ts"],
+  ["components/header", "base.spec.ts"],
+  ["components/footer", "base.spec.ts"],
+  ["app/[lang]/layout", "base.spec.ts"],
+  ["app/global-not-found", "base.spec.ts"],
+  ["metadata", "base.spec.ts"],
+  ["site", "base.spec.ts"],
+  ["i18n/", "base.spec.ts"],
+  ["components/", "lessons.spec.ts"],
+  ["content/", "lessons.spec.ts"],
+  ["app/", "lessons.spec.ts"],
+];
+// After that spec, the others: the quick ones that look at many pages first, the
+// simulators last. Then any spec this list does not name.
+const rest = [
+  "visuals.spec.ts",
+  "lessons.spec.ts",
+  "base.spec.ts",
+  "simulator.spec.ts",
+  "change.spec.ts",
+  "idempotency.spec.ts",
+];
+// The tests that repeat once per lesson take most of the time: always last.
+const perLesson =
+  / (\d+\.\d+ is accessible and fits|\S+ has questions with one right answer|the recap of \d+\.\d+ says)/;
+// The file that holds the mutant, to start with the tests most likely to
+// notice it and finish sooner.
+const mutated =
   mutant &&
-  readdirSync("src/simulator").find(
+  readdirSync("src", { recursive: true, encoding: "utf8" }).find(
     (file) =>
-      /\.tsx?$/.test(file) && readFileSync(`src/simulator/${file}`, "utf8").includes(`("${mutant}")`),
+      /\.tsx?$/.test(file) &&
+      readFileSync(`src/${file}`, "utf8").includes(`stryMutAct_9fa48("${mutant}")`),
   );
-// A scenario of its own has its own tests.
-const simulator = inSimulator?.startsWith("lost-answer") ? "idempotency.spec.ts" : "simulator.spec.ts";
+const first = mutated && specs.find(([part]) => mutated.startsWith(part))?.[1];
+// A file that the table does not name runs the suite in its usual order.
+const order = first ? [first, ...rest.filter((spec) => spec !== first)] : [];
 
 // Runs against the production build: `pnpm build` first.
 // Set BASE_URL to test a deployment instead.
@@ -30,10 +67,16 @@ export default defineConfig({
   workers: mutation ? 1 : undefined,
   timeout: mutation ? 15_000 : undefined,
   expect: { timeout: mutation ? 2_000 : undefined },
-  projects: inSimulator
+  projects: mutation
     ? [
-        { name: "simulator", testMatch: simulator },
-        { name: "rest", testIgnore: simulator, dependencies: ["simulator"] },
+        ...order.map((spec, index) => ({
+          name: spec,
+          testMatch: spec,
+          grepInvert: perLesson,
+          dependencies: order.slice(index - 1, index),
+        })),
+        { name: "rest", testIgnore: order, grepInvert: perLesson, dependencies: order.slice(-1) },
+        { name: "each lesson", grep: perLesson, dependencies: ["rest"] },
       ]
     : [{ name: "all" }],
   forbidOnly: !!process.env.CI,
