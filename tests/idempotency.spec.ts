@@ -630,3 +630,23 @@ for (const [path, width] of [
     const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
     expect(violations).toEqual([]);
   });
+
+test("on a desktop, the name of an Event leaves the rest of its row to what the Event adds", async ({
+  page,
+}) => {
+  const rows = page.locator("tbody tr");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const path of [at("lost-answer", 5), "/en/learn/idempotency/practice/?cut=lost-answer&step=5"]) {
+    await page.goto(path);
+    // The error of the attempt before moves to the next line whole, where the
+    // English has no room for it.
+    const error = rows.locator("code", { hasText: "fetch failed" });
+    expect(await error.evaluate((code) => code.getClientRects().length), path).toBe(1);
+  }
+  // In Spanish, Event 6 takes one line, as Event 5 does.
+  await page.goto(at("lost-answer", 5));
+  const [five, six] = await rows
+    .filter({ has: page.getByRole("cell", { name: /^[56]$/ }) })
+    .evaluateAll((both) => both.map((row) => row.getBoundingClientRect().height));
+  expect(six).toBe(five);
+});

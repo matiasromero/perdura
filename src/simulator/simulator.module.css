@@ -551,9 +551,14 @@
   outline-offset: -1px;
 }
 
+/* What happened, the name of the Event, and what it adds. The name takes no
+   more room than the longest, WorkflowExecutionCompleted, needs on one line,
+   and what the Event adds takes what it leaves. */
 .event {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 4.5fr) minmax(0, 4fr);
+  grid-template-columns:
+    calc((100% - 3rem) * 0.32) min(16rem, calc((100% - 3rem) * 0.36))
+    minmax(0, 1fr);
   gap: 0 1.5rem;
   align-items: baseline;
 }
@@ -565,6 +570,11 @@
 
 .event code[data-stop] {
   color: var(--saved-text);
+  white-space: nowrap;
+}
+
+/* An error moves to the next line whole. */
+.event > span:last-child code {
   white-space: nowrap;
 }
 
