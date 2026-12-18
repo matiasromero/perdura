@@ -694,8 +694,9 @@ test("a line of a block of Markdown is as tall as its block asks, on any system"
         });
       expect(block.code / block.size, where).toBe(scale);
       // A layout unit of the browser is 1/64 px. Smaller code sits on the
-      // baseline of the piece, and the browser rounds the ascent and the
-      // descent of each to whole pixels: its line may reach a little further.
+      // baseline of the piece. The browser rounds the ascent and the descent
+      // of each to whole pixels, and the leading above the baseline down to
+      // one: its line may reach less than half a pixel further.
       expect(block.oneRow.length, where).toBeGreaterThan(1);
       for (const height of block.oneRow) {
         expect(height, where).toBeGreaterThanOrEqual(block.lineHeight - 1 / 64);
