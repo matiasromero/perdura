@@ -240,13 +240,47 @@
   .lesson > table code [data-short] {
     overflow-wrap: normal;
   }
+
+  /* A row's name longer than 30em wraps anyway: the table counts it as no
+     longer, so the short phrases beside it keep their words. */
+  .lesson > table tbody th {
+    max-width: 30em;
+  }
+
+  /* With two columns, the other one wraps at 28em: what is left keeps a short
+     row name on one line, and a name in code stays whole. */
+  .lesson > table:not(:has(td + td)) td {
+    max-width: 28em;
+  }
+
+  .lesson > table:not(:has(td + td)) tbody th code > span {
+    overflow-wrap: normal;
+  }
+
+  /* With three, a row's name gets room for one as long as Schedule-To-Close.
+     Not beside a long name in code, which needs that room more. */
+  .lesson > table:has(td + td):not(:has(td code > span:not([data-short]))) tbody th {
+    min-width: 9em;
+  }
 }
 
-@media (max-width: 24rem) {
+/* On a phone a table's columns hold a few words each: smaller type and
+   narrower gaps fit it in the column, with as many words a line as they can. */
+@media (max-width: 30rem) {
+  .lesson > table {
+    font-size: 1rem;
+  }
+
+  .lesson > table :is(th, td) {
+    padding-right: 0.5rem;
+  }
+
   .lesson > table code {
     font-size: 0.875rem;
   }
+}
 
+@media (max-width: 24rem) {
   .stages ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

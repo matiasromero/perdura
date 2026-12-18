@@ -1399,6 +1399,37 @@ test("a short name in code stays whole in a table on a wide screen, and a long o
   expect(await linesOf(cell("expired.test.ts"))).toEqual(["expired", ".test.ts"]);
 });
 
+test("a row's short name stays on one line on a wide screen, and the short phrases beside a long one keep their words", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  const lines = async (text: string) =>
+    (await linesOf(main.locator("table :is(th, td)").filter({ hasText: new RegExp(`^${text}$`) }))).length;
+  for (const width of [768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Each broke in two, with room in its row.
+    for (const [path, names] of [
+      ["/es/learn/timeouts/explanation/", ["Schedule-To-Start", "Schedule-To-Close"]],
+      ["/en/learn/cancel-or-terminate/explanation/", ["Execution timeout"]],
+      ["/es/learn/continue-as-new/explanation/", ["Un Child Workflow"]],
+      ["/es/learn/when-not-to-use-temporal/", ["Standalone Activity"]],
+      ["/es/learn/patching/", ["UpsertWorkflowSearchAttributes", "ActivityTaskScheduled"]],
+      ["/en/learn/workflow-id/explanation/", ["'ALLOW_DUPLICATE_FAILED_ONLY'"]],
+    ] as const) {
+      await page.goto(path);
+      for (const name of names) expect(await lines(name), `${name} at ${width}px`).toBe(1);
+    }
+    // Beside sentences that wrap anyway, these went one or two words a line.
+    await page.goto("/es/learn/bottlenecks/explanation/");
+    expect(await lines("Workers en otras máquinas"), `at ${width}px`).toBe(2);
+    expect(await lines("Menos Workers"), `at ${width}px`).toBe(1);
+    // And no table is wider than the text.
+    const text = (await main.locator(":scope > p").first().boundingBox())!;
+    for (const table of await main.locator(":scope > table").all())
+      expect((await table.boundingBox())!.width, `at ${width}px`).toBeLessThanOrEqual(text.width);
+  }
+});
+
 test("in code, a number stays with its unit, and other words break at their spaces", async ({
   page,
 }) => {
@@ -1798,6 +1829,30 @@ test("the pieces sit on the side of the line where they live", async ({ page }) 
   expect(await left("Activity")).toBeGreaterThan((await left("Workflow")) + 400);
 });
 
+// The parts of a page laid out on a grid that are wider than their columns. A
+// table that cannot shrink any more spills past the text without widening the
+// page, so the page's own width does not show it.
+const outsideColumns = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const style = getComputedStyle(main);
+    if (style.display !== "grid") return [];
+    const tracks = style.gridTemplateColumns.split(" ").map(parseFloat);
+    const gap = parseFloat(style.columnGap) || 0;
+    const origin = main.getBoundingClientRect().left + parseFloat(style.paddingLeft);
+    const edge = (line: number) =>
+      origin + tracks.slice(0, line - 1).reduce((sum, track) => sum + track + gap, 0);
+    return [...main.children].flatMap((part) => {
+      const box = part.getBoundingClientRect();
+      if (!box.width) return [];
+      const { gridColumnStart, gridColumnEnd } = getComputedStyle(part);
+      const start = Number(gridColumnStart);
+      // A part that spans to the last line, or only one column.
+      const end = gridColumnEnd === "-1" ? tracks.length + 1 : Number(gridColumnEnd) || start + 1;
+      const outside = box.left < edge(start) - 1 || box.right > edge(end) - gap + 1;
+      return outside ? [`${part.tagName} ${Math.round(box.right - edge(end) + gap)}px`] : [];
+    });
+  });
+
 // Each page loads once at the width of a phone, and is measured again after a
 // resize to a desktop. Axe takes most of the time, and half of it goes to the
 // blank page it opens to merge the results of cross-origin frames. The site has
@@ -1815,6 +1870,8 @@ async function fits(page: Page, path: string) {
     // On a phone, the text uses the whole width.
     const title = await page.getByRole("heading", { level: 1 }).boundingBox();
     if (width === 320) expect(title?.width, path).toBe(280);
+    // And nothing of a lesson, a table neither, is wider than its column.
+    if (width === 320) expect(await outsideColumns(page), path).toEqual([]);
     const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
     expect(violations, `${path} at ${width}px`).toEqual([]);
   }
