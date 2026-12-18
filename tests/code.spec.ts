@@ -376,6 +376,12 @@ test("a run longer than the line breaks before a dot or after a bracket, and ins
     "workflowInfo()",
     ".continueAsNewSuggested);",
   ]);
+  // Nor where the row above, which ends with a keyword, has room for the first
+  // part of the name.
+  expect(await textsOf(line(page, "continueAsNew<typeof deviceFileWorkflow>"))).toEqual([
+    "  await continueAsNew<typeof",
+    "deviceFileWorkflow>(file);",
+  ]);
   // One longer than the line breaks between its parts.
   await page.goto("/en/learn/bottlenecks/practice/");
   expect(await textsOf(line(page, "maxConcurrentActivityTaskExecutions"))).toEqual([

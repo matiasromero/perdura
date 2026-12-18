@@ -46,7 +46,7 @@ function piecesOf(line: string, room: number) {
   // A piece that would not fit whole on a line below breaks after the keyword
   // it starts with, and then, if it must, between the parts of its names.
   const fit = (piece: string): string[] =>
-    // Stryker disable next-line EqualityOperator: no piece of the site is as long as the room left for it.
+    // Stryker disable next-line EqualityOperator: no piece of the site is as long as the room left for it, so >= changes no page. The comment turns off <= too, which the tests detect: here and below, one comparison cannot be turned off without the other.
     piece.length > most ? piece.split(part).flatMap((name) => name.match(fits)!) : [piece];
   const pieces = line
     .replace(strings, short)
