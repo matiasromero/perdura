@@ -275,7 +275,14 @@ export const levels = [
         slug: "cloud-or-self-hosted",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["evaluate/features/cloud-vs-self-hosted-features"],
+        sources: [
+          "evaluate/features/cloud-vs-self-hosted-features",
+          "evaluate/cloud/actions",
+          "evaluate/cloud/limits",
+          "self-hosted-guide/deployment",
+          "self-hosted-guide/security",
+          "cloud/high-availability",
+        ],
       },
       {
         slug: "production-workers",

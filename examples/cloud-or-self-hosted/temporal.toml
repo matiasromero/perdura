@@ -1,0 +1,8 @@
+[profile.default]
+address = "localhost:7233"
+namespace = "default"
+
+[profile.cloud]
+address = "repairs.a1b2c.tmprl.cloud:7233"
+namespace = "repairs.a1b2c"
+# The API key comes from TEMPORAL_API_KEY, never from this file.
