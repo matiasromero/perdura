@@ -19,6 +19,10 @@ const longest = 20;
 // Stryker disable next-line all: no page can tell this limit from none.
 const fits = new RegExp(`.{1,${longest}}`, "g");
 
+// A name that ends where a part does, after a comma for one, may end its line
+// there as it would inside a longer name: a history breaks a value so.
+const ends = new RegExp(`(?:${part.source})$`);
+
 // What breaks only between its parts: what lies between two spaces, and a
 // number with its unit, which no line separates, as in '3 days'. The space
 // stays a space, so that what is copied still runs.
@@ -26,23 +30,30 @@ const fits = new RegExp(`.{1,${longest}}`, "g");
 const runs = /((?:\S|(?<=\d) (?=(?:days?|hours?|minutes?|seconds|s|USD)\b))+)/;
 
 // Inline code. A name moves to the next line in one piece while it fits, and
-// one longer than the line breaks between its parts, never inside one. A name
+// one longer than the line breaks between its parts, never inside one. Its last
+// part is held apart, so that the comma or the full stop after the name goes
+// with it to the next line, unless the name itself ends as a part does. A name
 // no longer than a part may be is marked short: a table on a wide screen keeps
 // it whole. Nothing is added to its text: it is copied and read aloud as it is.
 export const breakable = (code: string) =>
-  code.split(runs).map((run, index) =>
-    index % 2 ? (
+  code.split(runs).map((run, index) => {
+    if (!(index % 2)) return run;
+    const pieces = run
+      .split(part)
+      // Stryker disable next-line all: as above, no page has such a part.
+      .flatMap((name) => name.match(fits)!);
+    const last = !ends.test(run) && pieces.pop();
+    return (
       // Stryker disable next-line EqualityOperator: the one name of 20 characters in a table fits without the mark.
       <span key={index} className={styles.name} data-short={run.length <= longest || undefined}>
-        {run
-          .split(part)
-          // Stryker disable next-line all: as above, no page has such a part.
-          .flatMap((name) => name.match(fits)!)
-          .map((piece, index) => (
-            <span key={index}>{piece}</span>
-          ))}
+        {pieces.map((piece, index) => (
+          <span key={index}>{piece}</span>
+        ))}
+        {last && (
+          <span className={styles.last}>
+            <span>{last}</span>
+          </span>
+        )}
       </span>
-    ) : (
-      run
-    ),
-  );
+    );
+  });

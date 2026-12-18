@@ -1122,8 +1122,10 @@ const linesOf = (element: Locator) =>
     return lines;
   });
 
-// The parts a name breaks between, read from the page.
-const partsOf = (element: Locator) => element.locator("span > span").allTextContents();
+// The parts a name breaks between, read from the page. The last one is in a
+// span of its own.
+const partsOf = (element: Locator) =>
+  element.locator("span > span:not(:has(span))").allTextContents();
 
 test("a name in code moves to the next line in one piece, and one longer than the line breaks between its parts", async ({
   page,
@@ -1296,6 +1298,49 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
   const price = main.locator("figure code", { hasText: /^240$/ });
   expect(await price.textContent()).toBe("240");
   expect(await linesOf(price)).toEqual(["240"]);
+});
+
+test("the comma or the full stop after a name in code goes with it to the next line", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  // The lines of a box, and those of them that begin with punctuation.
+  const lines = async (box: Locator) => (await linesOf(box)).map((line) => line.trim());
+  const punctuation = async (box: Locator) => (await lines(box)).filter((line) => /^[,.;:]/.test(line));
+  // Makes a box as wide as the name it begins with: the name fills its line.
+  const asWideAs = (box: Locator, name: string) =>
+    box.evaluate((box, name) => {
+      const code = [...box.querySelectorAll("code")].find((code) => code.textContent === name)!;
+      Object.assign(box.style, {
+        display: "block",
+        boxSizing: "content-box",
+        width: `${code.getBoundingClientRect().width}px`,
+      });
+    }, name);
+
+  // In a paragraph, where the name ended its line and the comma began the next.
+  await page.setViewportSize({ width: 390, height: 900 });
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/cancel-or-terminate/explanation/`);
+    const paragraph = main.locator(":scope > p", { hasText: "CancellationScope.nonCancellable," });
+    expect(await punctuation(paragraph), lang).toEqual([]);
+  }
+  // In a cell, where a comma stood alone on its line.
+  await page.setViewportSize({ width: 480, height: 900 });
+  await page.goto("/es/learn/first-five-alerts/");
+  const alert = main.locator("table td", { hasText: "NonDeterminismError" });
+  expect(await punctuation(alert)).toEqual([]);
+
+  // A name as wide as its cell: its last part goes to the next line with the comma.
+  await page.goto("/en/learn/test-days-in-seconds/explanation/");
+  const cell = main.locator("table td", { hasText: "MockActivityEnvironment, no server" });
+  await asWideAs(cell, "MockActivityEnvironment");
+  expect(await lines(cell)).toEqual(["MockActivity", "Environment,", "no server"]);
+  // In a list, a name of one part keeps its comma, though it has no room for it.
+  await page.goto("/en/learn/child-workflows/explanation/");
+  const item = main.locator("li", { hasText: "TERMINATE, the default:" });
+  await asWideAs(item, "TERMINATE");
+  expect((await lines(item))[0]).toBe("TERMINATE,");
 });
 
 test("the histories of a group of options keep their columns where the others have them", async ({
