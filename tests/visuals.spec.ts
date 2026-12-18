@@ -249,6 +249,32 @@ test("a timeline writes its decimals as the page's language does, and draws them
   }
 });
 
+// How a row's bar is drawn, and the end drawn over it.
+const drawn = (row: Locator) =>
+  row.locator("[aria-hidden=true] > span").evaluate((bar) => {
+    const { borderStyle, backgroundColor } = getComputedStyle(bar);
+    return { borderStyle, backgroundColor, end: getComputedStyle(bar, "::after").borderStyle };
+  });
+
+test("a span that ran and whose result was lost is drawn as one that ran, not as a wait", async ({
+  page,
+}) => {
+  await page.goto("/es/learn/timeouts/practice/");
+  const figure = timeline(page);
+  const [lost, wait, done] = await Promise.all(
+    ["intento 1", "sin trabajo", "intento 2"].map((text) => drawn(row(figure, text).first())),
+  );
+  // Dashes all round are a wait. A lost result is a bar that ran, closed by a
+  // dashed end: the top, the end and the bottom of its last part.
+  expect(wait.borderStyle).toBe("dashed");
+  expect(lost.borderStyle).toBe("solid");
+  expect(lost.end).toBe("dashed dashed dashed none");
+  expect(done.end).toBe("none");
+  // It ran: it has the fill of a bar that ran, not the empty one of a wait.
+  expect(lost.backgroundColor).toBe(done.backgroundColor);
+  expect(lost.backgroundColor).not.toBe(wait.backgroundColor);
+});
+
 test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
   browser,
 }) => {

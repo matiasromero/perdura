@@ -274,10 +274,25 @@
   border-color: var(--text);
 }
 
+/* It ran, so it is drawn as a bar that ran, but its end breaks into dashes, as
+   its icon does: the result never reached the service. Dashes all round are a
+   wait. */
 .row[data-as="lost"] .bar {
-  border-width: 2px;
-  border-style: dashed;
   border-color: var(--text);
+}
+
+.row[data-as="lost"] .bar::after {
+  position: absolute;
+  top: -1.5px;
+  right: -1.5px;
+  bottom: -1.5px;
+  width: min(1.5rem, 50%);
+  border: inherit;
+  border-style: dashed;
+  border-left: 0;
+  border-radius: 0 2px 2px 0;
+  background: inherit;
+  content: "";
 }
 
 /* Nothing ran: the outline of where it would have been. */
