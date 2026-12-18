@@ -92,8 +92,8 @@ export const pathEn: PathText = {
       outcome: "communicate with a running Workflow.",
     },
     "cancel-or-terminate": {
-      title: "Cancelling is not terminating",
-      summary: "Cancelling lets the code clean up; terminating closes it without warning.",
+      title: "Canceling is not terminating",
+      summary: "Canceling lets the code clean up; terminating closes it without warning.",
       outcome: "stop an execution without leaving effects half done.",
     },
     schedules: {

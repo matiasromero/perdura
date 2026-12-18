@@ -139,7 +139,7 @@ The **Parent Close Policy** of each child decides what happens to it when the pa
 
 None of them covers a child that has not started. `executeChild`, the one in the example, waits for the result. `startChild` only starts it, and if the parent completes without an `await` on it, the child never starts, even with `ABANDON`.
 
-<Note>Cancelling the parent is another matter: the SDK cancels its children even with `ABANDON`, unless you also give them `cancellationType: 'ABANDON'`.</Note>
+<Note>Canceling the parent is another matter: the SDK cancels its children even with `ABANDON`, unless you also give them `cancellationType: 'ABANDON'`.</Note>
 
 <h2 id="one-fails">If one of the twelve fails</h2>
 

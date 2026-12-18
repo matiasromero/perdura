@@ -206,7 +206,13 @@ export const levels = [
         slug: "cancel-or-terminate",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["develop/typescript/workflows/cancellation"],
+        sources: [
+          "encyclopedia/workflow/cancellation-and-termination",
+          "develop/typescript/workflows/cancellation-scopes",
+          "develop/typescript/workflows/cancellation",
+          "evaluate/features/cancellation-and-termination",
+          "encyclopedia/workflow/workflow-pause",
+        ],
       },
       {
         slug: "schedules",

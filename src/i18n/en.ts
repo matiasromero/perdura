@@ -116,7 +116,7 @@ export const en: Dictionary = {
       SignalExternalWorkflowExecutionFailed: "The Signal {name} could not be sent",
       ExternalWorkflowExecutionSignaled: "The Signal {name} reached its Workflow",
       RequestCancelExternalWorkflowExecutionInitiated: "The Workflow asked to cancel {name}",
-      RequestCancelExternalWorkflowExecutionFailed: "Cancelling {name} could not be requested",
+      RequestCancelExternalWorkflowExecutionFailed: "Canceling {name} could not be requested",
       ExternalWorkflowExecutionCancelRequested: "{name} got the request to cancel",
       MarkerRecorded: "The marker {name} was saved[: {value}]",
       UpsertWorkflowSearchAttributes: "The Search Attribute {name} was saved[: {value}]",
@@ -129,7 +129,7 @@ export const en: Dictionary = {
       NexusOperationCancelRequested: "The Workflow asked to cancel the Nexus operation {name}",
       NexusOperationCancelRequestCompleted: "The Nexus operation {name} got the request to cancel",
       NexusOperationCancelRequestFailed:
-        "Cancelling the Nexus operation {name} could not be requested",
+        "Canceling the Nexus operation {name} could not be requested",
     },
     columns: { id: "ID", event: "Event", says: "What it says", data: "Data" },
     attempt: "attempt {attempt}",
