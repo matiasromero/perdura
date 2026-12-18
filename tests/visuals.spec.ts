@@ -349,7 +349,7 @@ test("options are as tall as the chosen panel, which starts in one place, withou
   await context.close();
 });
 
-test("choices on a row are as far apart as any two, short names and long ones", async ({
+test("choices on a row are as far apart as any two, and on a phone they are a list", async ({
   page,
 }) => {
   await page.goto("/es/learn/schedules/practice/");
@@ -369,6 +369,16 @@ test("choices on a row are as far apart as any two, short names and long ones", 
     const gaps = places.slice(1).map(({ left }, index) => left - places[index].end);
     expect(Math.min(...gaps)).toBeGreaterThan(0);
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+  }
+  // On a phone they are a list: each starts where the first does, under it.
+  for (const width of [320, 390, 640]) {
+    await page.setViewportSize({ width, height: 900 });
+    const places = await group
+      .locator("label")
+      .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect()));
+    expect(places.map(({ left }) => left)).toEqual(Array(3).fill(places[0].left));
+    expect(places[1].top).toBeGreaterThanOrEqual(places[0].bottom);
+    expect(places[2].top).toBeGreaterThanOrEqual(places[1].bottom);
   }
 });
 
