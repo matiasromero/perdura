@@ -1959,18 +1959,20 @@ test("only a row's name that is one word of plain text is marked", async ({ page
   await unmarked("Slots");
 });
 
-test("a cell of words does not end in a line of one word, and takes no more lines for it", async ({ page }) => {
+test("a cell does not end in a line of one word, and takes no more lines for it", async ({ page }) => {
   const main = page.getByRole("main");
-  // "primero?" alone on a phone, and "one" alone on a desktop.
-  for (const [width, path, text] of [
-    [390, "/es/learn/architecture-review/explanation/", "¿Qué límite encuentra primero?"],
-    [1440, "/en/learn/schedules/explanation/", "Cancels the previous one"],
+  // "primero?" alone on a phone, and "one" alone on a desktop. And a cell with
+  // a name in code as well: "nuevo" alone, under the two lines of its name.
+  for (const [width, path, text, count] of [
+    [390, "/es/learn/architecture-review/explanation/", "¿Qué límite encuentra primero?", 2],
+    [1440, "/en/learn/schedules/explanation/", "Cancels the previous one", 2],
+    [390, "/es/learn/patching/explanation/", "y solo el camino nuevo", 4],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
     const lines = await linesOf(main.locator("table :is(th, td)", { hasText: text }));
-    expect(lines.length, text).toBe(2);
-    expect(lines[1].trim(), text).toContain(" ");
+    expect(lines.length, text).toBe(count);
+    expect(lines[count - 1].trim(), text).toContain(" ");
   }
 });
 

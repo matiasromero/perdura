@@ -152,10 +152,9 @@
   font-weight: 600;
 }
 
-/* A cell of words does not end in a line of one word, where it can take as
-   many lines without it. Not one with code: there a name would be cut to even
-   the lines. */
-.lesson > table :is(th, td):not(:has(code)) {
+/* A cell does not end in a line of one word, where it can take as many lines
+   without it. */
+.lesson > table :is(th, td) {
   text-wrap: pretty;
 }
 
