@@ -1,16 +1,20 @@
 import styles from "./code.module.css";
 
 // The parts of a name. A capital after a lower-case letter starts one, and so
-// does a hyphen after a letter, a digit, an underscore or a ">": a break after
-// a hyphen would be one the browser takes even when the name fits. A dot, an
-// underscore, an equals sign, a slash, a colon or a comma ends one: a path, an
-// address and JSON break where a reader would break them.
-const part = /(?<=[a-z])(?=[A-Z])|(?<=[._=/:,])|(?<=[\w>])(?=-)/;
+// does a hyphen, a dot or a slash after a letter, a digit, an underscore or a
+// closing bracket; a dot or a slash only before a letter, so that 1.0 is one
+// part and no line begins with a lone dot or slash. A line breaks before the
+// separator, as a method call or an address is broken in print, and never
+// after it, where some browsers break by themselves. An underscore, an equals
+// sign, a colon or a comma ends a part.
+const part = /(?<=[a-z])(?=[A-Z])|(?<=[\w>)\]])(?=-|[./][A-Za-z])|(?<=[_=:,])/;
 
 // A part is never cut, so none may be longer than the narrowest line that
-// holds code: 20.9 characters, in a history or a list on a phone. A longer one
-// is cut in pieces that fit, which the line breaks between only when it must,
-// as it does between parts. No lesson has a part longer than 17 characters.
+// holds code. Measured: 20.9 characters in a history, a list or a paragraph at
+// 320px, and 12.1 in a box of a drawing from 641px on, which holds only short
+// names. A longer part is cut in pieces that fit, which the line breaks
+// between only when it must, as it does between parts. No lesson has a part
+// longer than 17 characters.
 // Stryker disable next-line all: no page can tell this limit from none.
 const fits = /.{1,20}/g;
 

@@ -871,6 +871,9 @@ const linesOf = (element: Locator) =>
     return lines;
   });
 
+// The parts a name breaks between, read from the page.
+const partsOf = (element: Locator) => element.locator("span > span").allTextContents();
+
 test("a name in code moves to the next line in one piece, and one longer than the line breaks between its parts", async ({
   page,
 }) => {
@@ -884,9 +887,10 @@ test("a name in code moves to the next line in one piece, and one longer than th
   // Nothing is added to what is copied.
   expect(await code("workflowExecutionTimeout").textContent()).toBe("workflowExecutionTimeout");
 
-  // After a dot, an underscore and an equals sign, and before a hyphen.
+  // Before a dot, as a method call is broken; after an underscore and an
+  // equals sign; and before a hyphen.
   await page.goto("/es/learn/retries/explanation/");
-  expect(await linesOf(code("ApplicationFailure.create"))).toEqual(["ApplicationFailure.", "create"]);
+  expect(await linesOf(code("ApplicationFailure.create"))).toEqual(["ApplicationFailure", ".create"]);
   await page.goto("/es/learn/replay-and-determinism/explanation/");
   expect(await linesOf(code("temporal_workflow_task_execution_failed"))).toEqual([
     "temporal_workflow_task_",
@@ -908,6 +912,34 @@ test("a name in code moves to the next line in one piece, and one longer than th
   expect(await linesOf(main.locator("label code", { hasText: "WorkflowExecutionCompleted" }))).toEqual(
     ["WorkflowExecution", "Completed"],
   );
+
+  // In a table, where the lesson used to place the break by hand.
+  await page.goto("/es/learn/test-days-in-seconds/practice/");
+  expect(await linesOf(main.locator("table code", { hasText: "expired.test.ts" }))).toEqual([
+    "expired",
+    ".test.ts",
+  ]);
+  // A dot starts a part after a closing bracket too, and only before a letter:
+  // a version is never cut.
+  await page.goto("/es/learn/retries/explanation/");
+  expect(await partsOf(main.locator("code", { hasText: "activityInfo().attempt" }))).toEqual([
+    "activity",
+    "Info()",
+    ".attempt",
+  ]);
+  await page.goto("/es/learn/data-size-and-privacy/recap/");
+  expect(await partsOf(main.locator("code", { hasText: "input[0].unlockCode: 4321" }))).toEqual([
+    "input[0]",
+    ".unlock",
+    "Code:",
+    "4321",
+  ]);
+  await page.setViewportSize({ width: 641, height: 900 });
+  await page.goto("/es/learn/worker-versioning/");
+  const version = code("workflows-1.0.ts");
+  expect(await partsOf(version)).toEqual(["workflows", "-1.0", ".ts"]);
+  expect(await linesOf(version)).toEqual(["workflows-1.0", ".ts"]);
+  await page.setViewportSize({ width: 320, height: 900 });
 
   // A command breaks at its spaces, and a flag stays whole, its two hyphens too.
   await page.goto("/es/learn/read-an-event-history/explanation/");
@@ -949,7 +981,7 @@ test("a name in code moves to the next line in one piece, and one longer than th
   expect(await linesOf(bold)).toEqual(await linesOf(shown));
 });
 
-test("a name in code longer than its line breaks after a slash, a colon or a comma, and before a hyphen after a bracket, in a history too", async ({
+test("a name in code longer than its line breaks before a slash or a hyphen after a bracket, and after a colon or a comma, in a history too", async ({
   page,
 }) => {
   const main = page.getByRole("main");
@@ -968,16 +1000,19 @@ test("a name in code longer than its line breaks after a slash, a colon or a com
     "-<environment>",
   ]);
 
-  // An address, after its slash: the command moves to the next line at its
+  // An address, before its slash: the command moves to the next line at its
   // space, and what is left is longer than the line.
   for (const lang of ["es", "en"]) {
     await page.goto(`/${lang}/learn/saga/recap/`);
     expect(await linesOf(code("curl localhost:4343/reservations"))).toEqual([
       "curl",
-      "localhost:4343/",
-      "reservations",
+      "localhost:4343",
+      "/reservations",
     ]);
   }
+  // A slash starts a part before a capital too.
+  await page.goto("/es/learn/schedules/explanation/");
+  expect(await partsOf(code("Europe/Madrid"))).toEqual(["Europe", "/Madrid"]);
 
   // What a history shows: JSON breaks after a comma, in the first run, and in
   // the second, which the first answer to the question shows.
