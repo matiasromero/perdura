@@ -184,8 +184,23 @@ If you add `globalTags: { team: 'repairs' }` next to `prometheus`, every line sa
 This is optional, and easier on a computer. The project is <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>. You need Node.js 24, the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a> and `curl`.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
-2. In another terminal, start the Worker with `node worker.ts`. In a third one, run `node client.ts 17` and, a minute later, `curl -s localhost:9464/metrics | grep -E 'pollers|slots_available'`: there are 2 `activity_task` pollers and 2 `ActivityWorker` slots.
-3. Stop the Worker with Ctrl+C, put the `orderPart` line before the `createQuote` one in `workflows.ts` and start it again. Approve the repair with `temporal workflow signal --workflow-id repair-17 --name approve`: `curl -s localhost:9464/metrics | grep execution_failed` shows `NonDeterminismError`.
+2. In another terminal, start the Worker with `node worker.ts`. In a third one, run `node client.ts 17` and, a minute later, the command below: there are 2 `activity_task` pollers and 2 `ActivityWorker` slots.
+
+```bash
+curl -s localhost:9464/metrics \
+  | grep -E 'pollers|slots_available'
+```
+
+3. Stop the Worker with Ctrl+C, put the `orderPart` line before the `createQuote` one in `workflows.ts` and start it again. Run the commands below: the first one approves the repair and the second one shows `NonDeterminismError`.
+
+```bash
+temporal workflow signal \
+  --workflow-id repair-17 \
+  --name approve
+curl -s localhost:9464/metrics \
+  | grep execution_failed
+```
+
 4. Undo the change, restart the Worker, run `node client.ts 18 19 20` and repeat the `curl` from step 2 within 30 s: `activity_task` and `ActivityWorker` are at 0.
 5. Stop the Worker: the `curl` no longer connects, and `temporal task-queue describe --task-queue repairs` says how long ago each Worker asked for work.
 

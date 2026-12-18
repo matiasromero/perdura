@@ -2,7 +2,7 @@
 
 <h2 id="proposal">The meeting approved three names</h2>
 
-The workshop reaches 200 branches. At the design meeting, someone shows one page: "Proven patterns: an Entity Workflow per branch, a saga for the charge and a Child Workflow for Billing." All three are in the catalog, so nobody asks anything. Each sentence leaves a question:
+The workshop reaches 200 branches. At the design meeting, someone shows one page: “Proven patterns: an Entity Workflow per branch, a saga for the charge and a Child Workflow for Billing.” All three are in the catalog, so nobody asks anything. Each sentence leaves a question:
 
 <table>
   <caption>The proposal and the review</caption>
@@ -178,8 +178,10 @@ Place each piece of your system: above, what can die; below, what the service ke
 <Diagram>
   <Programs>
     <Program name="Client">
-      Your application, with your <Lesson to="data-size-and-privacy">Payload Codec</Lesson>. Sends <Lesson to="signal-query-update">Signals, Queries and Updates</Lesson>.
+      Your application.
       <Call>“Start `repair-17`.”</Call>
+      <Piece name="Payload Codec">Encodes the data before it leaves your process (<Lesson to="data-size-and-privacy" />).</Piece>
+      <Piece name="Signals, Queries and&nbsp;Updates">Talk to an open execution (<Lesson to="signal-query-update" />).</Piece>
     </Program>
     <Program name="Worker">
       Runs your <Lesson to="workflows-and-activities">Workflows and Activities</Lesson>, with the same codec. <Lesson to="production-workers">Two per queue</Lesson>, with <Lesson to="first-five-alerts">alerts</Lesson> on their absence.

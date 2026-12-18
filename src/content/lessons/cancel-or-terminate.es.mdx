@@ -140,8 +140,8 @@ Un `CancellationScope` también sirve para cancelar solo una parte: por ejemplo,
       <td>Termina la ejecución y empieza otra desde un Event que eliges (<Lesson to="recover-from-a-bad-deploy" />).</td>
     </tr>
     <tr>
-      <th scope="row">Pause (Pre-release)</th>
-      <td>La detiene sin cerrarla. Viene desactivada.</td>
+      <th scope="row">Pause</th>
+      <td>Pre-release: la detiene sin cerrarla. Viene desactivada.</td>
     </tr>
     <tr>
       <th scope="row">Timeout de la ejecución</th>
@@ -195,8 +195,20 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 2. En otra terminal, inicia el Worker con `node worker.ts`.
 3. En una tercera, ejecuta `node client.ts start`. El Worker muestra `reservePart 17`.
 4. Ejecuta `node client.ts cancel`. El Worker muestra `releasePart 17`.
-5. Ejecuta otra vez `node client.ts start`, y luego `temporal workflow terminate -w repair-17 --reason "customer took the device back"`. El Worker muestra otra vez `reservePart 17`, y nada después del terminate.
-6. Ejecuta `node client.ts start repairWithoutCleanup` y `node client.ts cancel`. Tampoco aparece `releasePart`.
+5. Ejecuta otra vez `node client.ts start`, y luego el comando de abajo. El Worker muestra otra vez `reservePart 17`, y nada después del terminate.
+
+```bash
+temporal workflow terminate \
+  -w repair-17 \
+  --reason "customer took the device back"
+```
+
+6. Ejecuta los comandos de abajo. Tampoco aparece `releasePart`.
+
+```bash
+node client.ts start repairWithoutCleanup
+node client.ts cancel
+```
 
 `temporal workflow list` muestra las tres: Canceled, Terminated y Canceled.
 

@@ -129,7 +129,7 @@ With `maximumAttempts: 1` there is no attempt 2. With the answer lost, there is 
 
 <Question
   ask="The key of `chargeCard` is the Run Id plus the Activity Id. The Workflow `charge-17` ends with one charge, and someone runs `node client.ts` again. How many charges are there?"
-  options={["One: the key does not change between attempts.", "Two: the new execution has another Run Id.", "One: Temporal does not repeat a Workflow Id."]}
+  options={["One: the key does not change between attempts.", "Two: the new execution has another Run\u00a0Id.", "One: Temporal does not repeat a Workflow\u00a0Id."]}
   right={2}
 >
   The first execution had finished and, with the default Reuse Policy, the same Workflow Id starts another one, with another Run Id and another key.

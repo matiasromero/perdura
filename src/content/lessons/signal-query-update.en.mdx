@@ -17,18 +17,18 @@ Each person needs something different:
   </thead>
   <tbody>
     <tr>
-      <th scope="row">The supplier</th>
-      <td>Report that the part shipped, with no answer expected.</td>
+      <th scope="row">Supplier</th>
+      <td>Report the shipment, no answer needed.</td>
       <td>Signal</td>
     </tr>
     <tr>
-      <th scope="row">The front desk</th>
+      <th scope="row">Front&nbsp;desk</th>
       <td>See how it goes, changing nothing.</td>
       <td>Query</td>
     </tr>
     <tr>
-      <th scope="row">The customer</th>
-      <td>Answer, and know whether it was accepted.</td>
+      <th scope="row">Customer</th>
+      <td>Answer, and know if it was accepted.</td>
       <td>Update</td>
     </tr>
   </tbody>
@@ -50,7 +50,7 @@ There is one rule: **you choose by what you need. Leaving a message is a Signal,
 
 <Stage name="practice">
 
-<h2 id="experiment">The three messages, with and without a Worker</h2>
+<h2 id="experiment">The three messages, with&nbsp;and&nbsp;without a Worker</h2>
 
 `client.ts` uses the handle of `repair-17`: `status` calls `handle.query`, `approve` calls `handle.executeUpdate` and `shipped` calls `handle.signal`.
 

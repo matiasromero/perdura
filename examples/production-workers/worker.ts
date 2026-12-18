@@ -5,7 +5,9 @@ import { TASK_QUEUE } from './shared.ts';
 
 const worker = await Worker.create({
   workflowBundle: {
-    codePath: fileURLToPath(new URL('./workflow-bundle.js', import.meta.url)),
+    codePath: fileURLToPath(
+      new URL('./workflow-bundle.js', import.meta.url),
+    ),
   },
   activities,
   taskQueue: TASK_QUEUE,

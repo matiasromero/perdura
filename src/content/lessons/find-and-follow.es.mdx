@@ -40,12 +40,9 @@ Un **Search Attribute** es un campo con nombre y tipo que el servicio indexa, en
 
 `stage` y `stageSince` son claves que declara `search-attributes.ts`, con el nombre y el tipo de cada atributo. Con eso, el mostrador encuentra a la clienta:
 
-```bash
-temporal workflow list \
-  --query "CustomerId = 'c-2291'"
-```
-
 ```text
+$ temporal workflow list \
+  --query "CustomerId = 'c-2291'"
    Status    WorkflowId       Type         StartTime
   Running    repair-22   repairWorkflow  3 seconds ago
   Completed  repair-21   repairWorkflow  3 seconds ago
@@ -85,7 +82,7 @@ El proveedor de tablets está caído, y el repuesto de la consola ya no se fabri
 
 <Question
   ask="3. El proveedor de tablets lleva cuatro días caído. ¿Qué consulta encuentra esas reparaciones?"
-  options={["Las `Failed`, por el estado de la ejecución", "Las que el servicio marca por código que falla", "Las `Running` en `waiting-part` hace más de 3 días"]}
+  options={["Las `Failed`, por el estado de la ejecución.", "Las que el servicio marca por código que falla.", "Las `Running` en `waiting-part` hace más de 3 días."]}
   right={3}
 >
   `orderPart` se reintenta sin límite: la ejecución sigue `Running` y el código del Workflow no falla, así que el servicio no la marca. Una computadora espera 3 días en `waiting-part`; más que eso es una reparación atascada.
@@ -206,8 +203,20 @@ temporal server start-dev \
 
 1. En otra terminal, inicia el Worker con `node worker.ts`.
 2. En una tercera, ejecuta `node client.ts`. El Worker empieza a avisar que `orderPart` falla: una vez por la consola, y una y otra vez por las tablets.
-3. Ejecuta `temporal workflow list --query "CustomerId = 'c-2291'"`: `repair-22` en curso y `repair-21` completada.
-4. Ejecuta `temporal workflow count --query "Branch = 'centro' GROUP BY ExecutionStatus"`: 3 en curso, 1 completada y 1 fallida.
+3. Busca a la clienta. Aparecen `repair-22` en curso y `repair-21` completada.
+
+```bash
+temporal workflow list \
+  --query "CustomerId = 'c-2291'"
+```
+
+4. Cuenta las de Centro por estado. Da 3 en curso, 1 completada y 1 fallida.
+
+```bash
+temporal workflow count \
+  --query "Branch = 'centro' GROUP BY ExecutionStatus"
+```
+
 5. Detén el Worker e inícialo otra vez. Su log solo nombra `repair-23` y `repair-28`, las tablets.
 
 <h2 id="takeaway">Para llevar</h2>

@@ -9,7 +9,7 @@ Before counting them, ask two questions:
 - **Who can see and touch these executions?** The **Namespace** answers that. Each one has its own Workflow Ids, list of executions and permissions.
 - **Which machines run this work?** The **Task Queue** answers that. Each Worker polls one queue and gets only what was requested on it.
 
-<h2 id="start">One Namespace per environment, one queue per kind of work</h2>
+<h2 id="start">One Namespace per environment, one&nbsp;queue per kind of work</h2>
 
 The documentation recommends starting with one Namespace per use case and environment, and splitting by domain when a team needs its own permissions. The workshop is one use case: two Namespaces, with one queue per kind of work in each; here, one per team. Twelve would mean twelve sets of permissions, alerts and limits.
 
@@ -94,7 +94,7 @@ Decide each case before you see the answer.
       <td>No</td>
     </tr>
     <tr>
-      <th scope="row">The list of executions</th>
+      <th scope="row">List of executions</th>
       <td>Yes</td>
       <td>No</td>
     </tr>
@@ -104,12 +104,12 @@ Decide each case before you see the answer.
       <td>No</td>
     </tr>
     <tr>
-      <th scope="row">The Retention Period</th>
+      <th scope="row">Retention Period</th>
       <td>Yes</td>
       <td>No</td>
     </tr>
     <tr>
-      <th scope="row">Which Workers run the work</th>
+      <th scope="row">Who runs the work</th>
       <td>No</td>
       <td>Yes</td>
     </tr>
@@ -169,11 +169,25 @@ With many customers, the guide recommends a single queue with Fairness (<Lesson 
 
 This is optional, and easier on a computer. The project is <Repository path="examples/namespaces-and-task-queues">examples/namespaces-and-task-queues</Repository>. It has only the Repairs and Parts Workers. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev --namespace workshop-prd --namespace workshop-dev`.
+1. Clone the repository, go to that folder and run `npm install`. Start the server with two Namespaces:
+
+```bash
+temporal server start-dev \
+  --namespace workshop-prd \
+  --namespace workshop-dev
+```
+
 2. Start the two Workers of `workshop-prd`, each in its own terminal: `node worker.ts` and `node parts-worker.ts`.
 3. In another terminal, run `node client.ts workshop-prd 17` and `node client.ts workshop-dev 17`. Both start `repair-17`, with no error.
 4. Run `temporal workflow list --namespace workshop-dev`. That `repair-17` is still `Running`: nobody polls `repairs` in that Namespace.
-5. Stop the Parts Worker with Ctrl+C and run `node client.ts workshop-prd 18`. `temporal workflow describe --workflow-id repair-18 --namespace workshop-prd` shows `orderPart` under `Pending Activities`.
+5. Stop the Parts Worker with Ctrl+C and run `node client.ts workshop-prd 18`. The command below shows `orderPart` under `Pending Activities`.
+
+```bash
+temporal workflow describe \
+  --workflow-id repair-18 \
+  --namespace workshop-prd
+```
+
 6. Start the Parts Worker again: it prints `orderPart 18`, and the repair completes.
 
 <h2 id="takeaway">Takeaways</h2>

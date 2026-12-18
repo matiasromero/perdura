@@ -170,11 +170,13 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 <h2 id="extend">Encrypt the errors too</h2>
 
-In `codec.ts`, add the middle line to `dataConverter`. It loads `failure-converter.ts`, which turns on `encodeCommonAttributes`:
+In `codec.ts`, add `failureConverterPath` to `dataConverter`. It loads `failure-converter.ts`, which turns on `encodeCommonAttributes`:
 
 ```ts
+export const dataConverter = {
   payloadCodecs: [codec],
-  failureConverterPath: `${import.meta.dirname}/failure-converter.ts`,
+  failureConverterPath:
+    `${import.meta.dirname}/failure-converter.ts`,
 };
 ```
 

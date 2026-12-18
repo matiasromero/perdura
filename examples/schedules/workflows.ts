@@ -13,6 +13,7 @@ const scheduledStart = defineSearchAttributeKey(
 
 export async function reportWorkflow(): Promise<string> {
   const { typedSearchAttributes, startTime } = workflowInfo();
-  const scheduledAt = typedSearchAttributes.get(scheduledStart) ?? startTime;
+  const scheduledAt =
+    typedSearchAttributes.get(scheduledStart) ?? startTime;
   return await writeReport(scheduledAt.toISOString());
 }

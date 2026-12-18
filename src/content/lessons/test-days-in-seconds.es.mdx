@@ -51,7 +51,7 @@ Las dos primeras pruebas reemplazan las tres Activities por funciones falsas.
     <tr>
       <th scope="row">`expired.test.ts`</th>
       <td>Nadie responde.</td>
-      <td>Vence, con un recorda&shy;torio.</td>
+      <td>Un recorda&shy;torio y vence.</td>
     </tr>
     <tr>
       <th scope="row">`approved.test.ts`</th>
@@ -127,8 +127,8 @@ Lo nuevo está dentro de `runUntil`: `start()`, `env.sleep('2 days')` y la Signa
       <td>¿Hace bien su trabajo con estos datos?</td>
     </tr>
     <tr>
-      <th scope="row">El Workflow, con Activities falsas</th>
-      <td>El servidor de pruebas</td>
+      <th scope="row">El Workflow</th>
+      <td>El servidor de pruebas, con Activities falsas</td>
       <td>¿Decide bien en cada caso y en cada momento?</td>
     </tr>
     <tr>
@@ -153,7 +153,7 @@ Estas pruebas empiezan con el historial vacío. No dicen nada de las reparacione
 
 - **Prueba las decisiones del negocio, no a Temporal.** Cada final del presupuesto, una Activity que falla para siempre, las compensaciones.
 - **Dale a cada prueba su Task Queue y sus Workflow Ids.** Así varias pueden usar a la vez un servidor de `createLocal()`. Con la misma Task Queue, un Worker puede tomar las tareas de otra; con el mismo `quote-17`, el segundo inicio falla con `WorkflowExecutionAlreadyStartedError`.
-- **Guarda la descarga en el caché de tu CI, con un `ttl`.** Usa `executable: { type: 'cached-download', downloadDir, ttl: '30 days' }`. Sin `ttl`, el SDK borra la copia que tiene más de un día y la descarga otra vez.
+- **Guarda la descarga en el caché de tu CI, con un `ttl`.** Pasa `type: 'cached-download'`, tu `downloadDir` y `ttl: '30 days'` en la opción `executable`. Sin `ttl`, el SDK borra la copia que tiene más de un día y la descarga otra vez.
 
 </Stage>
 

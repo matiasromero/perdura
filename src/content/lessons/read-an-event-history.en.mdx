@@ -71,8 +71,8 @@ All three run this Workflow. Read each history before you answer, starting from 
   <thead>
     <tr>
       <th scope="col">Step</th>
-      <th scope="col">Opened by</th>
-      <th scope="col">Closed by</th>
+      <th scope="col">Opens</th>
+      <th scope="col">Closes</th>
     </tr>
   </thead>
   <tbody>
@@ -161,7 +161,12 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.
 3. In a third one, run `node client.ts`. The Client starts the four repairs of this lesson. The Worker begins to warn that `orderPart` fails: that is the tablet.
-4. Read a history with `temporal workflow show --workflow-id repair-phone`. To see the data of each Event too, add `--detailed`.
+4. Read a history with the command below. To see the data of each Event too, add `--detailed`.
+
+```bash
+temporal workflow show \
+  --workflow-id repair-phone
+```
 
 The same four are at `http://localhost:8233`, each with its history.
 
@@ -171,7 +176,13 @@ The tablet's repair is still open, so it can still end well.
 
 1. In `activities.ts`, delete the line about `'tablet'`.
 2. Restart the Worker and wait for the next attempt. It can take up to 100 seconds, the default maximum interval between retries.
-3. Run `temporal workflow show --workflow-id repair-tablet --detailed`.
+3. Run:
+
+```bash
+temporal workflow show \
+  --workflow-id repair-tablet \
+  --detailed
+```
 
 The history goes on from where it was. Event 12 has the number of the attempt that worked and the last error, and Event 17 is the two-day wait. You did not have to start anything again.
 

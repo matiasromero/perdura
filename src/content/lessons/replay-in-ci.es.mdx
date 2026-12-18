@@ -6,9 +6,9 @@ El taller espera hasta 3 días la Signal `approve`, con la que el cliente aprueb
 
 <ExampleCode file="replay-in-ci/workflows.ts" only="repairWorkflow" />
 
-El lunes, el taller decide que los presupuestos ya no vencen. Quita el plazo, y la espera queda en `await condition(() => approved)`. Los tests pasan y el cambio se publica. El martes, el cliente de la reparación 17 aprueba, y la reparación se atasca con el error de no determinismo de la <Lesson to="replay-and-determinism" />.
+El lunes, el taller decide que los presupuestos ya no vencen. Quita el plazo, y la espera queda en `await condition(() => approved)`. Los tests pasan y el cambio se publica. El martes, el cliente de la reparación&nbsp;17 aprueba, y la reparación se atasca con el error de no determinismo de la <Lesson to="replay-and-determinism" />.
 
-Los tests no podían verlo. Cada uno empieza una reparación nueva, con el código nuevo. La 17 empezó el domingo, con el código anterior, y su historial tiene en el Event 11 `TimerStarted`, el plazo de 3 días: un paso que el código nuevo ya no pide.
+Los tests no podían verlo. Cada uno empieza una reparación nueva, con el código nuevo. La&nbsp;17 empezó el domingo, con el código anterior, y su historial tiene en el Event 11 `TimerStarted`, el plazo de 3 días: un paso que el código nuevo ya no pide.
 
 <table>
   <caption>De dónde parte cada prueba</caption>
@@ -23,17 +23,17 @@ Los tests no podían verlo. Cada uno empieza una reparación nueva, con el códi
     <tr>
       <th scope="row">`npm test`</th>
       <td>Vacío</td>
-      <td>¿El código nuevo hace lo correcto?</td>
+      <td>¿El código nuevo funciona?</td>
     </tr>
     <tr>
       <th scope="row">`node replay.ts`</th>
-      <td>Guardado, el de la reparación 17</td>
-      <td>¿La reparación 17 puede seguir con este código?</td>
+      <td>Guardado, de la&nbsp;17</td>
+      <td>¿La&nbsp;17 puede seguir?</td>
     </tr>
   </tbody>
 </table>
 
-Esta es la salida del paso que faltó el lunes, recortada a la reparación 17:
+Esta es la salida del paso que faltó el lunes, recortada a la reparación&nbsp;17:
 
 ```text
 $ node replay.ts
@@ -55,29 +55,29 @@ FAIL repair-17.json
 
 <h2 id="three-changes">Tres cambios, dos pruebas</h2>
 
-En `histories/` hay dos historiales, guardados con el código original, el que vence. **repair-18** ya terminó: se aprobó, se pidió el repuesto y se cobró. **repair-17** es igual hasta el Event 11, `TimerStarted`, y sigue esperando la aprobación.
+En `histories/` hay dos historiales, guardados con el código original, el que vence. **`repair-18`** ya terminó: se aprobó, se pidió el repuesto y se cobró. **`repair-17`** es igual hasta el Event 11, `TimerStarted`, y sigue esperando la aprobación.
 
 <EventHistory of="replay-in-ci/repair-18" brief caption="repair-18, aprobada y cobrada" />
 
 <Question
-  ask="1. Cambio A: `orderPart` se adelanta a la espera, para que el repuesto llegue antes. `npm test` pasa. ¿Con qué historiales falla `replay.ts`?"
-  options={["Ninguno.", "Solo repair-17.", "Solo repair-18.", "Los dos."]}
+  ask="1. Cambio&nbsp;A: `orderPart` se adelanta a la espera, para que el repuesto llegue antes. `npm test` pasa. ¿Con qué historiales falla `replay.ts`?"
+  options={["Ninguno.", "Solo `repair-17`.", "Solo `repair-18`.", "Los dos."]}
   right={4}
 >
   Los dos tienen `TimerStarted` en el Event 11, y ahí el código nuevo pide `orderPart`. Los tests dicen que una reparación nueva funciona, no que las abiertas puedan seguir.
 </Question>
 
 <Question
-  ask="2. Cambio B: `chargeCard` se adelanta a `orderPart`, para no comprar repuestos que nadie pagó. `npm test` pasa. ¿Con cuáles falla?"
-  options={["Ninguno.", "Solo repair-17.", "Solo repair-18.", "Los dos."]}
+  ask="2. Cambio&nbsp;B: `chargeCard` se adelanta a `orderPart`, para no comprar repuestos que nadie pagó. `npm test` pasa. ¿Con cuáles falla?"
+  options={["Ninguno.", "Solo `repair-17`.", "Solo `repair-18`.", "Los dos."]}
   right={3}
 >
-  repair-17 no llegó a ese lugar: su historial termina en la espera, y lo que sigue es trabajo nuevo. repair-18 pidió el repuesto en el Event 17, y ahí el código nuevo pide `chargeCard`.
+  `repair-17` no llegó a ese lugar: su historial termina en la espera, y lo que sigue es trabajo nuevo. `repair-18` pidió el repuesto en el Event 17, y ahí el código nuevo pide `chargeCard`.
 </Question>
 
 <Question
-  ask="3. Cambio C: el cobro suma 15 USD de diagnóstico, `chargeCard(id, price + 15)`. Ahora `npm test` falla. ¿Con cuáles falla `replay.ts`?"
-  options={["Ninguno.", "Solo repair-17.", "Solo repair-18.", "Los dos."]}
+  ask="3. Cambio&nbsp;C: el cobro suma 15 USD de diagnóstico, `chargeCard(id, price + 15)`. Ahora `npm test` falla. ¿Con cuáles falla `replay.ts`?"
+  options={["Ninguno.", "Solo `repair-17`.", "Solo `repair-18`.", "Los dos."]}
   right={1}
 >
   El replay compara qué pasos pide el código y en qué orden, no con qué datos. El test sí mira el monto: esperaba 120 y recibió 135.
@@ -122,7 +122,7 @@ Esto mostraron las dos pruebas con cada cambio:
   </Option>
   <Option name="Cambio B">
 
-    El test pasa. El replay falla solo con repair-18.
+    El test pasa. El replay falla solo con `repair-18`.
 
     ```text
     $ npm test
@@ -162,7 +162,7 @@ Esto mostraron las dos pruebas con cada cambio:
 
 <h2 id="no-throw">Con varios historiales, el error no se lanza</h2>
 
-Con el cambio A, un `replay.ts` que imprime los fallos sin cambiar el código de salida muestra `FAIL` dos veces y sale con código 0: el paso de CI queda en verde. `Worker.runReplayHistory`, el de la <Lesson to="replay-and-determinism" />, lanza un error si un historial no coincide. `Worker.runReplayHistories` prueba varios y no lo lanza: devuelve un resultado por historial, con el error en su campo `error`.
+Con el cambio&nbsp;A, un `replay.ts` que imprime los fallos sin cambiar el código de salida muestra `FAIL` dos veces y sale con código 0: el paso de CI queda en verde. `Worker.runReplayHistory`, el de la <Lesson to="replay-and-determinism" />, lanza un error si un historial no coincide. `Worker.runReplayHistories` prueba varios y no lo lanza: devuelve un resultado por historial, con el error en su campo `error`.
 
 <ExampleCode file="replay-in-ci/replay.ts" />
 
@@ -170,7 +170,7 @@ Lo que hace fallar el paso es `failed`: cuenta los resultados con `error`, y la 
 
 <h2 id="coverage">Un historial prueba solo el camino que recorrió</h2>
 
-Un historial abierto prueba el código hasta donde llegó; uno cerrado, todo su camino. El fallo de repair-18 con el cambio B no es una falsa alarma: en una prueba, al publicar el cambio B, una reparación abierta que ya había pedido el repuesto se atascó con el mismo error. Un historial cerrado también falla si agregas un paso al final, y ahí ninguna abierta se atasca: fallarían las Queries sobre esa ejecución cerrada. Conviene guardar:
+Un historial abierto prueba el código hasta donde llegó; uno cerrado, todo su camino. El fallo de `repair-18` con el cambio&nbsp;B no es una falsa alarma: en una prueba, al publicar el cambio&nbsp;B, una reparación abierta que ya había pedido el repuesto se atascó con el mismo error. Un historial cerrado también falla si agregas un paso al final, y ahí ninguna abierta se atasca: fallarían las Queries sobre esa ejecución cerrada. Conviene guardar:
 
 - **Uno por cada lugar donde una ejecución puede esperar.** Aquí, la aprobación: es donde están las abiertas cuando publicas.
 - **Uno cerrado por cada final.** Aquí falta uno vencido: un cambio en la rama de `'expired'` pasa `replay.ts` sin que nada lo pruebe.
@@ -184,7 +184,7 @@ temporal workflow show --workflow-id repair-17 \
   --output json > histories/repair-17.json
 ```
 
-Justo antes de publicar, prueba también las ejecuciones abiertas del entorno real: <Repository path="examples/replay-in-ci/replay-open.ts">replay-open.ts</Repository> las pide con `client.workflow.list({ query }).intoHistories()` y no las guarda.
+Justo antes de publicar, prueba también las ejecuciones abiertas del entorno real: <Repository path="examples/replay-in-ci/replay-open.ts">replay-open.ts</Repository> las pide con `client.workflow.list({query}).intoHistories()` y no las guarda.
 
 Un historial tiene datos reales: argumentos, resultados y nombres de máquinas y de usuarios. No subas los de tus clientes. Si cifras los datos (<Lesson to="data-size-and-privacy" />), la documentación advierte que quizá no puedas descifrar los historiales que descargues.
 
@@ -217,8 +217,8 @@ No necesita servidor: para esta lección, `replay.ts` tardó entre 1 y 2 s. En G
 <h2 id="check">Comprueba lo que entendiste</h2>
 
 <Question
-  ask="Tu script llama a `Worker.runReplayHistory` en un bucle, sin `try`. Con el cambio A, ¿cómo termina?"
-  options={["En verde, con los dos fallos en el log.", "En rojo, en repair-17, sin probar repair-18.", "En rojo, después de probar los dos."]}
+  ask="Tu script llama a `Worker.runReplayHistory` en un bucle, sin `try`. Con el cambio&nbsp;A, ¿cómo termina?"
+  options={["En verde, con los dos fallos en el log.", "En rojo, en `repair-17`, sin probar `repair-18`.", "En rojo, después de probar los dos."]}
   right={2}
 >
   `runReplayHistory` lanza el error, y sin `try` el script se detiene en el primer historial que falla, con código 1.
@@ -226,10 +226,10 @@ No necesita servidor: para esta lección, `replay.ts` tardó entre 1 y 2 s. En G
 
 <Question
   ask="El taller agrega una espera: si el proveedor tarda, el Workflow espera la Signal `partArrived`. ¿Qué historial necesitas para probar esa espera?"
-  options={["Ninguno nuevo: repair-18 ya pasa por el repuesto.", "Uno nuevo: el de una reparación que espera el repuesto.", "Uno nuevo: el de una reparación vencida."]}
+  options={["Ninguno nuevo: `repair-18` ya pasa por el repuesto.", "Uno nuevo: el de una reparación que espera el repuesto.", "Uno nuevo: el de una reparación vencida."]}
   right={2}
 >
-  Ningún historial guardado pasa por esa espera: repair-18 se grabó antes de que existiera. El de una vencida también falta, pero no pasa por ahí.
+  Ningún historial guardado pasa por esa espera: `repair-18` se grabó antes de que existiera. El de una vencida también falta, pero no pasa por ahí.
 </Question>
 
 <h2 id="run">Frena un cambio en tu máquina</h2>
@@ -238,7 +238,7 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`.
 2. Ejecuta `node replay.ts`, sin servidor. Muestra `ok` para los dos historiales.
-3. En `workflows.ts`, mueve la línea `await orderPart(id);` justo debajo de la de `createQuote`. Es el cambio A.
+3. En `workflows.ts`, mueve la línea `await orderPart(id);` justo debajo de la de `createQuote`. Es el cambio&nbsp;A.
 4. Ejecuta `node replay.ts` otra vez. Muestra `FAIL` para los dos, entre líneas `INFO` y `WARN` del SDK, y `echo $?` imprime `1`.
 5. Inicia el servidor con `temporal server start-dev` y, en otra terminal, ejecuta `npm test`. Con el mismo cambio, el test pasa.
 

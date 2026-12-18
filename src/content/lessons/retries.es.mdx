@@ -6,7 +6,7 @@
 
 El lunes, la 17 tiene su repuesto. La 18 se siguió intentando todo el fin de semana, cada 100 segundos, como hace la Retry Policy por defecto. **Al primer fallo lo arregla esperar. Al segundo, nada.**
 
-<h2 id="who-decides">La Activity dice qué pasó; el servicio decide cuándo reintentar</h2>
+<h2 id="who-decides">La Activity dice qué pasó; el&nbsp;servicio decide cuándo reintentar</h2>
 
 Las dos piden el repuesto. La primera reintenta con su propio bucle:
 
@@ -92,7 +92,7 @@ Espera 1 s, y cada vez el doble, hasta 100 s, sin límite de intentos.
 Si el proceso del Worker se cae (`kill -9`, la máquina se apaga):
 
 <Options ask="¿Qué ejecutaba el Worker que muere?">
-  <Option name="orderPart">
+  <Option name="`orderPart`">
 
     El Worker B sigue la cuenta: repuesto a los 31 s, como sin caída.
 
@@ -112,7 +112,7 @@ Si el proceso del Worker se cae (`kill -9`, la máquina se apaga):
     </Timeline>
 
   </Option>
-  <Option name="orderPartByHand">
+  <Option name="`orderPartByHand`">
 
     El bucle empieza de nuevo cuando vence su Start-To-Close de 1 minuto: repuesto a los 92 s.
 
@@ -150,7 +150,7 @@ LastFailure         {"message":"The supplier
                     answered 503", …
 ```
 
-<h2 id="stop">Corta lo permanente; a lo transitorio, dale un plazo</h2>
+<h2 id="stop">Corta lo permanente; a&nbsp;lo&nbsp;transitorio, dale un plazo</h2>
 
 Si con `x2000` lanzas un `Error` común, el intento 9 llega a los 227 s, y desde ahí, uno cada 100 s. Se corta de dos formas:
 

@@ -27,15 +27,15 @@ Al llegar al `if`, el historial de una reparación nueva guardó esto:
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Marker<wbr />Recorded</th>
+      <th scope="row">`MarkerRecorded`</th>
       <td>La marca `safety-inspection`</td>
     </tr>
     <tr>
-      <th scope="row">Upsert<wbr />Workflow<wbr />Search<wbr />Attributes</th>
+      <th scope="row">`UpsertWorkflowSearchAttributes`</th>
       <td>`TemporalChangeVersion`, un Search Attribute (<Lesson to="find-and-follow" />) con el mismo id, para encontrar la ejecución</td>
     </tr>
     <tr>
-      <th scope="row">Activity<wbr />Task<wbr />Scheduled</th>
+      <th scope="row">`ActivityTaskScheduled`</th>
       <td>La solicitud de `inspectSafety`</td>
     </tr>
   </tbody>
@@ -131,16 +131,16 @@ Lo decide el historial en el lugar del `if`, no la fecha de inicio. El historial
   </thead>
   <tbody>
     <tr>
-      <th scope="row">1. `if (patched(…))` y los dos caminos</th>
+      <th scope="row">1.&nbsp;`if (patched(…))`<br />y los dos caminos</th>
       <td>Ahora</td>
     </tr>
     <tr>
-      <th scope="row">2. `deprecatePatch(…)` y solo el camino nuevo</th>
+      <th scope="row">2.&nbsp;`deprecatePatch(…)`<br />y solo el camino nuevo</th>
       <td>Ninguna abierta pasó por el `if` sin la marca</td>
     </tr>
     <tr>
       <th scope="row">3. Solo el camino nuevo</th>
-      <td>Ninguna abierta tiene la marca de la etapa 1</td>
+      <td>Ninguna abierta tiene la marca de la etapa&nbsp;1</td>
     </tr>
   </tbody>
 </table>

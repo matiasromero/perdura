@@ -86,8 +86,8 @@ El Worker del ejemplo tiene 2 slots de Activity y publica sus métricas en `loca
     </tr>
     <tr>
       <th scope="row">CPU del Worker</th>
-      <td>0,0 %</td>
-      <td>0,0 %</td>
+      <td>0,0&nbsp;%</td>
+      <td>0,0&nbsp;%</td>
     </tr>
   </tbody>
 </table>
@@ -184,8 +184,23 @@ Si agregas `globalTags: { team: 'repairs' }` junto a `prometheus`, cada línea d
 Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>. Necesitas Node.js 24, el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a> y `curl`.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, inicia el Worker con `node worker.ts`. En una tercera, ejecuta `node client.ts 17` y, un minuto después, `curl -s localhost:9464/metrics | grep -E 'pollers|slots_available'`: hay 2 pollers de `activity_task` y 2 slots de `ActivityWorker`.
-3. Detén el Worker con Ctrl+C, pon la línea de `orderPart` antes de la de `createQuote` en `workflows.ts` y vuelve a iniciarlo. Aprueba la reparación con `temporal workflow signal --workflow-id repair-17 --name approve`: `curl -s localhost:9464/metrics | grep execution_failed` muestra `NonDeterminismError`.
+2. En otra terminal, inicia el Worker con `node worker.ts`. En una tercera, ejecuta `node client.ts 17` y, un minuto después, el comando de abajo: hay 2 pollers de `activity_task` y 2 slots de `ActivityWorker`.
+
+```bash
+curl -s localhost:9464/metrics \
+  | grep -E 'pollers|slots_available'
+```
+
+3. Detén el Worker con Ctrl+C, pon la línea de `orderPart` antes de la de `createQuote` en `workflows.ts` y vuelve a iniciarlo. Ejecuta los comandos de abajo: el primero aprueba la reparación y el segundo muestra `NonDeterminismError`.
+
+```bash
+temporal workflow signal \
+  --workflow-id repair-17 \
+  --name approve
+curl -s localhost:9464/metrics \
+  | grep execution_failed
+```
+
 4. Deshaz el cambio, reinicia el Worker, ejecuta `node client.ts 18 19 20` y repite el `curl` del paso 2 antes de 30 s: `activity_task` y `ActivityWorker` están en 0.
 5. Detén el Worker: el `curl` ya no conecta, y `temporal task-queue describe --task-queue repairs` dice cuánto hace que cada Worker pidió trabajo.
 

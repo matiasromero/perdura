@@ -433,8 +433,8 @@ test("lesson 1.2 compares two functions that only differ in their name", async (
 test("lesson 1.2 counts what ran in each version", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   for (const [lang, columns] of [
-    ["es", ["Función", "Todo en una Activity", "Una Activity por acción"]],
-    ["en", ["Function", "All in one Activity", "One Activity per action"]],
+    ["es", ["Función", "Una Activity", "Tres Activities"]],
+    ["en", ["Function", "One Activity", "Three Activities"]],
   ] as const) {
     await page.goto(`/${lang}/learn/workflows-and-activities/explanation/`);
     await expect(page.getByRole("columnheader")).toHaveText([...columns]);
@@ -696,14 +696,14 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
 test("a flag in a sentence is not cut at its hyphens, and a block of code is left as it is", async ({
   page,
 }) => {
-  await page.goto("/es/learn/read-an-event-history/recap/");
-  const command = page.getByRole("main").locator("li code", { hasText: /repair-phone$/ });
-  await expect(command).toHaveText("temporal workflow show --workflow-id repair-phone");
+  await page.goto("/es/learn/read-an-event-history/explanation/");
+  const command = page.getByRole("main").locator("li code", { hasText: /--workflow-id repair-phone$/ });
+  await expect(command).toHaveText("temporal workflow stack --workflow-id repair-phone");
   // Each name is held together, and the spaces between them are left free.
   await expect(command.locator(":scope > span")).toHaveText([
     "temporal",
     "workflow",
-    "show",
+    "stack",
     "--workflow-id",
     "repair-phone",
   ]);
@@ -910,10 +910,10 @@ test("a name in code moves to the next line in one piece, and one longer than th
   );
 
   // A command breaks at its spaces, and a flag stays whole, its two hyphens too.
-  await page.goto("/es/learn/read-an-event-history/recap/");
+  await page.goto("/es/learn/read-an-event-history/explanation/");
   expect(
-    await linesOf(code("temporal workflow show --workflow-id repair-tablet --detailed")),
-  ).toEqual(["temporal workflow", "show --workflow-id", "repair-tablet", "--detailed"]);
+    await linesOf(code("temporal workflow stack --workflow-id repair-phone")),
+  ).toEqual(["temporal workflow stack", "--workflow-id", "repair-phone"]);
 
   // A name that fits in a line is not cut at its hyphen, in what a question asks.
   await page.setViewportSize({ width: 390, height: 900 });

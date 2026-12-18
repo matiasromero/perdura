@@ -89,27 +89,27 @@ Decide cada caso antes de ver la respuesta.
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Los Workflow Ids</th>
+      <th scope="row">Workflow Ids</th>
       <td>Sí</td>
       <td>No</td>
     </tr>
     <tr>
-      <th scope="row">La lista de ejecuciones</th>
+      <th scope="row">Lista de ejecuciones</th>
       <td>Sí</td>
       <td>No</td>
     </tr>
     <tr>
-      <th scope="row">Los permisos</th>
+      <th scope="row">Permisos</th>
       <td>Sí</td>
       <td>No</td>
     </tr>
     <tr>
-      <th scope="row">El Retention Period</th>
+      <th scope="row">Retention Period</th>
       <td>Sí</td>
       <td>No</td>
     </tr>
     <tr>
-      <th scope="row">Qué Workers ejecutan el trabajo</th>
+      <th scope="row">Quién ejecuta el trabajo</th>
       <td>No</td>
       <td>Sí</td>
     </tr>
@@ -169,11 +169,25 @@ Con muchos clientes, la guía recomienda una sola cola con Fairness (<Lesson to=
 
 Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/namespaces-and-task-queues">examples/namespaces-and-task-queues</Repository>. Trae solo los Workers de Reparaciones y Repuestos. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con `temporal server start-dev --namespace workshop-prd --namespace workshop-dev`.
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con dos Namespaces:
+
+```bash
+temporal server start-dev \
+  --namespace workshop-prd \
+  --namespace workshop-dev
+```
+
 2. Inicia los dos Workers de `workshop-prd`, cada uno en su terminal: `node worker.ts` y `node parts-worker.ts`.
 3. En otra terminal, ejecuta `node client.ts workshop-prd 17` y `node client.ts workshop-dev 17`. Las dos inician `repair-17`, sin error.
 4. Ejecuta `temporal workflow list --namespace workshop-dev`. Esa `repair-17` sigue `Running`: en ese Namespace, ningún Worker pregunta en `repairs`.
-5. Detén el Worker de Repuestos con Ctrl+C y ejecuta `node client.ts workshop-prd 18`. `temporal workflow describe --workflow-id repair-18 --namespace workshop-prd` muestra `orderPart` en `Pending Activities`.
+5. Detén el Worker de Repuestos con Ctrl+C y ejecuta `node client.ts workshop-prd 18`. El comando de abajo muestra `orderPart` en `Pending Activities`.
+
+```bash
+temporal workflow describe \
+  --workflow-id repair-18 \
+  --namespace workshop-prd
+```
+
 6. Inicia otra vez el Worker de Repuestos: muestra `orderPart 18`, y la reparación termina.
 
 <h2 id="takeaway">Para llevar</h2>

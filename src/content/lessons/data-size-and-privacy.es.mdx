@@ -170,11 +170,13 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 
 <h2 id="extend">Cifra también los errores</h2>
 
-En `codec.ts`, agrega la línea del medio a `dataConverter`. Carga `failure-converter.ts`, que activa `encodeCommonAttributes`:
+En `codec.ts`, agrega `failureConverterPath` a `dataConverter`. Carga `failure-converter.ts`, que activa `encodeCommonAttributes`:
 
 ```ts
+export const dataConverter = {
   payloadCodecs: [codec],
-  failureConverterPath: `${import.meta.dirname}/failure-converter.ts`,
+  failureConverterPath:
+    `${import.meta.dirname}/failure-converter.ts`,
 };
 ```
 

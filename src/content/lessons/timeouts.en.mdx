@@ -134,17 +134,17 @@ Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow su
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Schedule-<wbr />To-<wbr />Start</th>
+      <th scope="row">Schedule-To-Start</th>
       <td>The Activity ends, with no retries</td>
       <td>No limit</td>
     </tr>
     <tr>
-      <th scope="row">Start-<wbr />To-<wbr />Close</th>
+      <th scope="row">Start-To-Close</th>
       <td>The attempt ends; another may follow</td>
       <td>Takes the value of Schedule-To-Close</td>
     </tr>
     <tr>
-      <th scope="row">Schedule-<wbr />To-<wbr />Close</th>
+      <th scope="row">Schedule-To-Close</th>
       <td>The Activity ends, with no retries</td>
       <td>No limit</td>
     </tr>
@@ -171,7 +171,7 @@ no part (TIMEOUT): SCHEDULE_TO_CLOSE
 no part (TIMEOUT): Supplier down
 ```
 
-In both, `retryState` is `TIMEOUT`: the limit stopped the retries. In case 2, the Activity was still in the queue, and the cause is a `TimeoutFailure` with its type. In case 3, the cause is the last error: the waits between attempts double (<Lesson to="retries" />), and at 63 s the service stopped, because the next one would start past the 2 minutes.
+In both, `retryState` is `TIMEOUT`: the limit stopped the retries. In case 2, the Activity was still in the queue, and the cause is a `TimeoutFailure` of type `SCHEDULE_TO_CLOSE`. In case 3, the cause is the last error: the waits between attempts double (<Lesson to="retries" />), and at 63 s the service stopped, because the next one would start past the 2 minutes.
 
 <h2 id="still-running">A timeout does not stop your code</h2>
 

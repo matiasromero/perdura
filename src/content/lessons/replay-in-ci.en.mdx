@@ -6,9 +6,9 @@ The shop waits up to 3 days for the `approve` Signal, the customer's approval of
 
 <ExampleCode file="replay-in-ci/workflows.ts" only="repairWorkflow" />
 
-On Monday, the shop decides that quotes no longer expire. It removes the deadline, so the wait becomes `await condition(() => approved)`. The tests pass and the change is deployed. On Tuesday, the customer of repair 17 approves, and the repair gets stuck with the nondeterminism error from <Lesson to="replay-and-determinism" />.
+On Monday, the shop decides that quotes no longer expire. It removes the deadline, so the wait becomes `await condition(() => approved)`. The tests pass and the change is deployed. On Tuesday, the customer of repair&nbsp;17 approves, and the repair gets stuck with the nondeterminism error from <Lesson to="replay-and-determinism" />.
 
-The tests could not see it. Each one starts a new repair, with the new code. Repair 17 started on Sunday, with the previous code, and at Event 11 its history has `TimerStarted`, the 3-day deadline, a step the new code no longer asks for.
+The tests could not see it. Each one starts a new repair, with the new code. Repair&nbsp;17 started on Sunday, with the previous code, and at Event 11 its history has `TimerStarted`, the 3-day deadline, a step the new code no longer asks for.
 
 <table>
   <caption>Where each test starts from</caption>
@@ -23,17 +23,17 @@ The tests could not see it. Each one starts a new repair, with the new code. Rep
     <tr>
       <th scope="row">`npm test`</th>
       <td>Empty</td>
-      <td>Does the new code do the right thing?</td>
+      <td>Does the new code work?</td>
     </tr>
     <tr>
       <th scope="row">`node replay.ts`</th>
-      <td>Saved, the one of repair 17</td>
-      <td>Can repair 17 go on with this code?</td>
+      <td>Saved, from repair&nbsp;17</td>
+      <td>Can repair&nbsp;17 go on?</td>
     </tr>
   </tbody>
 </table>
 
-The output of the step missing on Monday, cut to repair 17:
+The output of the step missing on Monday, cut to repair&nbsp;17:
 
 ```text
 $ node replay.ts
@@ -55,29 +55,29 @@ FAIL repair-17.json
 
 <h2 id="three-changes">Three changes, two tests</h2>
 
-`histories/` holds two histories, saved with the original code, the one that expires. **repair-18** has finished: it was approved, the part was ordered and the card was charged. **repair-17** is the same up to Event 11, `TimerStarted`, and is still waiting for approval.
+`histories/` holds two histories, saved with the original code, the one that expires. **`repair-18`** has finished: it was approved, the part was ordered and the card was charged. **`repair-17`** is the same up to Event 11, `TimerStarted`, and is still waiting for approval.
 
 <EventHistory of="replay-in-ci/repair-18" brief caption="repair-18, approved and charged" />
 
 <Question
-  ask="1. Change A: `orderPart` moves above the wait, so the part arrives sooner. `npm test` passes. With which histories does `replay.ts` fail?"
-  options={["None.", "Only repair-17.", "Only repair-18.", "Both."]}
+  ask="1. Change&nbsp;A: `orderPart` moves above the wait, so the part arrives sooner. `npm test` passes. With which histories does `replay.ts` fail?"
+  options={["None.", "Only `repair-17`.", "Only `repair-18`.", "Both."]}
   right={4}
 >
   Both have `TimerStarted` at Event 11, and that is where the new code asks for `orderPart`. The tests say that a new repair works, not that the open ones can go on.
 </Question>
 
 <Question
-  ask="2. Change B: `chargeCard` moves before `orderPart`, so no part is bought before it is paid for. `npm test` passes. With which ones?"
-  options={["None.", "Only repair-17.", "Only repair-18.", "Both."]}
+  ask="2. Change&nbsp;B: `chargeCard` moves before `orderPart`, so no part is bought before it is paid for. `npm test` passes. With which ones?"
+  options={["None.", "Only `repair-17`.", "Only `repair-18`.", "Both."]}
   right={3}
 >
-  repair-17 has not reached that place: its history ends at the wait, and what follows is new work. repair-18 ordered the part at Event 17, and that is where the new code asks for `chargeCard`.
+  `repair-17` has not reached that place: its history ends at the wait, and what follows is new work. `repair-18` ordered the part at Event 17, and that is where the new code asks for `chargeCard`.
 </Question>
 
 <Question
-  ask="3. Change C: the charge adds a 15 USD diagnosis fee, `chargeCard(id, price + 15)`. Now `npm test` fails. With which ones does `replay.ts` fail?"
-  options={["None.", "Only repair-17.", "Only repair-18.", "Both."]}
+  ask="3. Change&nbsp;C: the charge adds a 15 USD diagnosis fee, `chargeCard(id, price + 15)`. Now `npm test` fails. With which ones does `replay.ts` fail?"
+  options={["None.", "Only `repair-17`.", "Only `repair-18`.", "Both."]}
   right={1}
 >
   Replay compares which steps the code asks for and in which order, not with which data. The test does look at the amount: it expected 120 and got 135.
@@ -122,7 +122,7 @@ This is what the two tests showed with each change:
   </Option>
   <Option name="Change B">
 
-    The test passes. Replay fails only with repair-18.
+    The test passes. Replay fails only with `repair-18`.
 
     ```text
     $ npm test
@@ -162,7 +162,7 @@ This is what the two tests showed with each change:
 
 <h2 id="no-throw">With many histories, the error is not thrown</h2>
 
-With change A, a `replay.ts` that prints the failures without changing the exit code shows `FAIL` twice and exits with code 0: the CI step stays green. `Worker.runReplayHistory`, from <Lesson to="replay-and-determinism" />, throws if a history does not match. `Worker.runReplayHistories` tests many and does not throw: it returns one result per history, with the error in its `error` field.
+With change&nbsp;A, a `replay.ts` that prints the failures without changing the exit code shows `FAIL` twice and exits with code 0: the CI step stays green. `Worker.runReplayHistory`, from <Lesson to="replay-and-determinism" />, throws if a history does not match. `Worker.runReplayHistories` tests many and does not throw: it returns one result per history, with the error in its `error` field.
 
 <ExampleCode file="replay-in-ci/replay.ts" />
 
@@ -170,7 +170,7 @@ What makes the step fail is `failed`: it counts the results with an `error`, and
 
 <h2 id="coverage">A history only tests the path it went through</h2>
 
-An open history tests the code up to where it got; a closed one, its whole path. The failure of repair-18 with change B is not a false alarm: in one run, when change B was deployed, an open repair that had already ordered the part got stuck with the same error. A closed history also fails if you add a step at the end, and then no open execution gets stuck: Queries on that closed execution would fail. Save:
+An open history tests the code up to where it got; a closed one, its whole path. The failure of `repair-18` with change&nbsp;B is not a false alarm: in one run, when change&nbsp;B was deployed, an open repair that had already ordered the part got stuck with the same error. A closed history also fails if you add a step at the end, and then no open execution gets stuck: Queries on that closed execution would fail. Save:
 
 - **One for each place where an execution can wait.** Here, the approval: that is where open ones sit when you deploy.
 - **One closed history for each ending.** An expired one is missing here: a change in the `'expired'` branch passes `replay.ts` untested.
@@ -184,7 +184,7 @@ temporal workflow show --workflow-id repair-17 \
   --output json > histories/repair-17.json
 ```
 
-Right before you deploy, also test the open executions of the real environment: <Repository path="examples/replay-in-ci/replay-open.ts">replay-open.ts</Repository> asks for them with `client.workflow.list({ query }).intoHistories()` and does not save them.
+Right before you deploy, also test the open executions of the real environment: <Repository path="examples/replay-in-ci/replay-open.ts">replay-open.ts</Repository> asks for them with `client.workflow.list({query}).intoHistories()` and does not save them.
 
 A history holds real data: arguments, results, and machine and user names. Keep your customers' histories out of the repository. If you encrypt the data (<Lesson to="data-size-and-privacy" />), the documentation warns that you may not be able to decrypt the histories you download.
 
@@ -217,8 +217,8 @@ It needs no server: for this lesson, `replay.ts` took between 1 and 2 s. In GitH
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="Your script calls `Worker.runReplayHistory` in a loop, without `try`. With change A, how does it end?"
-  options={["Green, with both failures in the log.", "Red, at repair-17, without testing repair-18.", "Red, after testing both."]}
+  ask="Your script calls `Worker.runReplayHistory` in a loop, without `try`. With change&nbsp;A, how does it end?"
+  options={["Green, with both failures in the log.", "Red, at `repair-17`, without testing `repair-18`.", "Red, after testing both."]}
   right={2}
 >
   `runReplayHistory` throws, and without `try` the script stops at the first history that fails, with code 1.
@@ -226,10 +226,10 @@ It needs no server: for this lesson, `replay.ts` took between 1 and 2 s. In GitH
 
 <Question
   ask="The shop adds a wait: if the supplier is slow, the Workflow waits for the `partArrived` Signal. Which history do you need to test that wait?"
-  options={["No new one: repair-18 already goes past the part.", "A new one: a repair waiting for the part.", "A new one: an expired repair."]}
+  options={["No new one: `repair-18` already goes past the part.", "A new one: a repair waiting for the part.", "A new one: an expired repair."]}
   right={2}
 >
-  No saved history goes through that wait: repair-18 was recorded before it existed. An expired one is missing too, but it does not go through there.
+  No saved history goes through that wait: `repair-18` was recorded before it existed. An expired one is missing too, but it does not go through there.
 </Question>
 
 <h2 id="run">Stop a change on your machine</h2>
@@ -238,7 +238,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 1. Clone the repository, go to that folder and run `npm install`.
 2. Run `node replay.ts`, with no server. It shows `ok` for both histories.
-3. In `workflows.ts`, move the line `await orderPart(id);` right below the `createQuote` one. That is change A.
+3. In `workflows.ts`, move the line `await orderPart(id);` right below the `createQuote` one. That is change&nbsp;A.
 4. Run `node replay.ts` again. It shows `FAIL` for both, among `INFO` and `WARN` lines from the SDK, and `echo $?` prints `1`.
 5. Start the server with `temporal server start-dev` and, in another terminal, run `npm test`. With the same change, the test passes.
 

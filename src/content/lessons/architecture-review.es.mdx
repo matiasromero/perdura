@@ -178,8 +178,10 @@ Ubica cada pieza de tu sistema: arriba, lo que puede morir; abajo, lo que guarda
 <Diagram>
   <Programs>
     <Program name="Client">
-      Tu aplicación, con tu <Lesson to="data-size-and-privacy">Payload Codec</Lesson>. Envía <Lesson to="signal-query-update">Signals, Queries y Updates</Lesson>.
+      Tu aplicación.
       <Call>“Empieza `repair-17`.”</Call>
+      <Piece name="Payload Codec">Codifica los datos antes de que salgan de tu proceso (<Lesson to="data-size-and-privacy" />).</Piece>
+      <Piece name="Signals, Queries y&nbsp;Updates">Hablan con una ejecución abierta (<Lesson to="signal-query-update" />).</Piece>
     </Program>
     <Program name="Worker">
       Ejecuta tus <Lesson to="workflows-and-activities">Workflows y Activities</Lesson>, con el mismo codec. <Lesson to="production-workers">Dos por cola</Lesson>, con <Lesson to="first-five-alerts">alertas</Lesson> por su ausencia.

@@ -140,8 +140,8 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
       <td>Terminates the execution and starts another one from an Event you choose (<Lesson to="recover-from-a-bad-deploy" />).</td>
     </tr>
     <tr>
-      <th scope="row">Pause (Pre-release)</th>
-      <td>Holds it without closing it. It is off by default.</td>
+      <th scope="row">Pause</th>
+      <td>Pre-release: holds it without closing it. It is off by default.</td>
     </tr>
     <tr>
       <th scope="row">Execution timeout</th>
@@ -195,8 +195,20 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 2. In another terminal, start the Worker with `node worker.ts`.
 3. In a third one, run `node client.ts start`. The Worker shows `reservePart 17`.
 4. Run `node client.ts cancel`. The Worker shows `releasePart 17`.
-5. Run `node client.ts start` again, then `temporal workflow terminate -w repair-17 --reason "customer took the device back"`. The Worker shows `reservePart 17` again, and nothing after the terminate.
-6. Run `node client.ts start repairWithoutCleanup` and `node client.ts cancel`. `releasePart` does not appear either.
+5. Run `node client.ts start` again, then the command below. The Worker shows `reservePart 17` again, and nothing after the terminate.
+
+```bash
+temporal workflow terminate \
+  -w repair-17 \
+  --reason "customer took the device back"
+```
+
+6. Run the commands below. `releasePart` does not appear either.
+
+```bash
+node client.ts start repairWithoutCleanup
+node client.ts cancel
+```
 
 `temporal workflow list` shows the three: Canceled, Terminated and Canceled.
 

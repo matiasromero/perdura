@@ -40,12 +40,9 @@ A **Search Attribute** is a field with a name and a type that the service indexe
 
 `stage` and `stageSince` are the keys that `search-attributes.ts` declares, with each attribute's name and type. With that, the counter finds the customer:
 
-```bash
-temporal workflow list \
-  --query "CustomerId = 'c-2291'"
-```
-
 ```text
+$ temporal workflow list \
+  --query "CustomerId = 'c-2291'"
    Status    WorkflowId       Type         StartTime
   Running    repair-22   repairWorkflow  3 seconds ago
   Completed  repair-21   repairWorkflow  3 seconds ago
@@ -85,7 +82,7 @@ The tablet supplier is down, and the console's part is no longer made:
 
 <Question
   ask="3. The tablet supplier has been down for four days. Which query finds those repairs?"
-  options={["The `Failed` ones, by execution status", "The ones the service flags for failing code", "The `Running` ones in `waiting-part` over 3 days"]}
+  options={["The `Failed` ones, by execution status.", "The ones the service flags for failing code.", "The `Running` ones in `waiting-part` over 3 days."]}
   right={3}
 >
   `orderPart` is retried with no limit: the execution stays `Running` and the Workflow code does not fail, so the service does not flag it. A laptop waits 3 days in `waiting-part`; longer than that means stuck.
@@ -206,8 +203,20 @@ temporal server start-dev \
 
 1. In another terminal, start the Worker with `node worker.ts`.
 2. In a third one, run `node client.ts`. The Worker begins to warn that `orderPart` fails: once for the console, again and again for the tablets.
-3. Run `temporal workflow list --query "CustomerId = 'c-2291'"`: `repair-22` running and `repair-21` completed.
-4. Run `temporal workflow count --query "Branch = 'centro' GROUP BY ExecutionStatus"`: 3 running, 1 completed and 1 failed.
+3. Find the customer. `repair-22` is running and `repair-21` completed.
+
+```bash
+temporal workflow list \
+  --query "CustomerId = 'c-2291'"
+```
+
+4. Count Centro's repairs by status. It gives 3 running, 1 completed and 1 failed.
+
+```bash
+temporal workflow count \
+  --query "Branch = 'centro' GROUP BY ExecutionStatus"
+```
+
 5. Stop the Worker and start it again. Its log only names `repair-23` and `repair-28`, the tablets.
 
 <h2 id="takeaway">Takeaways</h2>

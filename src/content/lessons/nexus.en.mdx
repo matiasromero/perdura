@@ -151,8 +151,23 @@ Nexus calls a handler in a Worker; an HTTP API is called from an Activity. In Te
 
 This is optional, and easier on a computer. The project is <Repository path="examples/nexus">examples/nexus</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev --namespace workshop-prd --namespace parts-prd`.
-2. In another terminal, create the Endpoint: `temporal operator nexus endpoint create --name parts --target-namespace parts-prd --target-task-queue parts`.
+1. Clone the repository, go to that folder and run `npm install`. Start the server with both Namespaces:
+
+```bash
+temporal server start-dev \
+  --namespace workshop-prd \
+  --namespace parts-prd
+```
+
+2. In another terminal, create the Endpoint:
+
+```bash
+temporal operator nexus endpoint create \
+  --name parts \
+  --target-namespace parts-prd \
+  --target-task-queue parts
+```
+
 3. Start, each in its own terminal, `node parts-worker.ts`, `node parts-worker.ts workshop-prd` (Parts for the child version) and `node worker.ts`.
 4. In another, `node client.ts` prints `repair-17: { reservationId: 'hold-repair-17' }`, and `node client.ts repairWithChild 18` completes too.
 5. In `parts-workflows.ts` and `parts-handler.ts`, replace `reservePartWorkflow` with `holdPartWorkflow` and restart the Parts Workers.

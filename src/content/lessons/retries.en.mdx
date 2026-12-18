@@ -92,7 +92,7 @@ It waits 1 s, doubling each time up to 100 s, with no attempt limit.
 If the Worker process crashes (`kill -9`, the machine goes down):
 
 <Options ask="What was the dying Worker running?">
-  <Option name="orderPart">
+  <Option name="`orderPart`">
 
     Worker B keeps counting: part at 31 s, as with no crash.
 
@@ -112,7 +112,7 @@ If the Worker process crashes (`kill -9`, the machine goes down):
     </Timeline>
 
   </Option>
-  <Option name="orderPartByHand">
+  <Option name="`orderPartByHand`">
 
     The loop starts over when its 1-minute Start-To-Close runs out: part at 92 s.
 
@@ -150,7 +150,7 @@ LastFailure         {"message":"The supplier
                     answered 503", …
 ```
 
-<h2 id="stop">Stop what is permanent; give what is transient a deadline</h2>
+<h2 id="stop">Stop what is&nbsp;permanent; give&nbsp;what&nbsp;is&nbsp;transient a&nbsp;deadline</h2>
 
 If you throw an ordinary `Error` for `x2000`, attempt 9 comes at 227 s, and from then on, one every 100 s. Two ways stop it:
 

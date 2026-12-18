@@ -63,7 +63,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
 
     <Timeline title="Sin controles" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
-        <Span from={0} to={12.3} />
+        <Span from={0} to={12.3} as="done" />
       </Track>
       <Track name="Sur, 3">
         <Span from={1.1} to={12.3} as="wait">espera</Span>
@@ -82,13 +82,13 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
 
     <Timeline title="Con la sucursal como clave" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
-        <Span from={0} to={13.6} />
+        <Span from={0} to={13.6} as="done" />
       </Track>
       <Track name="Sur, 3">
-        <Span from={1.2} to={2.7} as="done">por turnos</Span>
+        <Span from={1.2} to={2.7} as="done" />
       </Track>
       <Track name="Centro, 3">
-        <Span from={1.2} to={2.9} as="done">por turnos</Span>
+        <Span from={1.2} to={2.9} as="done" />
       </Track>
     </Timeline>
 
@@ -99,7 +99,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
 
     <Timeline title="Con `sur-1` en prioridad 1" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
-        <Span from={0} to={12.5} />
+        <Span from={0} to={12.5} as="done" />
       </Track>
       <Track name="sur-1">
         <Span from={1.2} to={1.5} as="done" />
@@ -121,7 +121,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
 
     <Timeline title="Con un límite de 2 tareas por segundo" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
-        <Span from={0} to={29.2} />
+        <Span from={0} to={29.2} as="done" />
       </Track>
       <Track name="Sur, 3">
         <Span from={1.2} to={29.5} as="wait">espera</Span>
@@ -170,7 +170,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
     <tr>
       <th scope="row">Slots en una cola propia</th>
       <td>Un proveedor que acepta N a la vez</td>
-      <td>Lo que pasa de N</td>
+      <td>Lo que pasa de&nbsp;N</td>
     </tr>
   </tbody>
 </table>

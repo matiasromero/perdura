@@ -23,15 +23,15 @@ Cada paso del Workflow deja un Event al pedirse:
   <tbody>
     <tr>
       <th scope="row">`await createQuote(id)`</th>
-      <td>Activity<wbr />Task<wbr />Scheduled, de `createQuote`</td>
+      <td>`ActivityTaskScheduled`, de `createQuote`</td>
     </tr>
     <tr>
       <th scope="row">`await sleep('3 days')`</th>
-      <td>TimerStarted</td>
+      <td>`TimerStarted`</td>
     </tr>
     <tr>
       <th scope="row">`await remindCustomer(id, quote)`</th>
-      <td>Activity<wbr />Task<wbr />Scheduled, de `remindCustomer`</td>
+      <td>`ActivityTaskScheduled`, de `remindCustomer`</td>
     </tr>
   </tbody>
 </table>

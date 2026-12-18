@@ -50,7 +50,7 @@ La ficha se abre a nombre de Ana, Ana le pasa el teléfono a Bruno, y Bruno lo t
   options={["Los 55 de la primera y los de la segunda.", "Solo los de la segunda, desde el que trae la ficha.", "Solo los de las 5 visitas, sin el que trae la ficha."]}
   right={2}
 >
-  Cada ejecución tiene su propio historial. El replay empieza por `WorkflowExecutionStarted`, con `{ owner: 'Bruno', visits: 10 }`, y sigue con las 5 visitas. Los 55 Events quedan en la ejecución cerrada.
+  Cada ejecución tiene su propio historial. El replay empieza por `WorkflowExecutionStarted`, que trae la ficha con Bruno y 10 visitas, y sigue con las 5 visitas. Los 55 Events quedan en la ejecución cerrada.
 
   <EventHistory of="continue-as-new/run-2" explained brief caption="device-17, segunda ejecución" />
 
@@ -61,7 +61,7 @@ La ficha se abre a nombre de Ana, Ana le pasa el teléfono a Bruno, y Bruno lo t
   options={["Los dos llegan a la segunda ejecución.", "El mostrador ve la segunda; la visita falla.", "El mostrador ve la primera; la visita llega a la segunda."]}
   right={2}
 >
-  El Workflow Id lleva a la ejecución más reciente: el mostrador ve `{ owner: 'Bruno', visits: 15 }`. El Run Id nombra una sola ejecución, ya cerrada (<Lesson to="workflow-id" />), y la Signal termina en `workflow execution already completed`.
+  El Workflow Id lleva a la ejecución más reciente: el mostrador ve la ficha con Bruno y 15 visitas. El Run Id nombra una sola ejecución, ya cerrada (<Lesson to="workflow-id" />), y la Signal termina en `workflow execution already completed`.
 </Question>
 
 Ahora alguien borra la línea `await condition(allHandlersFinished)` de este código:
@@ -176,7 +176,12 @@ temporal server start-dev \
 ```
 
 1. En otra terminal, inicia el Worker con `node worker.ts`.
-2. En una tercera, ejecuta `node client.ts`. Al final muestra `{ owner: 'Bruno', visits: 15 }`.
+2. En una tercera, ejecuta `node client.ts`. Al final muestra la ficha:
+
+```text
+{ owner: 'Bruno', visits: 15 }
+```
+
 3. Ejecuta `temporal workflow list`. `device-17` aparece dos veces: `ContinuedAsNew` y `Running`.
 
 <h2 id="takeaway">Para llevar</h2>

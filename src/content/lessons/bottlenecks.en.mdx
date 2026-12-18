@@ -167,7 +167,7 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
 
 <h2 id="defaults">What a TypeScript Worker comes with</h2>
 
-In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities; the documentation recommends setting them yourself, after measuring. Left unset, the pollers are 5 per task type, never more than the slots. Poller Autoscaling moves them between 1 and 100: on your own server you ask for it (`activityTaskPollerBehavior: { type: 'autoscaling' }`), and Temporal Cloud is turning it on per Namespace; the Workers tab shows if it is on.
+In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities; the documentation recommends setting them yourself, after measuring. Left unset, the pollers are 5 per task type, never more than the slots. Poller Autoscaling moves them between 1 and 100: on your own server you set `type: 'autoscaling'` in `activityTaskPollerBehavior`, and Temporal Cloud is turning it on per Namespace; the Workers tab shows if it is&nbsp;on.
 
 <h2 id="thread">Node runs your Activities on one thread</h2>
 

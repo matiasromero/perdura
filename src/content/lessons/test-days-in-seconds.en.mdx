@@ -127,8 +127,8 @@ What is new is inside `runUntil`: `start()`, `env.sleep('2 days')` and the Signa
       <td>Does it do its job with this data?</td>
     </tr>
     <tr>
-      <th scope="row">The Workflow, with fake Activities</th>
-      <td>The test server</td>
+      <th scope="row">The Workflow</th>
+      <td>The test server, with fake Activities</td>
       <td>Does it decide right in each case and at each moment?</td>
     </tr>
     <tr>
@@ -153,7 +153,7 @@ These tests start from an empty history. They say nothing about repairs still op
 
 - **Test the business decisions, not Temporal.** Every ending of the quote, an Activity that fails for good, the compensations.
 - **Give each test its own Task Queue and Workflow Ids.** Then several tests can use one `createLocal()` server at the same time. With the same Task Queue, a Worker can take another test's tasks; with the same `quote-17`, the second start fails with `WorkflowExecutionAlreadyStartedError`.
-- **Keep the download in your CI cache, with a `ttl`.** Use `executable: { type: 'cached-download', downloadDir, ttl: '30 days' }`. Without `ttl`, the SDK deletes a copy older than one day and downloads it again.
+- **Keep the download in your CI cache, with a `ttl`.** Pass `type: 'cached-download'`, your `downloadDir` and `ttl: '30 days'` in the `executable` option. Without `ttl`, the SDK deletes a copy older than one day and downloads it again.
 
 </Stage>
 

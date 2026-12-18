@@ -46,9 +46,9 @@ npm install @temporalio/workflow@1.28.0
 
 **3. Enciende las piezas.** Cada comando va en su propia terminal, en este orden:
 
-1. `temporal server start-dev` inicia el servicio.
-2. `node worker.ts` inicia el Worker. Espera a que muestre `RUNNING`.
-3. `node client.ts` pide el presupuesto, muestra `phone: 85 USD` y termina.
+- `temporal server start-dev` inicia el servicio.
+- `node worker.ts` inicia el Worker. Espera a que muestre `RUNNING`.
+- `node client.ts` pide el presupuesto, muestra `phone: 85 USD` y termina.
 
 **4. Mira lo que pasó.** Abre la Web UI en `http://localhost:8233`. Ahí está la ejecución `quote-1`, con sus 11 Events.
 
@@ -92,13 +92,13 @@ Predice cada resultado y después compruébalo.
 - **`execute`** inicia la ejecución y espera el resultado. `start`, el que viste en la <Lesson to="who-does-what" />, solo la inicia.
 - **`workflowId`** le da un nombre. Mientras `quote-1` siga abierta, no se puede iniciar otra con ese mismo Workflow Id.
 
-<Note>`Connection.connect()` y el Worker buscan el servicio en `localhost:7233` si no les dices otra cosa. Ahí escucha el servidor de desarrollo.</Note>
-
 <h2 id="trouble">Si algo no funciona</h2>
 
 - **`Failed to connect before the deadline`.** El servidor no está encendido, o usa otro puerto.
 - **El Client no termina.** No hay un Worker encendido, o pregunta en otra Task Queue: `worker.ts` y `client.ts` tienen que usar el mismo `taskQueue`.
 - **Ves el resultado de antes.** El Worker sigue con el código viejo. Reinícialo.
+
+<Note>`Connection.connect()` y el Worker buscan el servicio en `localhost:7233` si no les dices otra cosa. Ahí escucha el servidor de desarrollo.</Note>
 
 <h2 id="production">En producción</h2>
 

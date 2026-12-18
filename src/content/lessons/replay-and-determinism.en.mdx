@@ -23,15 +23,15 @@ Each step of the Workflow leaves an Event when it is asked for:
   <tbody>
     <tr>
       <th scope="row">`await createQuote(id)`</th>
-      <td>Activity<wbr />Task<wbr />Scheduled, for `createQuote`</td>
+      <td>`ActivityTaskScheduled`, for `createQuote`</td>
     </tr>
     <tr>
       <th scope="row">`await sleep('3 days')`</th>
-      <td>TimerStarted</td>
+      <td>`TimerStarted`</td>
     </tr>
     <tr>
       <th scope="row">`await remindCustomer(id, quote)`</th>
-      <td>Activity<wbr />Task<wbr />Scheduled, for `remindCustomer`</td>
+      <td>`ActivityTaskScheduled`, for `remindCustomer`</td>
     </tr>
   </tbody>
 </table>

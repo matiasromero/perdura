@@ -2,7 +2,7 @@
 
 <h2 id="two-scans">Dos lecturas de la misma etiqueta</h2>
 
-En el mostrador del taller, cada equipo lleva una etiqueta con un número. Al escanearla, el programa del mostrador inicia la reparación. Dos empleados escanean la etiqueta 17 casi a la vez, o uno hace doble clic.
+En el mostrador del taller, cada equipo lleva una etiqueta con un número. Al escanearla, el programa del mostrador inicia la reparación. Dos empleados escanean la etiqueta&nbsp;17 casi a la vez, o uno hace doble&nbsp;clic.
 
 Estas dos versiones del programa solo difieren en el `workflowId`, el nombre del proceso:
 
@@ -53,7 +53,7 @@ Workflow Id repair-17
 Run Id 01a28664-a7ee-76f1-9a1a-b1678b6a4fc6
 ```
 
-Otro empleado escanea la etiqueta 17. Lo que recibe su programa se elige con una línea más, debajo de `workflowId`: la **Conflict Policy**.
+Otro empleado escanea la etiqueta&nbsp;17. Lo que recibe su programa se elige con una línea más, debajo de `workflowId`: la **Conflict Policy**.
 
 ```ts
   workflowId: 'repair-17',
@@ -157,9 +157,9 @@ Por defecto, `repair-17` puede empezar de nuevo en cuanto termine: el servicio e
 
 Una ejecución cerrada se guarda durante el **Retention Period** de su Namespace, el espacio donde viven tus ejecuciones (<Lesson to="namespaces-and-task-queues" />): 24 horas en el servidor de desarrollo. Después se borra, con un retraso al azar de minutos. Desde entonces, `REJECT_DUPLICATE` no tiene con qué comparar. Lo que nunca deba repetirse, anótalo en tu base de datos.
 
-<h2 id="run-id">El Workflow Id nombra el proceso, el Run Id una ejecución</h2>
+<h2 id="run-id">El Workflow&nbsp;Id nombra el proceso, el Run&nbsp;Id una ejecución</h2>
 
-Con `TERMINATE_EXISTING`, `repair-17` quedó con dos ejecuciones, cada una con su **Run Id**. La primera:
+Con `TERMINATE_EXISTING`, `repair-17` quedó con dos ejecuciones, cada una con su **Run&nbsp;Id**. La primera:
 
 <EventHistory of="workflow-id/first-run" explained brief caption="repair-17, la ejecución terminada" />
 

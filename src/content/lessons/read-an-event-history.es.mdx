@@ -161,7 +161,12 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`.
 3. En una tercera, ejecuta `node client.ts`. El Client inicia las cuatro reparaciones de esta lección. El Worker empieza a avisar que `orderPart` falla: es la tablet.
-4. Lee un historial con `temporal workflow show --workflow-id repair-phone`. Para ver también los datos de cada Event, agrega `--detailed`.
+4. Lee un historial con el comando de abajo. Para ver también los datos de cada Event, agrega `--detailed`.
+
+```bash
+temporal workflow show \
+  --workflow-id repair-phone
+```
 
 En `http://localhost:8233` están las mismas cuatro, con su historial.
 
@@ -171,7 +176,13 @@ La tablet sigue abierta, así que todavía puede terminar bien.
 
 1. En `activities.ts`, borra la línea de `'tablet'`.
 2. Reinicia el Worker y espera el próximo intento. Puede tardar hasta 100 segundos, el intervalo máximo por defecto entre reintentos.
-3. Ejecuta `temporal workflow show --workflow-id repair-tablet --detailed`.
+3. Ejecuta:
+
+```bash
+temporal workflow show \
+  --workflow-id repair-tablet \
+  --detailed
+```
 
 El historial sigue desde donde estaba. El Event 12 tiene el número del intento que funcionó y el último error, y el 17 es la espera de dos días. No tuviste que iniciar nada de nuevo.
 

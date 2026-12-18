@@ -129,7 +129,7 @@ Con `maximumAttempts: 1` no hay intento 2. Con la respuesta perdida queda un cob
 
 <Question
   ask="La clave de `chargeCard` es el Run Id más el Activity Id. El Workflow `charge-17` termina con un cobro, y alguien ejecuta `node client.ts` otra vez. ¿Cuántos cobros hay?"
-  options={["Uno: la clave no cambia entre intentos.", "Dos: la nueva ejecución tiene otro Run Id.", "Uno: Temporal no repite un Workflow Id."]}
+  options={["Uno: la clave no cambia entre intentos.", "Dos: la nueva ejecución tiene otro Run\u00a0Id.", "Uno: Temporal no repite un Workflow\u00a0Id."]}
   right={2}
 >
   La primera ejecución terminó y, con la Reuse Policy por defecto, el mismo Workflow Id inicia otra, con otro Run Id y otra clave.

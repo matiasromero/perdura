@@ -159,7 +159,7 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 
 <h2 id="extend">Agrega un paso</h2>
 
-El taller también agenda al mensajero que devuelve el equipo. `activities.ts` ya tiene `bookCourier` y `cancelCourier`. En `workflows.ts`, agrega `bookCourier` al primer `proxyActivities` y `cancelCourier` al segundo. En `repairWorkflow`, pon estas dos líneas antes de `undo.push(() => refundCard(id));`:
+El taller también agenda al mensajero que devuelve el equipo. `activities.ts` ya tiene `bookCourier` y `cancelCourier`. En `workflows.ts`, agrega `bookCourier` al primer `proxyActivities` y `cancelCourier` al segundo. En `repairWorkflow`, pon estas dos líneas antes de la que anota `refundCard`:
 
 ```ts
 undo.push(() => cancelCourier(id));

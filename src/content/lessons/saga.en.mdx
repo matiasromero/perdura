@@ -159,7 +159,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 <h2 id="extend">Add a step</h2>
 
-The workshop also books the courier who returns the device. `activities.ts` already has `bookCourier` and `cancelCourier`. In `workflows.ts`, add `bookCourier` to the first `proxyActivities` and `cancelCourier` to the second. In `repairWorkflow`, put these two lines before `undo.push(() => refundCard(id));`:
+The workshop also books the courier who returns the device. `activities.ts` already has `bookCourier` and `cancelCourier`. In `workflows.ts`, add `bookCourier` to the first `proxyActivities` and `cancelCourier` to the second. In `repairWorkflow`, put these two lines before the one that writes down `refundCard`:
 
 ```ts
 undo.push(() => cancelCourier(id));

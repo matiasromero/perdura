@@ -6,7 +6,7 @@ The workshop opens a file for each device: `device-17` is Ana's phone. It record
 
 In this example, each visit left four Events: the Signal and a Worker turn. A busy file, one for a device that comes in every day, gets 30 Signals a week: 120 Events. In about six years it reaches 10,000 Signals, the limit from <Lesson to="signal-query-update" />, and **the service rejects the rest**. Past 51,200 Events, **the service terminates the execution** (<Lesson to="read-an-event-history" />). Long before that, every Worker that picks it up replays all those Events.
 
-<h2 id="chain">One Workflow Id, several runs</h2>
+<h2 id="chain">One Workflow&nbsp;Id, several runs</h2>
 
 **Continue-As-New closes the run and opens another one with the same Workflow Id, a fresh history and the state you hand it.** The last three lines do it:
 
@@ -50,7 +50,7 @@ The file opens in Ana's name, Ana gives the phone to Bruno, and he brings it in 
   options={["The 55 of the first run and those of the second.", "Only those of the second, from the one that carries the file.", "Only those of the 5 visits, without the one that carries the file."]}
   right={2}
 >
-  Each run has its own history. The replay starts at `WorkflowExecutionStarted`, with `{ owner: 'Bruno', visits: 10 }`, and goes on through the 5 visits. The 55 Events stay in the closed run.
+  Each run has its own history. The replay starts at `WorkflowExecutionStarted`, which carries the file with Bruno and 10 visits, and goes on through the 5 visits. The 55 Events stay in the closed run.
 
   <EventHistory of="continue-as-new/run-2" explained brief caption="device-17, second run" />
 
@@ -61,7 +61,7 @@ The file opens in Ana's name, Ana gives the phone to Bruno, and he brings it in 
   options={["Both reach the second run.", "The desk sees the second run; the visit fails.", "The desk sees the first run; the visit reaches the second."]}
   right={2}
 >
-  The Workflow Id leads to the latest run: the desk sees `{ owner: 'Bruno', visits: 15 }`. The Run Id names one run, already closed (<Lesson to="workflow-id" />), and the Signal ends in `workflow execution already completed`.
+  The Workflow Id leads to the latest run: the desk sees the file with Bruno and 15 visits. The Run Id names one run, already closed (<Lesson to="workflow-id" />), and the Signal ends in `workflow execution already completed`.
 </Question>
 
 Now someone deletes the line `await condition(allHandlersFinished)` from this code:
@@ -96,7 +96,7 @@ A Signal that arrives during the close is not lost: the service rejects the clos
   <caption>What happened to work in progress when the run changed</caption>
   <thead>
     <tr>
-      <th scope="col">In progress</th>
+      <th scope="col">In&nbsp;progress</th>
       <th scope="col">What happened to it</th>
     </tr>
   </thead>
@@ -176,7 +176,12 @@ temporal server start-dev \
 ```
 
 1. In another terminal, start the Worker with `node worker.ts`.
-2. In a third one, run `node client.ts`. At the end it shows `{ owner: 'Bruno', visits: 15 }`.
+2. In a third one, run `node client.ts`. At the end it shows the file:
+
+```text
+{ owner: 'Bruno', visits: 15 }
+```
+
 3. Run `temporal workflow list`. `device-17` shows up twice: `ContinuedAsNew` and `Running`.
 
 <h2 id="takeaway">Takeaways</h2>

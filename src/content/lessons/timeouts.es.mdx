@@ -134,17 +134,17 @@ Alguien sube `startToCloseTimeout` a 1 minuto, para no cortar a un proveedor len
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Schedule-<wbr />To-<wbr />Start</th>
+      <th scope="row">Schedule-To-Start</th>
       <td>Termina la Activity, sin reintentos</td>
       <td>Sin límite</td>
     </tr>
     <tr>
-      <th scope="row">Start-<wbr />To-<wbr />Close</th>
+      <th scope="row">Start-To-Close</th>
       <td>Termina el intento; puede haber otro</td>
       <td>Toma el valor de Schedule-To-Close</td>
     </tr>
     <tr>
-      <th scope="row">Schedule-<wbr />To-<wbr />Close</th>
+      <th scope="row">Schedule-To-Close</th>
       <td>Termina la Activity, sin reintentos</td>
       <td>Sin límite</td>
     </tr>
@@ -171,7 +171,7 @@ no part (TIMEOUT): SCHEDULE_TO_CLOSE
 no part (TIMEOUT): Supplier down
 ```
 
-En los dos, `retryState` es `TIMEOUT`: el plazo cortó los reintentos. En el caso 2, la Activity seguía en la cola, y la causa es un `TimeoutFailure` con su tipo. En el 3, la causa es el último error: las esperas entre intentos se duplican (<Lesson to="retries" />), y a los 63 s el servicio paró: el siguiente empezaría pasados los 2 minutos.
+En los dos, `retryState` es `TIMEOUT`: el plazo cortó los reintentos. En el caso 2, la Activity seguía en la cola, y la causa es un `TimeoutFailure` de tipo `SCHEDULE_TO_CLOSE`. En el 3, la causa es el último error: las esperas entre intentos se duplican (<Lesson to="retries" />), y a los 63 s el servicio paró: el siguiente empezaría pasados los 2 minutos.
 
 <h2 id="still-running">Un timeout no detiene tu código</h2>
 
