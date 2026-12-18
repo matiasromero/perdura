@@ -296,3 +296,36 @@ test("a block is no Tab stop: its lines fit, so there is nothing to scroll", asy
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "the complete project" })).toBeFocused();
 });
+
+test("two listings side by side start at the same height, each as tall as its code", async ({
+  page,
+}) => {
+  await page.goto("/en/learn/durable-timers/");
+  const figures = page.getByRole("figure").filter({ has: page.locator("pre") });
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The caption names the file and the declaration, and the block the file.
+    await expect(figures.locator("figcaption")).toHaveText([
+      "cron.ts · everyTenMinutes",
+      "workflows.ts · quoteWorkflow",
+    ]);
+    await expect(figures.locator('pre[aria-label="cron.ts"]')).toHaveCount(1);
+    await expect(figures.locator('pre[aria-label="workflows.ts"]')).toHaveCount(1);
+    // Each name of the caption stays on one line.
+    for (const name of await figures.locator("figcaption code").all())
+      expect(await name.evaluate((name) => name.getClientRects().length), `at ${width}px`).toBe(1);
+    // Each figure ends where its code ends.
+    for (const figure of await figures.all()) {
+      const box = (await figure.boundingBox())!;
+      const pre = (await figure.locator("pre").boundingBox())!;
+      expect(Math.abs(box.y + box.height - (pre.y + pre.height)), `at ${width}px`).toBeLessThan(2);
+    }
+  }
+  // Side by side, both start at the same height, and the shorter one is shorter.
+  const [left, right] = await figures.locator("pre").evaluateAll((blocks) =>
+    blocks.map((block) => block.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  expect(right.x).toBeGreaterThan(left.x + left.width);
+  expect(right.y).toBe(left.y);
+  expect(right.height).not.toBe(left.height);
+});

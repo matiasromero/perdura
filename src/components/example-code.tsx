@@ -65,6 +65,14 @@ export function ExampleCode({ file, only }: { file: string; only?: string }) {
     <figure className={styles.figure}>
       <figcaption>
         <code>{name}</code>
+        {/* Two listings of one file can stand one under the other: what tells
+            them apart is said too. */}
+        {only && (
+          <>
+            <span aria-hidden="true"> · </span>
+            <code>{only}</code>
+          </>
+        )}
       </figcaption>
       <pre aria-label={name}>
         <code>

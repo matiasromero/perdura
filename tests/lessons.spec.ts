@@ -500,7 +500,11 @@ test("lesson 1.2 compares two functions that only differ in their name", async (
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}/learn/workflows-and-activities/`);
-      await expect(page.locator("figcaption")).toHaveText(["workflows.ts", "activities.ts"]);
+      // Each names its file and the function it shows.
+      await expect(page.locator("figcaption")).toHaveText([
+        "workflows.ts · repairWorkflow",
+        "activities.ts · handleRepair",
+      ]);
       const listings = page.getByRole("figure").locator("pre");
       const [workflow, activity] = await listings.allTextContents();
       expect(workflow).toMatch(/^export async function repairWorkflow\([^]*\n}\n$/);
@@ -680,7 +684,7 @@ test("the practice of 1.3 shows three histories and does not give the answer awa
 }) => {
   await page.goto("/es/learn/read-an-event-history/practice/");
   await expect(page.locator("figcaption")).toHaveText([
-    "workflows.ts",
+    "workflows.ts · repairWorkflow",
     "repair-phone",
     "repair-tablet",
     "repair-console",
