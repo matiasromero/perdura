@@ -33,9 +33,9 @@ La primera idea es terminarlas todas y empezar de nuevo. Eso repite cada paso qu
   </tbody>
 </table>
 
-Un **Reset** termina la ejecución y abre otra con el mismo Workflow Id. La nueva copia el historial hasta el punto que eliges, y desde ahí el Worker ejecuta el código otra vez.
+Un **Reset** termina la ejecución, si sigue abierta, y abre otra con el mismo Workflow Id. La nueva copia el historial hasta el punto que eliges, y desde ahí el Worker ejecuta el código otra vez.
 
-**Si el error está solo en el código, cambia el código y las ejecuciones siguen solas. Si quedó escrito en el historial, el código correcto lo vuelve a leer: hay que rehacer esa parte.**
+**Si el error está solo en el código, cambia el código y las ejecuciones siguen solas. Si quedó escrito en el historial, el código correcto lo vuelve a leer (<Lesson to="replay-and-determinism" />): hay que rehacer esa parte.**
 
 </Stage>
 
@@ -79,7 +79,7 @@ La reparación 18 empezó con la 2.0 y espera la aprobación. Su historial está
   options={["85 USD: la 1.0 tiene el `findPrice` correcto.", "8.500 USD: el precio sale del historial.", "Nada: la 1.0 no coincide con su historial."]}
   right={2}
 >
-  En el replay, la 1.0 toma el 8500 del Event 7 sin ejecutar `findPrice`. Y no se atasca: el cambio de la 2.0 está después de la aprobación, adonde la 18 no llegó. En una prueba, cobró 8.500 USD.
+  En el replay, la 1.0 toma el 8500 del Event 7 sin ejecutar `findPrice`. Y no se atasca: el cambio de la 2.0 está después de la aprobación, adonde la 18 no llegó.
 </Question>
 
 <Question
@@ -123,15 +123,13 @@ La reparación 18 empezó con la 2.0 y espera la aprobación. Su historial está
 
 <h2 id="reset">Un Reset rehace todo lo que sigue al punto</h2>
 
-En la 18 nueva, el Event 4 lleva el motivo, con tu usuario delante si usas el CLI.
-
 - **El punto es un turno del Worker:** el último `WorkflowTaskCompleted` antes del primer Event incorrecto. `--type FirstWorkflowTask` elige el primero; `--event-id`, cualquier otro.
-- **No deshace nada afuera.** Si el punto queda antes de `chargeCard`, hay un segundo cobro, salvo que la Activity envíe la clave de la <Lesson to="idempotency" />.
+- **No deshace nada afuera.** Si el punto queda antes de `chargeCard`, hay un segundo cobro, salvo que la Activity envíe una clave hecha con un dato del negocio (<Lesson to="idempotency" />): el Run Id, o un `uuid4()` creado después del punto, cambia con la ejecución nueva.
 - **Las Signals posteriores se copian,** por defecto justo después del punto. En una prueba, la aprobación de los 8.500 USD quedó antes del presupuesto de 85, y se pidió el repuesto sin una aprobación nueva. `--reapply-exclude Signal` lo evita.
 
 <h2 id="many">Con 40, cuéntalas primero</h2>
 
-Las de 8.500 USD ejecutaron `findPrice` con la 2.0. La consulta las aproxima por `StartTime`, desde un poco antes del despliegue hasta la vuelta atrás. En una prueba, 3:
+Las de 8.500 USD ejecutaron `findPrice` con la 2.0. La consulta las aproxima por `StartTime`, desde un poco antes del despliegue hasta la vuelta atrás. Las horas y la salida son de una prueba:
 
 ```bash
 q="ExecutionStatus='Running'
@@ -223,7 +221,7 @@ temporal workflow reset \
   options={["Se devuelven: el historial nuevo ya no los tiene.", "Siguen hechos, y cada ejecución nueva cobra otra vez.", "Nada: una ejecución cerrada no se puede resetear."]}
   right={2}
 >
-  En una prueba, la cerrada siguió como Completed, y la nueva, con las Signals copiadas, cobró 85 USD: dos cobros. El remedio es un reembolso.
+  En una prueba sin clave, la cerrada siguió como Completed, y la nueva cobró 85 USD: dos cobros.
 </Question>
 
 <Question
@@ -231,12 +229,12 @@ temporal workflow reset \
   options={["Publicas una corrección que coincide con el historial: siguen solas.", "Un Reset al primer turno: sin él, siguen atascadas.", "Las terminas y empiezas de nuevo: no hay otra salida."]}
   right={1}
 >
-  El historial está bien: basta con corregir el código. Un Reset también sirve, pero repite el mensaje y el pedido del repuesto.
+  El historial está bien: basta con una corrección que coincida con él, como un patch (<Lesson to="patching" />). Un Reset también sirve, pero repite el mensaje y el pedido del repuesto.
 </Question>
 
 <h2 id="run">Rompe y recupera dos reparaciones</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/recover-from-a-bad-deploy">examples/recover-from-a-bad-deploy</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/recover-from-a-bad-deploy">examples/recover-from-a-bad-deploy</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, ejecuta `node worker.ts 1.0`. En una tercera, `node client.ts 17` y `temporal workflow signal --workflow-id repair-17 --name approve`. El Worker muestra `orderPart 17`.

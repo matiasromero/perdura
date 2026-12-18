@@ -2,7 +2,7 @@
 
 <h2 id="deadline">Three days to answer</h2>
 
-The shop sends the quote for repair 17. The customer has three days to approve it: after the first day they get a reminder, and on the third the quote expires.
+The shop sends the quote for repair 17. Until now it reminded the customer after three days. From today, since part prices change, the customer has three days to approve it: after the first day they get a reminder, and after the third the quote expires.
 
 Without Temporal, that is usually a cron job every 10 minutes and a table with the sending date and one column per step. With Temporal, it is a function with two waits:
 
@@ -14,7 +14,7 @@ Without Temporal, that is usually a cron job every 10 minutes and a table with t
 Both do the job. What changes is **where the "until when" lives**:
 
 - **In the cron job, it lives in your table.** Every 10 minutes, your code works out again which quotes are due, and writes down what it did.
-- **In the Workflow, it lives in the Temporal Service.** `sleep(remindAfter)` asks it for a **Timer**. The service saves when it expires and, at that time, wakes the Workflow up with whatever Worker is running. Meanwhile, no process of yours is waiting.
+- **In the Workflow, it lives in the Temporal Service.** `sleep(remindAfter)` asks it for a **Timer**. The service saves when it fires and, at that time, wakes the Workflow up with whatever Worker is running. Meanwhile, no process of yours is waiting.
 
 <Note>Neither version checks yet whether the customer answered. Waiting for "the answer or three days, whichever comes first" is `condition` with a timeout, in <Lesson to="signal-query-update" />.</Note>
 
@@ -22,7 +22,7 @@ Both do the job. What changes is **where the "until when" lives**:
 
 <Stage name="practice">
 
-<h2 id="predict">When it expires, there is no Worker</h2>
+<h2 id="predict">When the Timer fires, there is no Worker</h2>
 
 Repair 17, now as a Workflow. Worker A creates the quote and shuts down at hour 12. Worker B starts at hour 36.
 
@@ -45,7 +45,7 @@ Repair 17, now as a Workflow. Worker A creates the quote and shuts down at hour 
   options={["At hour 24.", "At hour 36.", "At hour 60.", "Never."]}
   right={2}
 >
-  The Timer expired at hour 24, with no Workers. But the reminder is your code, and the service does not have it: it went out when Worker B took the task.
+  The Timer fired at hour 24, with no Workers. But the reminder is your code, and the service does not have it: it went out when Worker B took the task.
 </Question>
 
 <Question
@@ -68,7 +68,7 @@ Repair 17, now as a Workflow. Worker A creates the quote and shuts down at hour 
 
 <Stage name="explanation">
 
-<h2 id="fired">The Timer expires on time; your code goes on when there is a Worker</h2>
+<h2 id="fired">The Timer fires on time; your code goes on when there is a Worker</h2>
 
 This happened in a real run, with 30 seconds for each day:
 
@@ -82,7 +82,7 @@ This happened in a real run, with 30 seconds for each day:
     <Span from={84} to={84} as="done">`expireQuote`</Span>
   </Track>
   <Track name="Timers" saved>
-    <Span from={0} to={24} as="wait">`1 day`, expires on time</Span>
+    <Span from={0} to={24} as="wait">`1 day`, fires on time</Span>
     <Span from={36} to={84} as="wait">`2 days`, from the reminder</Span>
   </Track>
   <Track name="Task Queue" saved>
@@ -90,7 +90,7 @@ This happened in a real run, with 30 seconds for each day:
   </Track>
 </Timeline>
 
-`sleep` does not wait inside your process. It leaves a `TimerStarted` with the duration in the history, and the service saves when it expires. At that time it writes `TimerFired`, with or without Workers, and puts a task in the Task Queue. Your code goes on when a Worker takes it.
+`sleep` does not wait inside your process. It leaves a `TimerStarted` with the duration in the history, and the service saves when it fires. At that time it writes `TimerFired`, with or without Workers, and puts a task in the Task Queue. Your code goes on when a Worker takes it.
 
 Three rules follow:
 
@@ -136,7 +136,7 @@ A loop that asks and sleeps adds Events on every round, five for the `sleep` alo
 
 - **If the deadline is a date, wait until that date.** To expire 72 h after the quote even when the reminder goes out late, wait for what is left: `sleep(expiresAt - Date.now())`. In a Workflow, `Date.now()` gives the time of the Worker's turn, the same on every replay.
 - **Work out business dates in the Client.** "Tomorrow at 9 at the branch" depends on its time zone and on daylight saving time. Pass the instant in the Workflow's input.
-- **Spread the expiries.** A thousand quotes sent at 9:00 with `sleep('1 day')` wake up together the next day, and so do their messages. Give each one a different offset.
+- **Spread the Timers over time.** A thousand quotes sent at 9:00 with `sleep('1 day')` wake up together the next day, and their reminders go out together. Give each one a different offset.
 
 </Stage>
 
@@ -149,15 +149,15 @@ A loop that asks and sleeps adds Events on every round, five for the `sleep` alo
   options={["They are lost.", "They go out around 9:20.", "They go out at 9:10 the next day."]}
   right={2}
 >
-  The Timers expire at 9:10 and their tasks wait in the Task Queue. They go out when the Workers come back, all together.
+  The Timers fire at 9:10 and their tasks wait in the Task Queue. They go out when the Workers come back, all together.
 </Question>
 
 <Question
   ask="A Workflow waits 30 days before renewing a warranty. What does it need from your Workers during those days?"
-  options={["That one stays running.", "Nothing, until it expires.", "That they check the Timer now and then."]}
+  options={["That one stays running.", "Nothing, until the Timer fires.", "That they check the Timer now and then."]}
   right={2}
 >
-  You can restart or replace them during the wait. When the Timer expires, any Worker of the Task Queue goes on.
+  You can restart or replace them during the wait. When the Timer fires, any Worker of the Task Queue goes on.
 </Question>
 
 <Question
@@ -170,21 +170,21 @@ A loop that asks and sleeps adds Events on every round, five for the `sleep` alo
 
 <h2 id="run">Stop the Worker during the wait</h2>
 
-It is optional, and easier on a computer. The project is in <Repository path="examples/durable-timers">examples/durable-timers</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/durable-timers">examples/durable-timers</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Clone the repository, go into that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.
 3. In a third one, run `node client.ts 30s 60s`: 30 seconds instead of one day, and 60 instead of two. The Worker shows the time and `createQuote 17`.
 4. Stop the Worker with `Ctrl+C` right away. A minute after step 3, start it again.
 
 The Worker shows `remindCustomer` as soon as it starts, and `expireQuote` 60 seconds later. Run `temporal workflow show -w quote-17`: the first `TimerFired` has the time of `createQuote` plus 30 seconds, before the Worker came back. The times are in UTC, like the Worker's.
 
-<Note>A `WorkflowTaskTimedOut` may appear: for 10 seconds, the service kept the task for the Worker you stopped.</Note>
+<Note>A `WorkflowTaskTimedOut` may appear: for 10 seconds, the SDK's default, the service kept the task for the Worker you stopped.</Note>
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. `sleep` asks the service for a Timer, and the service saves when it expires. No process of yours waits.
-2. The Timer expires on time, and your code goes on when there is a Worker: the duration is a minimum.
+1. `sleep` asks the service for a Timer, and the service saves when it fires. No process of yours waits.
+2. The Timer fires on time, and your code goes on when there is a Worker: the duration is a minimum.
 3. Each wait counts from when the code reaches it, and a running Timer does not change.
 
 </Stage>

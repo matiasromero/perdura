@@ -137,13 +137,13 @@ The **Parent Close Policy** of each child decides what happens to it when the pa
 - **`ABANDON`:** it lets the child go on. With the parent terminated, the 12 children completed their diagnosis.
 - **`REQUEST_CANCEL`:** it asks the child to cancel, and the child's code can clean up (<Lesson to="cancel-or-terminate" />).
 
-None of them covers a child that has not started. `executeChild`, the one in the example, waits for the result. `startChild` only starts it, and if the parent completes without an `await` on it, the child never starts, even with `ABANDON`.
+None of them covers a child that has not started. `executeChild`, the one in the example, waits for the result. `startChild` only starts it, and if the parent completes without an `await` on `startChild`, the child never starts, even with `ABANDON`.
 
 <Note>Canceling the parent is another matter: the SDK cancels its children even with `ABANDON`, unless you also give them `cancellationType: 'ABANDON'`.</Note>
 
 <h2 id="one-fails">If one of the twelve fails</h2>
 
-`Promise.all` rejects as soon as one fails and does not stop the others: with `laptop-7` failing for good, the parent failed at once and the Worker diagnosed the other 11 for nothing. `Promise.allSettled` waits for all and says which one failed.
+`Promise.all` rejects as soon as one fails and does not stop the others: in a run with `laptop-7` failing and no retries, the parent failed at once and the Worker diagnosed the other 11 for nothing. `Promise.allSettled` waits for all and says which one failed.
 
 <h2 id="how-many">How many at once</h2>
 
@@ -154,7 +154,7 @@ An execution accepts 2,000 pending Activities and 2,000 pending children. With 2
 <h2 id="production">In production</h2>
 
 - **When in doubt, use an Activity.** The documentation advises it. In this run, the same work left a quarter of the Events.
-- **Give the child a business Workflow Id,** such as `diagnosis-laptop-7`. If two parents ask for it at once, one fails with `Workflow execution already started`.
+- **Give the child a business Workflow Id,** such as `diagnosis-laptop-7`. If another parent asks for it while it is still open, that start fails with `Workflow execution already started`.
 - **Count the cost of looking.** With children, an error can be in any of thirteen histories.
 
 </Stage>
@@ -172,16 +172,16 @@ An execution accepts 2,000 pending Activities and 2,000 pending children. With 2
 </Question>
 
 <Question
-  ask="The parent fails while its children are in progress. What happens to them?"
-  options={["They go on to the end.", "They fail with the same error.", "The service terminates them."]}
-  right={3}
+  ask="The repair started the warranty as a child, with `ABANDON`. Before the repair ends, you cancel it. What happens to the warranty?"
+  options={["It is canceled too.", "It goes on for its year.", "The service terminates it."]}
+  right={1}
 >
-  Failing also closes the execution, and the default policy terminates the children, as in the practice.
+  When you cancel the repair, the SDK asks its children to cancel before it closes, and `ABANDON` only counts at the close. For the warranty to go on, also give it `cancellationType: 'ABANDON'`.
 </Question>
 
 <h2 id="run">Try it on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/child-workflows">examples/child-workflows</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/child-workflows">examples/child-workflows</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.

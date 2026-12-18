@@ -170,7 +170,7 @@ Lo que hace fallar el paso es `failed`: cuenta los resultados con `error`, y la 
 
 <h2 id="coverage">Un historial prueba solo el camino que recorrió</h2>
 
-Un historial abierto prueba el código hasta donde llegó; uno cerrado, todo su camino. El fallo de repair-18 con el cambio B no es una falsa alarma: al probarlo, una reparación abierta que ya había pedido el repuesto se atascó con el mismo error. Un historial cerrado también falla si agregas un paso al final, y ahí ninguna abierta se atasca: fallarían las Queries sobre esa ejecución cerrada. Conviene guardar:
+Un historial abierto prueba el código hasta donde llegó; uno cerrado, todo su camino. El fallo de repair-18 con el cambio B no es una falsa alarma: en una prueba, al publicar el cambio B, una reparación abierta que ya había pedido el repuesto se atascó con el mismo error. Un historial cerrado también falla si agregas un paso al final, y ahí ninguna abierta se atasca: fallarían las Queries sobre esa ejecución cerrada. Conviene guardar:
 
 - **Uno por cada lugar donde una ejecución puede esperar.** Aquí, la aprobación: es donde están las abiertas cuando publicas.
 - **Uno cerrado por cada final.** Aquí falta uno vencido: un cambio en la rama de `'expired'` pasa `replay.ts` sin que nada lo pruebe.
@@ -193,7 +193,7 @@ Un historial tiene datos reales: argumentos, resultados y nombres de máquinas y
 - **Que el resultado sea correcto.** Eso lo comprueban los tests.
 - **Los cambios dentro de una Activity.** El replay no ejecuta Activities.
 
-No necesita servidor: para esta lección, `replay.ts` tardó menos de 1 s. En GitHub Actions es un paso más:
+No necesita servidor: para esta lección, `replay.ts` tardó entre 1 y 2 s. En GitHub Actions es un paso más:
 
 ```yaml
 - uses: actions/checkout@v4
@@ -234,12 +234,12 @@ No necesita servidor: para esta lección, `replay.ts` tardó menos de 1 s. En Gi
 
 <h2 id="run">Frena un cambio en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/replay-in-ci">examples/replay-in-ci</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/replay-in-ci">examples/replay-in-ci</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`.
 2. Ejecuta `node replay.ts`, sin servidor. Muestra `ok` para los dos historiales.
 3. En `workflows.ts`, mueve la línea `await orderPart(id);` justo debajo de la de `createQuote`. Es el cambio A.
-4. Ejecuta `node replay.ts` otra vez. Muestra `FAIL` para los dos, entre líneas `WARN` del SDK, y `echo $?` imprime `1`.
+4. Ejecuta `node replay.ts` otra vez. Muestra `FAIL` para los dos, entre líneas `INFO` y `WARN` del SDK, y `echo $?` imprime `1`.
 5. Inicia el servidor con `temporal server start-dev` y, en otra terminal, ejecuta `npm test`. Con el mismo cambio, el test pasa.
 
 <h2 id="takeaway">Para llevar</h2>

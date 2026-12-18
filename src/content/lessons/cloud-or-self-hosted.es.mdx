@@ -102,7 +102,7 @@ En producción, el Temporal Service y su base de datos tienen que estar encendid
 
 <h2 id="state">Operar el servicio es cuidar su base</h2>
 
-Cada reparación vive en la base del servicio: su historial, sus Timers, sus tareas. En esta ejecución, el servidor local guardaba esa base en un archivo, y se detuvo mientras `repair-17` esperaba:
+Cada reparación vive en la base del servicio: su historial, sus Timers, sus tareas. En esta prueba, el servidor local guardaba esa base en un archivo, y se detuvo mientras `repair-17` esperaba:
 
 <Timeline title="`repair-17`, con el servidor detenido 70 segundos" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
   <Moment at={5}>se detiene el servidor</Moment>
@@ -189,11 +189,11 @@ Con `TEMPORAL_CONFIG_FILE=temporal.toml` y `TEMPORAL_PROFILE=cloud`, el mismo c�
 
 <h2 id="run">Apaga el servicio en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/cloud-or-self-hosted">examples/cloud-or-self-hosted</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/cloud-or-self-hosted">examples/cloud-or-self-hosted</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con `temporal server start-dev --db-filename repairs.db`.
 2. En otra terminal, ejecuta `node worker.ts`. En una tercera, `node client.ts`: `repair-17` pide el presupuesto y espera un minuto.
-3. Antes del minuto, detén el servidor con Ctrl+C. El Worker muestra avisos `retried`, y `node client.ts 18` falla en unos 10 s con `Failed to connect before the deadline`.
+3. Antes del minuto, detén el servidor con Ctrl+C. El Worker muestra avisos `retried`, y `node client.ts 18` falla en unos 10 s, el plazo por defecto para conectarse, con `Failed to connect before the deadline`.
 4. Pasado el minuto, inicia el servidor con el mismo comando. El Worker muestra `remindCustomer 17 quote-17`.
 5. Detén el servidor e inícialo sin `--db-filename`. Ejecuta `node client.ts 18`, reinicia el servidor igual y `temporal workflow describe -w repair-18` responde `workflow not found`.
 

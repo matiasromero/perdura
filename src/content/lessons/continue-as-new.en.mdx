@@ -4,7 +4,7 @@
 
 The workshop opens a file for each device: `device-17` is Ana's phone. It records every visit and every change of owner, for years. It is a Workflow that receives Signals (<Lesson to="signal-query-update" />) and never ends.
 
-In this example, each visit left four Events in the history: the Signal and one turn of the Worker. A busy file, one for a device that comes in every day, gets 30 messages a week: 120 Events. In about eight years it reaches 51,200 Events, the limit from <Lesson to="read-an-event-history" />, and **the service terminates the execution**. Long before that, every Worker that picks it up replays all those Events.
+In this example, each visit left four Events: the Signal and a Worker turn. A busy file, one for a device that comes in every day, gets 30 Signals a week: 120 Events. In about six years it reaches 10,000 Signals, the limit from <Lesson to="signal-query-update" />, and **the service rejects the rest**. Past 51,200 Events, **the service terminates the execution** (<Lesson to="read-an-event-history" />). Long before that, every Worker that picks it up replays all those Events.
 
 <h2 id="chain">One Workflow Id, several runs</h2>
 
@@ -88,7 +88,7 @@ Now someone deletes the line `await condition(allHandlersFinished)` from this co
 
 In the first run, the suggestion came with the visit at Event 30, and the close at 55: `allHandlersFinished` waited for the text to Bruno. Without that line, the Worker warns with `[TMPRL1102] Workflow finished while a signal handler was still running`. A handler cannot wait for all handlers to finish, since it is one of them: that is why Continue-As-New is called from the main function.
 
-A message that arrives during the close is not lost: the service rejects the close with `UnhandledCommand`, and the Worker gets another turn with it.
+A Signal that arrives during the close is not lost: the service rejects the close with `UnhandledCommand`, and the Worker gets another turn with it.
 
 <h2 id="argument">Only the argument goes across</h2>
 
@@ -133,7 +133,7 @@ $ temporal workflow list
   ContinuedAsNew  device-17   deviceFileWorkflow
 ```
 
-Each closed run keeps its history until the Retention Period runs out. The new one starts with no history to replay: it is the point where it can move to a new version of the code without a patch (<Lesson to="worker-versioning" />).
+Each closed run keeps its history for the Retention Period. The new one starts with no history to replay, so it can move to new code even if the steps change. If Worker Versioning pins it to a version, it moves only on request (Public Preview, <Lesson to="worker-versioning" />).
 
 <h2 id="production">In production</h2>
 
@@ -149,7 +149,7 @@ Each closed run keeps its history until the Retention Period runs out. The new o
 
 <Question
   ask="A Workflow goes through 200,000 old repairs for a report, with one Activity per repair. How do you build it?"
-  options={["In a single run, with a loop that awaits each Activity.", "One page per run, with Continue-As-New and the page number.", "In a single run, with all 200,000 Activities in parallel."]}
+  options={["In a single run, with a loop that awaits each Activity.", "In several runs, one page per run.", "In a single run, with all 200,000 Activities in parallel."]}
   right={2}
 >
   Each Activity leaves several Events, in sequence or in parallel, and 200,000 go far past 51,200. The page number is the state that goes from one run to the next.
@@ -157,7 +157,7 @@ Each closed run keeps its history until the Retention Period runs out. The new o
 
 <Question
   ask="The file waits on `sleep('365 days')` to send the yearly check-up reminder. Halfway through the year, it moves to a new run. What happens to the reminder?"
-  options={["It still arrives, on its date.", "It is lost, unless the new run asks for it again.", "It fires at the moment of the change."]}
+  options={["It arrives on its date.", "It arrives if the new run asks for it.", "It arrives at the moment of the change."]}
   right={2}
 >
   The Timer belonged to the run that closed. Hand over the date in the argument, and let the new run wait for what is left.
@@ -165,7 +165,7 @@ Each closed run keeps its history until the Retention Period runs out. The new o
 
 <h2 id="run">Try it on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/continue-as-new">examples/continue-as-new</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/continue-as-new">examples/continue-as-new</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 Clone the repository, go to that folder and run `npm install`. Start the server with the threshold at 30 Events, so the change happens in seconds:
 
@@ -181,7 +181,7 @@ temporal server start-dev \
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. Continue-As-New closes the run and opens another one with the same Workflow Id and a fresh history.
+1. At the history limit, the service terminates the execution. Continue-As-New closes it first and opens another with the same Workflow Id and a fresh history.
 2. Only the argument reaches the new run. Whatever was in progress stays in the old one.
 3. Change when the service suggests it, and after the handlers finish.
 

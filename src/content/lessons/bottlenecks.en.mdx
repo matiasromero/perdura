@@ -2,19 +2,19 @@
 
 <h2 id="worse">They doubled the Workers and the wait grew</h2>
 
-After a promotion, the repairs wait for their quotes. The team doubles the Workers, and the wait grows. The supplier's API takes five requests at a time and turns the rest away.
+After a promotion, the repairs wait for their quotes. The workshop doubles the Workers, and the wait grows. The supplier's API takes five requests at a time and turns the rest away.
 
-<h2 id="chain">A Task goes through four links</h2>
+<h2 id="chain">A task goes through four links</h2>
 
-For `findPrice` to move, it needs a poller that asks for the Task, a slot that runs it, a machine that keeps up and a supplier that answers. Each one has a signal when it is narrow:
+For `findPrice` to move, it needs a poller that asks for the task, a slot that runs it, a machine that keeps up and a supplier that answers. Each one has a signal when it is narrow:
 
 <Diagram>
   <Programs>
     <Program name="Worker 1">
       Your process, on its machine.
       <Call>“Any work on `repairs`?”</Call>
-      <Piece name="Pollers">They ask for Tasks. Narrow if slots are free and Tasks wait.</Piece>
-      <Piece name="Slots">The Tasks in progress. Narrow if all are taken, CPU is to spare and what you call takes more.</Piece>
+      <Piece name="Pollers">They ask for tasks. Narrow if slots are free and tasks wait.</Piece>
+      <Piece name="Slots">The tasks in progress. Narrow if all are taken, CPU is to spare and what you call takes more.</Piece>
       <Piece name="Machine">Narrow if CPU or memory hits its limit.</Piece>
     </Program>
     <Program name="Worker 2">
@@ -30,8 +30,8 @@ For `findPrice` to move, it needs a poller that asks for the Task, a slot that r
     </Program>
   </Programs>
   <Service name="Temporal Service">
-    Keeps the Tasks and hands them out. It does not run your code.
-    <Piece name="Task Queue">The Tasks waiting for a poller.</Piece>
+    Keeps the tasks and hands them out. It does not run your code.
+    <Piece name="Task Queue">The tasks waiting for a poller.</Piece>
   </Service>
 </Diagram>
 
@@ -47,19 +47,19 @@ The example starts 60 repairs together. Each one calls `findPrice` once, and the
 
 <ExampleCode file="bottlenecks/worker.ts" />
 
-With `node worker.ts 5`, the 60 prices took 24.2 s, and the Worker's CPU never went above 7 %.
+With `node worker.ts 5`, the 60 prices took 24.2 s, and the Worker's CPU never went above 7%.
 
 <Question
   ask="1. What cuts those 24.2 s the most?"
   options={["A second identical Worker.", "20 slots in the same Worker.", "20 pollers in the same Worker."]}
   right={2}
 >
-  The 5 slots were the narrow link, and the machine had room to spare. A second Worker adds only 5 slots: 12.4 s. With 20 pollers, it took the same time: without a free slot, the Worker does not ask for Tasks.
+  The 5 slots were the narrow link, and the machine had room to spare. A second Worker adds only 5 slots: 12.4 s. With 20 pollers, it took the same time: without a free slot, the Worker does not ask for tasks.
 </Question>
 
 <Question
   ask="2. Now the supplier takes 5 at a time and turns the rest away with a 429, which makes `findPrice` fail. What about 20 slots?"
-  options={["About 6 s: as with no limit.", "About 24 s: the extra is turned away.", "Several minutes: each rejection waits."]}
+  options={["The same as with no limit: nothing waits.", "About 24 s: the extra is turned away.", "Several minutes: each rejection waits."]}
   right={3}
 >
   With 20 slots or with two Workers of 5: 629.4 s and 385 rejected requests. Each rejection waits for its retry.
@@ -123,7 +123,7 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
 <h2 id="signals">Each link has its signal</h2>
 
 <table>
-  <caption>What you see, which link it is and what you change (metrics without the temporal_ prefix)</caption>
+  <caption>What you see, which link it is and what you change (CPU of the Worker process; metrics without the temporal_ prefix)</caption>
   <thead>
     <tr>
       <th scope="col">What you see</th>
@@ -148,7 +148,7 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
       <td>Workers on other machines</td>
     </tr>
     <tr>
-      <th scope="row">Free slots, low CPU, Tasks waiting</th>
+      <th scope="row">Free slots, low CPU, tasks waiting</th>
       <td>Pollers</td>
       <td>More pollers</td>
     </tr>
@@ -167,11 +167,11 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
 
 <h2 id="defaults">What a TypeScript Worker comes with</h2>
 
-In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities; the documentation recommends setting them yourself, after measuring. Left unset, the pollers are 5 per Task type, never more than the slots. Poller Autoscaling moves them between 1 and 100: on your own server you ask for it (`activityTaskPollerBehavior: { type: 'autoscaling' }`), and Temporal Cloud is turning it on per Namespace; the Workers tab shows if it is on.
+In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities; the documentation recommends setting them yourself, after measuring. Left unset, the pollers are 5 per task type, never more than the slots. Poller Autoscaling moves them between 1 and 100: on your own server you ask for it (`activityTaskPollerBehavior: { type: 'autoscaling' }`), and Temporal Cloud is turning it on per Namespace; the Workers tab shows if it is on.
 
 <h2 id="thread">Node runs your Activities on one thread</h2>
 
-In another test, ten Activities that computed for 2 s each took 20 s with 20 slots, and a Workflow on the same Worker waited 18 s: its first Workflow Task timed out at 10 s. The Worker used one core at 100 % and the machine was almost idle: more slots do not add threads. Heavy computing goes to another process, or to its own Task Queue.
+In another test, ten Activities that computed for 2 s each took 20 s with 20 slots, and a Workflow on the same Worker waited 18 s: its first Workflow Task timed out at 10 s. The Worker used one core at 100% and the machine was almost idle: more slots do not add threads. Heavy computing goes to another process, or to its own Task Queue.
 
 <h2 id="cache">Without the cache, every step repeats the history</h2>
 
@@ -190,8 +190,8 @@ With the execution in the Worker's cache, each Workflow Task goes on where the p
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="The diagnosis Workers' machines are at 95 % CPU and Tasks are waiting in the queue. What do you change first?"
-  options={["More slots in each Worker.", "One more Worker on each machine.", "One more Worker, on another machine."]}
+  ask="The diagnosis Workers' machines are at 95% CPU and tasks are waiting in the queue. What do you change first?"
+  options={["More slots in each Worker.", "A second Worker on each machine.", "New machines for more Workers."]}
   right={3}
 >
   The narrow link is the machine. Another Worker on the same machine shares its CPU, and so do more slots.
@@ -207,7 +207,7 @@ With the execution in the Worker's cache, each Workflow Task goes on where the p
 
 <h2 id="run">Try it on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/bottlenecks">examples/bottlenecks</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/bottlenecks">examples/bottlenecks</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In two more terminals, start the supplier with `node supplier.ts` and the Worker with `node worker.ts 5`.
@@ -218,7 +218,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. A Task needs a poller, a slot, a machine and an answer from what it calls. The delay is in the narrowest link.
+1. A task needs a poller, a slot, a machine and an answer from what it calls. The delay is in the narrowest link.
 2. One more Worker on another machine widens pollers, slots and machine. If the narrow link is what you call, it makes things worse.
 3. Find the signal before you change anything.
 

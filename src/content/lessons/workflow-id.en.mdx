@@ -4,7 +4,7 @@
 
 At the workshop counter, every device carries a label with a number. Scanning it makes the counter program start the repair. Two employees scan label 17 almost at once, or one double-clicks.
 
-These two versions of the program differ only in the `workflowId`, the name of the execution:
+These two versions of the program differ only in the `workflowId`, the name of the process:
 
 <Compare>
   <ExampleCode file="workflow-id/uuid-client.ts" />
@@ -169,7 +169,7 @@ So save the Workflow Id in your database, not the Run Id: `getHandle('repair-17'
 
 <h2 id="production">In production</h2>
 
-- **Build the Id from the process type and the business key.** `repair-17`, not `17`: the Id is unique in the Namespace across every Workflow type.
+- **Build the Id from the process type and the business key.** `repair-17`, not `17`: the Namespace accepts no two open executions with the same Id, even of different Workflow types.
 - **Keep personal data out of the Id.** It shows in the Web UI, the CLI and the history, and a Payload Codec does not encrypt it (<Lesson to="data-size-and-privacy" />).
 - **Without a natural key, create the Id where the request is born**, before the first attempt, and send the same one with every retry. If whoever receives the retries creates it, each gets another Id.
 - **Decide what your API answers to a duplicate:** a 409, or the existing execution, with `'USE_EXISTING'`, which drops the arguments of the second start. If the first one has closed, another starts: add `'REJECT_DUPLICATE'` and, on the error, answer with `getHandle(id)`.
@@ -206,7 +206,7 @@ So save the Workflow Id in your database, not the Run Id: `getHandle('repair-17'
 
 <h2 id="run">Try it on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/workflow-id">examples/workflow-id</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/workflow-id">examples/workflow-id</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.

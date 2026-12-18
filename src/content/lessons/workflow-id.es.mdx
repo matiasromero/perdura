@@ -4,7 +4,7 @@
 
 En el mostrador del taller, cada equipo lleva una etiqueta con un número. Al escanearla, el programa del mostrador inicia la reparación. Dos empleados escanean la etiqueta 17 casi a la vez, o uno hace doble clic.
 
-Estas dos versiones del programa solo difieren en el `workflowId`, el nombre de la ejecución:
+Estas dos versiones del programa solo difieren en el `workflowId`, el nombre del proceso:
 
 <Compare>
   <ExampleCode file="workflow-id/uuid-client.ts" />
@@ -169,9 +169,9 @@ Por eso, en tu base de datos guarda el Workflow Id, no el Run Id: `getHandle('re
 
 <h2 id="production">En producción</h2>
 
-- **Arma el Id con el tipo de proceso y la clave del negocio.** `repair-17`, no `17`: el Id es único en el Namespace para todos los tipos de Workflow.
-- **No pongas datos personales en el Id.** Se ve en la página web, el CLI y el historial, y un Payload Codec no lo cifra (<Lesson to="data-size-and-privacy" />).
-- **Sin una clave natural, crea el Id donde nace el pedido**, antes del primer intento, y manda el mismo en cada reintento. Si lo crea quien recibe los reintentos, cada uno tiene otro Id.
+- **Arma el Id con el tipo de proceso y la clave del negocio.** `repair-17`, no `17`: el Namespace no acepta dos ejecuciones abiertas con el mismo Id, aunque sean de tipos de Workflow distintos.
+- **No pongas datos personales en el Id.** Se ve en la Web UI, el CLI y el historial, y un Payload Codec no lo cifra (<Lesson to="data-size-and-privacy" />).
+- **Sin una clave natural, crea el Id donde nace la solicitud**, antes del primer intento, y manda el mismo en cada reintento. Si lo crea quien recibe los reintentos, cada uno tiene otro Id.
 - **Decide qué responde tu API ante un duplicado:** un 409, o la ejecución existente, con `'USE_EXISTING'`, que descarta los argumentos del segundo inicio. Si la primera ya cerró, se inicia otra: agrega `'REJECT_DUPLICATE'` y, ante el error, responde con `getHandle(id)`.
 
 </Stage>
@@ -189,7 +189,7 @@ Por eso, en tu base de datos guarda el Workflow Id, no el Run Id: `getHandle('re
 </Question>
 
 <Question
-  ask="El formulario web no tiene etiqueta y reenvía el pedido si tarda. Tu servidor crea el Id con `crypto.randomUUID()` al recibirlo. Un pedido llega tres veces. ¿Cuántas reparaciones se abren?"
+  ask="El formulario web no tiene etiqueta y reenvía la solicitud si tarda. Tu servidor crea el Id con `crypto.randomUUID()` al recibirla. Una solicitud llega tres veces. ¿Cuántas reparaciones se abren?"
   options={["Tres: cada envío recibe otro UUID.", "Una: el servicio ve que los datos son iguales.", "Una: los reenvíos llevan el mismo UUID."]}
   right={1}
 >
@@ -206,7 +206,7 @@ Por eso, en tu base de datos guarda el Workflow Id, no el Run Id: `getHandle('re
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/workflow-id">examples/workflow-id</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/workflow-id">examples/workflow-id</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`.

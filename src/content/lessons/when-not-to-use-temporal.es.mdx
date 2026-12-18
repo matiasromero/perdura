@@ -118,7 +118,7 @@ Un agente de IA no cambia el criterio: muchos pasos, llamadas al modelo que fall
 - **Empieza por un proceso que ya duele,** como el de la columna `status`.
 - **No migres lo que funciona.** Un cron que cierra la caja sin fallar no gana nada.
 - **No decidas solo por volumen.** Una reparación por semana con 3 días de espera ya tiene forma de Workflow; si vale montar Temporal para ella depende de qué cuesta perder una. Un millón de fotos sigue siendo una cola.
-- **Para un solo paso dentro de Temporal, usa una Standalone Activity.** Un Workflow alrededor suma viajes y, en Temporal Cloud, costo. Envuélvela en un Workflow si se ejecuta a hora fija, porque un Schedule todavía no puede iniciarla, o si necesita Signals.
+- **Para un solo paso dentro de Temporal, usa una Standalone Activity.** Un Workflow alrededor suma viajes y, en Temporal Cloud, costo. Envuélvela en un Workflow si se repite a una hora fija, porque un Schedule todavía no puede iniciarla, o si tiene que recibir mensajes mientras se ejecuta (<Lesson to="signal-query-update" />).
 
 </Stage>
 
@@ -135,7 +135,7 @@ Un agente de IA no cambia el criterio: muchos pasos, llamadas al modelo que fall
 </Question>
 
 <Question
-  ask="El taller envía dos millones de avisos de promoción al mes, uno por cliente, que no esperan nada. ¿Qué usas?"
+  ask="El taller envía dos millones de avisos de promoción al mes, uno por cliente. ¿Qué usas?"
   options={["Un trabajo por aviso en una cola.", "Un Workflow por aviso.", "Un Workflow por cliente."]}
   right={1}
 >
@@ -144,7 +144,7 @@ Un agente de IA no cambia el criterio: muchos pasos, llamadas al modelo que fall
 
 <h2 id="apply">Prueba las tres preguntas en tu sistema</h2>
 
-Elige un proceso tuyo y responde las tres preguntas en cuatro líneas:
+Elige un proceso tuyo y responde en cuatro líneas:
 
 1. **Pasos:** cuántos tienen que terminar juntos.
 2. **Esperas:** la más larga, y a quién espera.

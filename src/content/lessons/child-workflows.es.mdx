@@ -46,7 +46,7 @@ La tercera forma inicia un child por computadora, y cada uno llama a la misma Ac
 
 <ExampleCode file="child-workflows/workflows.ts" only="diagnosisWorkflow" />
 
-Cada forma se ejecutó dos veces: una hasta el final, y otra terminando al padre en el segundo 1, como si la empresa retirara sus computadoras.
+Cada forma se ejecutó dos veces: una hasta el final, y otra terminando el padre en el segundo 1, como si la empresa retirara sus computadoras.
 
 <Question
   ask="1. Por cada computadora, ¿cuántos Events anota el historial del padre?"
@@ -137,13 +137,13 @@ La **Parent Close Policy** de cada child decide qué le pasa cuando el padre se 
 - **`ABANDON`:** lo deja seguir. Con el padre terminado, los 12 children completaron su diagnóstico.
 - **`REQUEST_CANCEL`:** le pide cancelar, y su código puede limpiar (<Lesson to="cancel-or-terminate" />).
 
-Ninguna cubre a un child que todavía no empezó. `executeChild`, el del ejemplo, espera el resultado. `startChild` solo lo inicia, y si el padre se completa sin hacerle `await`, el child nunca empieza, aun con `ABANDON`.
+Ninguna cubre a un child que todavía no empezó. `executeChild`, el del ejemplo, espera el resultado. `startChild` solo lo inicia, y si el padre se completa sin hacer `await` a `startChild`, el child nunca empieza, aun con `ABANDON`.
 
 <Note>Cancelar el padre es otra cosa: el SDK cancela a sus children aunque tengan `ABANDON`, salvo si además les das `cancellationType: 'ABANDON'`.</Note>
 
 <h2 id="one-fails">Si una de las doce falla</h2>
 
-`Promise.all` rechaza en cuanto falla una, y no detiene las demás: con `laptop-7` fallando sin reintentos, el padre falló enseguida y el Worker diagnosticó las otras 11 para nada. `Promise.allSettled` espera a todas y dice cuál falló.
+`Promise.all` rechaza en cuanto falla una, y no detiene las demás: en una prueba con `laptop-7` fallando sin reintentos, el padre falló enseguida y el Worker diagnosticó las otras 11 para nada. `Promise.allSettled` espera a todas y dice cuál falló.
 
 <h2 id="how-many">Cuántas a la vez</h2>
 
@@ -154,7 +154,7 @@ Una ejecución admite 2.000 Activities y 2.000 children pendientes. Con 2.001 Ac
 <h2 id="production">En producción</h2>
 
 - **Ante la duda, una Activity.** Lo aconseja la documentación. En esta prueba, el mismo trabajo dejó la cuarta parte de los Events.
-- **Dale al child un Workflow Id de negocio,** como `diagnosis-laptop-7`. Si dos padres lo piden a la vez, uno falla con `Workflow execution already started`.
+- **Dale al child un Workflow Id de negocio,** como `diagnosis-laptop-7`. Si otro padre lo pide mientras sigue abierto, ese inicio falla con `Workflow execution already started`.
 - **Cuenta el costo de revisar.** Con children, un error puede estar en cualquiera de trece historiales.
 
 </Stage>
@@ -172,16 +172,16 @@ Una ejecución admite 2.000 Activities y 2.000 children pendientes. Con 2.001 Ac
 </Question>
 
 <Question
-  ask="El padre falla mientras sus children siguen en curso. ¿Qué pasa con ellos?"
-  options={["Siguen hasta el final.", "Fallan con el mismo error.", "El servicio los termina."]}
-  right={3}
+  ask="La reparación inició la garantía como child, con `ABANDON`. Antes de que la reparación termine, la cancelas. ¿Qué pasa con la garantía?"
+  options={["Se cancela también.", "Sigue su año.", "El servicio la termina."]}
+  right={1}
 >
-  Fallar también cierra la ejecución, y la política por defecto termina a los children, igual que en la práctica.
+  Al cancelar la reparación, el SDK pide cancelar a sus children antes de que se cierre, y `ABANDON` solo cuenta al cierre. Para que la garantía siga, dale también `cancellationType: 'ABANDON'`.
 </Question>
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/child-workflows">examples/child-workflows</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/child-workflows">examples/child-workflows</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`.

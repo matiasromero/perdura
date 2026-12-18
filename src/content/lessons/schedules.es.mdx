@@ -174,7 +174,7 @@ Estas son las ejecuciones reales, en las que un minuto duró un segundo:
   </tbody>
 </table>
 
-Cancelar o terminar cierra el Workflow anterior; su Activity solo se entera si envía Heartbeats (<Lesson to="heartbeat" />). Aquí no los enviaba, y la del primer reporte siguió escribiendo 15 s más, mientras se ejecutaban los dos siguientes.
+Cancelar o terminar cierra el Workflow anterior; su Activity solo se entera si envía Heartbeats (<Lesson to="heartbeat" />). Aquí no los enviaba, y la del primer reporte siguió escribiendo hasta el minuto 25, mientras corrían los dos siguientes.
 
 <h2 id="catchup">Lo perdido se recupera dentro de la ventana</h2>
 
@@ -194,11 +194,11 @@ temporal schedule backfill -s nightly-report \
   --overlap-policy AllowAll
 ```
 
-- **Pausar** detiene los inicios futuros, no los reportes en curso. Al reanudar, lo que tocaba en la pausa no se inicia.
+- **Pausar** detiene los inicios futuros, no los reportes en curso. Al reanudar, lo que tocaba en pausa no se inicia.
 - **`trigger`** inicia un reporte ahora, aun en pausa.
 - **`backfill`** inicia ahora lo programado en un rango: el 1, 2 y 3 de diciembre.
 
-Sin `--overlap-policy`, `trigger` y `backfill` usan `Skip`, no la política del Schedule: aquí, el backfill inició uno solo.
+Sin `--overlap-policy`, el CLI usa `Skip`, no la política del Schedule: aquí, el backfill inició uno solo.
 
 <h2 id="scheduled-time">Cada reporte sabe para qué hora era</h2>
 
@@ -208,14 +208,14 @@ La hora programada llega como el Search Attribute `TemporalScheduledStartTime` (
 
 Con `new Date()` en su lugar, los tres reportes del backfill cubrieron el mismo día: ayer.
 
-Sin `timezone`, `spec` usa UTC, como recomienda la documentación. Con zona horaria, según `temporal schedule list-matching-times` (experimental), un Schedule a las 2:30 de `Europe/Madrid` no se inicia el 29 de marzo de 2026, y uno a las 1:30 de `America/New_York` se inicia dos veces el 1 de noviembre.
+Sin `timezone`, `spec` usa UTC, como recomienda la documentación; el ejemplo usa la hora del taller. Según `temporal schedule list-matching-times` (experimental), un Schedule a las 2:30 de `Europe/Madrid` no se inicia el 29 de marzo de 2026, y uno a las 1:30 de `America/New_York` se inicia dos veces el 1 de noviembre.
 
 <Note>La opción `cronSchedule` de `workflow.start` todavía funciona, pero no se pausa ni se rellena.</Note>
 
 <h2 id="production">En producción</h2>
 
 - **Vigila que el reporte se haya hecho, no que se haya iniciado.** Un Schedule en pausa no avisa, y `describe` sigue mostrando su próxima hora.
-- **Reparte, pausa, borra.** `spec.jitter` atrasa cada inicio al azar, hasta ese valor: cien Schedules de las 6:00 se reparten. `policies.pauseOnFailure` pausa el Schedule, sin avisar, cuando un reporte falla. Un Schedule sin uso sigue abierto como Workflow: bórralo.
+- **Reparte, pausa, borra.** `spec.jitter` atrasa cada inicio al azar, hasta ese valor: cien Schedules de las 6:00 se reparten. `policies.pauseOnFailure` pausa el Schedule cuando un reporte falla. Un Schedule en pausa o sin fin no se borra solo: bórralo si ya no lo usas.
 - **Dale a cada Schedule su propio `workflowId`.** Aquí, dos Schedules con `workflowId: 'report'` a la misma hora generaron el mismo Id (<Lesson to="workflow-id" />), y un inicio se perdió sin rastro en su Schedule.
 - **Un Schedule inicia procesos; para esperar dentro de uno, usa un Timer** (<Lesson to="durable-timers" />).
 
@@ -234,7 +234,7 @@ Sin `timezone`, `spec` usa UTC, como recomienda la documentación. Con zona hora
 </Question>
 
 <Question
-  ask="Pausas `nightly-report` del viernes al domingo por la noche. ¿Qué pasa con los reportes del fin de semana?"
+  ask="Pausas `nightly-report` del viernes por la noche al domingo por la noche. ¿Qué pasa con los reportes del fin de semana?"
   options={["Se inician al reanudar, en fila.", "No se inician, salvo que pidas un backfill.", "El lunes, un reporte cubre los dos días."]}
   right={2}
 >
@@ -243,7 +243,7 @@ Sin `timezone`, `spec` usa UTC, como recomienda la documentación. Con zona hora
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/schedules">examples/schedules</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/schedules">examples/schedules</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`.

@@ -77,15 +77,15 @@ El proveedor de tablets está caído, y el repuesto de la consola ya no se fabri
 
 <Question
   ask="2. Reinicias el Worker. Una hora después, su log no tiene ninguna línea de `repair-24`. ¿Qué pasa con ella?"
-  options={["Terminó antes del reinicio.", "Se perdió con el reinicio.", "Espera su repuesto."]}
-  right={3}
+  options={["Espera su repuesto.", "Terminó antes del reinicio.", "Se perdió con el reinicio."]}
+  right={1}
 >
   Está en el `sleep` de 3 días. Una ejecución que espera no ejecuta código, así que no escribe nada. El índice la sigue mostrando en `waiting-part`.
 </Question>
 
 <Question
   ask="3. El proveedor de tablets lleva cuatro días caído. ¿Qué consulta encuentra esas reparaciones?"
-  options={["Las `Failed`, por el estado de la ejecución", "Las que marca `TemporalReportedProblems`", "Las `Running` en `waiting-part` hace más de 3 días"]}
+  options={["Las `Failed`, por el estado de la ejecución", "Las que el servicio marca por código que falla", "Las `Running` en `waiting-part` hace más de 3 días"]}
   right={3}
 >
   `orderPart` se reintenta sin límite: la ejecución sigue `Running` y el código del Workflow no falla, así que el servicio no la marca. Una computadora espera 3 días en `waiting-part`; más que eso es una reparación atascada.
@@ -117,7 +117,7 @@ El índice no interpreta los valores: guarda los últimos de cada ejecución, ta
 
 <h2 id="create">Un atributo se crea antes de usarlo</h2>
 
-Cada Search Attribute se crea en el Namespace, con un tipo, como `Keyword` o `Datetime`. Si falta, el Client que lo usa recibe `INVALID_ARGUMENT`, y el Workflow que lo escribe se atasca: su Workflow Task falla con `BadSearchAttributes` y la ejecución sigue `Running`. En esta prueba, tras varios intentos el servicio la marcó con `TemporalReportedProblems`, que señala el código de Workflow que falla una y otra vez.
+Cada Search Attribute se crea en el Namespace, con un tipo, como `Keyword` o `Datetime`. Si falta, el Client que lo usa recibe `INVALID_ARGUMENT`, y el Workflow que lo escribe se atasca: su Workflow Task falla con `BadSearchAttributes` y la ejecución sigue `Running`. En una prueba, tras varios intentos el servicio la marcó con `TemporalReportedProblems`, que señala el código de Workflow que falla una y otra vez.
 
 El índice se actualiza aparte del historial. En el servidor de desarrollo, cada valor apareció al instante; en producción puede tardar segundos. **No decidas nada del negocio con una consulta:** el estado de una ejecución se lee con `temporal workflow describe` o con una Query (<Lesson to="signal-query-update" />).
 
@@ -159,9 +159,9 @@ Una **traza** pone en una línea de tiempo tu API, el Workflow y cada intento de
   </Track>
 </Timeline>
 
-De 12 segundos, `findPrice` trabajó 1,5. La traza no tiene una línea para la espera en la cola: es el hueco antes de `RunWorkflow`.
+De 12 segundos, `findPrice` trabajó 1,5. La traza no tiene un tramo para la espera en la cola: el dibujo la marca como hueco.
 
-La traza se instala con **interceptors** en el Client y en el Worker, que pasan su id en los encabezados de cada llamada. Con `@temporalio/interceptors-opentelemetry`, cada línea de `log` lleva también `trace_id`. Hay una versión experimental para OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: una ejecución iniciada con el original puede fallar en el replay con ella. Elige uno antes de producción.
+La traza se instala con **interceptors** en el Client y en el Worker, que pasan su id en los encabezados de cada llamada. Con `@temporalio/interceptors-opentelemetry`, cada línea de `log` lleva también `trace_id`. Hay una versión experimental para OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: una ejecución iniciada con el original puede fallar en el replay con ella.
 
 <h2 id="production">En producción</h2>
 

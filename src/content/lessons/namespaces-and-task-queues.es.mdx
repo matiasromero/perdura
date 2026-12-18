@@ -53,7 +53,7 @@ Decide cada caso antes de ver la respuesta.
   options={["Su propio Namespace.", "Su propia Task Queue.", "Nada nuevo."]}
   right={2}
 >
-  Un Namespace no elige máquinas: el Temporal Service entrega cada tarea al Worker que pregunta en su cola. Una cola `diagnosis` que solo escuchan los Workers con GPU lleva el trabajo ahí.
+  Un Namespace no elige máquinas: el Temporal Service entrega cada tarea al Worker que pregunta en su cola. Una cola `diagnosis` en la que solo preguntan los Workers con GPU lleva el trabajo ahí.
 </Question>
 
 <Question
@@ -61,7 +61,7 @@ Decide cada caso antes de ver la respuesta.
   options={["Se inicia: la prueba usa otra cola.", "Falla: ese Id ya está abierto.", "Toma la real: tienen el mismo Id."]}
   right={2}
 >
-  El Workflow Id es único en el Namespace, sin importar la cola: el inicio termina con <code>WorkflowExecution<wbr />AlreadyStarted<wbr />Error</code>. Con otro Id, la prueba podría, aun así, ver y cancelar las reales.
+  El Namespace no acepta dos ejecuciones abiertas con el mismo Id, sin importar la cola: el inicio termina con <code>WorkflowExecution<wbr />AlreadyStarted<wbr />Error</code>. Con otro Id, la prueba podría, aun así, ver y cancelar las reales.
 </Question>
 
 <Question
@@ -69,7 +69,7 @@ Decide cada caso antes de ver la respuesta.
   options={["Lo ejecuta el Worker de Cobros, en `workshop-billing-prd`.", "El inicio falla con un error.", "Queda esperando, sin error."]}
   right={3}
 >
-  El Child Workflow se crea en el Namespace de su padre, en una cola `billing` que ya nadie escucha. En un ensayo, el cobro `charge-50` quedó `Running` en `workshop-prd`, sin error.
+  El Child Workflow se crea en el Namespace de su padre, en una cola `billing` en la que ya nadie pregunta. Al ejecutar este caso, el cobro `charge-50` quedó `Running` en `workshop-prd`, sin error.
 </Question>
 
 </Stage>
@@ -125,14 +125,14 @@ Los permisos van por Namespace: en Temporal Cloud, quien puede escribir en uno p
 - **Operación.** Cada uno lleva sus permisos, credenciales, alertas y límites.
 - **Llamadas.** En TypeScript, un Workflow inicia Child Workflows y envía Signals solo en su Namespace. Su camino a otro es Nexus (<Lesson to="nexus" />).
 
-Empieza con pocos. Divide un Namespace cuando aparece una señal de la guía oficial: una carga consume el límite de acciones por segundo que comparte con las demás, un equipo necesita otras credenciales o un cliente exige más separación.
+Empieza con pocos. Divide un Namespace cuando se da uno de los motivos de la guía oficial: una carga consume el límite de acciones por segundo que comparte con las demás, un equipo necesita otras credenciales o un cliente exige más separación.
 
 <h2 id="queue">Otra cola cuesta poco</h2>
 
 Una Task Queue se crea al usarla, así que un nombre mal escrito no da error: hay espera (<Lesson to="who-does-what" />). Separa el trabajo en otra cola cuando necesita:
 
 - **Otras máquinas, otras credenciales u otro ritmo de despliegue.**
-- **No ocupar a los Workers del resto.** En un ensayo con un Worker que toma como máximo 2 Activities a la vez, dos `orderPart` de 10 s atrasaron 10 s un aviso al cliente de la misma cola.
+- **No ocupar a los Workers del resto.** En una prueba con un Worker que toma como máximo 2 Activities a la vez, dos `orderPart` de 10 s atrasaron 10 s un aviso al cliente de la misma cola.
 - **Una máquina concreta,** porque el archivo está en su disco: una cola por Worker, con `scheduleToStartTimeout` corto (<Lesson to="timeouts" />) y fuera de Worker Versioning (<Lesson to="worker-versioning" />).
 
 Con muchos clientes, la guía recomienda una sola cola con Fairness (<Lesson to="volume" />). Un Namespace por cliente, solo para pocos que exigen sus propias credenciales.
@@ -158,21 +158,21 @@ Con muchos clientes, la guía recomienda una sola cola con Fairness (<Lesson to=
 </Question>
 
 <Question
-  ask="Cobros quiere desplegar los viernes y Reparaciones, los lunes. ¿Qué es lo mínimo que necesitan?"
-  options={["Un Namespace para cada equipo.", "Una cola para cada equipo, con sus Workers.", "Desplegar los dos el mismo día."]}
+  ask="Cobros y Reparaciones comparten la cola `repairs`. Cobros quiere desplegar los viernes y Reparaciones, los lunes. ¿Qué es lo mínimo que necesitan?"
+  options={["Un Namespace para cada equipo.", "Una cola para cada equipo.", "Workers propios, en la misma cola."]}
   right={2}
 >
-  Lo que se despliega son Workers. Con una cola por equipo, cada uno reinicia los suyos sin tocar los del otro.
+  Una cola no reparte por tipo: un Worker con solo el código de Cobros también recibe tareas de Reparaciones, y fallan. Con una cola por equipo, cada uno despliega sus Workers sin tocar los del otro.
 </Question>
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/namespaces-and-task-queues">examples/namespaces-and-task-queues</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/namespaces-and-task-queues">examples/namespaces-and-task-queues</Repository>. Trae solo los Workers de Reparaciones y Repuestos. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con `temporal server start-dev --namespace workshop-prd --namespace workshop-dev`.
 2. Inicia los dos Workers de `workshop-prd`, cada uno en su terminal: `node worker.ts` y `node parts-worker.ts`.
 3. En otra terminal, ejecuta `node client.ts workshop-prd 17` y `node client.ts workshop-dev 17`. Las dos inician `repair-17`, sin error.
-4. Ejecuta `temporal workflow list --namespace workshop-dev`. Esa `repair-17` sigue `Running`: nadie escucha `repairs` en ese Namespace.
+4. Ejecuta `temporal workflow list --namespace workshop-dev`. Esa `repair-17` sigue `Running`: en ese Namespace, ningún Worker pregunta en `repairs`.
 5. Detén el Worker de Repuestos con Ctrl+C y ejecuta `node client.ts workshop-prd 18`. `temporal workflow describe --workflow-id repair-18 --namespace workshop-prd` muestra `orderPart` en `Pending Activities`.
 6. Inicia otra vez el Worker de Repuestos: muestra `orderPart 18`, y la reparación termina.
 

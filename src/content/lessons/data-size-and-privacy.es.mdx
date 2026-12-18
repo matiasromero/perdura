@@ -15,7 +15,7 @@ No lo filtró el Worker: lo mandó el Client al iniciar la ejecución, y el serv
 
 <h2 id="encrypt">Cifrado antes de salir de tu proceso</h2>
 
-Un **Payload Codec** es un par de funciones tuyas, `encode` y `decode`, que el SDK aplica a cada valor al enviarlo al servicio y al recibirlo. La misma reparación, con un codec que cifra con AES-GCM de `node:crypto`:
+Un **Payload Codec** es un par de funciones tuyas, `encode` y `decode`, que el SDK aplica a cada valor al enviarlo al servicio y al recibirlo. Una reparación idéntica, con un codec que cifra con AES-GCM de `node:crypto`:
 
 ```text
 --------------- [1] WorkflowExecutionStarted ---------------
@@ -42,19 +42,19 @@ El servicio guarda bytes que no puede leer. La metadata dice, en base64, `binary
 El Client le puso el Search Attribute `CustomerId` con el valor `c-2291`. Alguien sin la clave abre el historial. ¿Qué ve?
 
 <Question
-  ask="1. ¿Qué ve del resultado de `testDevice`?"
-  options={["Nada: el resultado se queda en el Worker.", "El texto: lo devolvió el Worker, no el Client.", "Bytes: el Worker lo cifra antes de informarlo."]}
-  right={3}
->
-  El servicio guarda el resultado en `ActivityTaskCompleted`. Cada proceso con el codec cifra lo que envía.
-</Question>
-
-<Question
-  ask="2. ¿Qué ve del error del primer intento?"
+  ask="1. ¿Qué ve del error del primer intento?"
   options={["El mensaje: `The phone rejected the code 4321`.", "Nada: un intento fallido no deja su propio Event.", "Bytes: el codec cifra todo lo que sale del Worker."]}
   right={1}
 >
   Un intento fallido no deja su propio Event, pero el `ActivityTaskStarted` del siguiente guarda su error en texto plano. El codec solo cifra Payloads, y un mensaje de error no lo es.
+</Question>
+
+<Question
+  ask="2. ¿Qué ve del resultado de `testDevice`?"
+  options={["Nada: el resultado se queda en el Worker.", "El texto: lo devolvió el Worker, no el Client.", "Bytes: el Worker lo cifra antes de informarlo."]}
+  right={3}
+>
+  El servicio guarda el resultado en `ActivityTaskCompleted`. Cada proceso con el codec cifra lo que envía.
 </Question>
 
 <Question
@@ -83,7 +83,7 @@ result.payloads[0].data: RacUH3Ifn79PVH34uZmC8+7H+GXswODi07aZd0o…
 result.payloads[0].metadata.encoding: YmluYXJ5L2VuY3J5cHRlZA==
 ```
 
-El codec transforma los **Payloads**, como Temporal llama a esos valores: entradas y resultados de Workflows, Activities, Signals y Queries (estas no se guardan). Queda legible lo que el servicio usa para repartir y buscar (ids, nombres, Task Queue, Search Attributes) y el mensaje de los errores. **No pongas datos de una persona en un Id, un nombre ni un Search Attribute.** Los errores se cifran solo si lo pides, con `encodeCommonAttributes: true`.
+El codec transforma los **Payloads**, como Temporal llama a esos valores: entradas y resultados de Workflows, Activities, Signals, Updates y Queries (estas no se guardan). Queda legible lo que el servicio usa para repartir y buscar (ids, nombres, Task Queue, Search Attributes) y el mensaje de los errores. **No pongas datos de una persona en un Id, un nombre ni un Search Attribute.** Los errores se cifran solo si lo pides, con `encodeCommonAttributes: true`.
 
 <h2 id="where">El codec va en el Client y en el Worker</h2>
 
@@ -111,27 +111,27 @@ Cada valor lleva el nombre de su clave:
 
 Al cambiar de clave, conserva las viejas mientras las usen historiales: un Worker sin `key-1` dejó atascada una reparación con `Cannot decrypt this payload`.
 
-Con el codec, tu equipo ve bytes en la Web UI. Un **Codec Server** tuyo los descifra: comprueba quién pide y, con el header `X-Namespace`, si puede leer ese Namespace.
+Con el codec, la Web UI muestra bytes. Un **Codec Server** tuyo los descifra: comprueba quién pide y, con el header `X-Namespace`, si puede leer ese Namespace.
 
 <h2 id="size">Lo que pesa tiene un límite</h2>
 
 Los límites por defecto:
 
 - **2 MB por llamada:** todos los argumentos de un inicio juntos, o el resultado de una Activity. Un argumento de 3 MB hizo fallar el inicio con `Blob data size exceeds limit`, y también dos de 1,2 MB.
-- **4 MB por respuesta del Worker:** suman los Payloads de un mismo turno, como los de varias Activities pedidas a la vez. Al pasarlo, el servicio terminó la ejecución.
+- **4 MB por Workflow Task:** suman los Payloads de su respuesta, como los de varias Activities pedidas a la vez. Al pasarlo, el servicio terminó la ejecución.
 - **50 MB o 51.200 Events por historial** (<Lesson to="read-an-event-history" />). Al pasarlo, el servicio termina la ejecución.
 
-Una foto va a tu almacenamiento, y el Workflow lleva su dirección. External Storage (Public Preview) lo hace por ti, pero no borra esos objetos.
+Una foto del teléfono, tomada al recibirlo, va a tu almacenamiento de objetos, y el Workflow lleva su dirección. External Storage (Public Preview) lo hace por ti, pero no borra esos objetos.
 
 <h2 id="retention">Cuánto dura y cómo se borra</h2>
 
-Un historial dura lo que la ejecución abierta, más la retención del Namespace: 24 horas en el servidor de desarrollo, 30 días por defecto en Temporal Cloud. No se edita: para borrar los datos de una persona, borras sus ejecuciones y sus copias archivadas o exportadas. `temporal workflow delete --query "CustomerId = 'c-2291'"` borró todas las suyas.
+Un historial dura lo que la ejecución abierta, más el Retention Period del Namespace: 24 horas en el servidor de desarrollo, 30 días por defecto en Temporal Cloud. No se edita: para borrar los datos de una persona, borras sus ejecuciones y sus copias archivadas o exportadas. `temporal workflow delete --query "CustomerId = 'c-2291'"` borró todas las suyas.
 
 **La mejor protección es no guardarlo:** pasa un id, y que la Activity busque el código.
 
 <h2 id="production">En producción</h2>
 
-- **Cifra desde el primer día.** Si lo activas después, los historiales viejos siguen en claro hasta que vence su retención.
+- **Cifra desde el primer día.** Si lo activas después, los historiales viejos siguen en claro hasta que se borran.
 - **Comprime antes de cifrar.** Lo cifrado ya no se puede comprimir: en `payloadCodecs`, la compresión va primero.
 - **Prueba el replay con el codec.** Sin él, el replay de una reparación cifrada falló (<Lesson to="replay-in-ci" />).
 - **Sin tocar el código,** Temporal Proxy (Public Preview) cifra entre tus procesos y el servicio.
@@ -147,7 +147,7 @@ Un historial dura lo que la ejecución abierta, más la retención del Namespace
   options={["El servicio rechaza el inicio: el informe pesa 3 MB.", "Empieza: el servicio mide lo que sale del codec.", "Falla después: el Worker recibe los 3 MB."]}
   right={2}
 >
-  El servicio solo ve lo que envía el Client: en esta prueba, el informe comprimido entró y el Worker leyó los 3 MB. Una foto de 3 MB casi no se comprime: no entra.
+  En esta prueba, el informe comprimido entró y el Worker leyó los 3 MB. Una foto de 3 MB casi no se comprime: no entra.
 </Question>
 
 <Question
@@ -160,7 +160,7 @@ Un historial dura lo que la ejecución abierta, más la retención del Namespace
 
 <h2 id="run">Mira el historial en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/data-size-and-privacy">examples/data-size-and-privacy</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/data-size-and-privacy">examples/data-size-and-privacy</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con `temporal server start-dev --search-attribute CustomerId=Keyword`.
 2. En otra terminal, inicia un Worker sin codec: `node worker.ts plain`.

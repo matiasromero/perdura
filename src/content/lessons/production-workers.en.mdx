@@ -157,9 +157,9 @@ The example applies some of these decisions:
 
 <ExampleCode file="production-workers/worker.ts" />
 
-- **Keep at least two Workers per shared queue, on different machines,** and deploy them one at a time. With Worker Versioning, count two per version (<Lesson to="worker-versioning" />).
+- **Keep at least two Workers per queue, on different machines,** and deploy them one at a time. With Worker Versioning, count two per version (<Lesson to="worker-versioning" />).
 - **Pick a `shutdownGraceTime` between your normal Activity and your platform's period.** With Kubernetes' 30 s, the example uses 25.
-- **Bundle the Workflow code when you build the image,** with `bundleWorkflowCode` and `workflowBundle`: the Worker starts sooner.
+- **Bundle the Workflow code when you build the image,** with `bundleWorkflowCode`; the Worker loads it with `workflowBundle` and starts sooner.
 - **Run the Worker in its own process,** not inside your API.
 - **Set Node's memory in the container:** `--max-old-space-size` in `NODE_OPTIONS`, at about 80% of the container's memory in MB. Without it, Node gives its heap a quarter of the memory it detects, up to 4 GB: it wastes the container, or overflows it if it detects the machine's memory.
 
@@ -182,15 +182,15 @@ The example applies some of these decisions:
   options={["It always goes to that Worker: only it registers it.", "It may land on another Worker: it fails and is retried.", "The service rejects it: the queue has different Workers."]}
   right={2}
 >
-  The queue does not route by type: any Worker on `repairs` can take the copy. Give `copyData` its own queue, polled only by that Worker.
+  The queue does not route by type: any Worker on `repairs` can take it. Give `copyData` its own queue, polled only by that Worker.
 </Question>
 
 <h2 id="run">Try it on your machine</h2>
 
-It is optional, and easier on a computer. The project is <Repository path="examples/production-workers">examples/production-workers</Repository>, in this site's repository. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/production-workers">examples/production-workers</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Clone the repository, go into that folder and run `npm install`. Then start the server with `temporal server start-dev`.
-2. Run `node bundle.ts`. Then start two Workers, each in its own terminal, with `node worker.ts`.
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, run `node bundle.ts`. Then start two Workers, each in its own terminal, with `node worker.ts`.
 3. In another terminal, run `node client.ts`. In the Worker that shows `attempt 1 sends the order`, press Ctrl+C within 5 s. That Worker shows `gets the confirmation at 20 s` and shuts down.
 4. In `worker.ts`, change `'25 seconds'` to `'10 seconds'`, restart both Workers and repeat step 3. The one you stop is cut off 10 s after the Ctrl+C (`is cut at 13 s` if you pressed it at 3 s), and the other shows `attempt 2`.
 
@@ -198,7 +198,7 @@ Ctrl+C sends `SIGINT`, which the Worker treats the same as `SIGTERM`.
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. The service keeps the progress, but only your Workers move it forward. Keep at least two per shared queue.
+1. The service keeps the progress, but only your Workers move it forward. Keep at least two per queue, except one tied to a single machine.
 2. On shutdown, the Worker gives `shutdownGraceTime` to what it has: more than your normal Activity, less than your platform's period.
 3. Every Worker on a queue must register the same things: each kind of work on its own queue.
 

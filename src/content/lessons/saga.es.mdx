@@ -2,9 +2,9 @@
 
 <h2 id="stays-reserved">El repuesto queda reservado para siempre</h2>
 
-La reparación 17 tiene tres pasos: reserva el repuesto con el proveedor, agenda el turno del técnico y cobra la tarjeta. El banco rechaza la tarjeta y el Workflow falla. El repuesto sigue reservado, y el técnico tiene un turno para una reparación que no va a ocurrir. Nadie se acuerda de deshacer esos pasos.
+La reparación 17 tiene tres pasos: reserva el repuesto con el proveedor, agenda una cita con el técnico y cobra la tarjeta. El banco rechaza la tarjeta y el Workflow falla. El repuesto sigue reservado, y el técnico tiene una cita para una reparación que no va a ocurrir. Nadie se acuerda de deshacer esos pasos.
 
-Entre sistemas que no comparten una transacción no hay rollback. El proveedor y el calendario del técnico ya guardaron su cambio. Un `catch` atrapa el error, pero no deshace nada. Hay que pedirle a cada sistema la acción contraria: liberar el repuesto, cancelar el turno, devolver el cobro. Esa acción es una **compensación**.
+Entre sistemas que no comparten una transacción no hay rollback. El proveedor y el calendario del técnico ya guardaron su cambio. Un `catch` atrapa el error, pero no deshace nada. Hay que pedirle a cada sistema la acción contraria: liberar el repuesto, cancelar la cita, devolver el cobro. Esa acción es una **compensación**.
 
 <h2 id="undo-list">Cada paso anota cómo deshacerse antes de actuar</h2>
 
@@ -55,7 +55,7 @@ Otro día, el banco funciona, pero la red con el proveedor no. El proveedor guar
 
 <EventHistory of="saga/card-declined" brief caption="La reparación 17, con la tarjeta rechazada" />
 
-`refundCard` se ejecutó aunque el cobro falló: ya estaba en la lista. La ejecución igual termina en `WorkflowExecutionFailed`: el `catch` relanza el error.
+`refundCard` se ejecutó aunque el cobro falló: ya estaba en la lista. Aun así, la ejecución termina en `WorkflowExecutionFailed`: el `catch` relanza el error.
 
 <h2 id="before">Anota la compensación antes del paso</h2>
 
@@ -102,7 +102,7 @@ Un paso que falló puede haber ocurrido: lo que se perdió fue la respuesta. Por
 
 <h2 id="new-action">Compensar es otra acción, no volver atrás</h2>
 
-Un reembolso deja dos movimientos en la cuenta del cliente. Entre el paso y su compensación, otros ven el estado intermedio: con la respuesta perdida, el repuesto figuró reservado unos 7 s.
+Un reembolso deja dos movimientos en la cuenta del cliente. Entre el paso y su compensación, otros ven el estado intermedio: en esta prueba, con la respuesta perdida, el repuesto figuró reservado unos 7 s.
 
 Por eso el orden de los pasos es una decisión. **Lo que no se puede deshacer va al final:** un repuesto reservado se libera; uno cortado a medida, no.
 
@@ -148,7 +148,7 @@ Si una compensación falla:
 
 <h2 id="run">Deja una reserva colgada en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/saga">examples/saga</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/saga">examples/saga</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el proveedor con `node supplier.ts`. Escucha en `localhost:4343`.

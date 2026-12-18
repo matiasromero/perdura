@@ -15,7 +15,7 @@ The Worker did not leak it: the Client sent it when it started the execution, an
 
 <h2 id="encrypt">Encrypted before it leaves your process</h2>
 
-A **Payload Codec** is a pair of functions of yours, `encode` and `decode`, that the SDK applies to each value on its way to the service and back. The same repair, with a codec that encrypts with AES-GCM from `node:crypto`:
+A **Payload Codec** is a pair of functions of yours, `encode` and `decode`, that the SDK applies to each value on its way to the service and back. An identical repair, with a codec that encrypts with AES-GCM from `node:crypto`:
 
 ```text
 --------------- [1] WorkflowExecutionStarted ---------------
@@ -42,19 +42,19 @@ The service keeps bytes it cannot read. The metadata says, in base64, `binary/en
 The Client set the Search Attribute `CustomerId` to `c-2291`. Someone without the key opens the history. What do they see?
 
 <Question
-  ask="1. What do they see of the result of `testDevice`?"
-  options={["Nothing: the result stays in the Worker.", "The text: the Worker returned it, not the Client.", "Bytes: the Worker encrypts it before reporting it."]}
-  right={3}
->
-  The service saves the result in `ActivityTaskCompleted`. Each process with the codec encrypts what it sends.
-</Question>
-
-<Question
-  ask="2. What do they see of the error of the first attempt?"
+  ask="1. What do they see of the error of the first attempt?"
   options={["The message: `The phone rejected the code 4321`.", "Nothing: a failed attempt leaves no Event of its own.", "Bytes: the codec encrypts all that leaves the Worker."]}
   right={1}
 >
   A failed attempt leaves no Event of its own, but the next attempt's `ActivityTaskStarted` keeps its error in plain text. The codec only encrypts Payloads, and an error's message is not one.
+</Question>
+
+<Question
+  ask="2. What do they see of the result of `testDevice`?"
+  options={["Nothing: the result stays in the Worker.", "The text: the Worker returned it, not the Client.", "Bytes: the Worker encrypts it before reporting it."]}
+  right={3}
+>
+  The service saves the result in `ActivityTaskCompleted`. Each process with the codec encrypts what it sends.
 </Question>
 
 <Question
@@ -83,7 +83,7 @@ result.payloads[0].data: RacUH3Ifn79PVH34uZmC8+7H+GXswODi07aZd0o…
 result.payloads[0].metadata.encoding: YmluYXJ5L2VuY3J5cHRlZA==
 ```
 
-The codec transforms **Payloads**, Temporal's name for those values: inputs and results of Workflows, Activities, Signals and Queries (these are not saved). What the service uses to hand out work and search (ids, names, Task Queue, Search Attributes) stays readable, and so does an error's message. **Do not put a person's data in an Id, a name or a Search Attribute.** Errors are encrypted only on request, with `encodeCommonAttributes: true`.
+The codec transforms **Payloads**, Temporal's name for those values: inputs and results of Workflows, Activities, Signals, Updates and Queries (these are not saved). What the service uses to hand out work and search (ids, names, Task Queue, Search Attributes) stays readable, and so does an error's message. **Do not put a person's data in an Id, a name or a Search Attribute.** Errors are encrypted only on request, with `encodeCommonAttributes: true`.
 
 <h2 id="where">The codec goes in the Client and in the Worker</h2>
 
@@ -111,27 +111,27 @@ Each value carries the name of its key:
 
 When you change keys, keep the old ones while histories still use them: a Worker without `key-1` left a repair stuck with `Cannot decrypt this payload`.
 
-With the codec, your team sees bytes in the Web UI. A **Codec Server** of yours decrypts them: it checks who is asking and, with the `X-Namespace` header, whether they may read that Namespace.
+With the codec, the Web UI shows bytes. A **Codec Server** of yours decrypts them: it checks who is asking and, with the `X-Namespace` header, whether they may read that Namespace.
 
 <h2 id="size">Size has a limit</h2>
 
 The default limits:
 
 - **2 MB per call:** all the arguments of a start together, or the result of an Activity. A 3 MB argument made the start fail with `Blob data size exceeds limit`, and so did two of 1.2 MB.
-- **4 MB per Worker response:** the Payloads of one turn add up, such as those of several Activities scheduled at once. Past that, the service terminated the execution.
+- **4 MB per Workflow Task:** the Payloads of its response add up, such as those of several Activities scheduled at once. Past that, the service terminated the execution.
 - **50 MB or 51,200 Events per history** (<Lesson to="read-an-event-history" />). Past that, the service terminates the execution.
 
-A photo goes to your storage, and the Workflow carries its address. External Storage (Public Preview) does that for you, but does not delete those objects.
+A photo of the phone, taken at intake, goes to your object store, and the Workflow carries its address. External Storage (Public Preview) does that for you, but does not delete those objects.
 
 <h2 id="retention">How long it lasts, and how it is deleted</h2>
 
-A history lasts while the execution is open, plus the Namespace's retention: 24 hours on the development server, 30 days by default on Temporal Cloud. It cannot be edited: to delete a person's data, you delete their executions and their archived or exported copies. `temporal workflow delete --query "CustomerId = 'c-2291'"` deleted all of that customer's.
+A history lasts while the execution is open, plus the Namespace's Retention Period: 24 hours on the development server, 30 days by default on Temporal Cloud. It cannot be edited: to delete a person's data, you delete their executions and their archived or exported copies. `temporal workflow delete --query "CustomerId = 'c-2291'"` deleted all of that customer's.
 
 **The best protection is not to save it:** pass an id, and let the Activity fetch the code.
 
 <h2 id="production">In production</h2>
 
-- **Encrypt from the first day.** Turned on later, it leaves old histories in plain text until their retention ends.
+- **Encrypt from the first day.** Turned on later, it leaves old histories in plain text until they are deleted.
 - **Compress before you encrypt.** Encrypted bytes do not compress: in `payloadCodecs`, compression goes first.
 - **Test replay with the codec.** Without it, the replay of an encrypted repair failed (<Lesson to="replay-in-ci" />).
 - **Without touching the code,** Temporal Proxy (Public Preview) encrypts between your processes and the service.
@@ -147,7 +147,7 @@ A history lasts while the execution is open, plus the Namespace's retention: 24 
   options={["The service rejects the start: the report is 3 MB.", "It starts: the service measures what leaves the codec.", "It fails later: the Worker receives the 3 MB."]}
   right={2}
 >
-  The service only sees what the Client sends: in this run, the compressed report got in and the Worker read the 3 MB. A 3 MB photo barely compresses: it does not fit.
+  In this run, the compressed report got in and the Worker read the 3 MB. A 3 MB photo barely compresses: it does not fit.
 </Question>
 
 <Question

@@ -14,7 +14,7 @@ And this is the history of one repair, recorded on a real server:
 
 <h2 id="read">How to read it</h2>
 
-1. **Skip the `WorkflowTask` ones.** They are the turns in which a Worker runs the Workflow and answers what comes next. If all goes well, they say nothing about the repair.
+1. **Skip the `WorkflowTask` Events.** They mark Workflow Tasks: the turns in which a Worker runs the Workflow and answers what comes next. If all goes well, they say nothing about the repair.
 2. **Find what opens and what closes each step.** `ActivityTaskScheduled` opens `findPrice` and `ActivityTaskCompleted` closes it, with its result. The lines on the left join both ends.
 3. **Look at the end.** If the last Event closes the execution, it is over. If not, it is waiting for whatever is still open.
 
@@ -34,7 +34,7 @@ All three run this Workflow. Read each history before you answer, starting from 
 
 <Question
   ask="1. What will be the next Event of `repair-phone`?"
-  options={["TimerFired, when the two days are over.", "ActivityTaskScheduled, to text the customer.", "WorkflowExecutionCompleted."]}
+  options={["`TimerFired`, when the two days are over.", "`ActivityTaskScheduled`, to text the customer.", "`WorkflowExecutionCompleted`, since the part was ordered."]}
   right={1}
 >
   The only thing open, besides the execution, is the wait of Event 17. Until it is over the history does not change, and that is fine. Then a Worker takes its turn and requests `textCustomer`.
@@ -57,7 +57,7 @@ All three run this Workflow. Read each history before you answer, starting from 
   options={["The repair was too expensive.", "`findPrice` failed.", "The part is no longer made."]}
   right={3}
 >
-  Event 13 closes `orderPart` with its error: `Part discontinued`. The Workflow did not catch it, so the execution failed with it. The price was 85, and `findPrice` had finished without trouble.
+  Event 13 closes `orderPart` with its error: `Part discontinued`. The Activity threw it as non-retryable (<Lesson to="retries" />), so there was no second attempt. The Workflow did not catch it, so the execution failed with it. The price was 85, and `findPrice` had finished without trouble.
 </Question>
 
 </Stage>
@@ -94,7 +94,7 @@ All three run this Workflow. Read each history before you answer, starting from 
   </tbody>
 </table>
 
-Watch out for `ActivityTaskStarted`: it opens nothing, and it does not tell you that the Activity is running. The service writes it when the Activity closes, with the number of the last attempt.
+Watch out for `ActivityTaskStarted`: it opens nothing, and it does not tell you that the Activity is running. The service writes it when the Activity closes, with the number of the last attempt and the time that attempt started.
 
 <h2 id="silence">What the history does not say</h2>
 
@@ -108,19 +108,19 @@ The tablet's repair stayed at Event 11:
 temporal workflow describe --workflow-id repair-tablet
 ```
 
-Under `Pending Activities` you find `orderPart`, the attempt number and the last error: `Supplier is down`. The web page shows it too.
+Under `Pending Activities` you find `orderPart`, the attempt number and the last error: `Supplier is down`. The Web UI shows it too.
 
 <h2 id="turns">When to look at the WorkflowTask Events</h2>
 
 Only when the execution stops at one of them:
 
-- **The last Event is `WorkflowTaskScheduled`.** The service asked for a Worker and nobody answers. Maybe none is running, or it polls another Task Queue.
+- **The last Event is `WorkflowTaskScheduled`.** The service left a task in the queue and no Worker takes it. Maybe none is running, or it polls another Task Queue.
 - **There is a `WorkflowTaskFailed`.** The Workflow code has a mistake, like the `fetch` in <Lesson to="workflows-and-activities" />. The execution stays open until you fix it.
 
 <h2 id="production">In production</h2>
 
 - **Look at the time of each Event.** If a long time passes between `ActivityTaskScheduled` and `ActivityTaskStarted`, there were no free Workers or there were retries. The attempt number tells you which.
-- **To see the line where a Workflow is waiting,** run `temporal workflow stack --workflow-id repair-phone` or open the Call Stack tab of the web page. For `repair-phone`, it points to `workflows.ts:12`, the line with `sleep('2 days')`. A Worker gives the answer: if none is running, both the command and the tab fail.
+- **To see the line where a Workflow is waiting,** run `temporal workflow stack --workflow-id repair-phone` or open the Call Stack tab of the Web UI. For `repair-phone`, it points to `workflows.ts:12`, the line with `sleep('2 days')`. A Worker gives the answer: if none is running, both the command and the tab fail.
 - **The history does not last forever.** When the execution ends, the service keeps it for the **Retention Period**, which you can configure, and then deletes it. On Temporal Cloud, that period goes from 1 to 90 days, and it is 30 by default. Whatever you need to keep, save it in your own database. To keep whole histories, turn on export before the executions end: Export on Temporal Cloud, or Archival (experimental, not available with Docker) on your own server. Executions that already ended are not guaranteed a copy.
 - **It also has a maximum size:** 51,200 Events or 50 MB. The service warns from 10,240 Events or 10 MB. A Workflow that never ends has to move on to a new history, which is what <Lesson to="continue-as-new" /> is about.
 
@@ -140,7 +140,7 @@ Only when the execution stops at one of them:
 
 <Question
   ask="`ActivityTaskStarted` says it was attempt 4, and then comes `ActivityTaskCompleted`. What happened?"
-  options={["Three attempts went wrong and the fourth worked.", "The Activity finished well four times.", "All four attempts failed."]}
+  options={["Three attempts went wrong and the fourth worked.", "The Activity ran once and took long to start.", "All four attempts failed."]}
   right={1}
 >
   The history keeps a single `ActivityTaskStarted`, the one of the last attempt. Its number counts the earlier ones.
@@ -151,16 +151,16 @@ Only when the execution stops at one of them:
   options={["That the supplier responds.", "That the Client is still running.", "That a Worker is running on that Task Queue."]}
   right={3}
 >
-  The service asked for a Worker to run the Workflow and none took the task. The supplier is called by an Activity, and none is pending here.
+  The service left a task to run the Workflow and no Worker took it. The supplier is called by an Activity, and none is pending here.
 </Question>
 
 <h2 id="run">Try it on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/read-an-event-history">examples/read-an-event-history</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/read-an-event-history">examples/read-an-event-history</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.
-3. In a third one, run `node client.ts`. It starts the four repairs of this lesson. The Worker begins to warn that `orderPart` fails: that is the tablet.
+3. In a third one, run `node client.ts`. The Client starts the four repairs of this lesson. The Worker begins to warn that `orderPart` fails: that is the tablet.
 4. Read a history with `temporal workflow show --workflow-id repair-phone`. To see the data of each Event too, add `--detailed`.
 
 The same four are at `http://localhost:8233`, each with its history.
@@ -170,7 +170,7 @@ The same four are at `http://localhost:8233`, each with its history.
 The tablet's repair is still open, so it can still end well.
 
 1. In `activities.ts`, delete the line about `'tablet'`.
-2. Restart the Worker and wait for the next attempt. It can take up to 100 seconds.
+2. Restart the Worker and wait for the next attempt. It can take up to 100 seconds, the default maximum interval between retries.
 3. Run `temporal workflow show --workflow-id repair-tablet --detailed`.
 
 The history goes on from where it was. Event 12 has the number of the attempt that worked and the last error, and Event 17 is the two-day wait. You did not have to start anything again.

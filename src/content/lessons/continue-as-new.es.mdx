@@ -4,7 +4,7 @@
 
 El taller abre una ficha por cada equipo: `device-17` es el teléfono de Ana. Anota cada visita y cada cambio de dueño, durante años. Es un Workflow que recibe Signals (<Lesson to="signal-query-update" />) y no termina.
 
-En este ejemplo, cada visita dejó cuatro Events en el historial: la Signal y un turno del Worker. Una ficha muy usada, la de un equipo que viene a diario, recibe 30 mensajes por semana: 120 Events. En unos ocho años llega a 51.200 Events, el límite de la <Lesson to="read-an-event-history" />, y **el servicio termina la ejecución**. Mucho antes, cada Worker que la retoma recorre todos esos Events en el replay.
+En este ejemplo, cada visita dejó cuatro Events en el historial: la Signal y un turno del Worker. Una ficha muy usada, la de un equipo que viene a diario, recibe 30 Signals por semana: 120 Events. En unos seis años llega a 10.000 Signals, el límite de la <Lesson to="signal-query-update" />, y **el servicio rechaza las siguientes**. Con más de 51.200 Events, **el servicio termina la ejecución** (<Lesson to="read-an-event-history" />). Mucho antes, cada Worker que la retoma recorre todos esos Events en el replay.
 
 <h2 id="chain">Un Workflow Id, varias ejecuciones</h2>
 
@@ -73,7 +73,7 @@ Ahora alguien borra la línea `await condition(allHandlersFinished)` de este có
   options={["Bruno, que recibió el mensaje.", "Ana, aunque Bruno recibió el mensaje.", "Ana, y Bruno no recibió nada."]}
   right={2}
 >
-  La ejecución cerró con el handler detenido en el `await`, así que `file.owner = owner` nunca se ejecutó. La Activity ya estaba en curso en el Worker, y el mensaje salió igual.
+  La ejecución cerró con el handler detenido en el `await`, así que `file.owner = owner` nunca se ejecutó. La Activity ya estaba en curso en el Worker, y el mensaje salió de todos modos.
 </Question>
 
 </Stage>
@@ -88,7 +88,7 @@ Ahora alguien borra la línea `await condition(allHandlersFinished)` de este có
 
 En la primera ejecución, la sugerencia llegó con la visita del Event 30, y el cierre, en el 55: `allHandlersFinished` esperó el mensaje a Bruno. Sin esa línea, el Worker avisa con `[TMPRL1102] Workflow finished while a signal handler was still running`. Un handler no puede esperar a que terminen todos, porque él es uno: por eso Continue-As-New se pide desde la función principal.
 
-Un mensaje que llega durante el cierre no se pierde: el servicio rechaza el cierre con `UnhandledCommand`, y el Worker recibe otro turno con ese mensaje.
+Una Signal que llega durante el cierre no se pierde: el servicio rechaza el cierre con `UnhandledCommand`, y el Worker recibe otro turno con ella.
 
 <h2 id="argument">Solo el argumento pasa a la ejecución nueva</h2>
 
@@ -133,7 +133,7 @@ $ temporal workflow list
   ContinuedAsNew  device-17   deviceFileWorkflow
 ```
 
-Cada ejecución cerrada guarda su historial hasta que vence el Retention Period. La nueva empieza sin historial que repetir: es el punto donde puede pasar a una versión nueva del código sin patch (<Lesson to="worker-versioning" />).
+Cada ejecución cerrada guarda su historial durante el Retention Period. La nueva empieza sin historial que repetir, así que puede pasar a código nuevo aunque cambien los pasos. Si Worker Versioning la fija a una versión, solo pasa si lo pides (Public Preview, <Lesson to="worker-versioning" />).
 
 <h2 id="production">En producción</h2>
 
@@ -149,7 +149,7 @@ Cada ejecución cerrada guarda su historial hasta que vence el Retention Period.
 
 <Question
   ask="Un Workflow recorre 200.000 reparaciones viejas para un informe, con una Activity por reparación. ¿Cómo lo construyes?"
-  options={["En una sola ejecución, con un bucle que espera cada Activity.", "Una página por ejecución, con Continue-As-New y el número de página.", "En una sola ejecución, con las 200.000 Activities en paralelo."]}
+  options={["En una sola ejecución, con un bucle que espera cada Activity.", "En varias ejecuciones, una página por ejecución.", "En una sola ejecución, con las 200.000 Activities en paralelo."]}
   right={2}
 >
   Cada Activity deja varios Events, en serie o en paralelo, y 200.000 pasan de largo los 51.200. El número de página es el estado que pasa de una ejecución a la otra.
@@ -157,7 +157,7 @@ Cada ejecución cerrada guarda su historial hasta que vence el Retention Period.
 
 <Question
   ask="La ficha espera `sleep('365 days')` para recordar la revisión anual. A mitad de año cambia de ejecución. ¿Qué pasa con el recordatorio?"
-  options={["Llega igual, en su fecha.", "Se pierde, salvo que la ejecución nueva lo vuelva a pedir.", "Se dispara en el momento del cambio."]}
+  options={["Llega en su fecha.", "Llega si la ejecución nueva lo pide.", "Llega en el momento del cambio."]}
   right={2}
 >
   El Timer era de la ejecución que cerró. Pasa la fecha en el argumento, y que la nueva espere lo que falta.
@@ -165,7 +165,7 @@ Cada ejecución cerrada guarda su historial hasta que vence el Retention Period.
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/continue-as-new">examples/continue-as-new</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/continue-as-new">examples/continue-as-new</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con el umbral en 30 Events, para ver el cambio en segundos:
 
@@ -181,7 +181,7 @@ temporal server start-dev \
 
 <h2 id="takeaway">Para llevar</h2>
 
-1. Continue-As-New cierra la ejecución y abre otra con el mismo Workflow Id y un historial nuevo.
+1. Al llegar al límite del historial, el servicio termina la ejecución. Continue-As-New la cierra antes y abre otra con el mismo Workflow Id y un historial nuevo.
 2. A la ejecución nueva solo pasa el argumento. Lo que estaba en curso queda en la vieja.
 3. Cambia cuando el servicio lo sugiere, y después de que terminen los handlers.
 

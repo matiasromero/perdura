@@ -118,7 +118,7 @@ An AI agent does not change the test: many steps, model calls that fail and a pe
 - **Start with a process that already hurts,** like the one with the `status` column.
 - **Do not migrate what works.** A cron job that closes the till without failing gains nothing.
 - **Do not decide by volume alone.** One repair a week with a 3-day wait already has the shape of a Workflow; whether to run Temporal for it depends on what losing one costs. A million photos is still a queue.
-- **For a single step inside Temporal, use a Standalone Activity.** A Workflow around it adds trips and, on Temporal Cloud, cost. Wrap it in a Workflow if it runs at a fixed time, because a Schedule cannot start it yet, or if it needs Signals.
+- **For a single step inside Temporal, use a Standalone Activity.** A Workflow around it adds trips and, on Temporal Cloud, cost. Wrap it in a Workflow if it repeats at a fixed time, because a Schedule cannot start it yet, or if it must receive messages while it runs (<Lesson to="signal-query-update" />).
 
 </Stage>
 
@@ -135,7 +135,7 @@ An AI agent does not change the test: many steps, model calls that fail and a pe
 </Question>
 
 <Question
-  ask="The workshop sends two million promotions a month, one per customer, none waiting for anything. What do you use?"
+  ask="The workshop sends two million promotions a month, one per customer. What do you use?"
   options={["One queue job per promotion.", "A Workflow per promotion.", "A Workflow per customer."]}
   right={1}
 >
@@ -144,7 +144,7 @@ An AI agent does not change the test: many steps, model calls that fail and a pe
 
 <h2 id="apply">Try the three questions on your system</h2>
 
-Pick one of your processes and answer the three questions in four lines:
+Pick one of your processes and answer in four lines:
 
 1. **Steps:** how many have to finish together.
 2. **Waits:** the longest one, and who it waits for.

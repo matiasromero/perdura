@@ -2,9 +2,9 @@
 
 <h2 id="three">Three people talk to the same repair</h2>
 
-Repair 17 waits three days for the customer to answer the quote. In the morning the customer approves by phone, and the shop orders the part. In the afternoon they reject it on the website, which says "Done". Does that mean the shop got the message, or that it accepted it?
+Repair 17 gives the customer three days to answer the quote. In the morning the customer approves by phone, and the shop orders the part. In the afternoon they reject it on the website, which says "Done". Does that mean the shop got the message, or that it accepted it?
 
-Each one needs something different:
+Each person needs something different:
 
 <table>
   <caption>Which message to use for what you need</caption>
@@ -39,7 +39,7 @@ The Workflow declares a **handler** for each message with `setHandler`: the func
 <ExampleCode file="signal-query-update/workflows.ts" only="repairWorkflow" />
 
 - `getStatus` is the Query, `partShipped` the Signal and `answerQuote` the Update.
-- `condition` waits until the function returns `true` or the three days pass, whichever comes first. If time runs out, it returns `false`.
+- `condition` waits until the function returns `true` or three days pass. If time runs out, it returns `false`.
 - The **validator** rejects a second answer before the handler sees it.
 
 With a Signal, the website that afternoon would say "Done" before your code saw the answer. With the Update, it gets `Quote already approved`.
@@ -114,7 +114,7 @@ Before each case, decide what the sender gets and what stays in the history.
   </Option>
   <Option name="No Worker">
 
-    The `repair-17` from the Signal case, with the Worker stopped. `status` fails after 30 seconds, `shipped` answers at once and `approve` keeps waiting:
+    With the Worker stopped, `status` fails after 30 seconds in this run, `shipped` answers at once and `approve` keeps waiting:
 
     ```text
     ServiceError:
@@ -139,8 +139,8 @@ Before each case, decide what the sender gets and what stays in the history.
 
 <h2 id="who-answers">Who answers each message</h2>
 
-- **A Signal returns when the service saves it.** Saving it takes no Worker, only an open execution. Another Workflow can send one with `getExternalWorkflowHandle`; Updates and Queries go through an Activity.
-- **An Update returns when a Worker has run your code.** The sender gets what the handler returned, or the `ApplicationFailure` it threw: any other error fails the Workflow Task.
+- **A Signal returns when the service saves it.** Saving it takes no Worker, only an open execution. Another Workflow can send one with `getExternalWorkflowHandle`; Updates and Queries need an Activity.
+- **An Update returns when a Worker has run your code.** The sender gets what the handler returned, or the `ApplicationFailure` it threw; a plain `Error` fails the Workflow Task.
 - **A Query writes nothing.** A Worker answers it from the state in its memory; its handler cannot use `await` or Activities. It works on a closed execution that the service still keeps, unless it was ended with `terminate`, and must not change the state: nothing would remember it.
 
 <h2 id="validator">The validator rejects before anything is written</h2>
@@ -166,8 +166,8 @@ await condition(
 <h2 id="production">In production</h2>
 
 - **Give an Update from a web request your own deadline.** When your deadline passes, confirm nothing: the Update can still apply, be lost or be rejected.
-- **Count the messages each execution will get.** It accepts 10 Updates in progress, 2,000 in total and 10,000 Signals. If the messages never end, see <Lesson to="continue-as-new" />.
-- **Treat messages as a public API.** One object per message lets you add fields without breaking its senders. The handler does not know who sent it: authorize in your API.
+- **Count the messages each execution will get.** It accepts 10 Updates in progress, 2,000 in total and 10,000 Signals. The docs advise at most 5 Signals per second: batch them or split them across executions. If the messages never end, see <Lesson to="continue-as-new" />.
+- **Treat messages as a public API.** The handler does not know who sent it: authorize in your API.
 
 </Stage>
 
@@ -192,22 +192,22 @@ await condition(
 </Question>
 
 <Question
-  ask="The customer rejected the repair yesterday, and the execution finished. Today the supplier reports the part shipped. What does it get?"
+  ask="The `repair-17` execution finished yesterday. Today the supplier resends the shipping notice. What does it get?"
   options={["An OK: the service saves the Signal anyway.", "An error: the execution is already closed.", "Nothing: it waits for a Worker."]}
   right={2}
 >
-  The Client gets `WorkflowNotFoundError: workflow execution already completed`.
+  A Signal needs an open execution. The Client gets `WorkflowNotFoundError: workflow execution already completed`.
 </Question>
 
 <h2 id="run">Send the three messages on your machine</h2>
 
-Optional. The project is <Repository path="examples/signal-query-update">examples/signal-query-update</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/signal-query-update">examples/signal-query-update</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.
 3. In a third, run `node client.ts` with `start`, `status`, `approve`, `approve` again and `shipped`.
-4. Run `node client.ts start` and `shipped` again. Then stop the Worker with `Ctrl+C` and send `status`, `shipped` and `approve`.
-5. While `approve` is waiting, start the Worker again. `approve` shows `approved`.
+4. Run `node client.ts start` and `shipped` again. Stop the Worker with `Ctrl+C` and send `status`, `shipped` and `approve`.
+5. While `approve` waits, start the Worker: `approve` shows `approved`.
 
 `temporal workflow show -w repair-17` shows the history.
 

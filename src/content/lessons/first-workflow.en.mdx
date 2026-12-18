@@ -2,9 +2,9 @@
 
 <h2 id="no-cluster">You do not need a cluster</h2>
 
-To try Temporal you do not have to set up servers or a database. Its command-line tool, the CLI, comes with a **development server**: a single program with the service and a web page to see your executions.
+To try Temporal you do not have to set up servers or a database. Its command-line tool, the CLI, comes with a **development server**: a single program with the service and a web page, the **Web UI**, to see your executions.
 
-That server, a Worker and a Client are the three roles you already know. All three fit on your machine.
+That server, a Worker and a Client are the three roles of <Lesson to="who-does-what" />. All three fit on your machine.
 
 <h2 id="build">What you are going to build</h2>
 
@@ -50,7 +50,7 @@ npm install @temporalio/workflow@1.28.0
 2. `node worker.ts` starts the Worker. Wait until it prints `RUNNING`.
 3. `node client.ts` asks for the quote, prints `phone: 85 USD` and ends.
 
-**4. See what happened.** Open `http://localhost:8233`. The execution `quote-1` is there, with its 11 Events.
+**4. See what happened.** Open the Web UI at `http://localhost:8233`. The execution `quote-1` is there, with its 11 Events.
 
 <h2 id="break">Now change it</h2>
 
@@ -61,23 +61,23 @@ Predict each result, and then check it.
   options={["85 USD.", "95 USD.", "None: it gives an error."]}
   right={1}
 >
-  The Worker loaded your code when it started, and it keeps using that. To make it use the new one, you have to restart it.
+  The Worker loaded your code when it started, and it keeps using that. To make it use the new one, you have to restart it. Before you go on, put `85` back.
 </Question>
 
 <Question
-  ask="2. You stop the Worker with `Ctrl+C` and run `node client.ts`."
-  options={["It fails right away.", "It ends without printing anything.", "It keeps waiting until you start the Worker."]}
+  ask="2. You stop the Worker with `Ctrl+C` and run `node client.ts`. What does it do?"
+  options={["It fails right away.", "It ends without printing anything.", "It keeps waiting."]}
   right={3}
 >
-  The request waits in the Task Queue, as in <Lesson to="who-does-what" />. The difference is the Client: this one uses `execute`, which does not end until it has the result.
+  The execution has already started and its first task waits in the Task Queue, as in <Lesson to="who-does-what" />. The difference is the Client: this one uses `execute`, which does not end until it has the result. When you start the Worker, the Client gets the result and ends.
 </Question>
 
 <Question
-  ask="3. You stop the development server and start it again. Which executions do you find on the web page?"
+  ask="3. You stop the development server and start it again. Which executions do you find in the Web UI?"
   options={["All of them.", "None.", "Only the ones that had ended."]}
   right={2}
 >
-  This server keeps everything in memory, so that starting over is easy. If you want to keep the data, start it with `--db-filename taller.db`.
+  This server keeps everything in memory, so that starting over is easy. If you want to keep the data, start it with `--db-filename repairs.db`.
 </Question>
 
 </Stage>
@@ -90,14 +90,14 @@ Predict each result, and then check it.
 - **`workflowsPath`** is a path, not an `import`. The Worker bundles that file and runs it isolated, with no access to the network or the disk. A Workflow decides; whatever touches the outside world goes in an Activity.
 - **`activities`** is imported. They are ordinary Node.js functions, with access to everything.
 - **`execute`** starts the execution and waits for the result. `start`, the one you saw in <Lesson to="who-does-what" />, only starts it.
-- **`workflowId`** gives it a name. While `quote-1` is open, you cannot start another one like it.
+- **`workflowId`** gives it a name. While `quote-1` is open, you cannot start another one with the same Workflow Id.
 
 <Note>`Connection.connect()` and the Worker look for the service at `localhost:7233` unless you tell them otherwise. That is where the development server listens.</Note>
 
 <h2 id="trouble">If something does not work</h2>
 
 - **`Failed to connect before the deadline`.** The server is not on, or it uses another port.
-- **The Client does not end.** No Worker is on, or it asks in another Task Queue. Here it is called `'quotes'` in both files.
+- **The Client does not end.** No Worker is on, or it asks in another Task Queue: `worker.ts` and `client.ts` have to use the same `taskQueue`.
 - **You see the old result.** The Worker still has the old code. Restart it.
 
 <h2 id="production">In production</h2>
@@ -106,7 +106,7 @@ Predict each result, and then check it.
 - **Connect once per process.** Create the `Connection` and the `Client` when your API starts, and reuse them in every request: opening a connection is expensive.
 - **Check the types separately.** Node.js 24 runs TypeScript, but it ignores the types instead of checking them. Add `typescript` and run `tsc --noEmit` before you deploy.
 - **Use the same version of every `@temporalio` package.** They are released together. Update them together.
-- **To deploy is to restart Workers.** Each one runs the code it started with. Changing a Workflow while executions are running has rules of its own, which are the subject of level 4.
+- **To deploy is to restart Workers.** Each one runs the code it started with. Changing a Workflow while executions are running has rules of its own: <Lesson to="replay-and-determinism" /> explains why, and <Lesson to="patching" /> and <Lesson to="worker-versioning" /> how.
 
 </Stage>
 
@@ -124,18 +124,18 @@ Predict each result, and then check it.
 
 <Question
   ask="Why does `workflows.ts` import only the types of `activities.ts`?"
-  options={["So that the Worker starts faster.", "Because Activities cannot be exported.", "Because it does not run the Activity: it asks for it to be run."]}
+  options={["So that the Worker starts faster.", "Because Activities cannot be exported.", "Because it asks for the Activity to be run instead of running it."]}
   right={3}
 >
   The Workflow needs to know the Activity's name, what it receives and what it returns. The Worker has the code.
 </Question>
 
 <Question
-  ask="`node client.ts` fails with `Failed to connect before the deadline`. What do you check first?"
-  options={["That the server is on.", "That the Worker is on.", "That the name of the Task Queue matches."]}
+  ask="You change the price to `95` and start a second Worker, without stopping the first. You run `node client.ts` several times. Which prices do you see?"
+  options={["Sometimes 85 USD and sometimes 95 USD: it depends on the Worker.", "Always 95 USD: the new Worker replaces the first one.", "Always 85 USD: the queue belongs to whoever named it first."]}
   right={1}
 >
-  The Client could not talk to the service. Without a Worker, or with another queue name, it would connect and keep waiting.
+  Both Workers ask in the same Task Queue, and each one runs the code it started with. Either one can get the task. That is what happens in the middle of a deploy.
 </Question>
 
 <h2 id="extend">Add a step</h2>
@@ -146,7 +146,7 @@ The workshop should not set a price without looking at the device. Add the diagn
 2. In `workflows.ts`, call it before `createQuote` and add the diagnosis to the result.
 3. Restart the Worker and run `node client.ts`.
 
-It has to print `phone: broken screen, 85 USD`. On the web page, the new execution has 17 Events instead of 11: the extra six belong to the step you added.
+It has to print `phone: broken screen, 85 USD`. In the Web UI, the new execution has 17 Events instead of 11: the extra six belong to the step you added.
 
 <h2 id="takeaway">Takeaways</h2>
 

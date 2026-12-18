@@ -2,7 +2,7 @@
 
 <h2 id="proposal">The meeting approved three names</h2>
 
-The workshop reaches 200 branches. At the design meeting, someone shows one page: "Proven patterns: an Entity Workflow per branch, a saga for the charge and a Child Workflow for Billing." All three are in the catalog, so nobody asks anything. Yet each sentence leaves a question:
+The workshop reaches 200 branches. At the design meeting, someone shows one page: "Proven patterns: an Entity Workflow per branch, a saga for the charge and a Child Workflow for Billing." All three are in the catalog, so nobody asks anything. Each sentence leaves a question:
 
 <table>
   <caption>The proposal and the review</caption>
@@ -46,7 +46,7 @@ The proposal, for 1,000 repairs a day:
 
 - **A.** Each branch is an Entity Workflow, `branch-norte`, that receives every repair as a Signal and never ends.
 - **B.** Reserving, scheduling and charging form a saga, with each compensation registered before its step.
-- **C.** The charge is a Child Workflow on the `billing` queue, which Billing listens to in its own Namespace, `workshop-billing-prd`.
+- **C.** The charge is a Child Workflow on the `billing` queue, which Billing polls in its own Namespace, `workshop-billing-prd`.
 - **D.** `chargeCard` has `maximumAttempts: 1`, so nobody is charged twice.
 - **E.** The device's photos travel in the Workflow's input.
 - **F.** The customer's phone number is a Search Attribute.
@@ -57,7 +57,7 @@ The proposal, for 1,000 repairs a day:
   options={["It receives repairs for years.", "It goes on, slower and slower.", "The service ends it within months."]}
   right={3}
 >
-  Each replay gets longer, but the execution does not go on. In a trial, each repair added 10 Events: 200 a day, and 51,200 in about 256 days. There the service terminates it; with the limit lowered to 300 Events, it did. The catalog's pattern includes <Lesson to="continue-as-new">Continue-As-New</Lesson>.
+  Each replay gets longer, but the execution does not go on. In one run, each repair added 10 Events: 200 a day, and 51,200, the history limit, in about 256 days. There the service terminates it; with the limit at 300 Events, it did. The catalog's pattern includes <Lesson to="continue-as-new">Continue-As-New</Lesson>.
 </Question>
 
 <Question
@@ -65,7 +65,7 @@ The proposal, for 1,000 repairs a day:
   options={["B, the saga.", "C, the charge as a Child Workflow.", "D, the charge with one attempt."]}
   right={1}
 >
-  B is ready (<Lesson to="saga" />). C waits without an error: the child is born in its parent's Namespace, where nobody listens to `billing`; between Namespaces, <Lesson to="nexus">Nexus</Lesson>. D does not know whether it charged: in a trial, the bank charged and the Workflow ended `Failed`. Against a double charge, a key (<Lesson to="idempotency" />).
+  B is ready (<Lesson to="saga" />). C waits without an error: the child is born in its parent's Namespace, where nobody polls `billing`; between Namespaces, <Lesson to="nexus">Nexus</Lesson>. D does not know whether it charged: in one run, the bank charged and the Workflow ended `Failed`. With a key, retrying does not charge twice (<Lesson to="idempotency" />).
 </Question>
 
 <Question
@@ -82,7 +82,7 @@ The proposal, for 1,000 repairs a day:
 
 <h2 id="questions">Eight questions for every piece</h2>
 
-A pattern in the <a href="https://docs.temporal.io/design-patterns">catalog</a> answers one of these questions, not all eight: the saga, the first; Continue-As-New, the third.
+A pattern in the <a href="https://docs.temporal.io/design-patterns">catalog</a> answers one of these questions, not all eight.
 
 <table>
   <caption>Eight questions and their lessons</caption>
@@ -137,16 +137,16 @@ A pattern in the <a href="https://docs.temporal.io/design-patterns">catalog</a> 
 - **Each run of a Schedule:** 3 Actions.
 - **Each retry and each Heartbeat** reaching the service: one more.
 
-In a trial, `repair-17` left 22 Events and 3,132 bytes: if a repair weighs its history, 10,000 open ones are 0.0313 GB. Open executions cost 0.042 USD per GB per hour: 0.0313 × 744 hours × 0.042 ≈ 0.98 USD a month. Closed ones cost 40 times less: before sleeping for weeks, a Workflow with a large history can Continue-As-New and move it to the low rate. Prices of December 17, 2026.
+In one run, `repair-17` left 22 Events and 3,132 bytes: if a repair weighs its history, 10,000 open ones are 0.0313 GB. Open executions cost 0.042 USD per GB per hour: 0.0313 × 744 hours × 0.042 ≈ 0.98 USD a month. Closed ones cost 40 times less: before sleeping for weeks, a Workflow with a large history can Continue-As-New and move it to the low rate. Prices of December 17, 2026.
 
 <h2 id="test">Failures are tested on purpose</h2>
 
-The official testing guide asks you to stop every Worker, restart 20 to 30% every few minutes, load the supplier until it gives up and deploy a change that breaks replay (<Lesson to="recover-from-a-bad-deploy" />). These questions do not replace having operated a real system.
+The official testing guide asks you to stop every Worker, restart, for example, 20 to 30% every few minutes, load the supplier until it gives up and deploy a change that breaks replay (<Lesson to="recover-from-a-bad-deploy" />). These questions do not replace having operated a real system.
 
 <h2 id="production">In production</h2>
 
 - **Ask for the numbers in the proposal,** with the date of each price.
-- **Name an owner for each queue and each Namespace,** with their alert.
+- **Name an owner for each queue and Namespace,** with their alert.
 - **Approve pieces, not names:** one that cannot answer the eight questions goes back.
 
 </Stage>
@@ -165,7 +165,7 @@ The official testing guide asks you to stop every Worker, restart 20 to 30% ever
 
 <Question
   ask="Part G moves to two Workers, on two computers. Which question is still open?"
-  options={["None.", "Who finds out if both of them stop.", "Who takes the tasks if one computer shuts down."]}
+  options={["Where the process's state is kept.", "Who finds out if both of them stop.", "Who takes the tasks if one computer shuts down."]}
   right={2}
 >
   If one dies, the other resumes from the history and repeats the step in progress. If both die, there is no error and no metric: alert on the absence (<Lesson to="first-five-alerts" />).
@@ -193,7 +193,7 @@ Place each piece of your system: above, what can die; below, what the service ke
     Keeps the <Lesson to="durable-execution">state</Lesson>, not your code.
     <Piece name="Event History">One per execution, under its <Lesson to="workflow-id">Workflow Id</Lesson>. <Lesson to="continue-as-new">Continue-As-New</Lesson> opens another under it; a <Lesson to="child-workflows">Child Workflow</Lesson> has its own.</Piece>
     <Piece name="Clock">Counts time without a process of yours: <Lesson to="durable-timers">Timers</Lesson>, <Lesson to="schedules">Schedules</Lesson> and <Lesson to="timeouts">timeouts</Lesson>.</Piece>
-    <Piece name="Task Queues">Tasks wait here: without Workers, or behind the <Lesson to="bottlenecks">narrowest link</Lesson>. <Lesson to="volume">Fairness</Lesson> hands out turns.</Piece>
+    <Piece name="Task Queues">Tasks wait here: without Workers, or behind the <Lesson to="bottlenecks">narrowest link</Lesson>. <Lesson to="volume">Fairness</Lesson>, if enabled, hands out turns.</Piece>
     <Piece name="Namespaces">Decide who sees and touches (<Lesson to="namespaces-and-task-queues" />); between them, <Lesson to="nexus">Nexus</Lesson>. <Lesson to="find-and-follow">Search Attributes</Lesson> are not encrypted.</Piece>
   </Service>
 </Diagram>
@@ -202,7 +202,7 @@ Place each piece of your system: above, what can die; below, what the service ke
 2. Which outside effect can happen twice, and with which key is it recognized?
 3. Who finds out, and how, if a queue is left without Workers?
 
-To go on: the <a href="https://docs.temporal.io/">official documentation</a>, the <a href="https://docs.temporal.io/design-patterns">pattern catalog</a> and the <a href="https://community.temporal.io">community forum</a>.
+To go on: the <a href="https://docs.temporal.io/">documentation</a>, the <a href="https://docs.temporal.io/design-patterns">pattern catalog</a> and the <a href="https://community.temporal.io">community forum</a>.
 
 <h2 id="takeaway">Takeaways</h2>
 

@@ -2,7 +2,7 @@
 
 <h2 id="worse">Duplicaron los Workers y la espera creció</h2>
 
-Después de una campaña, las reparaciones esperan su presupuesto. El equipo duplica los Workers, y la espera crece. La API del proveedor acepta cinco solicitudes a la vez y rechaza el resto.
+Después de una campaña, las reparaciones esperan su presupuesto. El taller duplica los Workers, y la espera crece. La API del proveedor acepta cinco solicitudes a la vez y rechaza el resto.
 
 <h2 id="chain">Una tarea pasa por cuatro eslabones</h2>
 
@@ -59,7 +59,7 @@ Con `node worker.ts 5`, los 60 precios tardaron 24,2 s, y la CPU del Worker no p
 
 <Question
   ask="2. Ahora el proveedor acepta 5 a la vez y rechaza el resto con un 429, que hace fallar a `findPrice`. ¿Y con 20 slots?"
-  options={["Unos 6 s: como sin límite.", "Unos 24 s: lo que sobra se rechaza.", "Varios minutos: cada rechazo espera."]}
+  options={["Lo mismo que sin límite: nada espera.", "Unos 24 s: lo que sobra se rechaza.", "Varios minutos: cada rechazo espera."]}
   right={3}
 >
   Con 20 slots o con dos Workers de 5: 629,4 s y 385 solicitudes rechazadas. Cada rechazo espera su reintento.
@@ -123,7 +123,7 @@ Cada rechazo hizo fallar un intento, y la Retry Policy por defecto espera 1 s, l
 <h2 id="signals">Cada eslabón tiene su señal</h2>
 
 <table>
-  <caption>Qué ves, qué eslabón es y qué cambias (métricas sin el prefijo temporal_)</caption>
+  <caption>Qué ves, qué eslabón es y qué cambias (CPU del proceso del Worker; métricas sin el prefijo temporal_)</caption>
   <thead>
     <tr>
       <th scope="col">Lo que ves</th>
@@ -191,7 +191,7 @@ Con la ejecución en la caché del Worker, cada Workflow Task sigue donde quedó
 
 <Question
   ask="Las máquinas de los Workers de diagnóstico están al 95 % de CPU y las tareas esperan en la cola. ¿Qué cambias primero?"
-  options={["Más slots en cada Worker.", "Un Worker más en cada máquina.", "Un Worker más, en otra máquina."]}
+  options={["Más slots en cada Worker.", "Un segundo Worker en cada máquina.", "Máquinas nuevas para más Workers."]}
   right={3}
 >
   El eslabón angosto es la máquina. Un Worker más en la misma máquina, o más slots, comparten la misma CPU.
@@ -207,7 +207,7 @@ Con la ejecución en la caché del Worker, cada Workflow Task sigue donde quedó
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/bottlenecks">examples/bottlenecks</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/bottlenecks">examples/bottlenecks</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otras dos terminales, inicia el proveedor con `node supplier.ts` y el Worker con `node worker.ts 5`.

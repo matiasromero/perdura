@@ -23,7 +23,7 @@ Más Workers no lo arreglan: el proveedor rechaza lo que pasa de 5, y cada recha
 Cuando hay más trabajo que capacidad, alguien espera. **Si no lo decides, espera el que llegó después**, aunque traiga tres equipos y el otro cinco mil. Tres controles lo deciden:
 
 - **Un límite protege al proveedor:** frena lo que le llega, por segundo o a la vez.
-- **Fairness protege a cada cliente:** la cola reparte turnos entre claves, por ejemplo la sucursal.
+- **Fairness protege a cada sucursal o cliente:** la cola reparte turnos entre claves.
 - **Priority protege lo urgente:** una tarea más urgente sale antes, aunque llegue última.
 
 </Stage>
@@ -175,11 +175,11 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
   </tbody>
 </table>
 
-**Priority** va de 1 a 5: el 1 sale primero, y sin `priorityKey` una tarea tiene 3. Es estricta: con un flujo constante de urgentes, lo demás puede no salir nunca. **Fairness** da turnos a cada clave según su `fairnessWeight`, 1 por defecto (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">recorrido interactivo</a>). En self-hosted, Fairness se activa con la configuración dinámica `matching.enableFairness`: sin ella, el servidor ignora las claves y no da error. En Cloud se paga aparte. `orderPart` hereda la prioridad y la clave de su Workflow.
+**Priority** va de 1 a 5: el 1 sale primero, y sin `priorityKey` una tarea tiene 3. Es estricta: con un flujo constante de urgentes, lo demás puede no salir nunca. **Fairness** da turnos a cada clave según su `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">recorrido interactivo</a>). En self-hosted, Fairness se activa con la configuración dinámica `matching.enableFairness`: sin ella, el servidor ignora las claves y no da error. En Cloud se activa y se paga aparte. `orderPart` hereda la prioridad y la clave de su Workflow.
 
 <h2 id="rate">Por segundo no es a la vez</h2>
 
-Un límite por segundo cuenta las tareas que **empiezan**, no las que siguen en curso. Con 2 por segundo y pedidos de 3 s, un Worker de 10 slots tuvo casi siempre 6 o 7 pedidos a la vez. El servicio lo aplica a toda la cola: con dos Workers de 5 slots, siguió en 2 por segundo. Es un promedio: al empezar pasaron 7 de golpe, porque `orderPart` comparte la cola con su Workflow y el Worker recibe la tarea sin pasar por el límite. Pon `orderPart` en una cola propia y deja margen.
+Un límite por segundo cuenta las tareas que **empiezan**, no las que siguen en curso. Con 2 por segundo y pedidos de 3 s, un Worker de 10 slots tuvo casi siempre 6 o 7 en curso. El servicio lo aplica a toda la cola: con dos Workers de 5 slots, siguió en 2 por segundo. Es un promedio: deja margen. Al empezar pasaron 7 de golpe, también porque `orderPart` comparte la cola con su Workflow y llega al Worker por *eager dispatch*, sin pasar por el límite.
 
 El servicio no limita cuántas tareas de una cola corren a la vez. Si el proveedor acepta 5, dale a `orderPart` una cola propia cuyos Workers sumen 5 slots (<Lesson to="bottlenecks" />), y, con la sucursal como clave, Norte deja de bloquear a las demás.
 
@@ -202,7 +202,7 @@ Con 100 slots, nada esperó: con cualquier control, las 66 terminaron a los 1,4 
 
 <Question
   ask="La API de cobros acepta 10 cobros a la vez, y cada uno tarda 4 s. Sus Workers tienen 100 slots y pones un límite de 5 por segundo en su cola. ¿La protege?"
-  options={["Sí: nunca le llegan más de 5.", "No: le llegan unos 20 a la vez.", "Sí: cada Worker espera su turno."]}
+  options={["Sí: nunca le llegan más de 5.", "No: le llegan unos 20 a la vez.", "No: le llegan 100, uno por slot."]}
   right={2}
 >
   5 inicios por segundo, de 4 s cada uno, son unos 20 en curso.
@@ -218,7 +218,7 @@ Con 100 slots, nada esperó: con cualquier control, las 66 terminaron a los 1,4 
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-El proyecto es <Repository path="examples/volume">examples/volume</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Este servidor activa Fairness y usa una partición por cola:
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/volume">examples/volume</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Este servidor activa Fairness y usa una partición por cola:
 
 ```bash
 temporal server start-dev \

@@ -189,11 +189,11 @@ With `TEMPORAL_CONFIG_FILE=temporal.toml` and `TEMPORAL_PROFILE=cloud`, the same
 
 <h2 id="run">Stop the service on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/cloud-or-self-hosted">examples/cloud-or-self-hosted</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/cloud-or-self-hosted">examples/cloud-or-self-hosted</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev --db-filename repairs.db`.
 2. In another terminal, run `node worker.ts`. In a third one, `node client.ts`: `repair-17` asks for the quote and waits one minute.
-3. Before the minute is up, stop the server with Ctrl+C. The Worker shows `retried` warnings, and `node client.ts 18` fails after about 10 s with `Failed to connect before the deadline`.
+3. Before the minute is up, stop the server with Ctrl+C. The Worker shows `retried` warnings, and `node client.ts 18` fails after about 10 s, the default deadline to connect, with `Failed to connect before the deadline`.
 4. Once the minute has passed, start the server with the same command. The Worker shows `remindCustomer 17 quote-17`.
 5. Stop the server and start it without `--db-filename`. Run `node client.ts 18`, restart the server the same way, and `temporal workflow describe -w repair-18` answers `workflow not found`.
 

@@ -31,7 +31,7 @@ To place a line of code, ask yourself: **does it touch anything outside my progr
 
 <h2 id="predict">The text message fails. What runs again?</h2>
 
-The text service is having a bad day: `textCustomer` fails on the first two attempts and works on the third. When an Activity fails, the service tries it again.
+The texting API is having a bad day: `textCustomer` fails on the first two attempts and works on the third. When an Activity fails, the service tries it again.
 
 <ExampleCode file="workflows-and-activities/activities.ts" />
 
@@ -105,7 +105,7 @@ The message is still failing and someone asks whether the part has been ordered.
 
 <h2 id="isolated">Why the Workflow runs in isolation</h2>
 
-When a Worker dies, the next one runs the Workflow function from its first line. If that function ordered the part itself, it would order it again. So the SDK gives it no access to the outside:
+When a Worker dies, the next one runs the Workflow function from its first line: this is replay (<Lesson to="replay-and-determinism" />). If that function ordered the part itself, it would order it again. So the SDK gives it no access to the outside:
 
 - **No network and no disk.** `fetch` does not exist.
 - **No Node.js modules.** If the file imports one, the Worker does not start. From the Activities, only the types are imported, with `import type`.
@@ -116,7 +116,7 @@ When a Worker dies, the next one runs the Workflow function from its first line.
 
 - **Separate what you do not want to repeat.** If two actions share an Activity and the second one fails, the first one happens again.
 - **Do not write an Activity per line.** Each one adds Events and trips to the service. Simple calculations stay in the Workflow, and several reads in a row can go together: repeating them changes nothing.
-- **Move heavy computing to an Activity,** even if it touches nothing outside. A Workflow that computes for seconds can fail, and it delays the others.
+- **Move heavy computing to an Activity,** even if it touches nothing outside. A Workflow that computes for seconds delays the others. After 5 s (the TypeScript SDK's limit), the Worker cuts its turn and the service repeats it: the execution stays open, without moving on.
 - **Separating does not prevent every duplicate.** If the Worker dies after ordering the part and before reporting it, `orderPart` runs again too. <Lesson to="idempotency">Lesson 2.4</Lesson> is about solving that.
 - **Pass plain data.** By default, arguments and results travel through the service as JSON (a `Uint8Array` as bytes). A `Date` arrives as a string, and a class instance as a plain object without its methods. If the Workflow passes a `BigInt` to an Activity, the Worker shows an `Unable to convert` error and the execution stays open. To send those types, configure a Payload Converter of your own, the piece that converts each value, in both the Client and the Worker.
 
@@ -143,16 +143,16 @@ When a Worker dies, the next one runs the Workflow function from its first line.
 </Question>
 
 <Question
-  ask="What sets an Activity apart from a helper function?"
-  options={["It runs in the Temporal Service.", "It cannot fail.", "The service saves its result and retries it separately."]}
+  ask="The Workflow calls a helper function, `formatPrice`, that formats the price. Does the history keep that call?"
+  options={["Yes, with its result: it is a step like any Activity.", "Yes, only its name: it records each function, not the value.", "No: it runs inside the Workflow and is not an Activity."]}
   right={3}
 >
-  Its code runs in your Worker, like the rest, and it can fail. What changes is that the service knows whether it finished.
+  The history records what the Workflow asks of the service, such as an Activity, not the functions it calls inside. If the Workflow function runs again, it calls `formatPrice` again, which is harmless: it touches nothing outside.
 </Question>
 
 <h2 id="run">Try it on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/workflows-and-activities">examples/workflows-and-activities</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/workflows-and-activities">examples/workflows-and-activities</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`. It shows every function that runs.

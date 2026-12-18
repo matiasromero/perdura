@@ -4,7 +4,7 @@
 
 El taller despliega dos veces por día y ya tiene nueve `if (patched(…))` (<Lesson to="patching" />). Cada reparación dura días y cruza varios despliegues.
 
-Otra salida, la que la documentación recomienda por defecto, es que cada reparación termine con el código con el que empezó. Para eso, cada Worker dice qué versión tiene:
+Otra salida, la que la documentación recomienda por defecto, es Worker Versioning: cada reparación puede terminar con el código con el que empezó. Cada Worker dice qué versión tiene:
 
 <ExampleCode file="worker-versioning/worker.ts" only="worker" />
 
@@ -104,7 +104,7 @@ Responde antes de mirar:
   </Option>
   <Option name="Auto-Upgrade">
 
-    La 17 pasó al 2.0 y se inspeccionó. La 18 quedó atascada en transición a 2.0.
+    La 17 pasó a la 2.0 y se inspeccionó. La 18 quedó atascada en transición a la 2.0.
 
     ```text
     Worker 2.0:
@@ -143,7 +143,7 @@ Responde antes de mirar:
     chargeCard 18 120 USD
     ```
 
-    El `WorkflowTaskTimedOut` llega a los 10 s: la tarea esperó al Worker apagado lo que marca su `stickyQueueScheduleToStartTimeout` por defecto, y volvió a `repairs`.
+    El `WorkflowTaskTimedOut` llega a los 10 s: la tarea esperó en la cola propia del Worker apagado (su `stickyQueueScheduleToStartTimeout` por defecto) y volvió a `repairs`.
 
   </Option>
 </Options>
@@ -156,7 +156,7 @@ Responde antes de mirar:
 
 La 18 se atascó porque un Worker con código nuevo hizo replay de su historial. Pinned lo impide: sus tareas, también las de sus Activities en la misma Task Queue, van solo a Workers de su versión.
 
-Eso vale mientras nadie la mueva: en otra prueba, una 18 Pinned pasada a 2.0 con `temporal workflow update-options` se atascó igual.
+Eso vale mientras nadie la mueva: en otra prueba, una 18 Pinned pasada a la 2.0 con `temporal workflow update-options` se atascó de todos modos.
 
 <h2 id="states">Current, Ramping y los estados de una versión</h2>
 
@@ -220,11 +220,11 @@ Si una reparación dura diez días, Pinned exige veinte versiones encendidas: el
 
 <h2 id="infra">Las dos versiones funcionan a la vez</h2>
 
-Un despliegue que reemplaza los procesos uno por uno apaga los Workers 1.0 con Pinned abiertas, como en la pregunta 3. La versión nueva se inicia al lado, y la vieja se apaga después de quedar Drained, si nadie consulta sus cerradas. En Kubernetes, el Temporal Worker Controller lo automatiza. Los Serverless Workers (Public Preview) exigen Worker Versioning.
+Un despliegue que reemplaza los procesos uno por uno apaga los Workers 1.0 con Pinned abiertas, como en la pregunta 3. La versión nueva se inicia al lado, y la vieja se apaga después de quedar Drained, si nadie consulta sus cerradas. En Kubernetes, el Temporal Worker Controller lo automatiza. Los Serverless Workers (Public Preview o Pre-release) exigen Worker Versioning.
 
-Volver atrás es elegir otra Current Version; cómo sacar las Pinned de una versión mala lo ve la <Lesson to="recover-from-a-bad-deploy" />.
+Volver atrás es elegir otra Current Version; cómo sacar las Pinned de una versión mala lo explica la <Lesson to="recover-from-a-bad-deploy" />.
 
-<Note>Los Build ID sets y `useVersioning` de tutoriales viejos son otro sistema, que desaparece.</Note>
+<Note>Los Build ID sets y `useVersioning` de tutoriales viejos son otro sistema, en vías de desaparecer.</Note>
 
 <h2 id="production">En producción</h2>
 
@@ -239,15 +239,15 @@ Volver atrás es elegir otra Current Version; cómo sacar las Pinned de una vers
 <h2 id="check">Comprueba lo que entendiste</h2>
 
 <Question
-  ask="Con Pinned, la 19 empezó en 2.0. Encuentras un error en 2.0 y vuelves a hacer Current la 1.0. ¿Dónde sigue la 19?"
-  options={["En 1.0, desde su próxima tarea.", "En 2.0, hasta terminar.", "En ninguna: se atasca."]}
+  ask="Con Pinned, la 19 empezó en la 2.0. Encuentras un error en la 2.0 y vuelves a hacer Current la 1.0. ¿Dónde sigue la 19?"
+  options={["En la 1.0, desde su próxima tarea.", "En la 2.0, hasta terminar.", "En ninguna: se atasca."]}
   right={2}
 >
   Cambiar la Current Version mueve las nuevas y las Auto-Upgrade. Una Pinned solo cambia si la mueves con `update-options`.
 </Question>
 
 <Question
-  ask="Con Auto-Upgrade, la versión 3.0 agrega `textCustomer` después de `chargeCard`. La 19, que empezó en 2.0, espera que la retiren. ¿Ese cambio necesita un patch?"
+  ask="Con Auto-Upgrade, la versión 3.0 agrega `textCustomer` después de `chargeCard`. La 19, que empezó en la 2.0, espera que la retiren. ¿Ese cambio necesita un patch?"
   options={["Sí: con Auto-Upgrade, todo cambio lo necesita.", "No: Auto-Upgrade no hace replay.", "No: su historial todavía no llegó a ese lugar."]}
   right={3}
 >
@@ -256,7 +256,7 @@ Volver atrás es elegir otra Current Version; cómo sacar las Pinned de una vers
 
 <h2 id="run">Despliega dos versiones a la vez</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/worker-versioning">examples/worker-versioning</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/worker-versioning">examples/worker-versioning</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, ejecuta `node worker.ts 1.0`. En una tercera, hazla Current Version con el comando de abajo.
@@ -275,7 +275,7 @@ temporal worker deployment \
 <h2 id="takeaway">Para llevar</h2>
 
 1. Cada Worker dice qué versión tiene, y el servicio decide cuál atiende cada ejecución.
-2. Una Pinned termina en su versión: tu cambio no la rompe, pero esa versión necesita Workers hasta que terminen sus Pinned.
+2. Una Pinned termina en su versión: tu cambio no puede romperla, pero esa versión necesita Workers hasta que terminen sus Pinned.
 3. Una Auto-Upgrade pasa a la versión nueva y hace replay con ese código: sigue necesitando patches.
 
 </Stage>

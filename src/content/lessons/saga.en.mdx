@@ -2,9 +2,9 @@
 
 <h2 id="stays-reserved">The part stays reserved for good</h2>
 
-Repair 17 has three steps: it reserves the part with the supplier, books the technician's shift and charges the card. The bank declines the card and the Workflow fails. The part is still reserved, and the technician has a shift for a repair that will not happen. Nobody remembers to undo them.
+Repair 17 has three steps: it reserves the part with the supplier, books an appointment with the technician and charges the card. The bank declines the card and the Workflow fails. The part is still reserved, and the technician has an appointment for a repair that will not happen. Nobody remembers to undo them.
 
-Between systems that do not share a transaction, there is no rollback. The supplier and the technician's calendar have already saved their change. A `catch` catches the error, but it undoes nothing. Someone has to ask each system for the opposite action: release the part, cancel the shift, refund the charge. That action is a **compensation**.
+Between systems that do not share a transaction, there is no rollback. The supplier and the technician's calendar have already saved their change. A `catch` catches the error, but it undoes nothing. Someone has to ask each system for the opposite action: release the part, cancel the appointment, refund the charge. That action is a **compensation**.
 
 <h2 id="undo-list">Each step writes down how to undo it before it acts</h2>
 
@@ -102,7 +102,7 @@ A step that failed may have happened: what got lost was the answer. That is why 
 
 <h2 id="new-action">Compensating is another action, not going back</h2>
 
-A refund leaves two entries in the customer's account. Between the step and its compensation, others see the state in between: with the lost answer, the part showed as reserved for about 7 s.
+A refund leaves two entries in the customer's account. Between the step and its compensation, others see the state in between: in this run, with the lost answer, the part showed as reserved for about 7 s.
 
 That is why the order of the steps is a decision. **What cannot be undone goes last:** a reserved part can be released; a part cut to measure cannot.
 
@@ -148,7 +148,7 @@ If a compensation fails:
 
 <h2 id="run">Leave a reservation hanging on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/saga">examples/saga</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/saga">examples/saga</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the supplier with `node supplier.ts`. It listens on `localhost:4343`.

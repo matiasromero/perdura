@@ -112,7 +112,7 @@ Lo que ya se pidió no cambia. Por eso la espera más larga no rompe nada, pero 
 
 Agregar un paso después de la espera es seguro para la reparación 17, porque su historial todavía no llegó ahí. Otra reparación que ya avisó al cliente tiene `remindCustomer` en ese lugar, y se rompe.
 
-Antes de publicar, la pregunta es esta: **¿alguna ejecución abierta ya pasó por el lugar que cambio?**
+Antes de publicar, la pregunta es esta: **¿alguna ejecución abierta ya llegó al lugar que cambio?**
 
 <h2 id="error">Qué pasa cuando no coincide</h2>
 
@@ -126,7 +126,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 - **La reparación no falla: queda atascada.** Sigue abierta, y el servicio repite el intento una y otra vez.
 - **No se pierde nada.** Al volver al código anterior, continúa desde donde estaba.
-- **El error llega tarde.** No aparece al publicar, sino cuando un Worker retoma cada reparación. En la práctica pasaron tres días.
+- **El error llega tarde.** No aparece al publicar, sino cuando un Worker retoma cada reparación. En el simulador pasaron tres días.
 
 <Note>En TypeScript, `Date.now()` y `Math.random()` no rompen el replay: dentro de un Workflow, el SDK los reemplaza por versiones que repiten los mismos valores en cada replay. No cuentes con eso en otros lenguajes.</Note>
 
@@ -134,6 +134,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 - **Prueba cada cambio con historiales reales.** `Worker.runReplayHistory` ejecuta el código nuevo contra un historial guardado y avisa si no coincide. Ponerlo en CI es el tema de la <Lesson to="replay-in-ci" />.
 - **Si el cambio rompe, separa las ejecuciones.** La documentación recomienda **Worker Versioning** como opción por defecto: puede dejar cada ejecución en la versión del Worker donde empezó (<Lesson to="worker-versioning" />). Si todavía no puedes ejecutar dos versiones del Worker a la vez, o una ejecución abierta tiene que pasar al código nuevo, usa **patching**: las abiertas que ya pasaron por ese lugar siguen con los pasos de antes, y las demás usan los de ahora (<Lesson to="patching" />).
+- **Pasa un solo objeto como argumento.** El replay no compara los datos, pero tu código nuevo recibe los argumentos que ya están en el historial de cada ejecución abierta, con la forma de antes. Con un objeto, agregas un campo opcional sin romperlas: la documentación lo recomienda para Workflows y Activities. La mayoría de los ejemplos de este curso pasan valores sueltos, para ser más cortos.
 - **Pon una alerta.** Una ejecución atascada figura como abierta, igual que una sana. La métrica `temporal_workflow_task_execution_failed`, con `failure_reason=NonDeterminismError`, las distingue.
 
 </Stage>
@@ -168,7 +169,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 <h2 id="run">Rompe una reparación en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/replay-and-determinism">examples/replay-and-determinism</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/replay-and-determinism">examples/replay-and-determinism</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`.
@@ -183,7 +184,7 @@ Deshaz el cambio y prueba otro, como `'5 days'`. Si es seguro, verás `This chan
 <h2 id="takeaway">Para llevar</h2>
 
 1. El código debe pedir los mismos pasos, en el mismo orden, que ya están en el historial.
-2. Un cambio es peligroso si alguna ejecución abierta ya pasó por ese lugar.
+2. Cambiar qué paso pide el código en un lugar es peligroso si alguna ejecución abierta ya llegó a él.
 3. El error aparece cuando un Worker retoma la ejecución, no al publicar. Pruébalo antes con un historial.
 
 </Stage>

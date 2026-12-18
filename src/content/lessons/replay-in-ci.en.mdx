@@ -170,7 +170,7 @@ What makes the step fail is `failed`: it counts the results with an `error`, and
 
 <h2 id="coverage">A history only tests the path it went through</h2>
 
-An open history tests the code up to where it got; a closed one, its whole path. The failure of repair-18 with change B is not a false alarm: when tried, an open repair that had already ordered the part got stuck with the same error. A closed history also fails if you add a step at the end, and then no open execution gets stuck: Queries on that closed execution would fail. Save:
+An open history tests the code up to where it got; a closed one, its whole path. The failure of repair-18 with change B is not a false alarm: in one run, when change B was deployed, an open repair that had already ordered the part got stuck with the same error. A closed history also fails if you add a step at the end, and then no open execution gets stuck: Queries on that closed execution would fail. Save:
 
 - **One for each place where an execution can wait.** Here, the approval: that is where open ones sit when you deploy.
 - **One closed history for each ending.** An expired one is missing here: a change in the `'expired'` branch passes `replay.ts` untested.
@@ -193,7 +193,7 @@ A history holds real data: arguments, results, and machine and user names. Keep 
 - **That the result is right.** The tests check that.
 - **Changes inside an Activity.** Replay does not run Activities.
 
-It needs no server: for this lesson, `replay.ts` took less than 1 s. In GitHub Actions it is one more step:
+It needs no server: for this lesson, `replay.ts` took between 1 and 2 s. In GitHub Actions it is one more step:
 
 ```yaml
 - uses: actions/checkout@v4
@@ -234,12 +234,12 @@ It needs no server: for this lesson, `replay.ts` took less than 1 s. In GitHub A
 
 <h2 id="run">Stop a change on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/replay-in-ci">examples/replay-in-ci</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/replay-in-ci">examples/replay-in-ci</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`.
 2. Run `node replay.ts`, with no server. It shows `ok` for both histories.
 3. In `workflows.ts`, move the line `await orderPart(id);` right below the `createQuote` one. That is change A.
-4. Run `node replay.ts` again. It shows `FAIL` for both, among `WARN` lines from the SDK, and `echo $?` prints `1`.
+4. Run `node replay.ts` again. It shows `FAIL` for both, among `INFO` and `WARN` lines from the SDK, and `echo $?` prints `1`.
 5. Start the server with `temporal server start-dev` and, in another terminal, run `npm test`. With the same change, the test passes.
 
 <h2 id="takeaway">Takeaways</h2>

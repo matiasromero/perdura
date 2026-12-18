@@ -4,7 +4,7 @@
 
 La reparación 17 lleva 40 minutos esperando a `orderPart`. Puede estar en la cola. Puede que su Worker haya muerto, que el proveedor tarde o que falle desde la mañana.
 
-El Temporal Service sabe si la Activity sigue en la cola, **pero no ve tu proceso: si el Worker murió o el proveedor tarda, solo sabe que la respuesta no llegó.** Por eso hay cuatro timeouts, y cada uno pone un plazo a algo distinto:
+El Temporal Service sabe si la Activity sigue en la cola, **pero no ve tu proceso: si el Worker murió o el proveedor tarda, solo sabe que la respuesta no llegó.** Por eso una Activity tiene cuatro timeouts, y cada uno pone un plazo a algo distinto:
 
 - **Schedule-To-Start:** cuánto puede esperar en la cola a que un Worker la tome.
 - **Start-To-Close:** cuánto puede durar un intento.
@@ -206,12 +206,12 @@ El intento 1 siguió y pidió el repuesto otra vez: el servicio descartó su res
   options={["El intento termina a los 20 s, cuando responde la llamada.", "A los 10 s vence el intento, y se corta la llamada.", "A los 10 s vence el intento, pero la llamada sigue."]}
   right={3}
 >
-  Empieza otro intento mientras la llamada sigue, y puede haber dos cobros. Lo evita la idempotencia (<Lesson to="idempotency" />), no un timeout menor: el sistema de cobros ya recibió el pedido.
+  Empieza otro intento mientras la llamada sigue, y puede haber dos cobros. Lo evita la idempotencia (<Lesson to="idempotency" />), no un timeout menor: el sistema de cobros ya recibió la solicitud.
 </Question>
 
 <Question
-  ask="`copyData` tarda hasta 3 horas, y el Worker muere en el minuto 5. ¿Qué detecta antes la caída?"
-  options={["Un `startToCloseTimeout` de 3 horas y media.", "Un `heartbeatTimeout` de 1 minuto, con Heartbeats.", "Un `scheduleToStartTimeout` de 1 minuto."]}
+  ask="`copyData` tarda hasta 3 horas y envía Heartbeats. El Worker muere en el minuto 5. ¿Qué detecta antes la caída?"
+  options={["Un `startToCloseTimeout` de 3 horas y media.", "Un `heartbeatTimeout` de 1 minuto.", "Un `scheduleToStartTimeout` de 1 minuto."]}
   right={2}
 >
   La copia ya salió de la cola: Schedule-To-Start no cuenta. Start-To-Close nota la caída a las 3 horas y media. Los Heartbeats dejan de llegar cuando el Worker muere, y el servicio lo nota en un minuto.
@@ -219,7 +219,7 @@ El intento 1 siguió y pidió el repuesto otra vez: el servicio descartó su res
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/timeouts">examples/timeouts</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/timeouts">examples/timeouts</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`.

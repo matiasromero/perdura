@@ -45,10 +45,10 @@ El Workflow pide `orderPart` sin opciones de reintento:
 
 <Question
   ask="2. Lo repites, y el Worker muere a los 5 s, entre los intentos 3 y 4. Lo reinicias enseguida. ¿Qué pasa con el intento 4?"
-  options={["Sale a su hora, o cuando arranca el Worker nuevo.", "Espera a que venza Start-To-Close.", "No llega nunca."]}
+  options={["Sale a su hora, o cuando arranca el Worker nuevo.", "Espera a que venza Start-To-Close, 10 s después.", "No sale nunca, ni con el Worker nuevo."]}
   right={1}
 >
-  No corría ningún intento: la espera estaba en el servicio. Si el Worker nuevo ya está listo a los 7 s, el intento 4 sale a su hora.
+  No corría ningún intento: la espera estaba en el servicio. Si el Worker nuevo está listo a los 7 s, el intento 4 sale a su hora.
 </Question>
 
 <Question
@@ -65,7 +65,7 @@ El Workflow pide `orderPart` sin opciones de reintento:
 
 <h2 id="service">La cuenta y la espera están en el servicio</h2>
 
-El Workflow no pidió política: en `ActivityTaskScheduled` quedó la de por defecto:
+El Workflow no pidió política, así que en `ActivityTaskScheduled` quedó la de por defecto:
 
 ```json
 {"initialInterval": "1s",
@@ -161,7 +161,7 @@ Marca solo lo que no cambia: el 404 de un modelo que el proveedor aún no cargó
 
 A lo transitorio, ponle un plazo con `scheduleToCloseTimeout` (<Lesson to="timeouts" />). `maximumAttempts` no dice cuánto tiempo das: con 3, `orderPart` se rindió a los 3 s. Sirve si cada intento cuesta dinero.
 
-El plazo y la política van en las opciones de `orderPart`:
+Así quedan las opciones de `orderPart`:
 
 ```ts
   startToCloseTimeout: '10 seconds',
@@ -179,9 +179,9 @@ Cuando el servicio deja de reintentar, el Workflow recibe un `ActivityFailure` c
 
 <h2 id="production">En producción</h2>
 
-- **Marca como `BENIGN` los fallos esperados,** con `category` en `ApplicationFailure.create`. Se reintentan igual, pero el Worker los registra en DEBUG y no suman a las métricas de fallos.
+- **Marca como `BENIGN` los fallos esperados,** con `category` en `ApplicationFailure.create`. Se siguen reintentando, pero el Worker los registra en DEBUG y no suman a las métricas de fallos.
 - **Si el proveedor dice cuándo volver, úsalo.** Ante un 429 con `Retry-After`, lanza el fallo con `nextRetryDelay`. Con `'30 seconds'`, el intento 2 empezó a los 30 s; después siguió la política.
-- **Alerta por número de intentos,** con una métrica cuando `activityInfo().attempt` pasa de 5. Con los fallos `BENIGN`, un proveedor caído ya no hace ruido.
+- **Alerta por número de intentos,** con una métrica cuando `activityInfo().attempt` pasa de 5. Con los fallos `BENIGN`, solo esta alerta ve un proveedor caído.
 - **Si el proveedor va a estar caído horas, pausa la Activity** de cada reparación con `temporal activity pause` (Public Preview, <Lesson to="recover-from-a-bad-deploy" />): no se reintenta hasta `unpause`. Si `scheduleToCloseTimeout` vence durante la pausa, el Workflow solo se entera con `unpause`, cuando la Activity falla.
 - **Prueba tu política** en el <a href="https://docs.temporal.io/demos/activity-retry-simulator">simulador de reintentos</a>: cuenta los intentos de una hora con `maximumInterval` de 100 s y de 10 s.
 
@@ -209,11 +209,11 @@ Cuando el servicio deja de reintentar, el Workflow recibe un `ActivityFailure` c
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en computadora. El proyecto es <Repository path="examples/retries">examples/retries</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/retries">examples/retries</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`.
-3. En una tercera, ejecuta `node client.ts x200`. El Worker muestra intentos a los 0, 1, 3, 7, 15 y 31 s. Entre los 15 y los 31 s, en una cuarta terminal, `temporal workflow describe -w repairWorkflow-x200` muestra el próximo y el último 503.
+3. En una tercera, ejecuta `node client.ts x200`. El Worker muestra intentos a los 0, 1, 3, 7, 15 y 31 s. Entre los 15 y los 31 s, en una cuarta terminal, `temporal workflow describe -w repairWorkflow-x200` muestra el próximo intento y el último 503.
 4. Con `node client.ts x2000`, hay un solo intento y el Client muestra `check the model with the customer`.
 
 <h2 id="takeaway">Para llevar</h2>

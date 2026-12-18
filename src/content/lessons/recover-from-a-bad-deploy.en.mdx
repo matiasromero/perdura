@@ -33,9 +33,9 @@ The first impulse is to terminate them all and start over. That repeats every st
   </tbody>
 </table>
 
-A **Reset** terminates the execution and opens another with the same Workflow Id. The new one copies the history up to the point you choose, and from there the Worker runs the code again.
+A **Reset** terminates the execution, if it is open, and opens another with the same Workflow Id. The new one copies the history up to the point you choose, and from there the Worker runs the code again.
 
-**If the mistake is only in the code, change the code and the executions go on by themselves. If it is written in the history, the correct code reads it again: that part has to be redone.**
+**If the mistake is only in the code, change the code and the executions go on by themselves. If it is written in the history, the correct code reads it again (<Lesson to="replay-and-determinism" />): that part has to be redone.**
 
 </Stage>
 
@@ -79,7 +79,7 @@ Repair 18 started on 2.0 and is waiting for approval. Its history is below, unde
   options={["85 USD: 1.0 has the correct `findPrice`.", "8,500 USD: the price comes from the history.", "Nothing: 1.0 does not match its history."]}
   right={2}
 >
-  In the replay, 1.0 takes the 8500 from Event 7 without running `findPrice`. It does not get stuck: the 2.0 change comes after the approval, which 18 has not reached. In a test, it charged 8,500 USD.
+  In the replay, 1.0 takes the 8500 from Event 7 without running `findPrice`. It does not get stuck: the 2.0 change comes after the approval, which 18 has not reached.
 </Question>
 
 <Question
@@ -123,15 +123,13 @@ Repair 18 started on 2.0 and is waiting for approval. Its history is below, unde
 
 <h2 id="reset">A Reset redoes everything after the point</h2>
 
-In the new 18, Event 4 holds the reason, after your username if you use the CLI.
-
 - **The point is a turn of the Worker:** the last `WorkflowTaskCompleted` before the first wrong Event. `--type FirstWorkflowTask` picks the first; `--event-id`, any other.
-- **It undoes nothing outside.** If the point is before `chargeCard`, there is a second charge, unless the Activity sends the key of <Lesson to="idempotency" />.
+- **It undoes nothing outside.** If the point is before `chargeCard`, there is a second charge, unless the Activity sends a business key (<Lesson to="idempotency" />): the Run Id, or a `uuid4()` made after the point, changes with the new execution.
 - **Later Signals are copied,** by default right after the point. In a test, the approval of the 8,500 USD quote landed before the 85 one, and the part was ordered with no new approval. `--reapply-exclude Signal` prevents it.
 
 <h2 id="many">With 40 of them, count first</h2>
 
-The 8,500 USD ones ran `findPrice` on 2.0. The query approximates them by `StartTime`, from shortly before the deploy to the rollback. In a test, 3:
+The 8,500 USD ones ran `findPrice` on 2.0. The query approximates them by `StartTime`, from shortly before the deploy to the rollback. The times and output are from a test:
 
 ```bash
 q="ExecutionStatus='Running'
@@ -223,7 +221,7 @@ temporal workflow reset \
   options={["They are refunded: the new history no longer has them.", "They stay done, and each new execution charges again.", "Nothing: a closed execution cannot be reset."]}
   right={2}
 >
-  In a test, the closed one stayed Completed, and the new one, with the Signals copied, charged 85 USD: two charges. The remedy is a refund.
+  In a test with no key, the closed one stayed Completed, and the new one charged 85 USD: two charges.
 </Question>
 
 <Question
@@ -231,7 +229,7 @@ temporal workflow reset \
   options={["Publish a fix that matches the history: they go on by themselves.", "A Reset to the first turn: without it, they stay stuck.", "Terminate them and start over: there is no other way."]}
   right={1}
 >
-  The history is fine: fixing the code is enough. A Reset also works, but it repeats the text and the order of the part.
+  The history is fine: a fix that matches it is enough, such as a patch (<Lesson to="patching" />). A Reset also works, but it repeats the text and the order of the part.
 </Question>
 
 <h2 id="run">Break and recover two repairs</h2>

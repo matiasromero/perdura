@@ -65,7 +65,7 @@ If the answer gets lost, or if the Worker dies after charging and before reporti
 <h2 id="where-key">The key comes from something that does not change between attempts</h2>
 
 - **A piece of business data,** such as `repair-17-charge`: one charge per repair. A legitimate second charge needs another key.
-- **The Run Id plus the Activity Id** from `activityInfo()`: the same in every attempt; the Run Id changes in every execution.
+- **The Run Id plus the Activity Id** from `activityInfo()` (in `@temporalio/activity`): the same in every attempt; the Run Id changes in every execution.
 - **A value the Workflow creates with `uuid4()`** from `@temporalio/workflow` and passes to the Activity: the history saves it with the Activity's input, and every attempt receives the same one.
 
 The trap is to generate it at random inside the Activity: with `crypto.randomUUID()` there, each attempt sends a different key, and the payment system charges twice.
@@ -132,12 +132,12 @@ With `maximumAttempts: 1` there is no attempt 2. With the answer lost, there is 
   options={["One: the key does not change between attempts.", "Two: the new execution has another Run Id.", "One: Temporal does not repeat a Workflow Id."]}
   right={2}
 >
-  The first execution had finished, so the same Workflow Id starts another one, with another Run Id and another key.
+  The first execution had finished and, with the default Reuse Policy, the same Workflow Id starts another one, with another Run Id and another key.
 </Question>
 
 <h2 id="run">Charge twice on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/idempotency">examples/idempotency</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/idempotency">examples/idempotency</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the payment system with `CUT=after node payments.ts`. It listens on `localhost:4242` and drops the first connection after charging.

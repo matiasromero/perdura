@@ -876,28 +876,28 @@ test("the right answers are the right ones, and names look like code", async ({ 
       "/es/learn/who-does-what/practice/",
       [
         "Termina bien y la reparación queda pedida.",
-        "La reparación sigue esperando y no aparece ningún error.",
+        "La reparación sigue esperando: no aparece ningún error.",
         "El Worker, en cuanto pregunta.",
       ],
     ],
     [
       "/es/learn/who-does-what/recap/",
       [
-        "Donde corre el Worker.",
-        "Sigue: el pedido ya está guardado.",
+        "En el Worker, que llama a ese sistema.",
+        "Sigue sin la API.",
         "Sí: es él quien se conecta al servicio.",
       ],
     ],
     [
       "/es/learn/first-workflow/practice/",
-      ["85 USD.", "Se queda esperando hasta que enciendas el Worker.", "Ninguna."],
+      ["85 USD.", "Se queda esperando.", "Ninguna."],
     ],
     [
       "/es/learn/first-workflow/recap/",
       [
         "Un servidor de desarrollo, un Worker y un Client.",
-        "Porque no ejecuta la Activity: pide que se ejecute.",
-        "Que el servidor esté encendido.",
+        "Porque pide que se ejecute la Activity en vez de ejecutarla.",
+        "Unas veces 85 USD y otras 95 USD: depende del Worker.",
       ],
     ],
     [
@@ -909,7 +909,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
       [
         "En el Workflow.",
         "Cobra otra vez.",
-        "El servicio guarda su resultado y la reintenta por separado.",
+        "No: corre dentro del Workflow y no es una Activity.",
       ],
     ],
     [

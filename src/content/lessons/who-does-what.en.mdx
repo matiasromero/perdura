@@ -59,12 +59,12 @@ Find what they have in common, and predict what happens in these three situation
   options={["It fails: nobody can do the work.", "It waits until a Worker shows up.", "It ends well, and the repair has been requested."]}
   right={3}
 >
-  The Client only needs the service, and the service is there. The history already has two Events: the repair started, and the service asked for a Worker. The task waits in the queue.
+  The Client only needs the service, and the service is there. The history already has two Events: the repair started, and the service left a task in the queue. The task waits there.
 </Question>
 
 <Question
-  ask="2. You start the Worker, but in `worker.ts` you typed `'talller'`, with one letter too many."
-  options={["The Worker does not start: that queue does not exist.", "The repair keeps waiting, and no error shows up.", "The service gives it the task anyway: it is the only Worker."]}
+  ask="2. You start the Worker, but in `worker.ts` you typed `'repairss'`, with one letter too many."
+  options={["The Worker does not start: that queue does not exist.", "The repair keeps waiting: no error shows up.", "The service gives it the task anyway: it is the only Worker."]}
   right={2}
 >
   A Task Queue is created as soon as someone names it. The Worker asks in an empty queue while the task waits in another. Each program works, but they never meet.
@@ -120,7 +120,7 @@ The service does not need to know where your Workers are. Each one connects, ask
 
 <Question
   ask="`createQuote` needs a key to access the quoting system. Where does that key go?"
-  options={["In the Temporal Service, which saves everything.", "In the Client, which sends it with each request.", "Where the Worker runs."]}
+  options={["In the Temporal Service, which saves everything.", "In the Client, which sends it with each request.", "In the Worker, which calls that system."]}
   right={3}
 >
   Only the Worker runs `createQuote`. If the Client sent the key as an argument, it would stay saved in the history.
@@ -128,10 +128,10 @@ The service does not need to know where your Workers are. Each one connects, ask
 
 <Question
   ask="The workshop's API shuts down right after asking for the repair. What happens to the repair?"
-  options={["It goes on: the request is already saved.", "It stops until the API is back.", "It is canceled."]}
+  options={["It goes on without the API.", "It stops until the API is back.", "It is canceled."]}
   right={1}
 >
-  The Client already did its part. From there on, the work goes between the service and the Worker.
+  The Client already did its part, and the request was saved. From there on, the work goes between the service and the Worker.
 </Question>
 
 <Question
@@ -144,13 +144,14 @@ The service does not need to know where your Workers are. Each one connects, ask
 
 <h2 id="run">Check it on your machine</h2>
 
-This is optional, and easier on a computer. Use the same example as the previous lesson, <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24, pnpm and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. Use the same example as <Lesson to="durable-execution" />, <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Run `pnpm install`, and then start a local server with `temporal server start-dev`.
-2. In another terminal, and without any Worker, run `pnpm start 18`. It ends right away.
-3. See what was recorded with `temporal workflow show --workflow-id repair-18`. There are two Events.
-4. Run `pnpm worker`. It prints `createQuote` without you asking for anything again.
-5. In another terminal, run `temporal task-queue describe --task-queue repairs`. Your Worker appears under `Pollers`.
+1. Start a local server with `temporal server start-dev`.
+2. In another terminal, go to `examples/typescript` and run `npm install`.
+3. Without any Worker, run `node src/client.ts 18`. It ends right away.
+4. See what was recorded with `temporal workflow show --workflow-id repair-18`. There are two Events.
+5. Run `node src/worker.ts`. It prints `createQuote` without you asking for anything again.
+6. In another terminal, run `temporal task-queue describe --task-queue repairs`. Your Worker appears under `Pollers`.
 
 <h2 id="takeaway">Takeaways</h2>
 

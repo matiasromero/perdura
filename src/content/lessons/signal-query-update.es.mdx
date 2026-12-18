@@ -4,7 +4,7 @@
 
 La reparación 17 espera que el cliente responda el presupuesto: tiene tres días. Por la mañana lo aprueba por teléfono, y el taller pide el repuesto. Por la tarde lo rechaza en la web, y la web le dice «Listo». ¿Listo significa que el taller recibió el mensaje, o que lo aceptó?
 
-Cada una necesita algo distinto:
+Cada persona necesita algo distinto:
 
 <table>
   <caption>Qué mensaje usar según lo que necesitas</caption>
@@ -39,7 +39,7 @@ El Workflow declara un **handler** para cada mensaje, con `setHandler`: la funci
 <ExampleCode file="signal-query-update/workflows.ts" only="repairWorkflow" />
 
 - `getStatus` es la Query, `partShipped` la Signal y `answerQuote` el Update.
-- `condition` espera hasta que la función devuelva `true` o pasen los tres días, lo que llegue primero. Si se venció el plazo, devuelve `false`.
+- `condition` espera hasta que la función devuelva `true` o pasen tres días. Si se venció el plazo, devuelve `false`.
 - El **validador** rechaza una segunda respuesta antes de que el handler la vea.
 
 Con una Signal, la web de la tarde diría «Listo» antes de que tu código viera la respuesta. Con el Update, recibe `Quote already approved`.
@@ -114,7 +114,7 @@ Antes de elegir cada caso, decide qué recibe el remitente y qué queda en el hi
   </Option>
   <Option name="Sin Worker">
 
-    La `repair-17` del caso Signal, con el Worker detenido. `status` falla a los 30 segundos, `shipped` responde enseguida y `approve` se queda esperando:
+    Con el Worker detenido, `status` falla a los 30 segundos en esta prueba, `shipped` responde enseguida y `approve` se queda esperando:
 
     ```text
     ServiceError:
@@ -140,7 +140,7 @@ Antes de elegir cada caso, decide qué recibe el remitente y qué queda en el hi
 <h2 id="who-answers">Quién responde cada mensaje</h2>
 
 - **Una Signal termina cuando el servicio la guarda.** No necesita un Worker, pero sí una ejecución abierta. Otro Workflow puede enviarla con `getExternalWorkflowHandle`; un Update o una Query, solo desde una Activity.
-- **Un Update termina cuando un Worker ejecutó tu código.** El remitente recibe lo que devolvió el handler, o el `ApplicationFailure` que lanzó: otro error falla la Workflow Task.
+- **Un Update termina cuando un Worker ejecutó tu código.** El remitente recibe lo que devolvió el handler, o el `ApplicationFailure` que lanzó; un `Error` común falla la Workflow Task.
 - **Una Query no escribe nada.** Un Worker la responde con el estado que tiene en memoria, y su handler no puede usar `await` ni Activities. Sirve también con una ejecución cerrada que el servicio aún guarda, salvo si se terminó con `terminate`, y no debe cambiar el estado: nada lo recordaría.
 
 <h2 id="validator">El validador rechaza antes de escribir</h2>
@@ -166,8 +166,8 @@ await condition(
 <h2 id="production">En producción</h2>
 
 - **Ponle un plazo propio a un Update que nace en una solicitud web.** Cuando venza tu plazo, no confirmes nada: el Update aún puede aplicarse, perderse o ser rechazado.
-- **Cuenta los mensajes que recibirá cada ejecución.** Acepta 10 Updates en curso, 2.000 en total y 10.000 Signals. Si los mensajes no terminan nunca, sigue la <Lesson to="continue-as-new" />.
-- **Trata los mensajes como una API pública.** Con un objeto por mensaje, agregas campos sin romper el código que lo envía. El handler no sabe quién lo envió: autoriza en tu API.
+- **Cuenta los mensajes que recibirá cada ejecución.** Acepta 10 Updates en curso, 2.000 en total y 10.000 Signals. La documentación aconseja hasta 5 Signals por segundo: agrúpalas o repártelas entre ejecuciones. Si los mensajes no terminan nunca, sigue la <Lesson to="continue-as-new" />.
+- **Trata los mensajes como una API pública.** El handler no sabe quién lo envió: autoriza en tu API.
 
 </Stage>
 
@@ -192,22 +192,22 @@ await condition(
 </Question>
 
 <Question
-  ask="El cliente rechazó la reparación ayer, y la ejecución terminó. Hoy el proveedor avisa el envío del repuesto. ¿Qué recibe?"
-  options={["Un OK: el servicio guarda la Signal igual.", "Un error: la ejecución ya cerró.", "Nada: espera a que haya un Worker."]}
+  ask="La ejecución `repair-17` terminó ayer. Hoy el proveedor repite el aviso de envío. ¿Qué recibe?"
+  options={["Un OK: el servicio guarda la Signal de todos modos.", "Un error: la ejecución ya cerró.", "Nada: espera a que haya un Worker."]}
   right={2}
 >
-  El Client recibe `WorkflowNotFoundError: workflow execution already completed`.
+  Una Signal necesita una ejecución abierta. El Client recibe `WorkflowNotFoundError: workflow execution already completed`.
 </Question>
 
 <h2 id="run">Envía los tres mensajes en tu máquina</h2>
 
-Es opcional. El proyecto está en <Repository path="examples/signal-query-update">examples/signal-query-update</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/signal-query-update">examples/signal-query-update</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`.
 3. En una tercera, ejecuta `node client.ts` con `start`, `status`, `approve`, `approve` otra vez y `shipped`.
-4. Ejecuta `node client.ts start` y `shipped` otra vez. Luego detén el Worker con `Ctrl+C` y envía `status`, `shipped` y `approve`.
-5. Con `approve` esperando, inicia otra vez el Worker. `approve` muestra `approved`.
+4. Ejecuta `node client.ts start` y `shipped` otra vez. Detén el Worker con `Ctrl+C` y envía `status`, `shipped` y `approve`.
+5. Con `approve` esperando, inicia el Worker: `approve` muestra `approved`.
 
 `temporal workflow show -w repair-17` muestra el historial.
 

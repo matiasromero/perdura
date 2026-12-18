@@ -100,7 +100,7 @@ These runs were recorded on a real server.
   options={["It closes as Canceled and releases the part.", "It closes as Canceled, with the part still reserved.", "It stays open, with the request saved."]}
   right={3}
 >
-  Handling the request means running the code that fails. In a test, it stayed open until the old code came back, then released the part. If you cannot go back, fix the code or Reset it (<Lesson to="recover-from-a-bad-deploy" />), Terminate is what is left.
+  Handling the request means running the code that fails (<Lesson to="replay-and-determinism" />). In a test, it stayed open until the old code came back, then released the part. If you cannot go back, fix the code or Reset it (<Lesson to="recover-from-a-bad-deploy" />), Terminate is what is left.
 </Question>
 
 </Stage>
@@ -155,7 +155,7 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
 - **Cancel by default.** Terminate only what cannot handle a request, and release by hand what it left reserved.
 - **Do not give Terminate to the support team.** The front desk cancels from your app, like `client.ts`.
 - **Write the reason when you terminate.** `--reason` is kept in the last Event: nothing else says why. When you cancel, `handle.cancel()`, the Web UI and `temporal workflow cancel -w` save no reason; the API does (`reason` through `client.workflowService`).
-- **Stop many with a query, but try one first.** `temporal workflow cancel --query` cancels every match (<Lesson to="recover-from-a-bad-deploy" />).
+- **Stop many with a filter, but try one first.** `temporal workflow cancel --query` cancels every match (<Lesson to="recover-from-a-bad-deploy" />).
 
 </Stage>
 
@@ -164,11 +164,11 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="The customer takes the device back while `repairDevice` runs, an Activity without Heartbeats. You cancel the repair. What happens?"
-  options={["The Workflow waits for `repairDevice` to finish, then releases the part.", "The part is released at once, while `repairDevice` keeps working.", "`repairDevice` is cut off on the spot, then the part is released."]}
-  right={2}
+  ask="The customer takes the device back while `repairDevice` runs, calling `heartbeat` every second, with a `heartbeatTimeout` of 5 s. You cancel the repair. What happens?"
+  options={["The Workflow waits for `repairDevice` to stop, then releases the part.", "The part is released at once, and `repairDevice` does not find out until its work is done.", "The part is released at once, and `repairDevice` finds out in the answer to a Heartbeat."]}
+  right={3}
 >
-  With `TRY_CANCEL`, the `await` fails at once and the `catch` releases the part. Without Heartbeats, the Activity does not find out and finishes its work.
+  `cancellationType` is still `TRY_CANCEL`: the `await` fails at once and the `catch` releases the part. The Activity finds out in the answer to the next Heartbeat the SDK sends: without `heartbeatTimeout`, it sends only one every 30 s. For the Workflow to wait for it, you need `WAIT_CANCELLATION_COMPLETED`.
 </Question>
 
 <Question
@@ -189,7 +189,7 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
 
 <h2 id="run">Stop the repair on your machine</h2>
 
-The project is <Repository path="examples/cancel-or-terminate">examples/cancel-or-terminate</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/cancel-or-terminate">examples/cancel-or-terminate</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.

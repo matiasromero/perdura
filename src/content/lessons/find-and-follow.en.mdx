@@ -77,15 +77,15 @@ The tablet supplier is down, and the console's part is no longer made:
 
 <Question
   ask="2. You restart the Worker. An hour later, its log has no line about `repair-24`. What is going on with it?"
-  options={["It finished before the restart.", "It was lost in the restart.", "It is waiting for its part."]}
-  right={3}
+  options={["It is waiting for its part.", "It finished before the restart.", "It was lost in the restart."]}
+  right={1}
 >
   It is in the 3-day `sleep`. An execution that waits runs no code, so it writes nothing. The index still shows it in `waiting-part`.
 </Question>
 
 <Question
   ask="3. The tablet supplier has been down for four days. Which query finds those repairs?"
-  options={["The `Failed` ones, by execution status", "The ones `TemporalReportedProblems` flags", "The `Running` ones in `waiting-part` over 3 days"]}
+  options={["The `Failed` ones, by execution status", "The ones the service flags for failing code", "The `Running` ones in `waiting-part` over 3 days"]}
   right={3}
 >
   `orderPart` is retried with no limit: the execution stays `Running` and the Workflow code does not fail, so the service does not flag it. A laptop waits 3 days in `waiting-part`; longer than that means stuck.
@@ -117,7 +117,7 @@ The index does not interpret the values: it keeps the latest ones of each execut
 
 <h2 id="create">An attribute is created before it is used</h2>
 
-Each Search Attribute is created in the Namespace, with a type, such as `Keyword` or `Datetime`. If it is missing, the Client that uses it gets `INVALID_ARGUMENT`, and the Workflow that writes it gets stuck: its Workflow Task fails with `BadSearchAttributes` and the execution stays `Running`. In this test, after several attempts the service marked it with `TemporalReportedProblems`, which flags Workflow code that keeps failing.
+Each Search Attribute is created in the Namespace, with a type, such as `Keyword` or `Datetime`. If it is missing, the Client that uses it gets `INVALID_ARGUMENT`, and the Workflow that writes it gets stuck: its Workflow Task fails with `BadSearchAttributes` and the execution stays `Running`. In a test, after several attempts the service marked it with `TemporalReportedProblems`, which flags Workflow code that keeps failing.
 
 The index is updated separately from the history. On the development server, each value showed up at once; in production it can take seconds. **Do not make business decisions with a query:** the state of one execution is read with `temporal workflow describe` or with a Query (<Lesson to="signal-query-update" />).
 
@@ -159,9 +159,9 @@ A **trace** puts your API, the Workflow and each attempt of its Activities on on
   </Track>
 </Timeline>
 
-Out of 12 seconds, `findPrice` worked for 1.5. The trace has no line for the wait in the queue: it is the gap before `RunWorkflow`.
+Out of 12 seconds, `findPrice` worked for 1.5. The trace has no span for the wait in the queue: the drawing marks it as the gap.
 
-A trace is installed with **interceptors** in the Client and in the Worker, which pass its id in the headers of each call. With `@temporalio/interceptors-opentelemetry`, each `log` line also carries `trace_id`. There is an experimental version for OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: an execution started with the original can fail to replay with it. Choose one before production.
+A trace is installed with **interceptors** in the Client and in the Worker, which pass its id in the headers of each call. With `@temporalio/interceptors-opentelemetry`, each `log` line also carries `trace_id`. There is an experimental version for OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: an execution started with the original can fail to replay with it.
 
 <h2 id="production">In production</h2>
 

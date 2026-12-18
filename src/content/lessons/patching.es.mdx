@@ -212,15 +212,15 @@ Las cerradas también importan si les haces Queries o Reset: con el código fina
 
 <Question
   ask="Publicaste `deprecatePatch` con la cuenta en 1: una reparación anterior a la primera etapa sigue esperando la aprobación. ¿Qué pasa cuando la aprueban?"
-  options={["Se atasca en el `if`.", "Sigue, con la revisión de seguridad.", "Sigue, sin la revisión de seguridad."]}
-  right={2}
+  options={["Sigue, con la revisión de seguridad.", "Se atasca en el `if`.", "Sigue, sin la revisión de seguridad."]}
+  right={1}
 >
-  No había pasado por ese lugar: el código llega fuera del replay, guarda la marca e inspecciona. La cuenta la incluía, pero no hacía falta esperarla.
+  No había pasado por ese lugar: el código llega fuera del replay, guarda una marca retirada e inspecciona. La cuenta la incluía, pero no hacía falta esperarla.
 </Question>
 
 <h2 id="run">Despliega con reparaciones abiertas</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/patching">examples/patching</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/patching">examples/patching</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con el código anterior: `node worker.ts versions/before.ts`.

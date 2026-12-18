@@ -112,7 +112,7 @@ What was already asked for does not change. That is why a longer wait breaks not
 
 Adding a step after the wait is safe for repair 17, because its history has not reached that place yet. Another repair that already reminded the customer has `remindCustomer` in that place, and it breaks.
 
-Before you deploy, this is the question: **has any open execution already gone past the place I am changing?**
+Before you deploy, this is the question: **has any open execution already reached the place I am changing?**
 
 <h2 id="error">What happens when it does not match</h2>
 
@@ -126,7 +126,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 - **The repair does not fail: it gets stuck.** It is still open, and the service repeats the attempt again and again.
 - **Nothing is lost.** With the previous code back, it goes on from where it was.
-- **The error comes late.** It does not appear when you deploy, but when a Worker picks up each repair. In the practice, three days went by.
+- **The error comes late.** It does not appear when you deploy, but when a Worker picks up each repair. In the simulator, three days went by.
 
 <Note>In TypeScript, `Date.now()` and `Math.random()` do not break replay: inside a Workflow, the SDK replaces them with versions that repeat the same values in every replay. Do not count on that in other languages.</Note>
 
@@ -134,6 +134,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 - **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. <Lesson to="replay-in-ci">Lesson 4.2</Lesson> is about doing it in CI.
 - **If the change breaks, separate the executions.** The documentation recommends **Worker Versioning** as the default: it can keep each execution on the Worker version where it started (<Lesson to="worker-versioning" />). If you cannot yet run two versions of the Worker at once, or an open execution has to move to the new code, use **patching**: open executions that already went past that point keep the old steps, and the rest use the new ones (<Lesson to="patching" />).
+- **Pass a single object as the argument.** Replay does not compare data, but your new code gets the arguments already in the history of each open execution, in their old shape. With an object, you add an optional field without breaking them: the documentation recommends it for Workflows and Activities. Most examples in this course pass separate values, to stay short.
 - **Set an alert.** A stuck execution shows as open, like a healthy one. The metric `temporal_workflow_task_execution_failed`, with `failure_reason=NonDeterminismError`, tells them apart.
 
 </Stage>
@@ -168,7 +169,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 <h2 id="run">Break a repair on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/replay-and-determinism">examples/replay-and-determinism</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/replay-and-determinism">examples/replay-and-determinism</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.
@@ -183,7 +184,7 @@ Undo the change and try another one, such as `'5 days'`. If it is safe, you will
 <h2 id="takeaway">Takeaways</h2>
 
 1. The code must ask for the same steps, in the same order, as the ones already in the history.
-2. A change is dangerous if any open execution has already gone past that place.
+2. Changing which step the code asks for at one place is dangerous if any open execution has already reached it.
 3. The error appears when a Worker picks up the execution, not when you deploy. Test it first with a history.
 
 </Stage>

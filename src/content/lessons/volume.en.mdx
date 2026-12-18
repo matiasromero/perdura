@@ -23,7 +23,7 @@ More Workers do not fix it: the supplier rejects whatever goes past 5, and each 
 When there is more work than capacity, someone waits. **If you do not decide, whoever arrived later waits**, even with three devices against five thousand. Three controls decide it:
 
 - **A limit protects the supplier:** it holds back what reaches it, per second or at once.
-- **Fairness protects each customer:** the queue takes turns between keys, such as the branch.
+- **Fairness protects each branch or customer:** the queue takes turns between keys.
 - **Priority protects what is urgent:** a more urgent task leaves first, even if it arrives last.
 
 </Stage>
@@ -175,11 +175,11 @@ Before you open "2 per second", decide whether a limit changes who waits.
   </tbody>
 </table>
 
-**Priority** goes from 1 to 5: 1 leaves first, and a task without `priorityKey` gets 3. It is strict: with a steady flow of urgent work, the rest may never leave. **Fairness** gives each key turns according to its `fairnessWeight`, 1 by default (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On a self-hosted server you turn Fairness on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Cloud it is billed separately. `orderPart` inherits the priority and the key of its Workflow.
+**Priority** goes from 1 to 5: 1 leaves first, and a task without `priorityKey` gets 3. It is strict: with a steady flow of urgent work, the rest may never leave. **Fairness** gives each key turns according to its `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On a self-hosted server you turn Fairness on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Cloud you turn it on and pay for it separately. `orderPart` inherits the priority and the key of its Workflow.
 
 <h2 id="rate">Per second is not at once</h2>
 
-A per-second limit counts the tasks that **start**, not the ones still running. With 2 per second and 3-second orders, a Worker with 10 slots almost always had 6 or 7 orders at once. The service applies it to the whole queue: with two Workers of 5 slots, it stayed at 2 per second. It is an average: at the start 7 went through at once, because `orderPart` shares the queue with its Workflow and the Worker gets the task without going through the limit. Put `orderPart` on a queue of its own and leave headroom.
+A per-second limit counts the tasks that **start**, not the ones still running. With 2 per second and 3-second orders, a Worker with 10 slots almost always had 6 or 7 running. The service applies it to the whole queue: with two Workers of 5 slots, it stayed at 2 per second. It is an average: leave headroom. At the start 7 went through at once, partly because `orderPart` shares the queue with its Workflow and reaches the Worker by *eager dispatch*, without going through the limit.
 
 The service does not limit how many tasks of a queue run at once. If the supplier accepts 5, give `orderPart` a queue of its own whose Workers add up to 5 slots (<Lesson to="bottlenecks" />), and, with the branch as the key, Norte stops blocking the rest.
 
@@ -202,7 +202,7 @@ With 100 slots, nothing waited: with any control, the 66 finished at 1.4 s. By d
 
 <Question
   ask="The payments API accepts 10 charges at a time, and each one takes 4 s. Its Workers have 100 slots and you put a limit of 5 per second on its queue. Does that protect it?"
-  options={["Yes: it never gets more than 5.", "No: it gets about 20 at once.", "Yes: each Worker waits its turn."]}
+  options={["Yes: it never gets more than 5.", "No: it gets about 20 at once.", "No: it gets 100, one per slot."]}
   right={2}
 >
   5 starts per second, 4 s each, is about 20 running.
@@ -218,7 +218,7 @@ With 100 slots, nothing waited: with any control, the 66 finished at 1.4 s. By d
 
 <h2 id="run">Try it on your machine</h2>
 
-The project is <Repository path="examples/volume">examples/volume</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>. This server turns Fairness on and uses one partition per queue:
+This is optional, and easier on a computer. The project is <Repository path="examples/volume">examples/volume</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>. This server turns Fairness on and uses one partition per queue:
 
 ```bash
 temporal server start-dev \
@@ -230,7 +230,7 @@ temporal server start-dev \
     matching.numTaskqueueWritePartitions=1
 ```
 
-1. Clone the repository, go into that folder, run `npm install` and start the server.
+1. Clone the repository, go to that folder, run `npm install` and start the server.
 2. In another terminal, start the Worker with `node worker.ts`.
 3. In a third one, run `node client.ts`: Norte finishes first, around 12 s.
 4. Run `node client.ts fairness`: Sur and Centro finish around 3 s.

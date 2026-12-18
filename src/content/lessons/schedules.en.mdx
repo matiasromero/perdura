@@ -174,7 +174,7 @@ These are the real runs, in which a minute lasted a second:
   </tbody>
 </table>
 
-Canceling or terminating closes the previous Workflow; its Activity only finds out if it sends Heartbeats (<Lesson to="heartbeat" />). Here it sent none, and the first report's Activity kept writing for 15 s more, while the next two ran.
+Canceling or terminating closes the previous Workflow; its Activity only finds out if it sends Heartbeats (<Lesson to="heartbeat" />). Here it sent none, and the first report's Activity kept writing until minute 25, while the next two ran.
 
 <h2 id="catchup">What was missed is caught up within the window</h2>
 
@@ -198,7 +198,7 @@ temporal schedule backfill -s nightly-report \
 - **`trigger`** starts a report now, even while paused.
 - **`backfill`** starts now what was due in a range: December 1, 2 and 3.
 
-Without `--overlap-policy`, `trigger` and `backfill` use `Skip`, not the Schedule's policy: here, the backfill started only one.
+Without `--overlap-policy`, the CLI uses `Skip`, not the Schedule's policy: here, the backfill started only one.
 
 <h2 id="scheduled-time">Each report knows what time it was for</h2>
 
@@ -208,14 +208,14 @@ The scheduled time arrives as the `TemporalScheduledStartTime` Search Attribute 
 
 With `new Date()` instead, the three reports of the backfill covered the same day: yesterday.
 
-Without `timezone`, `spec` uses UTC, as the documentation recommends. With a time zone, according to `temporal schedule list-matching-times` (experimental), a Schedule at 2:30 in `Europe/Madrid` does not start on March 29, 2026, and one at 1:30 in `America/New_York` starts twice on November 1.
+Without `timezone`, `spec` uses UTC, as the documentation recommends; the example uses the workshop's local time. According to `temporal schedule list-matching-times` (experimental), a Schedule at 2:30 in `Europe/Madrid` does not start on March 29, 2026, and one at 1:30 in `America/New_York` starts twice on November 1.
 
 <Note>The `cronSchedule` option of `workflow.start` still works, but it cannot be paused or backfilled.</Note>
 
 <h2 id="production">In production</h2>
 
 - **Check that the report was made, not that it started.** A paused Schedule warns nobody, and `describe` still shows its next time.
-- **Spread, pause, delete.** `spec.jitter` delays each start at random, up to that value: a hundred 6:00 Schedules spread out. `policies.pauseOnFailure` pauses the Schedule, silently, when a report fails. An unused Schedule stays open as a Workflow: delete it.
+- **Spread, pause, delete.** `spec.jitter` delays each start at random, up to that value: a hundred 6:00 Schedules spread out. `policies.pauseOnFailure` pauses the Schedule when a report fails. A paused Schedule, or one with no end, is never deleted on its own: if you no longer use it, delete it.
 - **Give each Schedule its own `workflowId`.** Here, two Schedules with `workflowId: 'report'` at the same time produced the same Id (<Lesson to="workflow-id" />), and one start was lost with no trace in its Schedule.
 - **A Schedule starts processes; to wait inside one, use a Timer** (<Lesson to="durable-timers" />).
 
@@ -243,7 +243,7 @@ Without `timezone`, `spec` uses UTC, as the documentation recommends. With a tim
 
 <h2 id="run">Try it on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/schedules">examples/schedules</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/schedules">examples/schedules</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.

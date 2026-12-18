@@ -151,8 +151,8 @@ Estas pruebas empiezan con el historial vacío. No dicen nada de las reparacione
 
 <h2 id="production">En producción</h2>
 
-- **Prueba las decisiones del negocio, no a Temporal.** Los cuatro finales del presupuesto, una Activity que falla para siempre, las compensaciones.
-- **Dale a cada prueba su Task Queue y sus Workflow Ids.** Así varias pueden usar a la vez un servidor de `createLocal()`. Con la misma Task Queue, un Worker puede tomar las tareas de otra; con el mismo `quote-17`, la segunda falla con `WorkflowExecutionAlreadyStartedError`.
+- **Prueba las decisiones del negocio, no a Temporal.** Cada final del presupuesto, una Activity que falla para siempre, las compensaciones.
+- **Dale a cada prueba su Task Queue y sus Workflow Ids.** Así varias pueden usar a la vez un servidor de `createLocal()`. Con la misma Task Queue, un Worker puede tomar las tareas de otra; con el mismo `quote-17`, el segundo inicio falla con `WorkflowExecutionAlreadyStartedError`.
 - **Guarda la descarga en el caché de tu CI, con un `ttl`.** Usa `executable: { type: 'cached-download', downloadDir, ttl: '30 days' }`. Sin `ttl`, el SDK borra la copia que tiene más de un día y la descarga otra vez.
 
 </Stage>
@@ -179,7 +179,7 @@ Estas pruebas empiezan con el historial vacío. No dicen nada de las reparacione
 
 <h2 id="run">Ejecuta las pruebas en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto está en <Repository path="examples/test-days-in-seconds">examples/test-days-in-seconds</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y conexión a internet; no hace falta iniciar un servidor.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/test-days-in-seconds">examples/test-days-in-seconds</Repository>. Necesitas Node.js 24 y conexión a internet; no hace falta iniciar un servidor.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`.
 2. Ejecuta `npm test`. Si no hay una copia del servidor de pruebas de menos de un día, la descarga.

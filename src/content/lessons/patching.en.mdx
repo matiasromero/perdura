@@ -212,15 +212,15 @@ Closed ones matter if you query or reset them: with the final code, a Query to t
 
 <Question
   ask="You deployed `deprecatePatch` with the count at 1: a repair from before the first stage is still waiting for approval. What happens when it is approved?"
-  options={["It gets stuck at the `if`.", "It goes on, with the safety check.", "It goes on, without the safety check."]}
-  right={2}
+  options={["It goes on, with the safety check.", "It gets stuck at the `if`.", "It goes on, without the safety check."]}
+  right={1}
 >
-  It had not gone past that place: the code gets there outside replay, saves the marker and inspects. The count included it, but there was no need to wait for it.
+  It had not gone past that place: the code gets there outside replay, saves a deprecated marker and inspects. The count included it, but there was no need to wait for it.
 </Question>
 
 <h2 id="run">Deploy with repairs open</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/patching">examples/patching</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/patching">examples/patching</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with the previous code: `node worker.ts versions/before.ts`.

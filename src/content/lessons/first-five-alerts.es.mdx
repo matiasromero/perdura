@@ -6,7 +6,7 @@ Viernes, 23:00. Los paneles del taller están en verde: los Workers usan 3 % de 
 
 La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una reparación detenida no gasta nada: espera.
 
-**Las primeras alertas vigilan lo que detiene ejecuciones.** Casi todo eso pasa en tus Workers: el cliente no ve un error y el servicio sigue sano. Un Worker pide tareas con sus pollers y ejecuta cada una en uno de sus slots (<Lesson to="bottlenecks" />). La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de alertas de Temporal</a> propone empezar por estas cinco, que publican tus procesos y no el servicio:
+**Las primeras alertas vigilan lo que detiene ejecuciones.** Casi todo eso pasa en tus Workers: el cliente del taller no ve un error y el servicio sigue sano. Un Worker pide tareas con sus pollers y ejecuta cada una en uno de sus slots (<Lesson to="bottlenecks" />). La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de alertas de Temporal</a> propone empezar por estas cinco, que publican tus procesos y no el servicio:
 
 <table>
   <caption>Las cinco primeras alertas</caption>
@@ -26,7 +26,7 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
     <tr>
       <th scope="row">El código ya no coincide con el historial</th>
       <td><code>temporal_<wbr />workflow_<wbr />task_<wbr />execution_<wbr />failed</code>,<br />con <code>Non<wbr />Determinism<wbr />Error</code></td>
-      <td>Si sigue después de desplegar, vuelve al código anterior.</td>
+      <td>Si sigue al terminar el despliegue, vuelve al código anterior.</td>
     </tr>
     <tr>
       <th scope="row">Una respuesta del Worker supera el límite de gRPC</th>
@@ -40,7 +40,7 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
     </tr>
     <tr>
       <th scope="row">El servicio rechaza inicios, Signals o Updates</th>
-      <td><code>temporal_<wbr />request_<wbr />failure</code>, con <code>RESOURCE_<wbr />EXHAUSTED</code> (en TypeScript 1.28 no contó los inicios rechazados)</td>
+      <td><code>temporal_<wbr />request_<wbr />failure</code>, con <code>RESOURCE_<wbr />EXHAUSTED</code> (en TypeScript 1.28 no contó inicios, Signals ni Updates rechazados)</td>
       <td>Averigua qué límite alcanzaste.</td>
     </tr>
   </tbody>
@@ -136,7 +136,7 @@ workflow       4 minutes ago
 activity       4 minutes ago
 ```
 
-Cinco minutos después de su última solicitud, el Worker sale de la lista, y la espera sigue creciendo. Para una alerta, el servicio publica lo mismo como métrica: en el endpoint de OpenMetrics de Cloud, `temporal_cloud_v1_approximate_backlog_age` por Task Queue.
+Cinco minutos después de la última vez que pidió trabajo, el Worker sale de la lista, y la espera sigue creciendo. Para una alerta, el servicio publica lo mismo como métrica: en el endpoint de OpenMetrics de Cloud, `temporal_cloud_v1_approximate_backlog_age` por Task Queue.
 
 <h2 id="chain">Una causa, varias alertas</h2>
 
@@ -154,7 +154,7 @@ Si agregas `globalTags: { team: 'repairs' }` junto a `prometheus`, cada línea d
 
 - **Despierta a alguien por lo que detiene ejecuciones,** y manda a un canal lo que solo degrada. Escribe el primer paso de cada alerta.
 - **Dale a cada alerta una espera más larga que tu despliegue.** Al reiniciar un Worker, sus series desaparecen y vuelven. Una alerta que suena en cada despliegue deja de leerse.
-- **Provoca cada falla una vez y busca su línea.** En esta prueba, 48 inicios rechazados por el límite del Namespace no aparecieron en `temporal_request_failure`: llegaron como `ServiceError` al código que los pidió. Cuéntalos ahí, y en Temporal Cloud alerta también si `temporal_cloud_v1_total_action_throttled_count` o `temporal_cloud_v1_service_request_throttled_count` pasan de 0.
+- **Provoca cada falla una vez y busca su línea.** En esta prueba, el límite del Namespace rechazó 48 inicios y ninguna métrica del SDK contó esos rechazos: solo los vio, como `ServiceError`, el código que pidió los inicios. Cuenta ahí cada rechazo, y en Temporal Cloud alerta también si `temporal_cloud_v1_total_action_throttled_count` o `temporal_cloud_v1_service_request_throttled_count` pasan de 0.
 - **Suma una alerta del negocio:** reparaciones abiertas hace más de 7 días. Es un conteo con una consulta (<Lesson to="find-and-follow" />).
 
 </Stage>
@@ -181,7 +181,7 @@ Si agregas `globalTags: { team: 'repairs' }` junto a `prometheus`, cada línea d
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>, en el repositorio de este sitio. Necesitas Node.js 24, el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a> y `curl`.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>. Necesitas Node.js 24, el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a> y `curl`.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`. En una tercera, ejecuta `node client.ts 17` y, un minuto después, `curl -s localhost:9464/metrics | grep -E 'pollers|slots_available'`: hay 2 pollers de `activity_task` y 2 slots de `ActivityWorker`.

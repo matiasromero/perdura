@@ -2,7 +2,7 @@
 
 <h2 id="problem">The same workshop, in one function</h2>
 
-In the previous lesson, three steps ended up split between two jobs, a cron and a `status` column. All of it to remember how far each repair got.
+In <Lesson to="half-finished-process" />, three steps ended up split between two jobs, a cron and a `status` column. All of it to remember how far each repair got.
 
 **Temporal** is a service that saves that position for you. The process becomes one function again, even if it takes three days:
 
@@ -48,7 +48,7 @@ The workshop creates a quote, waits three days and reminds the customer. Halfway
 
 Temporal does not save a copy of the memory or the line you were on. It saves what already happened: "a quote was requested", "the quote is `quote-17`", "a three-day wait started". That is enough to get back to the same point.
 
-When another Worker takes over the execution, it runs the function **from the first line**. Every time the code asks for something already in the history, it gets the saved result and moves on. This is called **replay**. When it reaches a step without a result, the work is new again.
+When another Worker picks up the repair, it runs the function **from the first line**. Every time the code asks for something already in the history, it gets the saved result and moves on. This is called **replay** (<Lesson to="replay-and-determinism" />). When it reaches a step without a result, the work is new again.
 
 One rule follows from that:
 
@@ -79,7 +79,7 @@ One rule follows from that:
   </Option>
   <Option name="Before reporting it">
 
-    The service does not know what happened. It waits the 10 seconds, lets 1 more go by and hands it to Worker B. The quote is created twice.
+    The service does not know what happened. It waits the 10 seconds, lets 1 more go by (the default pause before a retry) and hands it to Worker B. The quote is created twice.
 
     <Timeline title="`createQuote`, with 10 seconds to answer" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
       <Track name="Worker A">
@@ -108,7 +108,7 @@ What you saw in the practice are executions recorded on a real server. The histo
 
 <h2 id="production">In production</h2>
 
-- **Activities must tolerate running again.** If the Worker dies after charging a card and before reporting it, the charge runs twice. Temporal cannot prevent that. An idempotency key can: an identifier that lets the payment system recognise a charge it already made.
+- **Activities must tolerate running again.** If the Worker dies after charging a card and before reporting it, the card is charged twice. Temporal cannot prevent that. An idempotency key can (<Lesson to="idempotency" />): an identifier that lets the payment system recognize a charge it already made.
 - **Run more than one Worker.** If one dies, another takes the work without waiting for someone to restart it.
 - **Without Workers there are no errors, only silence.** Executions stay saved and wait. You need an alert that says nobody is serving them.
 
@@ -123,7 +123,7 @@ What you saw in the practice are executions recorded on a real server. The histo
   options={["It starts over.", "It goes on and ends on time.", "It pauses until there is a Worker."]}
   right={2}
 >
-  The Timer lives in the Temporal Service, which recorded when it started. It fires on time even if no Worker is running.
+  The wait is a Timer: it lives in the Temporal Service, which recorded when it started. It fires on time even if no Worker is running.
 </Question>
 
 <Question
@@ -135,22 +135,22 @@ What you saw in the practice are executions recorded on a real server. The histo
 </Question>
 
 <Question
-  ask="An Activity finished its work and still runs again. When did the Worker die?"
-  options={["After doing the work and before reporting it.", "After the result was saved.", "Before starting the work."]}
-  right={1}
+  ask="You add `textCustomer`, an Activity that sends the customer a message. The Worker dies after sending it and before reporting it. How many messages does the customer get?"
+  options={["One.", "Two.", "None."]}
+  right={2}
 >
-  The service only sees that no answer came. That is why an Activity must be repeatable.
+  The service does not know the message went out. When its timeout runs out, a Worker runs `textCustomer` again.
 </Question>
 
 <h2 id="run">Run it on your machine</h2>
 
-This is optional, and easier on a computer. The full example is in <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24, pnpm and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The full example is in <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository and go to `examples/typescript`.
 2. Start a local server with `temporal server start-dev`.
 3. In `src/workflows.ts`, change `'3 days'` to `'30 seconds'`.
-4. Run `pnpm install` and then `pnpm worker`.
-5. In another terminal, run `pnpm start`. The Worker prints `createQuote`.
+4. In another terminal, in that folder, run `npm install` and then `node src/worker.ts`.
+5. In a third one, in the same folder, run `node src/client.ts`. The Worker prints `createQuote`.
 6. Stop the Worker with `Ctrl+C`, wait 30 seconds and start it again.
 
 You will see `remindCustomer`, but not another `createQuote`. The full history is at `http://localhost:8233`.

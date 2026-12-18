@@ -2,7 +2,7 @@
 
 <h2 id="friday">Everything is green, and nothing moves</h2>
 
-Friday, 11 p.m. The workshop's dashboards are green: the Workers use 3 % CPU, memory is flat and the service answers. Since 9 p.m., no repair has moved forward. No Worker is asking for work. Nothing failed, so nothing warned.
+Friday, 11 p.m. The workshop's dashboards are green: the Workers use 3% CPU, memory is flat and the service answers. Since 9 p.m., no repair has moved forward. No Worker is asking for work. Nothing failed, so nothing warned.
 
 CPU tells you how hard a Worker works, not whether repairs move forward. A stopped repair costs nothing: it waits.
 
@@ -40,7 +40,7 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
     </tr>
     <tr>
       <th scope="row">The service rejects starts, Signals or Updates</th>
-      <td><code>temporal_<wbr />request_<wbr />failure</code>, with <code>RESOURCE_<wbr />EXHAUSTED</code> (in TypeScript 1.28 it did not count rejected starts)</td>
+      <td><code>temporal_<wbr />request_<wbr />failure</code>, with <code>RESOURCE_<wbr />EXHAUSTED</code> (in TypeScript 1.28 it counted no rejected starts, Signals or Updates)</td>
       <td>Find out which limit you reached.</td>
     </tr>
   </tbody>
@@ -86,8 +86,8 @@ The example's Worker has 2 Activity slots and publishes its metrics at `localhos
     </tr>
     <tr>
       <th scope="row">Worker CPU</th>
-      <td>0.0 %</td>
-      <td>0.0 %</td>
+      <td>0.0%</td>
+      <td>0.0%</td>
     </tr>
   </tbody>
 </table>
@@ -136,7 +136,7 @@ workflow       4 minutes ago
 activity       4 minutes ago
 ```
 
-Five minutes after its last request, the Worker leaves the list, and the wait keeps growing. For an alert, the service publishes the same as a metric: in Cloud's OpenMetrics endpoint, `temporal_cloud_v1_approximate_backlog_age` per Task Queue.
+Five minutes after it last asked for work, the Worker leaves the list, and the wait keeps growing. For an alert, the service publishes the same as a metric: in Cloud's OpenMetrics endpoint, `temporal_cloud_v1_approximate_backlog_age` per Task Queue.
 
 <h2 id="chain">One cause, several alerts</h2>
 
@@ -154,7 +154,7 @@ If you add `globalTags: { team: 'repairs' }` next to `prometheus`, every line sa
 
 - **Page someone for what stops executions,** and send what only degrades to a channel. Write down the first step of every alert.
 - **Give every alert a wait longer than your deploy.** When a Worker restarts, its series disappear and come back. An alert that goes off on every deploy stops being read.
-- **Cause each failure once and look for its line.** In this run, 48 starts rejected by the Namespace limit did not show up in `temporal_request_failure`: they reached the code that asked for them as a `ServiceError`. Count them there, and on Temporal Cloud also alert when `temporal_cloud_v1_total_action_throttled_count` or `temporal_cloud_v1_service_request_throttled_count` goes above 0.
+- **Cause each failure once and look for its line.** In this run, the Namespace limit rejected 48 starts and no SDK metric counted those rejections: only the code that asked for the starts saw them, as a `ServiceError`. Count every rejection there, and on Temporal Cloud also alert when `temporal_cloud_v1_total_action_throttled_count` or `temporal_cloud_v1_service_request_throttled_count` goes above 0.
 - **Add a business alert:** repairs open for more than 7 days. It is a count with a query (<Lesson to="find-and-follow" />).
 
 </Stage>
@@ -181,7 +181,7 @@ If you add `globalTags: { team: 'repairs' }` next to `prometheus`, every line sa
 
 <h2 id="run">Try it on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>, in the repository of this site. You need Node.js 24, the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a> and `curl`.
+This is optional, and easier on a computer. The project is <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>. You need Node.js 24, the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a> and `curl`.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`. In a third one, run `node client.ts 17` and, a minute later, `curl -s localhost:9464/metrics | grep -E 'pollers|slots_available'`: there are 2 `activity_task` pollers and 2 `ActivityWorker` slots.

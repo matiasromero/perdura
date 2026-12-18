@@ -2,9 +2,9 @@
 
 <h2 id="no-cluster">No necesitas un clúster</h2>
 
-Para probar Temporal no hace falta montar servidores ni una base de datos. Su herramienta de línea de comandos, el CLI, trae un **servidor de desarrollo**: un solo programa con el servicio y una página web para ver tus ejecuciones.
+Para probar Temporal no hace falta montar servidores ni una base de datos. Su herramienta de línea de comandos, el CLI, trae un **servidor de desarrollo**: un solo programa con el servicio y una página web, la **Web UI**, para ver tus ejecuciones.
 
-Ese servidor, un Worker y un Client son los tres papeles que ya conoces. Los tres caben en tu máquina.
+Ese servidor, un Worker y un Client son los tres papeles de la <Lesson to="who-does-what" />. Los tres caben en tu máquina.
 
 <h2 id="build">Qué vas a construir</h2>
 
@@ -26,7 +26,7 @@ Los otros dos archivos, `worker.ts` y `client.ts`, conectan ese código con Temp
 
 <h2 id="write">Constrúyelo en tu máquina</h2>
 
-Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Si ahora no tienes una computadora cerca, lee los pasos y responde las preguntas igual.
+Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Si ahora no tienes una computadora cerca, lee los pasos y responde las preguntas de todos modos.
 
 **1. Crea el proyecto.** En una carpeta vacía, ejecuta:
 
@@ -50,7 +50,7 @@ npm install @temporalio/workflow@1.28.0
 2. `node worker.ts` inicia el Worker. Espera a que muestre `RUNNING`.
 3. `node client.ts` pide el presupuesto, muestra `phone: 85 USD` y termina.
 
-**4. Mira lo que pasó.** Abre `http://localhost:8233`. Ahí está la ejecución `quote-1`, con sus 11 Events.
+**4. Mira lo que pasó.** Abre la Web UI en `http://localhost:8233`. Ahí está la ejecución `quote-1`, con sus 11 Events.
 
 <h2 id="break">Ahora cámbialo</h2>
 
@@ -61,23 +61,23 @@ Predice cada resultado y después compruébalo.
   options={["85 USD.", "95 USD.", "Ninguno: da un error."]}
   right={1}
 >
-  El Worker cargó tu código al encenderse y sigue con ese. Para que use el nuevo, hay que reiniciarlo.
+  El Worker cargó tu código al encenderse y sigue con ese. Para que use el nuevo, hay que reiniciarlo. Antes de seguir, vuelve a poner `85`.
 </Question>
 
 <Question
-  ask="2. Detienes el Worker con `Ctrl+C` y ejecutas `node client.ts`."
-  options={["Falla enseguida.", "Termina sin mostrar nada.", "Se queda esperando hasta que enciendas el Worker."]}
+  ask="2. Detienes el Worker con `Ctrl+C` y ejecutas `node client.ts`. ¿Qué hace?"
+  options={["Falla enseguida.", "Termina sin mostrar nada.", "Se queda esperando."]}
   right={3}
 >
-  El pedido espera en la Task Queue, como en la <Lesson to="who-does-what" />. La diferencia está en el Client: este usa `execute`, que no termina hasta tener el resultado.
+  La ejecución ya empezó y su primera tarea espera en la Task Queue, como en la <Lesson to="who-does-what" />. La diferencia está en el Client: este usa `execute`, que no termina hasta tener el resultado. Cuando enciendes el Worker, el Client recibe el resultado y termina.
 </Question>
 
 <Question
-  ask="3. Detienes el servidor de desarrollo y lo inicias otra vez. ¿Qué ejecuciones encuentras en la página web?"
+  ask="3. Detienes el servidor de desarrollo y lo inicias otra vez. ¿Qué ejecuciones encuentras en la Web UI?"
   options={["Todas.", "Ninguna.", "Solo las que habían terminado."]}
   right={2}
 >
-  Este servidor guarda todo en memoria, para que empezar de cero sea fácil. Si quieres conservar los datos, inícialo con `--db-filename taller.db`.
+  Este servidor guarda todo en memoria, para que empezar de cero sea fácil. Si quieres conservar los datos, inícialo con `--db-filename repairs.db`.
 </Question>
 
 </Stage>
@@ -90,14 +90,14 @@ Predice cada resultado y después compruébalo.
 - **`workflowsPath`** es una ruta y no un `import`. El Worker empaqueta ese archivo y lo ejecuta aislado, sin acceso a la red ni al disco. Un Workflow decide; lo que toca el mundo exterior va en una Activity.
 - **`activities`** sí se importa. Son funciones comunes de Node.js, con acceso a todo.
 - **`execute`** inicia la ejecución y espera el resultado. `start`, el que viste en la <Lesson to="who-does-what" />, solo la inicia.
-- **`workflowId`** le da un nombre. Mientras `quote-1` siga abierta, no se puede iniciar otra igual.
+- **`workflowId`** le da un nombre. Mientras `quote-1` siga abierta, no se puede iniciar otra con ese mismo Workflow Id.
 
 <Note>`Connection.connect()` y el Worker buscan el servicio en `localhost:7233` si no les dices otra cosa. Ahí escucha el servidor de desarrollo.</Note>
 
 <h2 id="trouble">Si algo no funciona</h2>
 
 - **`Failed to connect before the deadline`.** El servidor no está encendido, o usa otro puerto.
-- **El Client no termina.** No hay un Worker encendido, o pregunta en otra Task Queue. Aquí se llama `'quotes'` en los dos archivos.
+- **El Client no termina.** No hay un Worker encendido, o pregunta en otra Task Queue: `worker.ts` y `client.ts` tienen que usar el mismo `taskQueue`.
 - **Ves el resultado de antes.** El Worker sigue con el código viejo. Reinícialo.
 
 <h2 id="production">En producción</h2>
@@ -106,7 +106,7 @@ Predice cada resultado y después compruébalo.
 - **Conéctate una vez por proceso.** Crea el `Connection` y el `Client` cuando arranca tu API, y reúsalos en cada solicitud: abrir una conexión es costoso.
 - **Comprueba los tipos aparte.** Node.js 24 ejecuta TypeScript, pero ignora los tipos en lugar de revisarlos. Agrega `typescript` y ejecuta `tsc --noEmit` antes de desplegar.
 - **Usa la misma versión en todos los paquetes `@temporalio`.** Se publican juntos. Actualízalos juntos.
-- **Desplegar es reiniciar Workers.** Cada uno ejecuta el código con el que arrancó. Cambiar un Workflow con ejecuciones en curso tiene reglas propias, que son el tema del nivel 4.
+- **Desplegar es reiniciar Workers.** Cada uno ejecuta el código con el que arrancó. Cambiar un Workflow con ejecuciones en curso tiene reglas propias: la <Lesson to="replay-and-determinism" /> explica por qué, y la <Lesson to="patching" /> y la <Lesson to="worker-versioning" />, cómo hacerlo.
 
 </Stage>
 
@@ -124,18 +124,18 @@ Predice cada resultado y después compruébalo.
 
 <Question
   ask="¿Por qué `workflows.ts` importa solo los tipos de `activities.ts`?"
-  options={["Para que el Worker encienda más rápido.", "Porque las Activities no se pueden exportar.", "Porque no ejecuta la Activity: pide que se ejecute."]}
+  options={["Para que el Worker encienda más rápido.", "Porque las Activities no se pueden exportar.", "Porque pide que se ejecute la Activity en vez de ejecutarla."]}
   right={3}
 >
   El Workflow necesita saber cómo se llama la Activity, qué recibe y qué devuelve. El código lo tiene el Worker.
 </Question>
 
 <Question
-  ask="`node client.ts` falla con `Failed to connect before the deadline`. ¿Qué revisas primero?"
-  options={["Que el servidor esté encendido.", "Que el Worker esté encendido.", "Que el nombre de la Task Queue coincida."]}
+  ask="Cambias el precio a `95` y enciendes un segundo Worker, sin detener el primero. Ejecutas `node client.ts` varias veces. ¿Qué precios ves?"
+  options={["Unas veces 85 USD y otras 95 USD: depende del Worker.", "Siempre 95 USD: el Worker nuevo reemplaza al primero.", "Siempre 85 USD: la cola es del primero que la nombró."]}
   right={1}
 >
-  El Client no pudo hablar con el servicio. Sin Worker, o con otro nombre de cola, se conectaría bien y se quedaría esperando.
+  Los dos Workers preguntan en la misma Task Queue, y cada uno ejecuta el código con el que arrancó. Cualquiera puede recibir la tarea. Es lo que pasa a mitad de un despliegue.
 </Question>
 
 <h2 id="extend">Agrega un paso</h2>
@@ -146,7 +146,7 @@ El taller no debería poner un precio sin revisar el equipo. Agrega el diagnóst
 2. En `workflows.ts`, llámala antes que a `createQuote` y suma el diagnóstico al resultado.
 3. Reinicia el Worker y ejecuta `node client.ts`.
 
-Tiene que mostrar `phone: broken screen, 85 USD`. En la página web, la ejecución nueva tiene 17 Events en lugar de 11: los seis de más son del paso que agregaste.
+Tiene que mostrar `phone: broken screen, 85 USD`. En la Web UI, la ejecución nueva tiene 17 Events en lugar de 11: los seis de más son del paso que agregaste.
 
 <h2 id="takeaway">Para llevar</h2>
 

@@ -147,7 +147,7 @@ Back at 90 s, the copy ran three times, and each time Worker A died after block 
 
 <h2 id="behind">The saved progress arrives late</h2>
 
-The SDK does not send every call to `heartbeat`: it sends one and, for 80% of `heartbeatTimeout` (4.8 s here), keeps only the latest in the Worker's memory. That pause never goes over 60 s, and without `heartbeatTimeout` it is 30 s: both are Worker options.
+The SDK does not send every call to `heartbeat`: it sends one and, for 80% of `heartbeatTimeout` (4.8 s here), keeps only the latest in the Worker's memory. By default, that pause is at most 60 s, and without `heartbeatTimeout` it is 30 s: both are Worker options.
 
 That is why the last Heartbeat that arrived said 44: the next ones died with Worker A, and blocks 45 to 48 were copied twice. **Every block has to tolerate being repeated.** Copying a block again writes the same bytes in the same place; sending a message again does not (<Lesson to="idempotency" />).
 
@@ -157,8 +157,8 @@ If a separate timer sends the Heartbeats, they keep arriving even when the copy 
 
 <h2 id="production">In production</h2>
 
-- **Choose a `heartbeatTimeout` several times longer than the time between two calls to `heartbeat`.** In a test, an 8 s block with a 6 s timeout failed a healthy attempt. On Temporal Cloud, each Heartbeat that reaches the service is a billable Action, and a short timeout sends more of them.
-- **Set `startToCloseTimeout` as well.** It closes the attempt of a copy that reports but never ends; the hung code stays on the Worker and keeps one of its slots, so the operation that hangs needs its own timeout.
+- **Choose a `heartbeatTimeout` several times longer than the time between two calls to `heartbeat`.** In a test, an 8 s block with a 6 s timeout failed a healthy attempt. On Temporal Cloud, each Heartbeat that reaches the service is a billable Action (<Lesson to="cloud-or-self-hosted" />), and a short timeout sends more of them.
+- **Keep `startToCloseTimeout`.** It closes the attempt of a copy that reports but never ends; the hung code stays on the Worker and keeps one of its slots, so the operation that hangs needs its own timeout.
 - **Save a position, not the data.** What you pass to `heartbeat` travels to the service on every send.
 - **Let cancellation stop the work.** It arrives in the answer to a Heartbeat, and your code sees it through `cancellationSignal()` or `sleep`, not through `heartbeat` (<Lesson to="cancel-or-terminate" />): without Heartbeat, a copy canceled at 10 s went on to block 60.
 - **If the parts are few, use one Activity per part.** Each one is retried on its own; for thousands of blocks, a single one with Heartbeat keeps the history small.
@@ -187,12 +187,12 @@ If a separate timer sends the Heartbeats, they keep arriving even when the copy 
 
 <h2 id="run">Kill a Worker in the middle of the copy</h2>
 
-The project is <Repository path="examples/heartbeat">examples/heartbeat</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/heartbeat">examples/heartbeat</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Clone the repository, go into that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. Start two Workers, each in its own terminal, with `node worker.ts`.
-3. In a fourth one, run `node client.ts`. One Worker shows `attempt 1 dies at 48 s` and exits. The other shows `attempt 2 starts at 51 s, after block 44`.
-4. Change `heartbeat(block)` to `heartbeat()` in `activities.ts`. Stop the Worker that is left, start both again and repeat step 3: attempt 2 starts at 51 s, but `after block 0`.
+3. In a fourth one, run `node client.ts`. One Worker shows `attempt 1 dies at 48 s` and exits; the other, `attempt 2 starts at 51 s, after block 44`.
+4. Change `heartbeat(block)` to `heartbeat()` in `activities.ts`. Restart both Workers and repeat step 3: attempt 2 starts at 51 s, but `after block 0`.
 
 <h2 id="takeaway">Takeaways</h2>
 

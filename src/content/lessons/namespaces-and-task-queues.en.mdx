@@ -61,7 +61,7 @@ Decide each case before you see the answer.
   options={["It starts: the test uses another queue.", "It fails: that Id is already open.", "It takes over the real one: same Id."]}
   right={2}
 >
-  A Workflow Id is unique in the Namespace, whatever the queue: the start ends with <code>WorkflowExecution<wbr />AlreadyStarted<wbr />Error</code>. With another Id, it could still see and cancel the real ones.
+  The Namespace does not accept two open executions with the same Id, whatever the queue: the start ends with <code>WorkflowExecution<wbr />AlreadyStarted<wbr />Error</code>. With another Id, it could still see and cancel the real ones.
 </Question>
 
 <Question
@@ -125,7 +125,7 @@ Permissions go by Namespace: in Temporal Cloud, whoever can write to one can can
 - **Operations.** Each one brings its own permissions, credentials, alerts and limits.
 - **Calls.** In TypeScript, a Workflow starts Child Workflows and sends Signals only within its own Namespace. Its way to another one is Nexus (<Lesson to="nexus" />).
 
-Start with few. Split a Namespace when a sign from the official guide shows up: one workload uses up the actions-per-second limit it shares with the others, a team needs other credentials, or a customer demands more separation.
+Start with few. Split a Namespace when one of the reasons in the official guide applies: one workload uses up the actions-per-second limit it shares with the others, a team needs other credentials, or a customer demands more separation.
 
 <h2 id="queue">Another queue costs little</h2>
 
@@ -158,18 +158,18 @@ With many customers, the guide recommends a single queue with Fairness (<Lesson 
 </Question>
 
 <Question
-  ask="Billing wants to deploy on Fridays and Repairs on Mondays. What is the least they need?"
-  options={["A Namespace for each team.", "A queue for each team, with its own Workers.", "To deploy both on the same day."]}
+  ask="Billing and Repairs share the `repairs` queue. Billing wants to deploy on Fridays and Repairs on Mondays. What is the least they need?"
+  options={["A Namespace for each team.", "A queue for each team.", "Their own Workers, on the same queue."]}
   right={2}
 >
-  What gets deployed is Workers. With one queue per team, each one restarts its own without touching the other's.
+  A queue does not route by type: a Worker with only Billing's code also gets Repairs tasks, and they fail. With one queue per team, each one deploys its Workers without touching the other's.
 </Question>
 
 <h2 id="run">Try it on your machine</h2>
 
-It is optional, and easier on a computer. The project is in <Repository path="examples/namespaces-and-task-queues">examples/namespaces-and-task-queues</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/namespaces-and-task-queues">examples/namespaces-and-task-queues</Repository>. It has only the Repairs and Parts Workers. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Clone the repository, go into that folder and run `npm install`. Start the server with `temporal server start-dev --namespace workshop-prd --namespace workshop-dev`.
+1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev --namespace workshop-prd --namespace workshop-dev`.
 2. Start the two Workers of `workshop-prd`, each in its own terminal: `node worker.ts` and `node parts-worker.ts`.
 3. In another terminal, run `node client.ts workshop-prd 17` and `node client.ts workshop-dev 17`. Both start `repair-17`, with no error.
 4. Run `temporal workflow list --namespace workshop-dev`. That `repair-17` is still `Running`: nobody polls `repairs` in that Namespace.

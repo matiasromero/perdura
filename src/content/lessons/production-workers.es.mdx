@@ -157,9 +157,9 @@ El ejemplo aplica parte de estas decisiones:
 
 <ExampleCode file="production-workers/worker.ts" />
 
-- **Mantén al menos dos Workers por cola compartida, en máquinas distintas,** y despliégalos uno por uno. Con Worker Versioning, cuenta dos por versión (<Lesson to="worker-versioning" />).
+- **Mantén al menos dos Workers por cola, en máquinas distintas,** y despliégalos uno por uno. Con Worker Versioning, cuenta dos por versión (<Lesson to="worker-versioning" />).
 - **Elige `shutdownGraceTime` entre tu Activity normal y el plazo de tu plataforma.** Con los 30 s de Kubernetes, el ejemplo usa 25.
-- **Empaqueta los Workflows al construir la imagen** con `bundleWorkflowCode` y `workflowBundle`: el Worker arranca antes.
+- **Empaqueta los Workflows al construir la imagen** con `bundleWorkflowCode`; el Worker los carga con `workflowBundle` y arranca antes.
 - **Ejecuta el Worker en su propio proceso,** no dentro de tu API.
 - **Fija la memoria de Node en el contenedor:** `--max-old-space-size` en `NODE_OPTIONS`, cerca del 80 % de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4 GB: desaprovecha el contenedor, o lo desborda si detecta la de la máquina.
 
@@ -178,19 +178,19 @@ El ejemplo aplica parte de estas decisiones:
 </Question>
 
 <Question
-  ask="`copyData` necesita el lector de discos que solo tiene la computadora del mostrador. Solo su Worker la registra, y escucha `repairs` como los demás. ¿Qué pasa con cada copia?"
+  ask="`copyData` necesita el lector de discos que solo tiene la computadora del mostrador. Solo su Worker la registra, y pregunta en `repairs` como los demás. ¿Qué pasa con cada copia?"
   options={["Va siempre a ese Worker: es el único que la registra.", "Puede caer en otro Worker: falla y se reintenta.", "El servicio la rechaza: la cola tiene Workers distintos."]}
   right={2}
 >
-  La cola no reparte por tipo: cualquier Worker de `repairs` puede tomar la copia. Dale a `copyData` su propia cola, y que solo ese Worker la escuche.
+  La cola no reparte por tipo: cualquier Worker de `repairs` puede tomarla. Dale a `copyData` su propia cola, donde solo pregunte ese Worker.
 </Question>
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/production-workers">examples/production-workers</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/production-workers">examples/production-workers</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. Ejecuta `node bundle.ts`. Luego inicia dos Workers, cada uno en su terminal, con `node worker.ts`.
+2. En otra terminal, ejecuta `node bundle.ts`. Luego inicia dos Workers, cada uno en su terminal, con `node worker.ts`.
 3. En otra terminal, ejecuta `node client.ts`. En el Worker que muestra `attempt 1 sends the order`, pulsa Ctrl+C en los primeros 5 s. Ese Worker muestra `gets the confirmation at 20 s` y se apaga.
 4. En `worker.ts`, cambia `'25 seconds'` por `'10 seconds'`, reinicia los dos Workers y repite el paso 3. El que cierras se corta 10 s después del Ctrl+C (`is cut at 13 s` si lo pulsaste a los 3 s), y el otro muestra `attempt 2`.
 
@@ -198,7 +198,7 @@ Ctrl+C envía `SIGINT`, que el Worker trata igual que `SIGTERM`.
 
 <h2 id="takeaway">Para llevar</h2>
 
-1. El servicio guarda el progreso, pero solo tus Workers lo hacen avanzar. Ten al menos dos por cola compartida.
+1. El servicio guarda el progreso, pero solo tus Workers lo hacen avanzar. Ten al menos dos por cola, salvo la de una sola máquina.
 2. Al cerrar, el Worker da `shutdownGraceTime` a lo que tiene: más que tu Activity normal, menos que el plazo de tu plataforma.
 3. Todos los Workers de una cola deben registrar lo mismo: cada tipo de trabajo, en su cola.
 

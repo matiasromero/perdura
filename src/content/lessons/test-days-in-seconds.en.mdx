@@ -151,7 +151,7 @@ These tests start from an empty history. They say nothing about repairs still op
 
 <h2 id="production">In production</h2>
 
-- **Test the business decisions, not Temporal.** The four endings of the quote, an Activity that fails for good, the compensations.
+- **Test the business decisions, not Temporal.** Every ending of the quote, an Activity that fails for good, the compensations.
 - **Give each test its own Task Queue and Workflow Ids.** Then several tests can use one `createLocal()` server at the same time. With the same Task Queue, a Worker can take another test's tasks; with the same `quote-17`, the second start fails with `WorkflowExecutionAlreadyStartedError`.
 - **Keep the download in your CI cache, with a `ttl`.** Use `executable: { type: 'cached-download', downloadDir, ttl: '30 days' }`. Without `ttl`, the SDK deletes a copy older than one day and downloads it again.
 
@@ -179,7 +179,7 @@ These tests start from an empty history. They say nothing about repairs still op
 
 <h2 id="run">Run the tests on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/test-days-in-seconds">examples/test-days-in-seconds</Repository>, in the repository of this site. You need Node.js 24 and an internet connection; you do not need to start a server.
+This is optional, and easier on a computer. The project is <Repository path="examples/test-days-in-seconds">examples/test-days-in-seconds</Repository>. You need Node.js 24 and an internet connection; you do not need to start a server.
 
 1. Clone the repository, go to that folder and run `npm install`.
 2. Run `npm test`. Without a copy of the test server under a day old, it downloads one.

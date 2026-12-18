@@ -2,7 +2,7 @@
 
 <h2 id="problem">El mismo taller, en una función</h2>
 
-En la lección anterior, tres pasos terminaron repartidos entre dos trabajos, un cron y una columna `status`. Todo para recordar por dónde iba cada reparación.
+En la <Lesson to="half-finished-process" />, tres pasos terminaron repartidos entre dos trabajos, un cron y una columna `status`. Todo para recordar por dónde iba cada reparación.
 
 **Temporal** es un servicio que guarda esa posición por ti. El proceso vuelve a ser una función, aunque tarde tres días:
 
@@ -48,7 +48,7 @@ El taller crea un presupuesto, espera tres días y avisa al cliente. A mitad de 
 
 Temporal no guarda una copia de la memoria ni la línea en la que ibas. Guarda lo que ya pasó: "se pidió el presupuesto", "el presupuesto es `quote-17`", "empezó una espera de tres días". Con eso alcanza para volver al mismo punto.
 
-Cuando otro Worker toma la ejecución, corre la función **desde la primera línea**. Cada vez que el código pide algo que ya está en el historial, recibe el resultado guardado y sigue. Esto se llama **replay**. Al llegar a un paso sin resultado, el trabajo vuelve a ser nuevo.
+Cuando otro Worker retoma la reparación, ejecuta la función **desde la primera línea**. Cada vez que el código pide algo que ya está en el historial, recibe el resultado guardado y sigue. Esto se llama **replay** (<Lesson to="replay-and-determinism" />). Al llegar a un paso sin resultado, el trabajo vuelve a ser nuevo.
 
 De ahí sale una sola regla:
 
@@ -79,7 +79,7 @@ De ahí sale una sola regla:
   </Option>
   <Option name="Antes de informarlo">
 
-    El servicio no sabe qué pasó. Espera los 10 segundos, deja pasar 1 más y se la da al Worker B. El presupuesto se crea dos veces.
+    El servicio no sabe qué pasó. Espera los 10 segundos, deja pasar 1 más (la pausa que pone por defecto antes de reintentar) y se la da al Worker B. El presupuesto se crea dos veces.
 
     <Timeline title="`createQuote`, con 10 segundos para responder" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
       <Track name="Worker A">
@@ -108,7 +108,7 @@ Lo que viste en la práctica son ejecuciones grabadas en un servidor real. Los h
 
 <h2 id="production">En producción</h2>
 
-- **Las Activities tienen que tolerar repetirse.** Si el Worker muere después de cobrar y antes de informarlo, el cobro corre dos veces. Temporal no puede evitarlo. Una clave de idempotencia, sí: un identificador que permite al sistema de cobros reconocer que ya hizo ese cobro.
+- **Las Activities tienen que tolerar repetirse.** Si el Worker muere después de cobrar con tarjeta y antes de informarlo, se cobra dos veces. Temporal no puede evitarlo. Una clave de idempotencia, sí (<Lesson to="idempotency" />): un identificador que permite al sistema de cobros reconocer que ya hizo ese cobro.
 - **Ejecuta más de un Worker.** Si uno muere, otro toma el trabajo sin esperar a que alguien lo reinicie.
 - **Sin Workers no hay errores, hay silencio.** Las ejecuciones siguen guardadas y esperan. Hace falta una alerta que avise que nadie las atiende.
 
@@ -120,10 +120,10 @@ Lo que viste en la práctica son ejecuciones grabadas en un servidor real. Los h
 
 <Question
   ask="El Worker muere durante la espera de tres días. ¿Qué pasa con la espera?"
-  options={["Empieza de nuevo.", "Sigue y vence a su hora.", "Queda en pausa hasta que haya un Worker."]}
+  options={["Empieza de nuevo.", "Sigue y termina a su hora.", "Queda en pausa hasta que haya un Worker."]}
   right={2}
 >
-  El Timer vive en el Temporal Service, que registró cuándo empezó. Vence a su hora aunque no haya ningún Worker encendido.
+  La espera es un Timer: vive en el Temporal Service, que registró cuándo empezó. Se dispara a su hora aunque no haya ningún Worker encendido.
 </Question>
 
 <Question
@@ -135,22 +135,22 @@ Lo que viste en la práctica son ejecuciones grabadas en un servidor real. Los h
 </Question>
 
 <Question
-  ask="Una Activity terminó su trabajo y aun así se ejecuta otra vez. ¿Cuándo murió el Worker?"
-  options={["Después de hacer el trabajo y antes de informarlo.", "Después de que el resultado quedó guardado.", "Antes de empezar el trabajo."]}
-  right={1}
+  ask="Agregas `textCustomer`, una Activity que le envía un mensaje al cliente. El Worker muere después de enviarlo y antes de informarlo. ¿Cuántos mensajes recibe el cliente?"
+  options={["Uno.", "Dos.", "Ninguno."]}
+  right={2}
 >
-  El servicio solo ve que no hubo respuesta. Por eso una Activity debe poder repetirse.
+  El servicio no sabe que el mensaje salió. Cuando vence el plazo, un Worker ejecuta `textCustomer` otra vez.
 </Question>
 
 <h2 id="run">Ejecútalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El ejemplo completo está en <Repository path="examples/typescript">examples/typescript</Repository>. Necesitas Node.js 24, pnpm y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El ejemplo completo está en <Repository path="examples/typescript">examples/typescript</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio y entra en `examples/typescript`.
 2. Inicia un servidor local con `temporal server start-dev`.
 3. En `src/workflows.ts`, cambia `'3 days'` por `'30 seconds'`.
-4. Ejecuta `pnpm install` y luego `pnpm worker`.
-5. En otra terminal, ejecuta `pnpm start`. El Worker muestra `createQuote`.
+4. En otra terminal, en esa carpeta, ejecuta `npm install` y luego `node src/worker.ts`.
+5. En una tercera, en la misma carpeta, ejecuta `node src/client.ts`. El Worker muestra `createQuote`.
 6. Detén el Worker con `Ctrl+C`, espera 30 segundos y vuelve a iniciarlo.
 
 Verás `remindCustomer`, pero no otro `createQuote`. El historial completo aparece en `http://localhost:8233`.

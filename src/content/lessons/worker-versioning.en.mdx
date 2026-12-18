@@ -4,7 +4,7 @@
 
 The shop deploys twice a day and already carries nine `if (patched(…))` (<Lesson to="patching" />). Every repair takes days and spans several deploys.
 
-The other way out, the one the documentation recommends by default, is for each repair to finish with the code it started with. For that, each Worker states which version it has:
+The other way out, the one the documentation recommends by default, is Worker Versioning: each repair can finish with the code it started with. Each Worker states which version it has:
 
 <ExampleCode file="worker-versioning/worker.ts" only="worker" />
 
@@ -143,7 +143,7 @@ Answer before you look:
     chargeCard 18 120 USD
     ```
 
-    The `WorkflowTaskTimedOut` comes after 10 s: the task waited for the stopped Worker as long as its default `stickyQueueScheduleToStartTimeout`, then went back to `repairs`.
+    The `WorkflowTaskTimedOut` comes after 10 s: the task waited on the stopped Worker's own queue (its default `stickyQueueScheduleToStartTimeout`), then went back to `repairs`.
 
   </Option>
 </Options>
@@ -220,7 +220,7 @@ If a repair takes ten days, Pinned means twenty versions running: the shop uses 
 
 <h2 id="infra">Both versions run at the same time</h2>
 
-A deploy that replaces the processes one by one stops the 1.0 Workers while Pinned executions are open, as in question 3. The new version starts next to the old one, and the old one stops after it is Drained, if nobody queries its closed executions. On Kubernetes, the Temporal Worker Controller automates this. Serverless Workers (Public Preview) require Worker Versioning.
+A deploy that replaces the processes one by one stops the 1.0 Workers while Pinned executions are open, as in question 3. The new version starts next to the old one, and the old one stops after it is Drained, if nobody queries its closed executions. On Kubernetes, the Temporal Worker Controller automates this. Serverless Workers (Public Preview or Pre-release) require Worker Versioning.
 
 Going back means choosing another Current Version; <Lesson to="recover-from-a-bad-deploy" /> covers how to move Pinned ones off a bad version.
 
@@ -229,7 +229,7 @@ Going back means choosing another Current Version; <Lesson to="recover-from-a-ba
 <h2 id="production">In production</h2>
 
 - **Use the image or commit as the Build ID, never `latest`:** two builds with the same Build ID are one version.
-- **If the change worries you, start with a Ramping Version at 5 %.** A mistake only reaches that percentage.
+- **If the change worries you, start with a Ramping Version at 5%.** A mistake only reaches that percentage.
 - **If you adopt Worker Versioning with repairs open, the new code must replay them:** once you set the first Current Version, the ones that started without a version move to it on their next task, even if the Worker says `PINNED`.
 
 </Stage>

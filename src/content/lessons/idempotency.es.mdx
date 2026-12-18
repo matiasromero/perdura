@@ -65,7 +65,7 @@ Si la respuesta se pierde, o si el Worker muere después de cobrar y antes de in
 <h2 id="where-key">La clave sale de algo que no cambia entre intentos</h2>
 
 - **Un dato del negocio,** como `repair-17-charge`: un cobro por reparación. Un segundo cobro legítimo necesita otra clave.
-- **El Run Id más el Activity Id** de `activityInfo()`: iguales en cada intento; el Run Id cambia en cada ejecución.
+- **El Run Id más el Activity Id** de `activityInfo()` (de `@temporalio/activity`): iguales en cada intento; el Run Id cambia en cada ejecución.
 - **Un valor que el Workflow crea con `uuid4()`** de `@temporalio/workflow` y le pasa a la Activity: el historial lo guarda entre los datos de la Activity, y cada intento recibe el mismo.
 
 La trampa es generarla al azar dentro de la Activity: con `crypto.randomUUID()` ahí, cada intento envía otra clave, y el sistema de pagos cobra dos veces.
@@ -132,12 +132,12 @@ Con `maximumAttempts: 1` no hay intento 2. Con la respuesta perdida queda un cob
   options={["Uno: la clave no cambia entre intentos.", "Dos: la nueva ejecución tiene otro Run Id.", "Uno: Temporal no repite un Workflow Id."]}
   right={2}
 >
-  La primera ejecución terminó, así que el mismo Workflow Id inicia otra, con otro Run Id y otra clave.
+  La primera ejecución terminó y, con la Reuse Policy por defecto, el mismo Workflow Id inicia otra, con otro Run Id y otra clave.
 </Question>
 
 <h2 id="run">Cobra dos veces en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/idempotency">examples/idempotency</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/idempotency">examples/idempotency</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el sistema de pagos con `CUT=after node payments.ts`. Escucha en `localhost:4242` y corta la primera conexión después de cobrar.

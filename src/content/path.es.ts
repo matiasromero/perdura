@@ -53,12 +53,12 @@ export const pathEs: PathText = {
     },
     "replay-and-determinism": {
       title: "Replay y determinismo",
-      summary: "El código debe pedir los mismos pasos en el mismo orden.",
+      summary: "El código debe pedir, en el mismo orden, los pasos que ya están en el historial.",
       outcome: "detectar un cambio que rompería una ejecución en curso.",
     },
     timeouts: {
       title: "Los timeouts responden preguntas distintas",
-      summary: "Cada timeout detecta una clase de problema.",
+      summary: "Cada timeout limita una espera distinta.",
       outcome: "elegir el timeout que corresponde a cada fallo.",
     },
     retries: {
@@ -73,7 +73,7 @@ export const pathEs: PathText = {
     },
     heartbeat: {
       title: "Heartbeat: trabajo largo con señales de vida",
-      summary: "Un Heartbeat detecta caídas pronto y guarda el progreso.",
+      summary: "Con su plazo, un Heartbeat detecta caídas pronto; con un argumento, guarda el progreso.",
       outcome: "retomar una tarea larga desde donde quedó.",
     },
     saga: {
@@ -123,7 +123,7 @@ export const pathEs: PathText = {
     },
     patching: {
       title: "Patching: dos caminos en un código",
-      summary: "Un parche separa las ejecuciones que ya pasaron por un lugar de las que no, y después se retira.",
+      summary: "Un patch separa las ejecuciones que ya pasaron por un lugar de las que no, y después se retira.",
       outcome: "cambiar un Workflow sin romper las ejecuciones abiertas.",
     },
     "worker-versioning": {
@@ -158,7 +158,7 @@ export const pathEs: PathText = {
     },
     bottlenecks: {
       title: "Dónde está el cuello de botella",
-      summary: "Slots, pollers, caché y recursos fallan de forma distinta.",
+      summary: "Pollers, slots, máquina o proveedor: la demora está en el eslabón más angosto.",
       outcome: "saber si conviene sumar Workers o cambiar su configuración.",
     },
     "data-size-and-privacy": {

@@ -147,7 +147,7 @@ Con 90 s otra vez, la copia se ejecutó tres veces; en todas, el Worker A murió
 
 <h2 id="behind">El progreso guardado llega atrasado</h2>
 
-El SDK no envía cada llamada a `heartbeat`: envía una y, durante el 80 % de `heartbeatTimeout` (4,8 s aquí), guarda solo la última en la memoria del Worker. Esa pausa nunca pasa de 60 s, y sin `heartbeatTimeout` es de 30 s: son dos opciones del Worker.
+El SDK no envía cada llamada a `heartbeat`: envía una y, durante el 80 % de `heartbeatTimeout` (4,8 s aquí), guarda solo la última en la memoria del Worker. Por defecto, esa pausa no pasa de 60 s, y sin `heartbeatTimeout` es de 30 s: son opciones del Worker.
 
 Por eso el último aviso que llegó decía 44: los siguientes murieron con el Worker A, y los bloques 45 a 48 se copiaron dos veces. **Cada bloque tiene que tolerar repetirse.** Copiar un bloque otra vez escribe lo mismo en el mismo lugar; enviar un mensaje otra vez, no (<Lesson to="idempotency" />).
 
@@ -157,8 +157,8 @@ Si un temporizador aparte envía los Heartbeats, siguen llegando aunque la copia
 
 <h2 id="production">En producción</h2>
 
-- **Elige un `heartbeatTimeout` varias veces mayor que el tiempo entre dos llamadas a `heartbeat`.** En una prueba, un bloque de 8 s con un plazo de 6 s hizo fallar un intento sano. En Temporal Cloud, cada Heartbeat que llega al servicio es una Action facturable: con un plazo corto llegan más.
-- **Pon también `startToCloseTimeout`.** Cierra el intento de una copia que avisa pero no termina; el código colgado sigue en el Worker y ocupa uno de sus lugares, así que la operación que se cuelga necesita su propio plazo.
+- **Elige un `heartbeatTimeout` varias veces mayor que el tiempo entre dos llamadas a `heartbeat`.** En una prueba, un bloque de 8 s con un plazo de 6 s hizo fallar un intento sano. En Temporal Cloud, cada Heartbeat que llega al servicio es una Action facturable (<Lesson to="cloud-or-self-hosted" />): con un plazo corto llegan más.
+- **Mantén `startToCloseTimeout`.** Cierra el intento de una copia que avisa pero no termina; el código colgado sigue en el Worker y ocupa uno de sus lugares, así que la operación que se cuelga necesita su propio plazo.
 - **Guarda una posición, no los datos.** Lo que pasas a `heartbeat` viaja al servicio en cada envío.
 - **Deja que la cancelación corte el trabajo.** Llega en la respuesta a un Heartbeat, y tu código la ve en `cancellationSignal()` o en `sleep`, no en `heartbeat` (<Lesson to="cancel-or-terminate" />): sin Heartbeat, una copia cancelada a los 10 s siguió hasta el bloque 60.
 - **Si las partes son pocas, usa una Activity por parte.** Cada una se reintenta sola; para miles de bloques, una sola con Heartbeat no llena el historial.
@@ -187,12 +187,12 @@ Si un temporizador aparte envía los Heartbeats, siguen llegando aunque la copia
 
 <h2 id="run">Mata un Worker a mitad de la copia</h2>
 
-El proyecto es <Repository path="examples/heartbeat">examples/heartbeat</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/heartbeat">examples/heartbeat</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. Inicia dos Workers, cada uno en su terminal, con `node worker.ts`.
-3. En una cuarta, ejecuta `node client.ts`. Un Worker muestra `attempt 1 dies at 48 s` y se cierra. El otro muestra `attempt 2 starts at 51 s, after block 44`.
-4. Cambia `heartbeat(block)` por `heartbeat()` en `activities.ts`. Detén el Worker que quedó, inicia los dos otra vez y repite el paso 3: el intento 2 empieza a los 51 s, pero `after block 0`.
+3. En una cuarta, ejecuta `node client.ts`. Un Worker muestra `attempt 1 dies at 48 s` y se cierra; el otro, `attempt 2 starts at 51 s, after block 44`.
+4. Cambia `heartbeat(block)` por `heartbeat()` en `activities.ts`. Reinicia los Workers y repite el paso 3: el intento 2 empieza a los 51 s, pero `after block 0`.
 
 <h2 id="takeaway">Para llevar</h2>
 

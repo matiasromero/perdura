@@ -47,14 +47,14 @@ Repairs has two versions: `repairWorkflow`, with Nexus, and `repairWithChild`, w
 
 <Question
   ask="1. Parts renames its Workflow to `holdPartWorkflow`, in its handler too, and restarts its Workers. What happens to a new repair in each version?"
-  options={["Child: it fails, with the error in its history. Nexus: it completes.", "Child: it waits, with no error in its history. Nexus: it completes.", "Both wait until Repairs deploys a change of its own."]}
+  options={["Child: it fails, with the error in the parent's history. Nexus: it completes.", "Child: it waits, with no error in the parent's history. Nexus: it completes.", "Both wait until Repairs deploys a change."]}
   right={2}
 >
   The child is created anyway, with the old name. The Parts Worker no longer has it: the child fails its turn again and again, and the repair waits without an error. With Nexus, the handler already starts `holdPartWorkflow`.
 </Question>
 
 <Question
-  ask="2. Now Parts renames the operation in the contract to `holdPart`. What happens to the next repair, which still asks for `reservePart`?"
+  ask="2. Now Parts renames the operation in the contract to `bookPart`. What happens to the next repair, which still asks for `reservePart`?"
   options={["It completes: the Endpoint did not change.", "It waits: the handler cannot find it, and it is retried.", "It fails at once: the handler cannot find it."]}
   right={3}
 >
@@ -144,14 +144,14 @@ Nexus calls a handler in a Worker; an HTTP API is called from an Activity. In Te
   options={["It is retried from the start of the Workflow.", "It waits, and goes on when the Worker is back.", "It fails when the day is up, on the deadline."]}
   right={3}
 >
-  Retries go on only until the deadline: with a 2 minute one, `reservePart` failed with a `TimeoutFailure`, and the repair with it.
+  Retries go on only until the deadline: with a 2-minute one, `reservePart` failed with a `TimeoutFailure`, and the repair with it.
 </Question>
 
 <h2 id="run">Try it on your machine</h2>
 
-It is optional, and easier on a computer. The project is in <Repository path="examples/nexus">examples/nexus</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/nexus">examples/nexus</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Clone the repository, go into that folder and run `npm install`. Start the server with `temporal server start-dev --namespace workshop-prd --namespace parts-prd`.
+1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev --namespace workshop-prd --namespace parts-prd`.
 2. In another terminal, create the Endpoint: `temporal operator nexus endpoint create --name parts --target-namespace parts-prd --target-task-queue parts`.
 3. Start, each in its own terminal, `node parts-worker.ts`, `node parts-worker.ts workshop-prd` (Parts for the child version) and `node worker.ts`.
 4. In another, `node client.ts` prints `repair-17: { reservationId: 'hold-repair-17' }`, and `node client.ts repairWithChild 18` completes too.
