@@ -403,6 +403,14 @@ test("a caption that does not fit takes the dot down with the declaration", asyn
       );
     expect(dot.y).toBeGreaterThan(file.y);
     expect(dot.y).toBe(declaration.y);
+    // The dot keeps a quarter of a letter of room on each side.
+    const room = await caption.locator("[aria-hidden]").evaluate((dot) => {
+      const glyph = document.createRange();
+      glyph.selectNodeContents(dot);
+      const size = parseFloat(getComputedStyle(dot).fontSize);
+      return (dot.getBoundingClientRect().width - glyph.getBoundingClientRect().width) / size;
+    });
+    expect(room).toBeCloseTo(0.5, 2);
   }
 });
 
