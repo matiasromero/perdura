@@ -61,6 +61,14 @@ function linesOf(events: RecordedEvent[]) {
   return { rows, open };
 }
 
+// The histories of a lesson. Shown as options of one group, each leaves the
+// room that the one that needs most does, so that changing the option moves no
+// column.
+const inLesson = (lesson: string) =>
+  Object.entries(histories)
+    .filter(([path]) => path.startsWith(`../content/histories/${lesson}/`))
+    .map(([, events]) => events);
+
 function Lines({ parts, count }: { parts: (string | undefined)[]; count: number }) {
   return (
     <span className={styles.lines}>
@@ -118,14 +126,20 @@ export function EventHistory({
   if (!recorded) throw new Error(`EventHistory: no history at src/content/histories/${of}.json`);
   const events = recorded.filter(({ type }) => !(brief && type.startsWith("WorkflowTask")));
   const { rows, open } = linesOf(events);
-  const file = of.split("/")[1];
+  const [lesson, file] = of.split("/");
+  const others = inLesson(lesson);
   // Each piece of data the Event has, an em space apart.
   const data = `[{name}\u2003][${t.attempt}\u2003][{value}\u2003][{failure}\u2003][{timeout}\u2003][{wait}]`;
   return (
     <figure
       className={styles.history}
       data-explained={explained}
-      style={{ "--lines": open.length } as CSSProperties}
+      style={
+        {
+          "--lines": open.length,
+          "--lesson-lines": Math.max(...others.map((events) => linesOf(events).open.length)),
+        } as CSSProperties
+      }
     >
       <figcaption>{caption ?? <code>{file}</code>}</figcaption>
       <table aria-label={caption ?? file}>

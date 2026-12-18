@@ -1215,6 +1215,57 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
   expect(await linesOf(price)).toEqual(["240"]);
 });
 
+test("the histories of a group of options keep their columns where the others have them", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  // Where the names of the Events start, from the left of the history.
+  const start = (figure: Locator) =>
+    figure.evaluate(
+      (history) =>
+        history.querySelector("tbody td:nth-child(2)")!.getBoundingClientRect().left -
+        history.getBoundingClientRect().left,
+    );
+  // Where they start in each option of a group.
+  const starts = async (path: string, ask: string) => {
+    await page.goto(path);
+    const group = page.getByRole("group", { name: ask });
+    const all = [];
+    for (const radio of await group.getByRole("radio").all()) {
+      await radio.check();
+      all.push(await start(group.locator("figure:visible")));
+    }
+    return all;
+  };
+  // The room of one line beside the ids, on a desktop and on a phone.
+  for (const [width, line] of [
+    [1440, 14],
+    [390, 12],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Two of the five histories need three lines, the others two.
+    const messages = await starts(
+      "/es/learn/signal-query-update/practice/",
+      "¿Qué envías a la reparación 17?",
+    );
+    for (const x of messages) expect(Math.abs(x - messages[0]), `at ${width}px`).toBeLessThanOrEqual(1);
+    // Each lesson leaves the room its own histories need, and no more: these need two.
+    const [stop] = await starts(
+      "/es/learn/cancel-or-terminate/practice/",
+      "¿Cómo se detiene la reparación 17?",
+    );
+    expect(Math.abs(messages[0] - stop - line), `at ${width}px`).toBeLessThanOrEqual(1);
+  }
+
+  // Out of a group, a history takes the room it needs: the second run needs one
+  // line and the first two, and the second, in an answer, is narrow.
+  await page.goto("/es/learn/continue-as-new/practice/");
+  await main.getByRole("radio").first().check();
+  const run = (name: RegExp) =>
+    start(main.locator("figure", { has: page.getByRole("table", { name }) }));
+  expect(Math.abs((await run(/primera/)) - (await run(/segunda/)) - 12)).toBeLessThanOrEqual(1);
+});
+
 test("a short name in code stays whole in a table on a wide screen, and a long one breaks between its parts", async ({
   page,
 }) => {
