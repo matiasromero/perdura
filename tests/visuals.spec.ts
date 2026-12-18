@@ -690,6 +690,50 @@ test("the arrow of a call sits beside its first line", async ({ page }) => {
   expect([...lines].sort()).toEqual([1, 2, 3]);
 });
 
+test("the pieces of programs side by side line up, row by row", async ({ page }) => {
+  const box = async (locator: Locator) => (await locator.boundingBox())!;
+  for (const lang of ["es", "en"])
+    for (const width of [768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/learn/bottlenecks/`);
+      const drawing = page.locator("[data-wide]").filter({ has: page.locator("dd > p") });
+      const programs = drawing.locator(":scope > div").first().locator(":scope > dl");
+      const pieces = (index: number) =>
+        programs.nth(index).locator(":scope > div > dd > dl > div");
+      const [first, second, supplier] = await Promise.all(
+        [0, 1, 2].map(async (index) => Promise.all((await pieces(index).all()).map(box))),
+      );
+      // Pollers, Slots and the machine of each Worker start at the same heights.
+      expect(first).toHaveLength(3);
+      expect(second).toHaveLength(3);
+      for (const row of [0, 1, 2]) near(second[row].y, first[row].y);
+      // As far apart as before: the room left over goes under the words.
+      const gap = (pieces: { y: number; height: number }[]) =>
+        pieces[1].y - (pieces[0].y + pieces[0].height);
+      near(gap(first), 20);
+      near(gap(second), 20);
+      // Where the words of a piece end: their lines, not the box that holds them.
+      const words = (index: number) =>
+        pieces(index)
+          .first()
+          .locator("dd > span")
+          .evaluate((said) => {
+            const range = document.createRange();
+            range.selectNodeContents(said);
+            return Math.max(...[...range.getClientRects()].map((rect) => rect.bottom));
+          });
+      // The supplier's one piece is at the top, and ends with its words.
+      expect(supplier).toHaveLength(1);
+      near(supplier[0].y, first[0].y);
+      expect(supplier[0].y + supplier[0].height - (await words(2))).toBeLessThan(10);
+      // Nor does it push the Workers' second row down: that row starts right
+      // under the longer of their first pieces.
+      const under = second[1].y - 20 - Math.max(await words(0), await words(1));
+      expect(under).toBeGreaterThanOrEqual(0);
+      expect(under).toBeLessThan(10);
+    }
+});
+
 test("a flag moves to the next line in one piece", async ({ page }) => {
   await page.goto("/es/learn/who-does-what/recap/");
   const steps = page.locator("main ol code");

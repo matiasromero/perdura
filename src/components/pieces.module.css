@@ -77,26 +77,53 @@
    The pieces line up, to be compared, and what is left over goes under them. */
 @supports (grid-template-rows: subgrid) {
   @media (width > 40rem) {
-    /* The rows of each program are the rows of all: no gap between them. */
+    /* The rows of each program are the rows of all: no gap between them. Room
+       for nine pieces: a row with nothing in it takes no height. */
     .programs:has(> .worker > div > dd > .group > *) {
+      grid-template-rows: repeat(12, auto);
       row-gap: 0;
     }
 
     .programs:has(> .worker > div > dd > .group > *) > .worker,
     .programs:has(> .worker > div > dd > .group > *) > .worker > div {
-      grid-row: span 4;
+      grid-row: 1 / -1;
       grid-template-rows: subgrid;
     }
 
     .programs:has(> .worker > div > dd > .group > *) > .worker > div > dd {
-      grid-row: span 3;
+      grid-row: 2 / -1;
       grid-template-rows: subgrid;
       align-items: start;
     }
 
-    /* In the last row even without a call. */
+    /* In the last rows even without a call. */
     .programs:has(> .worker > div > dd > .group > *) > .worker > div > dd > .group {
-      grid-row: 3;
+      grid-row: 3 / -1;
+    }
+
+    /* Programs side by side share a row for each piece too, so that the pieces
+       in the same place start together. Their pieces are one column: the space
+       between them is a margin, since a gap would also open between empty rows. */
+    .programs:has(> .worker + .worker) > .worker > div > dd > .group {
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    /* Each piece fills its row: what is left over goes under its words. */
+    .programs:has(> .worker + .worker) > .worker > div > dd > .group > div {
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .programs:has(> .worker + .worker) > .worker > div > dd > .group > * + * {
+      margin-top: 1.25rem;
+    }
+
+    /* A piece alone sits at the top, as tall as its words, without pushing the
+       rows of the others down. */
+    .programs:has(> .worker + .worker) > .worker > div > dd > .group > :only-child {
+      grid-row: 1 / -1;
+      align-self: start;
     }
   }
 }
