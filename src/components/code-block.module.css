@@ -24,9 +24,11 @@
   white-space: nowrap;
 }
 
-/* A line of a block of Markdown, whose code has a language, was as tall as the
-   font of the block makes it, not only the font of the code: an empty piece in
-   that font, at the size of the block, keeps it so. */
+/* In an option the code of a block of Markdown, whose code has a language, is
+   smaller than its block, and its lines must still be as far apart as the size
+   of the block asks. An empty piece at that size does it. It is in the font of
+   the code: in another font its ascent would make the line taller, by as much
+   as that font differs from one system to another. */
 @property --block-font-size {
   syntax: "<length>";
   inherits: true;
@@ -39,7 +41,6 @@
 
 :global(pre) > code[class] > .line::before {
   content: "";
-  font-family: monospace;
   font-size: var(--block-font-size);
 }
 

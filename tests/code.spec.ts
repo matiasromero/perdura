@@ -640,15 +640,72 @@ test("on a phone a block is set smaller and nearer its edges, in a page and in a
   }
 });
 
-test("a block of Markdown has the line height it had as plain text", async ({ page }) => {
-  await page.goto("/en/learn/half-finished-process/practice/");
-  const heights = await page.locator("main pre").evaluate((pre) => {
-    const plain = pre.cloneNode(true) as HTMLElement;
-    plain.firstElementChild!.textContent = pre.textContent;
-    pre.after(plain);
-    const heights = [pre, plain].map((block) => block.getBoundingClientRect().height);
-    plain.remove();
-    return heights;
-  });
-  expect(heights[0]).toBe(heights[1]);
+// A line of a block of Markdown is as far from the next as the size of its
+// block asks, in the page and in an option, whose code is smaller: an empty
+// piece at that size, in the font of the code, holds it open. In a font of the
+// system the line would be as tall as that font makes it, which differs from
+// one system to another.
+test("a line of a block of Markdown is as tall as its block asks, on any system", async ({
+  page,
+}) => {
+  for (const [path, selector, scale] of [
+    ["/en/learn/half-finished-process/practice/", "main pre", 1],
+    ["/es/learn/child-workflows/practice/", "[class*='_panel'] > pre", 0.9375],
+  ] as const)
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const where = `${path} ${width}`;
+      const block = await page
+        .locator(selector)
+        .first()
+        .evaluate((pre) => {
+          const style = getComputedStyle(pre);
+          const lines = [...pre.querySelectorAll("code > span")];
+          // The rows the text of a line is drawn on.
+          const rows = (line: Element) => {
+            const range = document.createRange();
+            range.selectNodeContents(line);
+            return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+          };
+          const height = (element: Element) => element.getBoundingClientRect().height;
+          return {
+            size: parseFloat(style.fontSize),
+            lineHeight: parseFloat(style.lineHeight),
+            code: parseFloat(getComputedStyle(lines[0]).fontSize),
+            pieces: lines.map((line) => {
+              const piece = getComputedStyle(line, "::before");
+              return {
+                content: piece.content,
+                font: piece.fontFamily === getComputedStyle(line).fontFamily,
+                size: parseFloat(piece.fontSize),
+              };
+            }),
+            oneRow: lines.filter((line) => rows(line) === 1).map(height),
+            // The block less its lines, its padding and its border.
+            rest: ["top", "bottom"].reduce(
+              (rest, side) =>
+                rest -
+                parseFloat(style.getPropertyValue(`padding-${side}`)) -
+                parseFloat(style.getPropertyValue(`border-${side}-width`)),
+              lines.reduce((rest, line) => rest - height(line), height(pre)),
+            ),
+          };
+        });
+      expect(block.code / block.size, where).toBe(scale);
+      // A layout unit of the browser is 1/64 px. Smaller code sits on the
+      // baseline of the piece, and the browser rounds the ascent and the
+      // descent of each to whole pixels: its line may reach a little further.
+      expect(block.oneRow.length, where).toBeGreaterThan(1);
+      for (const height of block.oneRow) {
+        expect(height, where).toBeGreaterThanOrEqual(block.lineHeight - 1 / 64);
+        if (scale === 1) expect(height, where).toBeLessThanOrEqual(block.lineHeight + 1 / 64);
+        else expect(height, where).toBeLessThan(block.lineHeight + 0.5);
+      }
+      expect(Math.abs(block.rest), where).toBeLessThanOrEqual(1 / 64);
+      // The piece is there, in the font of its line, at the size of the block.
+      expect(block.pieces, where).toEqual(
+        block.pieces.map(() => ({ content: '""', font: true, size: block.size })),
+      );
+    }
 });
