@@ -58,7 +58,9 @@ for (const [choice, { cut, activities }] of Object.entries(choices)) {
 
   const response = await fetch(`http://localhost:${port}/charges`);
   charges[choice] = await response.json();
+  // The next payment system needs the port.
   payments.kill();
+  await once(payments, 'exit');
 
   const events = (await handle.fetchHistory()).events ?? [];
   const rows = events.map((event) => {

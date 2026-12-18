@@ -30,6 +30,4 @@ createServer(async (request, response) => {
     return request.socket.destroy();
   }
   response.end(JSON.stringify(charge));
-}).listen(port);
-
-console.log(`Payments on http://localhost:${port}`);
+}).listen(port, () => console.log(`Payments on http://localhost:${port}`));
