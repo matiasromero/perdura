@@ -63,6 +63,14 @@
   stroke: var(--surface);
 }
 
+/* Forced colours paint the disc in the colour of the text but leave the check
+   as it was: the check takes the colour of the page so that it still shows. */
+@media (forced-colors: active) {
+  .icon [data-cut] {
+    stroke: Canvas;
+  }
+}
+
 .label .icon {
   margin-right: 0.375rem;
 }

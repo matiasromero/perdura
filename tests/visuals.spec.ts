@@ -304,6 +304,27 @@ test("the span that worked is drawn as strongly as the ones that failed, on both
   }
 });
 
+test("with forced colours the check of a span that worked still shows on its disc", async ({
+  page,
+}) => {
+  // Forced colours paint the disc in the colour of the text: the check must not
+  // be painted alike, or only a disc is left. In the legend, and in a label on
+  // each side of the line, with light text on dark and dark text on light.
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await page.goto("/es/learn/timeouts/practice/");
+    const marks = timeline(page).locator("svg:has([data-cut]):visible");
+    expect(await marks.count()).toBeGreaterThan(2);
+    for (const mark of await marks.all()) {
+      const [disc, check] = await mark.evaluate((element) => [
+        getComputedStyle(element.querySelector("[data-fill]")!).fill,
+        getComputedStyle(element.querySelector("[data-cut]")!).stroke,
+      ]);
+      expect(contrast(disc, check), `${colorScheme}: ${check} on ${disc}`).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
 // Every page with a timeline, or with a moment in one, read from the Spanish
 // text of the lessons. Bars sit by their times, which both languages share.
 const pages = (tag: string) =>
