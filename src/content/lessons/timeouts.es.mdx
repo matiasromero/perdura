@@ -190,9 +190,9 @@ El intento 1 siguió y pidió el repuesto otra vez: el servicio descartó su res
 
 <h2 id="production">En producción</h2>
 
-- **Pon siempre `startToCloseTimeout`,** algo mayor que el intento normal más lento. Cada segundo de más es tiempo perdido cuando un Worker muere.
+- **Pon siempre `startToCloseTimeout`,** algo mayor que el intento normal más lento.
 - **Dale a tu cliente HTTP un timeout menor,** para que el intento termine con un error claro y no se solape con el siguiente en tu Worker.
-- **Pon `scheduleToCloseTimeout` si el negocio tiene un límite.** Sin él, un proveedor caído se reintenta sin fin. `scheduleToStartTimeout`, casi nunca: conviene vigilar esa espera con una métrica (<Lesson to="first-five-alerts" />).
+- **Pon `scheduleToCloseTimeout` si el negocio tiene un límite.** Sin él, un proveedor caído se reintenta sin fin. `scheduleToStartTimeout`, casi nunca: conviene vigilar esa espera con una métrica (<Lesson to="first-five-alerts" />). La excepción es una cola en la que solo pregunta el Worker de una máquina, porque el trabajo usa los archivos de esa máquina: si ese Worker muere, `scheduleToStartTimeout` permite que el Workflow lo empiece de nuevo en otra máquina.
 - **Para un plazo del negocio, usa un Timer** (<Lesson to="durable-timers" />). Un `workflowExecutionTimeout` cierra la ejecución sin dejar que tu código avise al cliente.
 
 </Stage>
