@@ -106,7 +106,7 @@ A refund leaves two entries in the customer's account. Between the step and its 
 
 That is why the order of the steps is a decision. **What cannot be undone goes last:** a reserved part can be released; a part cut to measure cannot.
 
-<h2 id="durable">A <code>catch</code> is enough because the Workflow survives</h2>
+<h2 id="durable">A `catch` is enough because the Workflow survives</h2>
 
 If an ordinary process dies halfway through the compensations, the list dies with it. A Workflow rebuilds it in the replay.
 
@@ -119,7 +119,7 @@ If a compensation fails:
 
 <h2 id="production">In production</h2>
 
-- **If the repair can be canceled, compensate inside <code>CancellationScope<wbr />.nonCancellable</code>.** With this code, canceling repair 17 left the reservation: `releasePart` was never requested, and the log showed `Compensation failed` with `CancelledFailure` (<Lesson to="cancel-or-terminate" />). Terminating the execution or a <code>workflowExecution<wbr />Timeout</code> skips the `catch`: do not set an execution timeout.
+- **If the repair can be canceled, compensate inside `CancellationScope.nonCancellable`.** With this code, canceling repair 17 left the reservation: `releasePart` was never requested, and the log showed `Compensation failed` with `CancelledFailure` (<Lesson to="cancel-or-terminate" />). Terminating the execution or a `workflowExecutionTimeout` skips the `catch`: do not set an execution timeout.
 - **Do not call `continueAsNew` inside this `try`.** It works by throwing an error (<Lesson to="continue-as-new" />), and the `catch` would compensate everything before moving on to the new execution.
 - **Alert when a compensation keeps retrying or logs `Compensation failed`.** A person has to finish what it could not.
 - **If every step writes to the same database, use a transaction.** A saga is for when each system saves on its own.

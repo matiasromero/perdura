@@ -133,12 +133,12 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>worker_<wbr />task_<wbr />slots_<wbr />available</code> at 0, low CPU, what you call takes more</th>
+      <th scope="row">`worker_task_slots_available` at 0, low CPU, what you call takes more</th>
       <td>Slots</td>
       <td>More slots</td>
     </tr>
     <tr>
-      <th scope="row">Low CPU, what you call at its limit: <code>activity_<wbr />execution_<wbr />latency</code> or <code>activity_<wbr />execution_<wbr />failed</code> rising</th>
+      <th scope="row">Low CPU, what you call at its limit: `activity_execution_latency` or `activity_execution_failed` rising</th>
       <td>What you call (the supplier)</td>
       <td>A limit on your side</td>
     </tr>
@@ -153,7 +153,7 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
       <td>More pollers</td>
     </tr>
     <tr>
-      <th scope="row">Slow Workflow Tasks, few <code>sticky_<wbr />cache_<wbr />hit</code></th>
+      <th scope="row">Slow Workflow Tasks, few `sticky_cache_hit`</th>
       <td>The machine: its cache</td>
       <td>More cache</td>
     </tr>

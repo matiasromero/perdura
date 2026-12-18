@@ -22,16 +22,16 @@ Each step of the Workflow leaves an Event when it is asked for:
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>await createQuote(id)</code></th>
-      <td>Activity<wbr />Task<wbr />Scheduled, for <code>createQuote</code></td>
+      <th scope="row">`await createQuote(id)`</th>
+      <td>Activity<wbr />Task<wbr />Scheduled, for `createQuote`</td>
     </tr>
     <tr>
-      <th scope="row"><code>await sleep('3 days')</code></th>
+      <th scope="row">`await sleep('3 days')`</th>
       <td>TimerStarted</td>
     </tr>
     <tr>
-      <th scope="row"><code>await remindCustomer(id, quote)</code></th>
-      <td>Activity<wbr />Task<wbr />Scheduled, for <code>remind<wbr />Customer</code></td>
+      <th scope="row">`await remindCustomer(id, quote)`</th>
+      <td>Activity<wbr />Task<wbr />Scheduled, for `remindCustomer`</td>
     </tr>
   </tbody>
 </table>
@@ -84,7 +84,7 @@ Replay compares which step the code asks for, and in which place. It does not co
       <td>Yes</td>
     </tr>
     <tr>
-      <th scope="row">Call another Activity instead of <code>createQuote</code></th>
+      <th scope="row">Call another Activity instead of `createQuote`</th>
       <td>Yes</td>
     </tr>
     <tr>

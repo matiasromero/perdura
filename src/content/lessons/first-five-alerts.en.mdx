@@ -20,27 +20,27 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
   <tbody>
     <tr>
       <th scope="row">No Worker asks for one kind of task</th>
-      <td><code>temporal_<wbr />num_<wbr />pollers</code> at 0</td>
+      <td>`temporal_num_pollers` at 0</td>
       <td>Check whether the Workers are alive and whether their slots are full.</td>
     </tr>
     <tr>
       <th scope="row">The code no longer matches the history</th>
-      <td><code>temporal_<wbr />workflow_<wbr />task_<wbr />execution_<wbr />failed</code>,<br />with <code>Non<wbr />Determinism<wbr />Error</code></td>
+      <td>`temporal_workflow_task_execution_failed`,<br />with `NonDeterminismError`</td>
       <td>If it does not clear once the deploy ends, go back to the previous code.</td>
     </tr>
     <tr>
       <th scope="row">A Worker's response goes over the gRPC limit</th>
-      <td>The same one, with <code>Grpc<wbr />Message<wbr />TooLarge</code></td>
+      <td>The same one, with `GrpcMessageTooLarge`</td>
       <td>Fix the code and start those executions again: the service terminated them.</td>
     </tr>
     <tr>
       <th scope="row">Tasks wait for a Worker</th>
-      <td><code>temporal_<wbr />workflow_<wbr />task_<wbr />schedule_<wbr />to_<wbr />start_<wbr />latency</code>, p99 above 5 s</td>
+      <td>`temporal_workflow_task_schedule_to_start_latency`, p99 above 5 s</td>
       <td>Check the pollers and the slots.</td>
     </tr>
     <tr>
       <th scope="row">The service rejects starts, Signals or Updates</th>
-      <td><code>temporal_<wbr />request_<wbr />failure</code>, with <code>RESOURCE_<wbr />EXHAUSTED</code> (in TypeScript 1.28 it counted no rejected starts, Signals or Updates)</td>
+      <td>`temporal_request_failure`, with `RESOURCE_EXHAUSTED` (in TypeScript 1.28 it counted no rejected starts, Signals or Updates)</td>
       <td>Find out which limit you reached.</td>
     </tr>
   </tbody>
@@ -65,22 +65,22 @@ The example's Worker has 2 Activity slots and publishes its metrics at `localhos
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>num_<wbr />pollers</code>, <code>workflow_<wbr />task</code></th>
+      <th scope="row">`num_pollers`, `workflow_task`</th>
       <td>1</td>
       <td>1</td>
     </tr>
     <tr>
-      <th scope="row"><code>num_<wbr />pollers</code>, <code>activity_<wbr />task</code></th>
+      <th scope="row">`num_pollers`, `activity_task`</th>
       <td>0</td>
       <td>2</td>
     </tr>
     <tr>
-      <th scope="row"><code>worker_<wbr />task_<wbr />slots_<wbr />available</code>, <code>Activity<wbr />Worker</code></th>
+      <th scope="row">`worker_task_slots_available`, `ActivityWorker`</th>
       <td>0</td>
       <td>2</td>
     </tr>
     <tr>
-      <th scope="row"><code>workflow_<wbr />task_<wbr />execution_<wbr />failed</code>, <code>NonDeterminism<wbr />Error</code></th>
+      <th scope="row">`workflow_task_execution_failed`, `NonDeterminismError`</th>
       <td>not there</td>
       <td>6, and rising</td>
     </tr>

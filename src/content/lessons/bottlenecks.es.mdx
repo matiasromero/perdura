@@ -133,12 +133,12 @@ Cada rechazo hizo fallar un intento, y la Retry Policy por defecto espera 1 s, l
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>worker_<wbr />task_<wbr />slots_<wbr />available</code> en 0, CPU baja, lo que llamas acepta más</th>
+      <th scope="row">`worker_task_slots_available` en 0, CPU baja, lo que llamas acepta más</th>
       <td>Slots</td>
       <td>Más slots</td>
     </tr>
     <tr>
-      <th scope="row">CPU baja, lo que llamas en su límite: <code>activity_<wbr />execution_<wbr />latency</code> o <code>activity_<wbr />execution_<wbr />failed</code> suben</th>
+      <th scope="row">CPU baja, lo que llamas en su límite: `activity_execution_latency` o `activity_execution_failed` suben</th>
       <td>Lo que llamas (el proveedor)</td>
       <td>Un límite de tu lado</td>
     </tr>
@@ -153,7 +153,7 @@ Cada rechazo hizo fallar un intento, y la Retry Policy por defecto espera 1 s, l
       <td>Más pollers</td>
     </tr>
     <tr>
-      <th scope="row">Workflow Tasks lentas, pocos <code>sticky_<wbr />cache_<wbr />hit</code></th>
+      <th scope="row">Workflow Tasks lentas, pocos `sticky_cache_hit`</th>
       <td>La máquina: su caché</td>
       <td>Más caché</td>
     </tr>

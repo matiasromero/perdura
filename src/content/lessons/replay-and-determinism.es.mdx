@@ -22,16 +22,16 @@ Cada paso del Workflow deja un Event al pedirse:
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>await createQuote(id)</code></th>
-      <td>Activity<wbr />Task<wbr />Scheduled, de <code>createQuote</code></td>
+      <th scope="row">`await createQuote(id)`</th>
+      <td>Activity<wbr />Task<wbr />Scheduled, de `createQuote`</td>
     </tr>
     <tr>
-      <th scope="row"><code>await sleep('3 days')</code></th>
+      <th scope="row">`await sleep('3 days')`</th>
       <td>TimerStarted</td>
     </tr>
     <tr>
-      <th scope="row"><code>await remindCustomer(id, quote)</code></th>
-      <td>Activity<wbr />Task<wbr />Scheduled, de <code>remind<wbr />Customer</code></td>
+      <th scope="row">`await remindCustomer(id, quote)`</th>
+      <td>Activity<wbr />Task<wbr />Scheduled, de `remindCustomer`</td>
     </tr>
   </tbody>
 </table>
@@ -84,7 +84,7 @@ El replay compara qué paso pide el código y en qué lugar. No compara cuánto 
       <td>Sí</td>
     </tr>
     <tr>
-      <th scope="row">Llamar a otra Activity en lugar de <code>createQuote</code></th>
+      <th scope="row">Llamar a otra Activity en lugar de `createQuote`</th>
       <td>Sí</td>
     </tr>
     <tr>

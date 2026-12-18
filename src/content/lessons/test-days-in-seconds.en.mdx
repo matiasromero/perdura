@@ -49,18 +49,18 @@ The first two tests replace the three Activities with fake functions.
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>expired<wbr />.test.ts</code></th>
+      <th scope="row">`expired.test.ts`</th>
       <td>Nobody answers.</td>
       <td>It expires, after one reminder.</td>
     </tr>
     <tr>
-      <th scope="row"><code>approved<wbr />.test.ts</code></th>
+      <th scope="row">`approved.test.ts`</th>
       <td>Moves the clock 2 days ahead and approves.</td>
       <td>It ends approved, after one reminder, and does not expire.</td>
     </tr>
     <tr>
-      <th scope="row"><code>activities<wbr />.test.ts</code></th>
-      <td>Runs the real <code>remind<wbr />Customer</code> with a quote without a customer.</td>
+      <th scope="row">`activities.test.ts`</th>
+      <td>Runs the real `remindCustomer` with a quote without a customer.</td>
       <td>The text still goes out.</td>
     </tr>
   </tbody>
@@ -123,7 +123,7 @@ What is new is inside `runUntil`: `start()`, `env.sleep('2 days')` and the Signa
   <tbody>
     <tr>
       <th scope="row">One Activity alone</th>
-      <td><code>Mock<wbr />Activity<wbr />Environment</code>, no server</td>
+      <td>`MockActivityEnvironment`, no server</td>
       <td>Does it do its job with this data?</td>
     </tr>
     <tr>
@@ -133,7 +133,7 @@ What is new is inside `runUntil`: `start()`, `env.sleep('2 days')` and the Signa
     </tr>
     <tr>
       <th scope="row">Everything together</th>
-      <td><code>create<wbr />Local()</code>: the full server and the real clock</td>
+      <td>`createLocal()`: the full server and the real clock</td>
       <td>Do the pieces fit?</td>
     </tr>
   </tbody>

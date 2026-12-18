@@ -106,7 +106,7 @@ Un reembolso deja dos movimientos en la cuenta del cliente. Entre el paso y su c
 
 Por eso el orden de los pasos es una decisión. **Lo que no se puede deshacer va al final:** un repuesto reservado se libera; uno cortado a medida, no.
 
-<h2 id="durable">Un <code>catch</code> alcanza porque el Workflow sobrevive</h2>
+<h2 id="durable">Un `catch` alcanza porque el Workflow sobrevive</h2>
 
 Si un proceso común muere a mitad de las compensaciones, la lista muere con él. Un Workflow la reconstruye en el replay.
 
@@ -119,7 +119,7 @@ Si una compensación falla:
 
 <h2 id="production">En producción</h2>
 
-- **Si la reparación se puede cancelar, compensa dentro de <code>CancellationScope<wbr />.nonCancellable</code>.** Con este código, cancelar la reparación 17 dejó la reserva: `releasePart` nunca se pidió, y el log mostró `Compensation failed` con `CancelledFailure` (<Lesson to="cancel-or-terminate" />). Ni terminar la ejecución ni un <code>workflowExecution<wbr />Timeout</code> ejecutan el `catch`: no le pongas plazo a la ejecución.
+- **Si la reparación se puede cancelar, compensa dentro de `CancellationScope.nonCancellable`.** Con este código, cancelar la reparación 17 dejó la reserva: `releasePart` nunca se pidió, y el log mostró `Compensation failed` con `CancelledFailure` (<Lesson to="cancel-or-terminate" />). Ni terminar la ejecución ni un `workflowExecutionTimeout` ejecutan el `catch`: no le pongas plazo a la ejecución.
 - **No llames a `continueAsNew` dentro de este `try`.** Funciona lanzando un error (<Lesson to="continue-as-new" />), y el `catch` compensaría todo antes de pasar a la ejecución nueva.
 - **Alerta cuando una compensación se reintenta mucho o registra `Compensation failed`.** Lo que no pudo hacer lo termina una persona.
 - **Si todos los pasos escriben en la misma base de datos, usa una transacción.** La saga es para cuando cada sistema guarda por su cuenta.

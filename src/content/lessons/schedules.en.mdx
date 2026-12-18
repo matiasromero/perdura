@@ -142,32 +142,32 @@ These are the real runs, in which a minute lasted a second:
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>SKIP</code>, the default</th>
+      <th scope="row">`SKIP`, the default</th>
       <td>Drops it</td>
       <td>Each run covers everything pending</td>
     </tr>
     <tr>
-      <th scope="row"><code>BUFFER_<wbr />ONE</code></th>
+      <th scope="row">`BUFFER_ONE`</th>
       <td>Keeps one</td>
       <td>Catching up once is enough</td>
     </tr>
     <tr>
-      <th scope="row"><code>BUFFER_<wbr />ALL</code></th>
+      <th scope="row">`BUFFER_ALL`</th>
       <td>Keeps them all, in line</td>
       <td>Every start counts, like a report per day</td>
     </tr>
     <tr>
-      <th scope="row"><code>ALLOW_<wbr />ALL</code></th>
+      <th scope="row">`ALLOW_ALL`</th>
       <td>Starts it at once</td>
       <td>The runs share no data</td>
     </tr>
     <tr>
-      <th scope="row"><code>CANCEL_<wbr />OTHER</code></th>
+      <th scope="row">`CANCEL_OTHER`</th>
       <td>Cancels the previous one</td>
       <td>The new one makes the old one useless</td>
     </tr>
     <tr>
-      <th scope="row"><code>TERMINATE_<wbr />OTHER</code></th>
+      <th scope="row">`TERMINATE_OTHER`</th>
       <td>Terminates the previous one</td>
       <td>The same, without letting it clean up (<Lesson to="cancel-or-terminate" />)</td>
     </tr>

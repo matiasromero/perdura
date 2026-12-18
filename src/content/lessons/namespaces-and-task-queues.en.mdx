@@ -61,7 +61,7 @@ Decide each case before you see the answer.
   options={["It starts: the test uses another queue.", "It fails: that Id is already open.", "It takes over the real one: same Id."]}
   right={2}
 >
-  The Namespace does not accept two open executions with the same Id, whatever the queue: the start ends with <code>WorkflowExecution<wbr />AlreadyStarted<wbr />Error</code>. With another Id, it could still see and cancel the real ones.
+  The Namespace does not accept two open executions with the same Id, whatever the queue: the start ends with `WorkflowExecutionAlreadyStartedError`. With another Id, it could still see and cancel the real ones.
 </Question>
 
 <Question

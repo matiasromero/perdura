@@ -61,7 +61,7 @@ Decide cada caso antes de ver la respuesta.
   options={["Se inicia: la prueba usa otra cola.", "Falla: ese Id ya está abierto.", "Toma la real: tienen el mismo Id."]}
   right={2}
 >
-  El Namespace no acepta dos ejecuciones abiertas con el mismo Id, sin importar la cola: el inicio termina con <code>WorkflowExecution<wbr />AlreadyStarted<wbr />Error</code>. Con otro Id, la prueba podría, aun así, ver y cancelar las reales.
+  El Namespace no acepta dos ejecuciones abiertas con el mismo Id, sin importar la cola: el inicio termina con `WorkflowExecutionAlreadyStartedError`. Con otro Id, la prueba podría, aun así, ver y cancelar las reales.
 </Question>
 
 <Question

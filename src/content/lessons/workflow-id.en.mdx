@@ -126,7 +126,7 @@ Another employee scans label 17. What their program gets is chosen with one more
 The Conflict Policy only applies while an execution with that Id is **open**. Then the **Reuse Policy** decides, `workflowIdReusePolicy`:
 
 <table>
-  <caption>A new start of <code>repair-17</code> after the previous one closed</caption>
+  <caption>A new start of `repair-17` after the previous one closed</caption>
   <thead>
     <tr>
       <th scope="col">Reuse Policy</th>
@@ -135,15 +135,15 @@ The Conflict Policy only applies while an execution with that Id is **open**. Th
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>'ALLOW_<wbr />DUPLICATE'</code>, the default</th>
+      <th scope="row">`'ALLOW_DUPLICATE'`, the default</th>
       <td>Another execution starts.</td>
     </tr>
     <tr>
-      <th scope="row"><code>'ALLOW_<wbr />DUPLICATE_<wbr />FAILED_<wbr />ONLY'</code></th>
+      <th scope="row">`'ALLOW_DUPLICATE_FAILED_ONLY'`</th>
       <td>Another one starts only if the previous one did not complete.</td>
     </tr>
     <tr>
-      <th scope="row"><code>'REJECT_<wbr />DUPLICATE'</code></th>
+      <th scope="row">`'REJECT_DUPLICATE'`</th>
       <td>It fails with the same error.</td>
     </tr>
   </tbody>

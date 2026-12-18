@@ -49,18 +49,18 @@ Las dos primeras pruebas reemplazan las tres Activities por funciones falsas.
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>expired<wbr />.test.ts</code></th>
+      <th scope="row">`expired.test.ts`</th>
       <td>Nadie responde.</td>
       <td>Vence, con un recorda&shy;torio.</td>
     </tr>
     <tr>
-      <th scope="row"><code>approved<wbr />.test.ts</code></th>
+      <th scope="row">`approved.test.ts`</th>
       <td>Adelanta el reloj 2 días y aprueba.</td>
       <td>Queda aprobado, con un recorda&shy;torio, y no vence.</td>
     </tr>
     <tr>
-      <th scope="row"><code>activities<wbr />.test.ts</code></th>
-      <td>Ejecuta la <code>remind<wbr />Customer</code> real con un presupuesto sin cliente.</td>
+      <th scope="row">`activities.test.ts`</th>
+      <td>Ejecuta la `remindCustomer` real con un presupuesto sin cliente.</td>
       <td>El texto sale de todos modos.</td>
     </tr>
   </tbody>
@@ -123,7 +123,7 @@ Lo nuevo está dentro de `runUntil`: `start()`, `env.sleep('2 days')` y la Signa
   <tbody>
     <tr>
       <th scope="row">Una Activity sola</th>
-      <td><code>Mock<wbr />Activity<wbr />Environment</code>, sin servidor</td>
+      <td>`MockActivityEnvironment`, sin servidor</td>
       <td>¿Hace bien su trabajo con estos datos?</td>
     </tr>
     <tr>
@@ -133,7 +133,7 @@ Lo nuevo está dentro de `runUntil`: `start()`, `env.sleep('2 days')` y la Signa
     </tr>
     <tr>
       <th scope="row">Todo junto</th>
-      <td><code>create<wbr />Local()</code>: el servidor completo y el reloj real</td>
+      <td>`createLocal()`: el servidor completo y el reloj real</td>
       <td>¿Encajan las piezas?</td>
     </tr>
   </tbody>

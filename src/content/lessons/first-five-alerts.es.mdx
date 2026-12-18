@@ -20,27 +20,27 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
   <tbody>
     <tr>
       <th scope="row">Ningún Worker pide tareas de un tipo</th>
-      <td><code>temporal_<wbr />num_<wbr />pollers</code> en 0</td>
+      <td>`temporal_num_pollers` en 0</td>
       <td>Mira si los Workers viven y si tienen los slots llenos.</td>
     </tr>
     <tr>
       <th scope="row">El código ya no coincide con el historial</th>
-      <td><code>temporal_<wbr />workflow_<wbr />task_<wbr />execution_<wbr />failed</code>,<br />con <code>Non<wbr />Determinism<wbr />Error</code></td>
+      <td>`temporal_workflow_task_execution_failed`,<br />con `NonDeterminismError`</td>
       <td>Si sigue al terminar el despliegue, vuelve al código anterior.</td>
     </tr>
     <tr>
       <th scope="row">Una respuesta del Worker supera el límite de gRPC</th>
-      <td>La misma, con <code>Grpc<wbr />Message<wbr />TooLarge</code></td>
+      <td>La misma, con `GrpcMessageTooLarge`</td>
       <td>Corrige el código y vuelve a iniciar esas ejecuciones: el servicio las terminó.</td>
     </tr>
     <tr>
       <th scope="row">Las tareas esperan a un Worker</th>
-      <td><code>temporal_<wbr />workflow_<wbr />task_<wbr />schedule_<wbr />to_<wbr />start_<wbr />latency</code>, p99 sobre 5 s</td>
+      <td>`temporal_workflow_task_schedule_to_start_latency`, p99 sobre 5 s</td>
       <td>Mira los pollers y los slots.</td>
     </tr>
     <tr>
       <th scope="row">El servicio rechaza inicios, Signals o Updates</th>
-      <td><code>temporal_<wbr />request_<wbr />failure</code>, con <code>RESOURCE_<wbr />EXHAUSTED</code> (en TypeScript 1.28 no contó inicios, Signals ni Updates rechazados)</td>
+      <td>`temporal_request_failure`, con `RESOURCE_EXHAUSTED` (en TypeScript 1.28 no contó inicios, Signals ni Updates rechazados)</td>
       <td>Averigua qué límite alcanzaste.</td>
     </tr>
   </tbody>
@@ -65,22 +65,22 @@ El Worker del ejemplo tiene 2 slots de Activity y publica sus métricas en `loca
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>num_<wbr />pollers</code>, <code>workflow_<wbr />task</code></th>
+      <th scope="row">`num_pollers`, `workflow_task`</th>
       <td>1</td>
       <td>1</td>
     </tr>
     <tr>
-      <th scope="row"><code>num_<wbr />pollers</code>, <code>activity_<wbr />task</code></th>
+      <th scope="row">`num_pollers`, `activity_task`</th>
       <td>0</td>
       <td>2</td>
     </tr>
     <tr>
-      <th scope="row"><code>worker_<wbr />task_<wbr />slots_<wbr />available</code>, <code>Activity<wbr />Worker</code></th>
+      <th scope="row">`worker_task_slots_available`, `ActivityWorker`</th>
       <td>0</td>
       <td>2</td>
     </tr>
     <tr>
-      <th scope="row"><code>workflow_<wbr />task_<wbr />execution_<wbr />failed</code>, <code>NonDeterminism<wbr />Error</code></th>
+      <th scope="row">`workflow_task_execution_failed`, `NonDeterminismError`</th>
       <td>no aparece</td>
       <td>6, y sube</td>
     </tr>
