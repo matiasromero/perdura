@@ -349,7 +349,14 @@ export const levels = [
         slug: "first-five-alerts",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["best-practices/worker-alerting", "references/sdk-metrics"],
+        sources: [
+          "best-practices/worker-alerting",
+          "references/sdk-metrics",
+          "develop/typescript/platform/observability",
+          "troubleshooting/execution-failures",
+          "cloud/service-health",
+          "cloud/worker-health",
+        ],
       },
       {
         slug: "find-and-follow",
