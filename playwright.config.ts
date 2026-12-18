@@ -90,6 +90,11 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     // Locally, use the installed Chrome instead of downloading a test browser.
     channel: process.env.CI ? undefined : "chrome",
+    // The test browser of the CI is a headless shell on Linux. Left alone it
+    // hints its fonts in full, which gives every letter a whole number of
+    // pixels: a line would break elsewhere than in a browser with a window,
+    // which does not round them. Chrome itself ignores the switch.
+    launchOptions: { args: ["--font-render-hinting=none"] },
     baseURL: process.env.BASE_URL ?? `http://localhost:${port}`,
     trace: mutation ? "off" : "retain-on-failure",
   },
