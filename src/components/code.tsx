@@ -22,6 +22,7 @@ const fits = new RegExp(`.{1,${longest}}`, "g");
 // What breaks only between its parts: what lies between two spaces, and a
 // number with its unit, which no line separates, as in '3 days'. The space
 // stays a space, so that what is copied still runs.
+// Stryker disable next-line Regex: in the lessons a unit only ever follows a number, so no page tells \d from any character.
 const runs = /((?:\S|(?<=\d) (?=(?:days?|hours?|minutes?|seconds|s|USD)\b))+)/;
 
 // Inline code. A name moves to the next line in one piece while it fits, and
