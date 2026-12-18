@@ -318,7 +318,14 @@ export const levels = [
         slug: "find-and-follow",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["search-attribute", "develop/typescript/platform/observability"],
+        sources: [
+          "search-attribute",
+          "list-filter",
+          "visibility",
+          "develop/typescript/platform/observability",
+          "develop/typescript/workers/interceptors",
+          "encyclopedia/context-propagation",
+        ],
       },
       {
         slug: "bottlenecks",
