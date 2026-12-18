@@ -1,0 +1,11 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted","value":"17"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskCompleted"},
+  {"id":5,"type":"TimerStarted","wait":"3 days"},
+  {"id":6,"type":"WorkflowExecutionSignaled","name":"partShipped","value":"{\"tracking\":\"TRK-17\"}"},
+  {"id":7,"type":"WorkflowTaskScheduled"},
+  {"id":8,"type":"WorkflowTaskStarted"},
+  {"id":9,"type":"WorkflowTaskCompleted"}
+]

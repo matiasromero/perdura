@@ -193,7 +193,14 @@ export const levels = [
         slug: "signal-query-update",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["encyclopedia/workflow-message-passing", "develop/typescript/workflows/message-passing"],
+        sources: [
+          "encyclopedia/workflow-message-passing",
+          "develop/typescript/workflows/message-passing",
+          "sending-messages",
+          "handling-messages",
+          "design-patterns/request-response-via-updates",
+          "workflow-execution/limits",
+        ],
       },
       {
         slug: "cancel-or-terminate",

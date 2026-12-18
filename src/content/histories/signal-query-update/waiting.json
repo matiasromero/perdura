@@ -1,0 +1,7 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted","value":"17"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskCompleted"},
+  {"id":5,"type":"TimerStarted","wait":"3 days"}
+]
