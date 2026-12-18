@@ -1,4 +1,4 @@
-import { test as base, type Page } from "@playwright/test";
+import { test as base, type Locator, type Page } from "@playwright/test";
 
 export { expect } from "@playwright/test";
 
@@ -66,11 +66,9 @@ export const phoneCode = (page: Page) =>
     }),
   );
 
-import type { Locator } from "@playwright/test";
-
 // The colour of the pixels at some points of a drawing, read from a picture of
 // it alone. The points are measured from its top left corner.
-const painted = async (figure: Locator, points: { x: number; y: number }[]) => {
+export const painted = async (figure: Locator, points: { x: number; y: number }[]) => {
   await figure.evaluate((figure) => figure.scrollIntoView());
   const { x, y, width, height } = (await figure.boundingBox())!;
   // Scrolled to the top, a drawing can start a fraction of a pixel above the
@@ -103,4 +101,3 @@ const painted = async (figure: Locator, points: { x: number; y: number }[]) => {
     ] as const,
   );
 };
-export { painted };
