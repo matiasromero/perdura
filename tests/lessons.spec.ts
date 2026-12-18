@@ -702,7 +702,7 @@ test("a flag in a sentence is not cut at its hyphens, and a block of code is lef
 
 // A no-break space: as wide as a space, but the line cannot end there. Only
 // textContent tells them apart; toHaveText takes both for a space.
-const nbsp = " ";
+const nbsp = "\u00a0";
 
 test("a number and its unit move to the next line in one piece, wherever a lesson writes them", async ({
   page,
@@ -791,6 +791,11 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   await page.goto("/es/learn/cloud-or-self-hosted/practice/");
   expect(await main.locator("legend", { hasText: "El disco" }).textContent()).toBe(
     `3. El disco de la base del servicio llega al 95${nbsp}%.`,
+  );
+
+  await page.goto("/es/learn/production-workers/explanation/");
+  expect(await main.locator("li", { hasText: "Fija la memoria" }).textContent()).toContain(
+    `cerca del 80${nbsp}% de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4${nbsp}GB: desaprovecha`,
   );
 
   // Code that holds a number and its unit keeps it as it is.
