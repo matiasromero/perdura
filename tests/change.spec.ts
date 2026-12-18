@@ -381,25 +381,28 @@ test("says what each mark means, and which column has the Events", async ({ page
   await expect(page.locator("p[aria-hidden]").first().locator("span")).toHaveText(["", "Event"]);
 });
 
+// One test for each width: every run at five widths takes more time than a
+// mutation run gives one test.
 for (const path of [practice, practice.replace("es", "en")])
-  test(`${path} keeps the saved section still during every run`, async ({ page }) => {
-    const top = () =>
-      page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
-    const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
-    const presses = Object.values(scenarios).flat().length + changes.length - 1;
+  for (const width of [320, 375, 840, 1280, 1440])
+    test(`${path} keeps the saved section still during every run, at ${width} px`, async ({
+      page,
+    }) => {
+      const top = () =>
+        page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
+      const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
+      const presses = Object.values(scenarios).flat().length + changes.length - 1;
 
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const width of [320, 375, 840, 1280, 1440]) {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const start = await top();
       for (let press = 0; press < presses; press++) {
         await forward.click();
-        expect(Math.abs((await top()) - start), `${width}px, ${page.url()}`).toBeLessThanOrEqual(1);
+        expect(Math.abs((await top()) - start), page.url()).toBeLessThanOrEqual(1);
       }
       await expect(page).toHaveURL(/change=new-step&step=6$/);
-    }
-  });
+    });
 
 // A number stays with what it counts: a no-break space, as wide as a space.
 test("keeps a wait with its number, in its choices, its story and its button", async ({ page }) => {

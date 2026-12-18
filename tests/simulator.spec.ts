@@ -527,29 +527,32 @@ test("opening the page does not take the focus", async ({ page }) => {
   await expect(page.locator("body")).toBeFocused();
 });
 
+// One test for each width: every run at five widths takes more time than a
+// mutation run gives one test.
 for (const path of [practice, practice.replace("es", "en")])
-  test(`${path} keeps the saved section still during every run`, async ({ page }) => {
-    const top = () =>
-      page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
-    // "Yes", or the only button that goes on.
-    const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
-    const presses = Object.values(scenarios).flat().length + crashes.length - 1;
+  for (const width of [320, 375, 840, 1280, 1440])
+    test(`${path} keeps the saved section still during every run, at ${width} px`, async ({
+      page,
+    }) => {
+      const top = () =>
+        page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
+      // "Yes", or the only button that goes on.
+      const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
+      const presses = Object.values(scenarios).flat().length + crashes.length - 1;
 
-    // Only where things end up matters here.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const width of [320, 375, 840, 1280, 1440]) {
+      // Only where things end up matters here.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const start = await top();
       for (let press = 0; press < presses; press++) {
         await forward.click();
         // One pixel of tolerance: fonts round differently.
-        expect(Math.abs((await top()) - start), `${width}px, ${page.url()}`).toBeLessThanOrEqual(1);
+        expect(Math.abs((await top()) - start), page.url()).toBeLessThanOrEqual(1);
       }
       // All three runs, to the very end.
       await expect(page).toHaveURL(/crash=reminder&step=11$/);
-    }
-  });
+    });
 
 test("on a phone, the story, the code and the history are seen together", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

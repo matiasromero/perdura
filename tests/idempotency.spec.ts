@@ -463,25 +463,28 @@ test("a new charge arrives only with a press that goes forward", async ({ page }
 
 const back = (page: Page) => button(page, s.back);
 
+// One test for each width: every run at five widths takes more time than a
+// mutation run gives one test.
 for (const path of [practice, practice.replace("es", "en")])
-  test(`${path} keeps the saved section still during every run`, async ({ page }) => {
-    const top = () =>
-      page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
-    const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
-    const presses = losses.length * 6 + losses.length - 1;
+  for (const width of [320, 375, 840, 1280, 1440])
+    test(`${path} keeps the saved section still during every run, at ${width} px`, async ({
+      page,
+    }) => {
+      const top = () =>
+        page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
+      const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
+      const presses = losses.length * 6 + losses.length - 1;
 
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const width of [320, 375, 840, 1280, 1440]) {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const start = await top();
       for (let press = 0; press < presses; press++) {
         await forward.click();
-        expect(Math.abs((await top()) - start), `${width}px, ${page.url()}`).toBeLessThanOrEqual(1);
+        expect(Math.abs((await top()) - start), page.url()).toBeLessThanOrEqual(1);
       }
       await expect(page).toHaveURL(/cut=with-key&step=5$/);
-    }
-  });
+    });
 
 test("the payment system sits above the line, apart from the Worker", async ({ page }) => {
   const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
