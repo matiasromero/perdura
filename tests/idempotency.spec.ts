@@ -355,6 +355,18 @@ test("says what the marks and the columns mean, and names the file", async ({ pa
   await expect(page.locator("pre")).toHaveAttribute("aria-label", "activities.ts");
 });
 
+test("each scenario names the file its code comes from", async ({ page }) => {
+  for (const [path, file] of [
+    [practice, "activities.ts"],
+    ["/es/learn/durable-execution/practice/", "workflows.ts"],
+    ["/es/learn/replay-and-determinism/practice/", "workflows.ts"],
+  ]) {
+    await page.goto(path);
+    await expect(simulator(page).locator("pre")).toHaveAttribute("aria-label", file);
+    await expect(simulator(page).locator("code", { hasText: new RegExp(`^${file}$`) })).toBeVisible();
+  }
+});
+
 test("a later attempt stays in sight, and the rest of the internal Events on request", async ({
   page,
 }) => {
@@ -452,6 +464,8 @@ test("when the charge is saved, the charges and the history are seen together", 
     }
   };
 
+  // Measured where things rest, not while they move.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   // On a desktop, where starting leaves the page.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(practice);
