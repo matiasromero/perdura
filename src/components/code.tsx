@@ -19,12 +19,17 @@ const longest = 20;
 // Stryker disable next-line all: no page can tell this limit from none.
 const fits = new RegExp(`.{1,${longest}}`, "g");
 
+// What breaks only between its parts: what lies between two spaces, and a
+// number with its unit, which no line separates, as in '3 days'. The space
+// stays a space, so that what is copied still runs.
+const runs = /((?:\S|(?<=\d) (?=(?:days?|hours?|minutes?|seconds|s|USD)\b))+)/;
+
 // Inline code. A name moves to the next line in one piece while it fits, and
 // one longer than the line breaks between its parts, never inside one. A name
 // no longer than a part may be is marked short: a table on a wide screen keeps
 // it whole. Nothing is added to its text: it is copied and read aloud as it is.
 export const breakable = (code: string) =>
-  code.split(/(\S+)/).map((run, index) =>
+  code.split(runs).map((run, index) =>
     index % 2 ? (
       // Stryker disable next-line EqualityOperator: the one name of 20 characters in a table fits without the mark.
       <span key={index} className={styles.name} data-short={run.length <= longest || undefined}>

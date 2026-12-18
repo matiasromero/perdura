@@ -1067,6 +1067,63 @@ test("a short name in code stays whole in a table on a wide screen, and a long o
   expect(await linesOf(cell("expired.test.ts"))).toEqual(["expired", ".test.ts"]);
 });
 
+test("in code, a number stays with its unit, and other words break at their spaces", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  const code = (text: string) => main.locator("code", { hasText: text }).first();
+  const runsOf = (element: Locator) => element.locator(":scope > span").allTextContents();
+  await page.setViewportSize({ width: 390, height: 900 });
+
+  // A table on a phone: the call moves to the next line with its wait, where
+  // the line used to end with "sleep('3".
+  await page.goto("/es/learn/replay-and-determinism/");
+  const wait = main.locator("table code", { hasText: "await sleep('3 days')" });
+  expect(await runsOf(wait)).toEqual(["await", "sleep('3 days')"]);
+  expect(await partsOf(wait)).toEqual(["await", "sleep('3 days')"]);
+  expect(await linesOf(wait)).toEqual(["await", "sleep('3 days')"]);
+  // Nothing is put in its place: the space is copied as a space.
+  expect(await wait.textContent()).toBe("await sleep('3 days')");
+  await page.goto("/es/learn/replay-and-determinism/recap/");
+  expect(await linesOf(code("'5 days'"))).toEqual(["'5 days'"]);
+
+  // Each unit, as the lessons write it.
+  await page.goto("/es/learn/durable-timers/practice/");
+  expect(await runsOf(code("1 day"))).toEqual(["1 day"]);
+  await page.goto("/es/learn/cancel-or-terminate/explanation/");
+  expect(await runsOf(code("CancellationScope.withTimeout"))).toEqual([
+    "CancellationScope.withTimeout('1 hour',",
+    "fn)",
+  ]);
+  await page.goto("/es/learn/test-days-in-seconds/recap/");
+  expect(await runsOf(code("'12 hours'"))).toEqual(["'12 hours'"]);
+  await page.goto("/es/learn/timeouts/recap/");
+  expect(await runsOf(code("'1 minute'"))).toEqual(["'1 minute'"]);
+  expect(await runsOf(code("'10 seconds'"))).toEqual(["'10 seconds'"]);
+  await page.goto("/es/learn/retries/recap/");
+  expect(await runsOf(code("maximumInterval"))).toEqual(["maximumInterval:", "'15 minutes'"]);
+  await page.goto("/es/learn/first-workflow/");
+  expect(await runsOf(code("phone: 85 USD"))).toEqual(["phone:", "85 USD"]);
+  // A unit is a whole word: "2 starts" is a number and a word.
+  await page.goto("/es/learn/heartbeat/recap/");
+  expect(await runsOf(code("attempt 2 starts"))).toEqual(
+    ["attempt", "2", "starts", "at", "51 s,", "after", "block", "44"],
+  );
+
+  // What a Timer waits, in a history on the narrowest phone.
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto("/es/learn/workflow-id/explanation/");
+  expect(await linesOf(main.locator("figure code", { hasText: /^3 days$/ }).first())).toEqual([
+    "3 days",
+  ]);
+  // Words with no number still break at their spaces.
+  await page.goto("/es/learn/workflows-and-activities/recap/");
+  expect(await linesOf(main.locator("code", { hasText: /^not worth it$/ }))).toEqual([
+    "not worth",
+    "it",
+  ]);
+});
+
 for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
