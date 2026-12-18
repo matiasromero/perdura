@@ -124,7 +124,7 @@ Activity machine does not handle this event:
 HistoryEvent(id: 11, TimerStarted)
 ```
 
-- **La reparación no falla: queda trabada.** Sigue abierta, y el servicio repite el intento una y otra vez.
+- **La reparación no falla: queda atascada.** Sigue abierta, y el servicio repite el intento una y otra vez.
 - **No se pierde nada.** Al volver al código anterior, continúa desde donde estaba.
 - **El error llega tarde.** No aparece al publicar, sino cuando un Worker retoma cada reparación. En la práctica pasaron tres días.
 
@@ -134,7 +134,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 - **Prueba cada cambio con historiales reales.** `Worker.runReplayHistory` ejecuta el código nuevo contra un historial guardado y avisa si no coincide. Ponerlo en CI es el tema de la <Lesson to="replay-in-ci" />.
 - **Si el cambio rompe, separa las ejecuciones.** Con **patching**, las abiertas siguen con los pasos de antes y las nuevas usan los de ahora. Es el tema de la <Lesson to="patching" />.
-- **Pon una alerta.** Una ejecución trabada figura como abierta, igual que una sana. La métrica `temporal_workflow_task_execution_failed`, con `failure_reason=NonDeterminismError`, las distingue.
+- **Pon una alerta.** Una ejecución atascada figura como abierta, igual que una sana. La métrica `temporal_workflow_task_execution_failed`, con `failure_reason=NonDeterminismError`, las distingue.
 
 </Stage>
 
@@ -143,7 +143,7 @@ HistoryEvent(id: 11, TimerStarted)
 <h2 id="check">Comprueba lo que entendiste</h2>
 
 <Question
-  ask="Publicas un cambio el lunes y todo parece bien. El jueves, varias reparaciones se traban. ¿Por qué el jueves y no el lunes?"
+  ask="Publicas un cambio el lunes y todo parece bien. El jueves, varias reparaciones se atascan. ¿Por qué el jueves y no el lunes?"
   options={["Porque un Worker las retomó el jueves.", "Porque el código nuevo tarda en llegar al servicio.", "Porque el servicio revisa los cambios cada tres días."]}
   right={1}
 >
@@ -152,7 +152,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 <Question
   ask="Quitas `sleep('3 days')` y publicas. ¿Qué pasa con las reparaciones que estaban esperando?"
-  options={["Avisan al cliente enseguida.", "Esperan los 3 días y siguen bien.", "Se traban cuando un Worker las retoma."]}
+  options={["Avisan al cliente enseguida.", "Esperan los 3 días y siguen bien.", "Se atascan cuando un Worker las retoma."]}
   right={3}
 >
   El código pide `remindCustomer` donde el historial tiene `TimerStarted`. Quitar un paso rompe tanto como cambiarlo de lugar.
@@ -160,7 +160,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 <Question
   ask="Cambias los datos que recibe `createQuote`. Una reparación abierta ya tiene su presupuesto. ¿Qué pasa con ella?"
-  options={["Se pide un presupuesto nuevo.", "Sigue, con el presupuesto que ya tenía.", "Se traba, porque los datos no coinciden."]}
+  options={["Se pide un presupuesto nuevo.", "Sigue, con el presupuesto que ya tenía.", "Se atasca, porque los datos no coinciden."]}
   right={2}
 >
   Es el mismo paso en el mismo lugar, así que coincide. El código recibe el resultado guardado, y los datos nuevos valen para las próximas reparaciones.

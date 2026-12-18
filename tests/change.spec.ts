@@ -274,7 +274,7 @@ test("each change leaves its result, and after the last one comes the explanatio
     /^Avisar antes de esperar/,
   );
   const untried = "Sin probar";
-  const all = ["Quedó trabada", "Siguió, y esperó 3 días", "Siguió, con el paso nuevo"];
+  const all = ["Quedó atascada", "Siguió, y esperó 3 días", "Siguió, con el paso nuevo"];
   for (const [index, change] of changes.entries()) {
     await expect(page).toHaveURL(index ? new RegExp(`change=${change}&step=0$`) : practice);
     for (const [step, { press }] of scenarios[change].slice(0, -1).entries()) {
@@ -288,7 +288,7 @@ test("each change leaves its result, and after the last one comes the explanatio
   const explanation = simulator(page).getByRole("link", { name: "Leer la explicación" });
   await expect(explanation).toBeFocused();
   await expect(explanation).toHaveAccessibleDescription(
-    "Compara los tres resultados: solo un cambio dejó trabada la reparación.",
+    "Compara los tres resultados: solo un cambio dejó atascada la reparación.",
   );
   await explanation.click();
   await expect(page).toHaveURL(/\/es\/learn\/replay-and-determinism\/explanation\/$/);

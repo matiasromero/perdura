@@ -298,7 +298,7 @@ export const es = {
       "new-step": "Agregar un paso al final",
     },
     results: {
-      reorder: "Quedó trabada",
+      reorder: "Quedó atascada",
       "longer-wait": "Siguió, y esperó 3 días",
       "new-step": "Siguió, con el paso nuevo",
     },
@@ -342,7 +342,7 @@ export const es = {
       },
       explain: {
         label: "Leer la explicación",
-        hint: "Compara los tres resultados: solo un cambio dejó trabada la reparación.",
+        hint: "Compara los tres resultados: solo un cambio dejó atascada la reparación.",
       },
     },
     marks: { now: "en curso", ran: "ejecutado", read: "coincide", died: "no coincide" },
@@ -354,7 +354,7 @@ export const es = {
         "El Worker B tiene el código nuevo: avisa al cliente antes de esperar. Por ahora no hay ningún error.",
         "Pasaron los 3 días. El Worker B empieza desde la primera línea: createQuote coincide con el Event 5.",
         "El código pide remindCustomer, pero en ese lugar el historial tiene una espera: el Event 11.",
-        "La reparación sigue abierta, pero trabada. El servicio lo intenta otra vez, y volverá a fallar.",
+        "La reparación sigue abierta, pero atascada. El servicio lo intenta otra vez, y volverá a fallar.",
         "El Worker C tiene el código anterior. Empieza desde la primera línea y createQuote coincide.",
         "Ahora la espera también coincide. El Event 12 dice que ya terminó.",
         "El Worker C ejecuta remindCustomer por primera vez.",

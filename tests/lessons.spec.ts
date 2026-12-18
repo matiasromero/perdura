@@ -764,7 +764,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
       "/es/learn/replay-and-determinism/recap/",
       [
         "Porque un Worker las retomó el jueves.",
-        "Se traban cuando un Worker las retoma.",
+        "Se atascan cuando un Worker las retoma.",
         "Sigue, con el presupuesto que ya tenía.",
       ],
     ],
