@@ -19,6 +19,11 @@
   white-space: pre;
 }
 
+/* The space a piece starts with collapses, and is no place to break. */
+.line > span > span {
+  white-space: nowrap;
+}
+
 /* A line of a block of Markdown, whose code has a language, was as tall as the
    font of the block makes it, not only the font of the code: an empty piece in
    that font, at the size of the block, keeps it so. */

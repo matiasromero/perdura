@@ -60,21 +60,26 @@ function piecesOf(line: string, room: number) {
       piece.length > most ? piece.split(after).flatMap(fit) : [piece],
     )
     // A keyword goes down with the piece after it. When the two would not fit
-    // on a line below, the line may break at the space after the keyword
-    // instead: then the line below starts where the others do, not one
-    // character further in, and the keyword ends the line above if it fits.
+    // on a line below, and the line may break at a space before the keyword,
+    // it may break at the space after it too: else it would break before the
+    // keyword and again after it, which would stand alone. One that follows
+    // no such space stays on the line above anyway.
     .flatMap((piece, index, all) =>
+      lone.test(all[index - 1]) &&
+      all[index - 2]?.trim() === "" &&
       // Stryker disable next-line EqualityOperator: the one line of the site where the two are as long as the room breaks after the keyword either way, one character apart.
-      lone.test(all[index - 1]) && all[index - 1].length + piece.length > most
+      all[index - 1].length + piece.length > most
         ? [" ", piece.slice(1)]
         : [piece],
     );
   // The longest of what goes down whole: a piece, or a keyword with the piece
-  // after it. The first piece never starts a line below.
+  // after it when the two fit on a line below. The first piece never starts a
+  // line below.
   const longest = Math.max(
-    ...pieces.map((piece, index) =>
-      index ? pieces.slice(index, index + (lone.test(piece) ? 2 : 1)).join("").length : 0,
-    ),
+    ...pieces.map((piece, index) => {
+      const both = pieces.slice(index, index + 2).join("");
+      return index ? (lone.test(piece) && both.length <= most ? both : piece).length : 0;
+    }),
   );
   let end = 0;
   return {
@@ -127,15 +132,26 @@ export function CodeLine({
     // A string that goes on past this piece holds the next ones, and the piece
     // that holds it, what is glued to it on either side.
     const string = marks.find((mark) => mark.from < to && mark.to > to);
+    // A piece that starts with a space, as what follows a keyword does, holds
+    // it in a span of its own, where it collapses and is no place to break:
+    // when the line must break before the piece, the row below starts with
+    // what follows the space, where the others start.
+    const head = index > 0 && text[from] === " " ? [<span key={from}> </span>] : [];
     if (!string) {
-      nodes.push(space ? text.slice(from, to) : <span key={from}>{coloured(from, to)}</span>);
+      nodes.push(
+        space ? (
+          text.slice(from, to)
+        ) : (
+          <span key={from}>{[...head, ...coloured(from + head.length, to)]}</span>
+        ),
+      );
       continue;
     }
     // Stryker disable next-line EqualityOperator: on the site what follows a long string is always glued to it, so no piece ends where one does.
     const last = pieces.findIndex((piece) => piece.to >= string.to);
     nodes.push(
       <span key={from}>
-        {coloured(from, string.from)}
+        {[...head, ...coloured(from + head.length, string.from)]}
         <i>
           {/* Chrome breaks after the end of what may break: its last piece is
               outside, so nothing glued after the string goes down alone. */}
