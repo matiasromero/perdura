@@ -817,15 +817,17 @@ const extents = (label: Locator) =>
     return found.map(({ left, right }) => right - left);
   });
 
-test("on a desktop a label that still takes two lines takes two of about the same length", async ({
+test("a label that takes two lines takes two of about the same length, beside its bar and above it", async ({
   page,
 }) => {
   // Filled one line at a time, the second would hold a word or two.
-  await page.setViewportSize({ width: 768, height: 900 });
-  for (const [path, text] of [
-    ["/es/learn/worker-versioning/", "repairDevice en 1.0, sin inspección"],
-    ["/en/learn/worker-versioning/", "repairDevice on 1.0, no inspection"],
-  ]) {
+  for (const [width, path, text] of [
+    [768, "/es/learn/worker-versioning/", "repairDevice en 1.0, sin inspección"],
+    [768, "/en/learn/worker-versioning/", "repairDevice on 1.0, no inspection"],
+    [320, "/es/learn/child-workflows/", "las otras 10, una por una"],
+    [320, "/en/learn/child-workflows/", "the other 10, one at a time"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
     const lengths = await extents(words(page.locator("main"), text));
     expect(lengths, text).toHaveLength(2);

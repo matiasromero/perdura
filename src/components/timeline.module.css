@@ -248,11 +248,6 @@
     grid-template-areas: "label time plot";
     align-items: center;
   }
-
-  /* A label that still takes two lines takes two of the same length. */
-  .label {
-    text-wrap: balance;
-  }
 }
 
 /* On a phone the line of a moment crosses the words. Each line of words hides
@@ -282,9 +277,12 @@
   background: var(--surface);
 }
 
+/* A label that takes two lines takes two of about the same length, beside its
+   bar and above it: filled one line at a time, the second would hold a word. */
 .label {
   grid-area: label;
   justify-self: start;
+  text-wrap: balance;
 }
 
 /* Its second line starts under its first word, as in the legend. */
