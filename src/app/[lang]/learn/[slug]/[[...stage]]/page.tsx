@@ -139,6 +139,8 @@ export default async function LessonPage({ params }: Props) {
   const previousStage = stages[position - 1];
   const nextStage = stages[position + 1];
   const next = lessons[index + 1];
+  // The date stands apart from the words around it, to move to the next line whole.
+  const [reviewedBefore, reviewedAfter] = t.lesson.reviewed.split("{date}");
 
   return (
     <main id="content" className={styles.lesson} data-stage={stage}>
@@ -185,11 +187,13 @@ export default async function LessonPage({ params }: Props) {
           </ul>
           <p className={styles.tested}>
             {tested && `${t.lesson.tested} `}
-            {fill(t.lesson.reviewed, {
-              date: new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(
+            {reviewedBefore}
+            <span>
+              {new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(
                 new Date(reviewed),
-              ),
-            })}{" "}
+              )}
+            </span>
+            {reviewedAfter}{" "}
             <a
               href={`${repositoryUrl}/issues/new?title=${encodeURIComponent(`${number} (${lang}): `)}`}
             >

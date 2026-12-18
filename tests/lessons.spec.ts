@@ -218,6 +218,42 @@ for (const [index, { slug, number, reviewed, tested }] of lessons.entries()) {
   });
 }
 
+test("the line on a recap's review moves its date and its link to the next line whole", async ({
+  page,
+}) => {
+  // The lines a piece of a paragraph's text takes, by the tops of its boxes.
+  const lines = (line: Locator, text: string) =>
+    line.evaluate((element, text) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const start = node.textContent!.indexOf(text);
+        if (start < 0) continue;
+        const range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, start + text.length);
+        return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+      }
+      return 0;
+    }, text);
+  for (const { slug, reviewed, tested } of [lessons[0], lessons[1]])
+    for (const [lang, t] of Object.entries(recap))
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/${lang}/learn/${slug}/recap/`);
+        const line = page.getByRole("paragraph").filter({ has: page.getByRole("link", { name: t.report }) });
+        const date = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(
+          new Date(reviewed),
+        );
+        // What a reader and a screen reader get, character for character.
+        expect(await line.evaluate((element) => element.textContent)).toBe(
+          `${tested ? t.tested : ""}${t.reviewed} ${date}. ${t.report}`,
+        );
+        const where = `${slug} in ${lang} at ${width}px`;
+        expect(await lines(line, date), where).toBe(1);
+        expect(await lines(line, t.report), where).toBe(1);
+      }
+});
+
 const durable = {
   es: {
     title: "Durable Execution en una pantalla",

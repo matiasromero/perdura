@@ -188,6 +188,11 @@
   font-size: 1rem;
 }
 
+/* The date and the link move to the next line whole. */
+.lesson > .tested > :is(span, a) {
+  white-space: nowrap;
+}
+
 .following {
   display: flex;
   flex-wrap: wrap;
