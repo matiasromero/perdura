@@ -1,5 +1,6 @@
 import { Children, cloneElement, isValidElement, type ElementType, type ReactNode } from "react";
 import { runs } from "./code";
+import { keepUnits } from "./units";
 
 type Cell = { children?: ReactNode; "data-only"?: string };
 
@@ -8,6 +9,7 @@ type Cell = { children?: ReactNode; "data-only"?: string };
 // is within, which are those at which a column keeps such a name whole: "12
 // 16 20" for 12 characters or fewer, "16 20" up to 16, "20" up to 20, and no
 // mark for a longer one. A cell with words gets none: they wrap around a name.
+// And the words of a cell keep each number with its unit.
 export function Table({ code, children }: { code: ElementType; children: ReactNode }) {
   const mark = (children: ReactNode): ReactNode =>
     Children.map(children, (child) => {
@@ -22,7 +24,7 @@ export function Table({ code, children }: { code: ElementType; children: ReactNo
         ? Math.max(...content.props.children.match(new RegExp(runs, "g"))!.map(({ length }) => length))
         : Infinity;
       const steps = [12, 16, 20].filter((step) => longest <= step).join(" ");
-      return cloneElement(child, { "data-only": steps || undefined });
+      return cloneElement(child, { "data-only": steps || undefined }, keepUnits(content));
     });
   return <table>{mark(children)}</table>;
 }

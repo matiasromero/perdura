@@ -924,6 +924,15 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
     `16${nbsp}s of 2${nbsp}min`,
   );
   expect(await main.locator("p", { hasText: "died at" }).textContent()).toContain(`3${nbsp}s`);
+
+  // In a table, in a row's name and in a cell, beside code too. Other words
+  // keep their spaces.
+  await page.goto("/es/learn/recover-from-a-bad-deploy/");
+  expect(await main.locator("table th", { hasText: "USD" }).textContent()).toBe(`8.500${nbsp}USD`);
+  await page.goto("/en/learn/first-five-alerts/");
+  expect(await main.locator("table td", { hasText: "p99" }).textContent()).toBe(
+    `temporal_workflow_task_schedule_to_start_latency, p99 above 5${nbsp}s`,
+  );
 });
 
 test("a unit of time written as a word stays with its number, and what a number counts does not", async ({
