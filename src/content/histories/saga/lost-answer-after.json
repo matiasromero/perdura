@@ -1,0 +1,13 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted","value":"17"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskCompleted"},
+  {"id":5,"type":"ActivityTaskScheduled","name":"reservePart","value":"17"},
+  {"id":6,"type":"ActivityTaskStarted","name":"reservePart","attempt":4,"opener":5},
+  {"id":7,"type":"ActivityTaskFailed","name":"reservePart","failure":"other side closed","opener":5},
+  {"id":8,"type":"WorkflowTaskScheduled"},
+  {"id":9,"type":"WorkflowTaskStarted"},
+  {"id":10,"type":"WorkflowTaskCompleted"},
+  {"id":11,"type":"WorkflowExecutionFailed","failure":"other side closed"}
+]
