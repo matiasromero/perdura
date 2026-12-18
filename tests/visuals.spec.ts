@@ -259,12 +259,33 @@ test("options are as tall as the chosen panel, which starts in one place, withou
     else expect(fits.x + fits.width).toBeLessThanOrEqual(300);
   }
 
-  // From the radios, Tab goes to the code of the chosen panel, not of another.
+  // From the radios, Tab goes to the code of the chosen panel, not of another:
+  // each of the five options has its own. Query, chosen at first, goes last so
+  // that it is clicked too.
   await page.goto("/es/learn/signal-query-update/practice/");
   const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
-  await messages.getByRole("radio", { name: "Update", exact: true }).check();
-  await page.keyboard.press("Tab");
-  await expect(messages.locator("pre").filter({ hasText: /^approved\s*$/ })).toBeFocused();
+  for (const [name, code] of [
+    ["Update", /^approved\s*$/],
+    ["Update repetido", /^WorkflowUpdateFailedError/],
+    ["Signal", /^signal sent\s*$/],
+    ["Sin Worker", /^ServiceError/],
+    ["Query", /^waiting for an answer\s*$/],
+  ] as const) {
+    await messages.getByRole("radio", { name, exact: true }).check();
+    await page.keyboard.press("Tab");
+    await expect(messages.locator("pre").filter({ hasText: code })).toBeFocused();
+  }
+
+  // Here a name takes one more line in bold. Each name keeps that room chosen
+  // or not, so the panels keep their top.
+  await page.goto("/es/learn/child-workflows/practice/");
+  const ways = page.getByRole("group", { name: "Elige una forma y mira qué pasó" });
+  const tops = [];
+  for (const radio of await ways.getByRole("radio").all()) {
+    await radio.check();
+    tops.push((await box(ways.locator("[aria-live=polite] > :visible"))).top);
+  }
+  expect(new Set(tops).size).toBe(1);
   await context.close();
 });
 

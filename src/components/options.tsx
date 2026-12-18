@@ -14,7 +14,12 @@ export function Options({ ask, children }: { ask: string; children: ReactNode })
         {Children.map(children as ReactElement<{ name: string }>[], (option, index) => (
           <label>
             <input type="radio" name={name} defaultChecked={index === 0} />
-            <span>{withCode(option.props.name)}</span>
+            {/* The same name again, bold and hidden (to a screen reader too): a
+                name is as tall chosen as not, so choosing moves nothing. */}
+            <span className={styles.name}>
+              <span>{withCode(option.props.name)}</span>
+              <span>{withCode(option.props.name)}</span>
+            </span>
           </label>
         ))}
       </div>

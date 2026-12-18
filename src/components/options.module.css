@@ -44,6 +44,20 @@
   font-weight: 600;
 }
 
+/* A name takes the room it needs in bold, chosen or not. */
+.name {
+  display: grid;
+}
+
+.name > * {
+  grid-area: 1 / 1;
+}
+
+.name > :last-child {
+  visibility: hidden;
+  font-weight: 600;
+}
+
 /* Only the chosen panel takes room: each starts in the same place, and the
    lesson goes on right under it. The others are gone, for the eye, a screen
    reader and the keyboard. */
