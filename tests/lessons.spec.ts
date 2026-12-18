@@ -1106,6 +1106,11 @@ test("a name in code moves to the next line in one piece, and one longer than th
   await page.goto("/es/learn/worker-versioning/");
   const version = code("workflows-1.0.ts");
   expect(await partsOf(version)).toEqual(["workflows", "-1.0", ".ts"]);
+  // Its label has room for the whole name: in a line a little shorter than the
+  // name, it breaks before its last part.
+  await version.evaluate((name) => {
+    name.parentElement!.style.width = `${name.getBoundingClientRect().width - 8}px`;
+  });
   expect(await linesOf(version)).toEqual(["workflows-1.0", ".ts"]);
   await page.setViewportSize({ width: 320, height: 900 });
 
