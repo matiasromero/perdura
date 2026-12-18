@@ -270,8 +270,14 @@ export const levels = [
       {
         slug: "test-days-in-seconds",
         reviewed: "2026-12-17",
-        tested: true,
-        sources: ["develop/typescript/best-practices/testing-suite"],
+        tested: false,
+        sources: [
+          "develop/typescript/best-practices/testing-suite",
+          "develop/typescript/workflows/timers",
+          "develop/safe-deployments",
+          "best-practices/pre-production-testing",
+          "workflow-execution/workflowid-runid",
+        ],
       },
       {
         slug: "replay-in-ci",
