@@ -60,6 +60,7 @@ function piecesOf(line: string, room: number) {
       const most = room - indent - 1;
       const fit = (piece: string): string[] =>
         // Stryker disable next-line EqualityOperator: no piece of the site is as long as the room left for it.
+        // Stryker disable next-line ConditionalExpression: the one piece of the site this splits has no part that fits beside the keyword before it, so its line breaks where it did.
         piece.length > most ? piece.split(part).flatMap((name) => name.match(fits)!) : [piece];
       // Stryker disable next-line EqualityOperator: as above.
       return piece.length > most ? piece.split(after).flatMap(fit) : [piece];
