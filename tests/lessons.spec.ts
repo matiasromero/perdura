@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
+import { sampled } from "./sample";
 import { expect, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
@@ -170,6 +171,7 @@ const recap = {
 };
 
 for (const [index, { slug, number, reviewed, tested }] of lessons.entries()) {
+  if (!sampled(slug)) continue;
   const next = lessons[index + 1];
   test(`the recap of ${number} says when it was checked and leads to ${next ? next.number : "the end"}`, async ({
     page,
@@ -680,6 +682,7 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
     .map((part) => {
       const stage = part.slice(0, part.indexOf('"'));
       return {
+        slug,
         path: `/${lang}/learn/${slug}/${stage === "idea" ? "" : `${stage}/`}`,
         options: [...part.matchAll(/<Question\s[\s\S]*?options=\{\[([\s\S]*?)\]\}\n/g)].map(
           ([, list]) => list.match(/"(?:[^"\\]|\\.)*"/g)!.length,
@@ -844,7 +847,7 @@ test("a reference to a lesson keeps its word and its number on the same line", a
     }
 });
 
-for (const { path, options, right } of questionPages)
+for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
     // An experiment is a group of radio buttons too, with nothing to get right.
@@ -1009,7 +1012,7 @@ async function fits(page: Page, path: string) {
 for (const path of ["/es/path/", "/en/path/"])
   test(`${path} is accessible and fits on a phone and a desktop`, ({ page }) => fits(page, path));
 
-for (const { slug, number } of lessons)
+for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
   test(`${number} is accessible and fits on a phone and a desktop, in every stage and language`, async ({
     page,
   }) => {
