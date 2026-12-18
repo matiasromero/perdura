@@ -54,7 +54,7 @@ You stop repair 17 in three ways: you cancel it, you terminate it, or you cancel
   Canceling only interrupts the wait: the error leaves the function and the execution closes as Canceled. Only your `catch` cleans up, and here there is none.
 </Question>
 
-Before picking a case, decide how it closes and what stays reserved.
+All three are runs recorded on a real server. Before picking one, decide how it closes and what stays reserved.
 
 <Options ask="How is repair 17 stopped?">
   <Option name="Cancel">
@@ -92,8 +92,6 @@ Before picking a case, decide how it closes and what stays reserved.
 
   </Option>
 </Options>
-
-These runs were recorded on a real server.
 
 <Question
   ask="2. After a deploy, the code of repair 18 no longer matches its history, and it is stuck. You ask to cancel it. What happens?"
