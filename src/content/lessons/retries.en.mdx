@@ -182,6 +182,7 @@ When the service stops retrying, the Workflow gets an `ActivityFailure` with the
 - **Mark expected failures as `BENIGN`,** with `category` in `ApplicationFailure.create`. They are still retried, but the Worker logs them at DEBUG and they stay out of failure metrics.
 - **If the supplier says when to come back, use it.** On a 429 with `Retry-After`, throw the failure with `nextRetryDelay`. With `'30 seconds'`, attempt 2 started at 30 s; then the policy took over again.
 - **Alert on the number of attempts,** with a metric when `activityInfo().attempt` goes past 5. With failures marked `BENIGN`, a supplier outage makes no noise.
+- **If the supplier will be down for hours, pause the Activity** of each repair with `temporal activity pause` (Public Preview, <Lesson to="recover-from-a-bad-deploy" />): it is not retried until `unpause`. If `scheduleToCloseTimeout` runs out during the pause, the Workflow learns nothing until `unpause`, and then the Activity fails.
 - **Try your policy** in the <a href="https://docs.temporal.io/demos/activity-retry-simulator">retry simulator</a>: count the attempts in one hour with `maximumInterval` at 100 s and at 10 s.
 
 </Stage>

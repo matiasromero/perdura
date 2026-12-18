@@ -182,6 +182,7 @@ Cuando el servicio deja de reintentar, el Workflow recibe un `ActivityFailure` c
 - **Marca como `BENIGN` los fallos esperados,** con `category` en `ApplicationFailure.create`. Se reintentan igual, pero el Worker los registra en DEBUG y no suman a las métricas de fallos.
 - **Si el proveedor dice cuándo volver, úsalo.** Ante un 429 con `Retry-After`, lanza el fallo con `nextRetryDelay`. Con `'30 seconds'`, el intento 2 empezó a los 30 s; después siguió la política.
 - **Alerta por número de intentos,** con una métrica cuando `activityInfo().attempt` pasa de 5. Con los fallos `BENIGN`, un proveedor caído ya no hace ruido.
+- **Si el proveedor va a estar caído horas, pausa la Activity** de cada reparación con `temporal activity pause` (Public Preview, <Lesson to="recover-from-a-bad-deploy" />): no se reintenta hasta `unpause`. Si `scheduleToCloseTimeout` vence durante la pausa, el Workflow solo se entera con `unpause`, cuando la Activity falla.
 - **Prueba tu política** en el <a href="https://docs.temporal.io/demos/activity-retry-simulator">simulador de reintentos</a>: cuenta los intentos de una hora con `maximumInterval` de 100 s y de 10 s.
 
 </Stage>
