@@ -732,15 +732,15 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   );
 
   await page.goto("/es/learn/timeouts/practice/");
-  // A number followed by a word keeps its space, and so does code.
+  // A unit of time written as a word is a unit too. Code keeps its spaces.
   expect(await main.locator("p", { hasText: "vuelve a morir" }).textContent()).toBe(
-    `Alguien sube startToCloseTimeout a 1 minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3${nbsp}s.`,
+    `Alguien sube startToCloseTimeout a 1${nbsp}minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3${nbsp}s.`,
   );
   // In what a question asks and in its options.
   const first = page.getByRole("group").filter({ hasText: "¿cuándo empieza el intento 2?" });
   expect(await first.locator("label").allTextContents()).toEqual([
     `A los 4${nbsp}s, cuando hay otro Worker.`,
-    `A los 11${nbsp}s, igual que con 10 segundos.`,
+    `A los 11${nbsp}s, igual que con 10${nbsp}segundos.`,
     `A los 61${nbsp}s, cuando vence el minuto.`,
   ]);
   const second = page.getByRole("group").filter({ hasText: "¿Qué termina la Activity" });
@@ -789,7 +789,7 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
 
   await page.goto("/es/learn/continue-as-new/practice/");
   expect(await main.locator("p", { hasText: "las visitas llegan" }).textContent()).toContain(
-    `tarda 2 segundos en salir, y las visitas llegan cada 200${nbsp}ms. Esta`,
+    `tarda 2${nbsp}segundos en salir, y las visitas llegan cada 200${nbsp}ms. Esta`,
   );
 
   await page.goto("/es/learn/durable-timers/explanation/");
@@ -828,6 +828,161 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
     `16${nbsp}s of 2${nbsp}min`,
   );
   expect(await main.locator("p", { hasText: "died at" }).textContent()).toContain(`3${nbsp}s`);
+});
+
+test("a unit of time written as a word stays with its number, and what a number counts does not", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  // In a paragraph, the plural and the singular.
+  await page.goto("/es/learn/timeouts/");
+  expect(await main.locator("p", { hasText: "vio pasar" }).textContent()).toContain(
+    `vio pasar 10${nbsp}segundos sin respuesta. Esperó 1${nbsp}segundo más,`,
+  );
+  await page.goto("/en/learn/timeouts/");
+  expect(await main.locator("p", { hasText: "it saw" }).textContent()).toContain(
+    `it saw 10${nbsp}seconds go by with no answer. It waited 1 more second,`,
+  );
+  await page.goto("/en/learn/timeouts/practice/");
+  expect(await main.locator("p", { hasText: "dies again" }).textContent()).toContain(
+    `to 1${nbsp}minute, to avoid`,
+  );
+
+  // In a list.
+  await page.goto("/es/learn/durable-execution/recap/");
+  expect(await main.locator("li", { hasText: "Detén el Worker" }).textContent()).toContain(
+    `espera 30${nbsp}segundos y vuelve`,
+  );
+  await page.goto("/en/learn/durable-execution/recap/");
+  expect(await main.locator("li", { hasText: "Stop the Worker" }).textContent()).toContain(
+    `wait 30${nbsp}seconds and start`,
+  );
+
+  // In a note.
+  await page.goto("/es/learn/durable-timers/recap/");
+  expect(await page.getByRole("note").filter({ hasText: "WorkflowTaskTimedOut" }).textContent()).toContain(
+    `reservó la tarea 10${nbsp}segundos, el plazo`,
+  );
+  await page.goto("/en/learn/durable-timers/recap/");
+  expect(await page.getByRole("note").filter({ hasText: "WorkflowTaskTimedOut" }).textContent()).toContain(
+    `for 10${nbsp}seconds, the SDK's default`,
+  );
+
+  // In what a question asks, its options and its answer.
+  const question = {
+    es: {
+      ask: `La createQuote falsa de expired.test.ts ahora tarda 4${nbsp}segundos en responder. ¿Cuánto dura la prueba?`,
+      options: [
+        `Unos 4${nbsp}segundos más: durante la Activity, el tiempo es real.`,
+        `Lo mismo: el reloj salta también esos 4${nbsp}segundos.`,
+        `72${nbsp}horas: con una Activity lenta, el reloj ya no salta.`,
+      ],
+      answer: `Esos 4${nbsp}segundos no se saltan`,
+    },
+    en: {
+      ask: `The fake createQuote in expired.test.ts now takes 4${nbsp}seconds to answer. How long does the test take?`,
+      options: [
+        `About 4${nbsp}seconds longer: while the Activity runs, time is real.`,
+        `The same: the clock skips those 4${nbsp}seconds too.`,
+        `72${nbsp}hours: with a slow Activity, the clock stops jumping.`,
+      ],
+      answer: `Those 4${nbsp}seconds are not skipped`,
+    },
+  };
+  for (const lang of ["es", "en"] as const) {
+    await page.goto(`/${lang}/learn/test-days-in-seconds/recap/`);
+    const { ask, options, answer } = question[lang];
+    const group = page.getByRole("group").filter({ hasText: ask.slice(-20) });
+    expect(await group.locator("legend").textContent()).toBe(ask);
+    expect(await group.locator("label").allTextContents()).toEqual(options);
+    expect(await group.locator("[aria-live] p").textContent()).toContain(answer);
+  }
+
+  // A counted noun is not a unit: the line can still break before it.
+  await page.goto("/es/learn/architecture-review/explanation/");
+  expect(await main.locator("p", { hasText: "En una prueba" }).textContent()).toContain(
+    "dejó 22 Events y 3.132 bytes",
+  );
+  expect(await main.locator("li", { hasText: "Cada ejecución de un Schedule" }).textContent()).toBe(
+    "Cada ejecución de un Schedule: 3 Actions.",
+  );
+  await page.goto("/en/learn/architecture-review/explanation/");
+  expect(await main.locator("p", { hasText: "In one run" }).textContent()).toContain(
+    "left 22 Events and 3,132 bytes",
+  );
+});
+
+test("a calculation breaks only before a ×: no line starts with = or ends in a sign", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  await page.setViewportSize({ width: 390, height: 900 });
+  // Each calculation, and the lines its paragraph takes at 390 px.
+  const pages = [
+    {
+      path: "/es/learn/cloud-or-self-hosted/explanation/",
+      text: "Mil reparaciones",
+      calculations: [`4 ×${nbsp}1.000 ×${nbsp}30${nbsp}=${nbsp}120.000 Actions`],
+    },
+    {
+      path: "/en/learn/cloud-or-self-hosted/explanation/",
+      text: "A thousand repairs",
+      calculations: [`4 ×${nbsp}1,000 ×${nbsp}30${nbsp}=${nbsp}120,000 Actions`],
+    },
+    {
+      path: "/es/learn/architecture-review/explanation/",
+      text: "200 sucursales",
+      // A word that starts like a unit is not one.
+      calculations: [`200 sucursales`, `4 ×${nbsp}1.000 ×${nbsp}30${nbsp}=${nbsp}120.000 por mes`],
+    },
+    {
+      path: "/es/learn/architecture-review/explanation/",
+      text: "Un panel",
+      calculations: [
+        `1.000 ×${nbsp}10${nbsp}=${nbsp}10.000 abiertas`,
+        `10.000 ×${nbsp}24 ×${nbsp}30${nbsp}=${nbsp}7.200.000 Actions`,
+      ],
+    },
+    {
+      path: "/es/learn/architecture-review/explanation/",
+      text: "En una prueba",
+      calculations: [`0,0313 ×${nbsp}744${nbsp}horas ×${nbsp}0,042${nbsp}≈${nbsp}0,98${nbsp}USD`],
+    },
+    {
+      path: "/en/learn/architecture-review/explanation/",
+      text: "A dashboard",
+      calculations: [
+        `1,000 ×${nbsp}10${nbsp}=${nbsp}10,000 are open`,
+        `10,000 ×${nbsp}24 ×${nbsp}30${nbsp}=${nbsp}7,200,000 Actions`,
+      ],
+    },
+    {
+      path: "/en/learn/architecture-review/explanation/",
+      text: "In one run",
+      calculations: [`0.0313 ×${nbsp}744${nbsp}hours ×${nbsp}0.042${nbsp}≈${nbsp}0.98${nbsp}USD`],
+    },
+  ];
+  for (const { path, text, calculations } of pages) {
+    await page.goto(path);
+    const paragraph = main.locator(":is(p, li)", { hasText: text }).last();
+    const content = (await paragraph.textContent())!;
+    for (const calculation of calculations) expect(content, path).toContain(calculation);
+    // Where each line ends, measured on the screen.
+    const lines = await linesOf(paragraph);
+    expect(lines.join(""), path).toBe(content);
+    expect(lines.filter((line) => /^[=≈]|[×=≈]\s*$/.test(line)), path).toEqual([]);
+    // At this width each of them does break, and before a sign.
+    expect(lines.filter((line) => line.startsWith(`×${nbsp}`)).length, path).toBeGreaterThan(0);
+  }
+
+  // The answer of a question.
+  for (const [lang, calculation] of [
+    ["es", `10.000 ×${nbsp}30 ×${nbsp}3${nbsp}=${nbsp}900.000.`],
+    ["en", `10,000 ×${nbsp}30 ×${nbsp}3${nbsp}=${nbsp}900,000.`],
+  ]) {
+    await page.goto(`/${lang}/learn/architecture-review/recap/`);
+    expect(await main.locator("fieldset p", { hasText: "×" }).textContent()).toContain(calculation);
+  }
 });
 
 test("a reference to a lesson keeps its word and its number on the same line", async ({
