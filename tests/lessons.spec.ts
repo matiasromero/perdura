@@ -203,6 +203,10 @@ test("the way on is a button in even lines, solid unless a simulator leads, and 
           expect(below(back), where).toBe(true);
           if (path.y !== back.y) expect(path.x, where).toBe(back.x);
         } else expect(path.y, where).toBe(back.y);
+        // And apart: at least a rem between them across, and most of one down.
+        if (path.y === back.y)
+          expect(path.x - (back.x + back.width), where).toBeGreaterThanOrEqual(16);
+        else expect(path.y - (back.y + back.height), where).toBeGreaterThanOrEqual(12);
       }
     }
 });
@@ -1967,6 +1971,33 @@ test("a cell of words does not end in a line of one word, and takes no more line
     const lines = await linesOf(main.locator("table :is(th, td)", { hasText: text }));
     expect(lines.length, text).toBe(2);
     expect(lines[1].trim(), text).toContain(" ");
+  }
+});
+
+test("the cells of a table sit closer on a phone than on a wider screen", async ({ page }) => {
+  // There each cell holds a few words a line, and every pixel of a gap is one
+  // its words do not have. The room between where the words of a cell may end
+  // and the next cell: a block put in a cell fills the room its words have.
+  const gaps = () =>
+    page.getByRole("main").locator("table tr > :not(:last-child)").evaluateAll((cells) =>
+      cells.map((cell) => {
+        const probe = cell.appendChild(document.createElement("div"));
+        const { right } = probe.getBoundingClientRect();
+        probe.remove();
+        return Math.round(cell.nextElementSibling!.getBoundingClientRect().left - right);
+      }),
+    );
+  await page.goto("/es/learn/idempotency/");
+  for (const [width, gap] of [
+    [320, 8],
+    [480, 8],
+    [481, 12],
+    [1440, 12],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    const found = await gaps();
+    expect(found.length, `at ${width}px`).toBeGreaterThan(5);
+    expect(new Set(found), `at ${width}px`).toEqual(new Set([gap]));
   }
 });
 
