@@ -379,7 +379,14 @@ export const levels = [
         slug: "namespaces-and-task-queues",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["best-practices/managing-namespace", "task-queue"],
+        sources: [
+          "best-practices/managing-namespace",
+          "namespaces",
+          "task-queue",
+          "best-practices/multi-tenant-patterns",
+          "design-patterns/worker-specific-taskqueue",
+          "cloud/api-keys",
+        ],
       },
       {
         slug: "nexus",

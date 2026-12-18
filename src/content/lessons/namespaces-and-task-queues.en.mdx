@@ -1,23 +1,185 @@
 <Stage name="idea">
 
-<h2 id="pending">Pending</h2>
+<h2 id="twelve">Twelve Namespaces for three teams</h2>
+
+The workshop has grown. Three teams, Repairs, Parts and Billing, maintain six services, and there are two environments: testing and production. In a meeting, someone proposes a Namespace per service and per environment: twelve.
+
+Before counting them, ask two questions:
+
+- **Who can see and touch these executions?** The **Namespace** answers that. Each one has its own Workflow Ids, list of executions and permissions.
+- **Which machines run this work?** The **Task Queue** answers that. Each Worker polls one queue and gets only what was requested on it.
+
+<h2 id="start">One Namespace per environment, one queue per kind of work</h2>
+
+The documentation recommends starting with one Namespace per use case and environment, and splitting by domain when a team needs its own permissions. The workshop is one use case: two Namespaces, with one queue per kind of work in each; here, one per team. Twelve would mean twelve sets of permissions, alerts and limits.
+
+<Diagram>
+  <Programs>
+    <Program name="Repairs Worker">
+      Runs `repairWorkflow` and `createQuote`.
+      <Call>“Any work on the repairs queue?”</Call>
+    </Program>
+    <Program name="Parts Worker">
+      Runs `orderPart`, with the supplier's key.
+      <Call>“Any work on the parts queue?”</Call>
+    </Program>
+    <Program name="Billing Worker">
+      Runs the charges, with the bank's key.
+      <Call>“Any work on the billing queue?”</Call>
+    </Program>
+  </Programs>
+  <Service>
+    <Piece name="workshop-prd">Production, with the queues `repairs`, `parts` and `billing`. All three Workers connect here.</Piece>
+    <Piece name="workshop-dev">Testing: other executions and other queues with the same names, which the production Workers never see.</Piece>
+  </Service>
+</Diagram>
+
+A single Workflow uses two queues: it runs on the Repairs Worker, and `taskQueue` sends `orderPart` to the Parts Worker.
+
+<ExampleCode file="namespaces-and-task-queues/workflows.ts" only="orderPart" />
+
+**A new team needs its own queue. It needs its own Namespace when the others must not see or touch its executions.**
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pending</h2>
+<h2 id="decide">A queue, a Namespace, or neither</h2>
+
+Decide each case before you see the answer.
+
+<Question
+  ask="1. Diagnosis becomes a new service that can only run on the machines with a GPU. What is the least it needs?"
+  options={["Its own Namespace.", "Its own Task Queue.", "Nothing new."]}
+  right={2}
+>
+  A Namespace does not pick machines: the Temporal Service hands each task to the Worker that polls its queue. A `diagnosis` queue that only the GPU Workers poll sends the work there.
+</Question>
+
+<Question
+  ask="2. The nightly tests use `workshop-prd` with a queue of their own, `repairs-test`. One starts `repair-17` while the real repair 17 is still open. What happens?"
+  options={["It starts: the test uses another queue.", "It fails: that Id is already open.", "It takes over the real one: same Id."]}
+  right={2}
+>
+  A Workflow Id is unique in the Namespace, whatever the queue: the start ends with <code>WorkflowExecution<wbr />AlreadyStarted<wbr />Error</code>. With another Id, it could still see and cancel the real ones.
+</Question>
+
+<Question
+  ask="3. So that Repairs cannot cancel its charges, Billing moves its Worker to a Namespace of its own, `workshop-billing-prd`. `repairWorkflow` still starts the charge as a Child Workflow on the `billing` queue. What happens?"
+  options={["The Billing Worker runs it, in `workshop-billing-prd`.", "The start fails with an error.", "It waits, with no error."]}
+  right={3}
+>
+  The Child Workflow is created in its parent's Namespace, on a `billing` queue that nobody polls anymore. In one run, the charge `charge-50` stayed `Running` in `workshop-prd`, with no error.
+</Question>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pending</h2>
+<h2 id="separates">The Namespace separates who sees, the queue separates who runs</h2>
+
+<table>
+  <caption>What another Namespace and another Task Queue keep apart</caption>
+  <thead>
+    <tr>
+      <th scope="col">What</th>
+      <th scope="col">Namespace</th>
+      <th scope="col">Task Queue</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Workflow Ids</th>
+      <td>Yes</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">The list of executions</th>
+      <td>Yes</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Permissions</th>
+      <td>Yes</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">The Retention Period</th>
+      <td>Yes</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Which Workers run the work</th>
+      <td>No</td>
+      <td>Yes</td>
+    </tr>
+  </tbody>
+</table>
+
+A queue lives inside its Namespace: the `billing` queue in `workshop-prd` and the one in `workshop-billing-prd` are two queues. That is why the charge waited.
+
+Permissions go by Namespace: in Temporal Cloud, whoever can write to one can cancel any of its Workflows; on self-hosted, the Authorizer you configure on the server decides, and without one everything is allowed. A Namespace does not separate machines: on self-hosted, all of them share servers and a database.
+
+<h2 id="cost">Every Namespace has a cost</h2>
+
+- **Operations.** Each one brings its own permissions, credentials, alerts and limits.
+- **Calls.** In TypeScript, a Workflow starts Child Workflows and sends Signals only within its own Namespace. Its way to another one is Nexus (<Lesson to="nexus" />).
+
+Start with few. Split a Namespace when a sign from the official guide shows up: one workload uses up the actions-per-second limit it shares with the others, a team needs other credentials, or a customer demands more separation.
+
+<h2 id="queue">Another queue costs little</h2>
+
+A Task Queue is created by using it, so a misspelled name gives no error, only a wait (<Lesson to="who-does-what" />). Put work on another queue when it needs:
+
+- **Other machines, other credentials, or another deploy schedule.**
+- **Not to tie up other work's Workers.** In one run, with a Worker that takes at most 2 Activities at a time, two 10 s `orderPart` calls delayed a customer text on the same queue by 10 s.
+- **One specific machine,** because the file is on its disk: a queue per Worker, with a short `scheduleToStartTimeout` (<Lesson to="timeouts" />) and kept out of Worker Versioning (<Lesson to="worker-versioning" />).
+
+With many customers, the guide recommends a single queue with Fairness (<Lesson to="volume" />). A Namespace per customer is only for the few who demand their own credentials.
+
+<h2 id="production">In production</h2>
+
+- **Create Namespaces with code, with lowercase names:** `<use-case>-<environment>`, such as `workshop-prd`, and `<use-case>-<domain>-<environment>` when you split by domain, such as `workshop-billing-prd`. The name cannot be changed. In Cloud, turn on deletion protection in production.
+- **Write down the owner of each queue:** who deploys its Workers, and who answers when its backlog grows.
+- **In Cloud, connect each service with its own Service Account,** never as a person, with its API key in a secret. Keys expire: check that the new one connects before you retire the old one.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pending</h2>
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="A large customer, a chain of stores, demands that nobody outside its contract can see its repairs. What solves it?"
+  options={["A Namespace for that customer.", "A queue for that customer.", "A prefix on its Workflow Ids."]}
+  right={1}
+>
+  Who sees executions is decided per Namespace. With a queue or a prefix, its repairs stay in the same list, with the same permissions.
+</Question>
+
+<Question
+  ask="Billing wants to deploy on Fridays and Repairs on Mondays. What is the least they need?"
+  options={["A Namespace for each team.", "A queue for each team, with its own Workers.", "To deploy both on the same day."]}
+  right={2}
+>
+  What gets deployed is Workers. With one queue per team, each one restarts its own without touching the other's.
+</Question>
+
+<h2 id="run">Try it on your machine</h2>
+
+It is optional, and easier on a computer. The project is in <Repository path="examples/namespaces-and-task-queues">examples/namespaces-and-task-queues</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go into that folder and run `npm install`. Start the server with `temporal server start-dev --namespace workshop-prd --namespace workshop-dev`.
+2. Start the two Workers of `workshop-prd`, each in its own terminal: `node worker.ts` and `node parts-worker.ts`.
+3. In another terminal, run `node client.ts workshop-prd 17` and `node client.ts workshop-dev 17`. Both start `repair-17`, with no error.
+4. Run `temporal workflow list --namespace workshop-dev`. That `repair-17` is still `Running`: nobody polls `repairs` in that Namespace.
+5. Stop the Parts Worker with Ctrl+C and run `node client.ts workshop-prd 18`. `temporal workflow describe --workflow-id repair-18 --namespace workshop-prd` shows `orderPart` under `Pending Activities`.
+6. Start the Parts Worker again: it prints `orderPart 18`, and the repair completes.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. The Namespace decides who sees and touches executions. The Task Queue decides which Workers run them.
+2. Another queue costs little. Another Namespace brings its own permissions and alerts, and a Workflow reaches it through Nexus, not with a Child Workflow.
+3. Start with one Namespace per use case and environment, and one queue per kind of work, with its owner.
 
 </Stage>
