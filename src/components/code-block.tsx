@@ -86,13 +86,13 @@ function piecesOf(line: string, room: number) {
     pieces.slice(0, at + call + 2).join("").length <= room
   )
     pieces.splice(at, 2, ` ${run[0]}`);
-  // The longest of what goes down whole: a piece, or a keyword after a space
-  // where the line may break with the piece after it. A keyword after another
-  // stays on the line above. The first piece never starts a line below; an
-  // empty line has none.
+  // The longest of what goes down whole: a piece, or a keyword with the piece
+  // after it. The first piece never starts a line below; an empty line has none.
   const longest = Math.max(
     0,
     ...pieces.map((piece, index) =>
+      // A keyword counts with its piece only after a space where the line may
+      // break: one after another keyword stays on the line above.
       index
         ? pieces.slice(index, index + (lone.test(piece) && !pieces[index - 1].trim() ? 2 : 1)).join("")
             .length

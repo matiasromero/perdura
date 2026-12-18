@@ -38,7 +38,8 @@ export const phoneCode = (page: Page) =>
           range.setEnd(text, index + 1);
           const rect = range.getClientRects()[0];
           // A space that collapses where a row ends has no box: it is still
-          // text of that row.
+          // text of that row. Any other character must be drawn.
+          if (!rect && text.textContent![index] !== " ") continue;
           if (rect && rect.top - top > 4) rows.push({ text: "", left: Math.round(rect.left) });
           top = rect?.top ?? top;
           rows[rows.length - 1].text += text.textContent![index];
