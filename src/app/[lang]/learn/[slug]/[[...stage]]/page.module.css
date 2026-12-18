@@ -70,7 +70,7 @@
 }
 
 .lesson > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
-  padding: 0.1em 0.3em;
+  padding: 0.1em 0.25em;
   border-radius: 3px;
   background: var(--tint);
   font-size: 0.9375em;
