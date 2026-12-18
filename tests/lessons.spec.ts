@@ -1346,14 +1346,15 @@ test("the comma or the full stop after a name in code goes with it to the next l
   const lines = async (box: Locator) => (await linesOf(box)).map((line) => line.trim());
   const punctuation = async (box: Locator) => (await lines(box)).filter((line) => /^[,.;:]/.test(line));
   // Makes a box as wide as the name it begins with: the name fills its line.
+  // The name is measured on one line, since where it lies it may take two.
   const asWideAs = (box: Locator, name: string) =>
     box.evaluate((box, name) => {
       const code = [...box.querySelectorAll("code")].find((code) => code.textContent === name)!;
-      Object.assign(box.style, {
-        display: "block",
-        boxSizing: "content-box",
-        width: `${code.getBoundingClientRect().width}px`,
-      });
+      const all = [code, ...code.querySelectorAll("span")];
+      for (const element of all) element.style.whiteSpace = "nowrap";
+      const width = code.getBoundingClientRect().width;
+      for (const element of all) element.style.whiteSpace = "";
+      Object.assign(box.style, { display: "block", boxSizing: "content-box", width: `${width}px` });
     }, name);
 
   // In a paragraph, where the name ended its line and the comma began the next.
@@ -1369,11 +1370,12 @@ test("the comma or the full stop after a name in code goes with it to the next l
   const alert = main.locator("table td", { hasText: "NonDeterminismError" });
   expect(await punctuation(alert)).toEqual([]);
 
-  // A name as wide as its cell: its last part goes to the next line with the comma.
+  // A name as wide as its cell: its last part goes to the next line with the
+  // comma, where the comma used to start that line alone.
   await page.goto("/en/learn/test-days-in-seconds/explanation/");
   const cell = main.locator("table td", { hasText: "MockActivityEnvironment, no server" });
   await asWideAs(cell, "MockActivityEnvironment");
-  expect(await lines(cell)).toEqual(["MockActivity", "Environment,", "no server"]);
+  expect(await lines(cell)).toEqual(["MockActivity", "Environment, no server"]);
   // In a list, a name of one part keeps its comma, though it has no room for it.
   await page.goto("/en/learn/child-workflows/explanation/");
   const item = main.locator("li", { hasText: "TERMINATE, the default:" });
