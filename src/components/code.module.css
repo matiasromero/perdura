@@ -1,0 +1,9 @@
+/* A line breaks between two parts of a name only when nothing else on it can:
+   no part is cut, and a name that fits moves to the next line whole. */
+.name {
+  overflow-wrap: anywhere;
+}
+
+.name > span {
+  white-space: nowrap;
+}

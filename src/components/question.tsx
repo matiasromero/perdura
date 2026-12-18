@@ -1,14 +1,17 @@
 import { useId, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
+import { breakable } from "./code";
 import styles from "./question.module.css";
 import { withUnits } from "./units";
 
-// Names between backticks are set as code. The words around them keep each
-// number with its unit.
+// Names between backticks are set as code, which breaks only between its parts.
+// The words around them keep each number with its unit.
 export const withCode = (text: string) =>
   text
     .split("`")
-    .map((part, index) => (index % 2 ? <code key={index}>{part}</code> : withUnits(part)));
+    .map((part, index) =>
+      index % 2 ? <code key={index}>{breakable(part)}</code> : withUnits(part),
+    );
 
 // Choosing an option shows the answer. Plain radio buttons and CSS: it works
 // before, or without, JavaScript.

@@ -2,6 +2,7 @@ import type { MDXContent } from "mdx/types";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { breakable } from "@/components/code";
 import { EventHistory } from "@/components/event-history";
 import {
   chargeVersions,
@@ -53,18 +54,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: alternates(lang, lessonPath(slug, stage)),
   };
 }
-
-// A flag or a name with a hyphen in it moves to the next line in one piece.
-const whole = (code: string) =>
-  code.split(/(\S*-\S*)/).map((part, index) =>
-    index % 2 ? (
-      <span key={index} className={styles.whole}>
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
 
 // What a lesson can use in its MDX, besides plain Markdown.
 const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanation: string) => ({
@@ -133,7 +122,7 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   pre: (props: ComponentProps<"pre">) => <pre tabIndex={0} {...props} />,
   // A block has a language and keeps its lines as they are.
   code: ({ className, children }: { className?: string; children: string }) => (
-    <code className={className}>{className ? children : whole(children)}</code>
+    <code className={className}>{className ? children : breakable(children)}</code>
   ),
 });
 

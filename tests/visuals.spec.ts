@@ -541,8 +541,9 @@ test("the programs of a drawing line up, row by row", async ({ page }) => {
 test("a flag moves to the next line in one piece", async ({ page }) => {
   await page.goto("/es/learn/who-does-what/recap/");
   const steps = page.locator("main ol code");
-  // Only what has a hyphen in it, and all of it. The rest wraps at its spaces.
-  await expect(steps.locator("span")).toHaveText([
+  // Each name with a hyphen in it, and all of it. The rest wraps at its spaces.
+  const flags = steps.locator(":scope > span", { hasText: "-" });
+  await expect(flags).toHaveText([
     "start-dev",
     "--workflow-id",
     "repair-18",
@@ -554,10 +555,9 @@ test("a flag moves to the next line in one piece", async ({ page }) => {
   );
   for (const width of [320, 390, 560, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const lines = await steps.locator("span").evaluateAll((flags) =>
-      flags.map((flag) =>
-        Math.round(flag.getBoundingClientRect().height / parseFloat(getComputedStyle(flag).lineHeight)),
-      ),
+    // The lines each one takes: its boxes, and those of its parts, by their tops.
+    const lines = await flags.evaluateAll((flags) =>
+      flags.map((flag) => new Set([...flag.getClientRects()].map(({ top }) => Math.round(top))).size),
     );
     expect(lines, `at ${width}px`).toEqual([1, 1, 1, 1, 1]);
   }

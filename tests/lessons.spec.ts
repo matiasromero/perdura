@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
@@ -699,10 +699,14 @@ test("a flag in a sentence is not cut at its hyphens, and a block of code is lef
   await page.goto("/es/learn/read-an-event-history/recap/");
   const command = page.getByRole("main").locator("li code", { hasText: /repair-phone$/ });
   await expect(command).toHaveText("temporal workflow show --workflow-id repair-phone");
-  // Only the words with a hyphen are held together, each one whole.
-  await expect(command.locator("span")).toHaveText(["--workflow-id", "repair-phone"]);
-  for (const word of await command.locator("span").all())
-    await expect(word).toHaveCSS("display", "inline-block");
+  // Each name is held together, and the spaces between them are left free.
+  await expect(command.locator(":scope > span")).toHaveText([
+    "temporal",
+    "workflow",
+    "show",
+    "--workflow-id",
+    "repair-phone",
+  ]);
 
   await page.goto("/es/learn/continue-as-new/recap/");
   const block = page.locator("pre", { hasText: "--dynamic-config-value" });
@@ -845,6 +849,82 @@ test("a reference to a lesson keeps its word and its number on the same line", a
       expect(lines.length).toBeGreaterThan(0);
       expect(lines, `${lang} at ${width}px`).toEqual(lines.map(() => 1));
     }
+});
+
+// The lines an element's text takes on the screen, one character at a time.
+const linesOf = (element: Locator) =>
+  element.evaluate((code) => {
+    const lines: string[] = [];
+    let top = -Infinity;
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    for (let text = walker.nextNode(); text; text = walker.nextNode())
+      for (let index = 0; index < text.textContent!.length; index++) {
+        const range = document.createRange();
+        range.setStart(text, index);
+        range.setEnd(text, index + 1);
+        const rect = range.getClientRects()[0];
+        if (!rect) continue;
+        if (rect.top - top > 4) lines.push("");
+        top = rect.top;
+        lines[lines.length - 1] += text.textContent![index];
+      }
+    return lines;
+  });
+
+test("a name in code moves to the next line in one piece, and one longer than the line breaks between its parts", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  const code = (text: string) => main.locator("code").filter({ hasText: new RegExp(`^${text}$`) });
+  await page.setViewportSize({ width: 320, height: 900 });
+
+  // In a paragraph: before a capital, and not at the last letter that fits.
+  await page.goto("/es/learn/timeouts/explanation/");
+  expect(await linesOf(code("workflowExecutionTimeout"))).toEqual(["workflowExecution", "Timeout"]);
+  // Nothing is added to what is copied.
+  expect(await code("workflowExecutionTimeout").textContent()).toBe("workflowExecutionTimeout");
+
+  // After a dot, an underscore and an equals sign, and before a hyphen.
+  await page.goto("/es/learn/retries/explanation/");
+  expect(await linesOf(code("ApplicationFailure.create"))).toEqual(["ApplicationFailure.", "create"]);
+  await page.goto("/es/learn/replay-and-determinism/explanation/");
+  expect(await linesOf(code("temporal_workflow_task_execution_failed"))).toEqual([
+    "temporal_workflow_task_",
+    "execution_failed",
+  ]);
+  await page.goto("/es/learn/cloud-or-self-hosted/explanation/");
+  expect(await linesOf(code("TEMPORAL_CONFIG_FILE=temporal.toml"))).toEqual([
+    "TEMPORAL_CONFIG_FILE=",
+    "temporal.toml",
+  ]);
+  await page.goto("/es/learn/find-and-follow/explanation/");
+  expect(await linesOf(code("@temporalio/interceptors-opentelemetry"))).toEqual([
+    "@temporalio/interceptors",
+    "-opentelemetry",
+  ]);
+
+  // In the options of a question.
+  await page.goto("/es/learn/find-and-follow/practice/");
+  expect(await linesOf(code("TemporalReportedProblems"))).toEqual(["TemporalReported", "Problems"]);
+
+  // A command breaks at its spaces, and a flag stays whole, its two hyphens too.
+  await page.goto("/es/learn/read-an-event-history/recap/");
+  expect(
+    await linesOf(code("temporal workflow show --workflow-id repair-tablet --detailed")),
+  ).toEqual(["temporal workflow", "show --workflow-id", "repair-tablet", "--detailed"]);
+
+  // A name that fits in a line is not cut at its hyphen, in what a question asks.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/es/learn/idempotency/recap/");
+  const second = page.getByRole("group").filter({ hasText: "¿Cuántos cobros hay?" });
+  expect(await linesOf(second.locator("legend code", { hasText: "charge-17" }))).toEqual([
+    "charge-17",
+  ]);
+
+  // On a wide screen, a name is one piece on its line.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/es/learn/timeouts/explanation/");
+  expect(await linesOf(code("workflowExecutionTimeout"))).toEqual(["workflowExecutionTimeout"]);
 });
 
 for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))
