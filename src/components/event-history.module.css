@@ -7,14 +7,19 @@
   color: var(--saved-text);
   font-weight: 450;
   letter-spacing: 0.005em;
+  container-type: inline-size;
   --room: var(--lines);
+  --type: var(--longest);
 }
 
-/* Each history leaves the room for the lines it needs. Among the options of a
-   group, which a question is not, it leaves the room the history of its lesson
-   that needs most does: changing the option moves no column. */
+/* Each history leaves the room for the lines it needs, and its names are as
+   wide as its longest. Among the options of a group, which a question is not,
+   it leaves the room the history of its lesson that needs most does, and its
+   names are as wide as the longest of the lesson: changing the option moves no
+   column. */
 :global(fieldset:not(:has([data-right]))) .history {
   --room: var(--lesson-lines);
+  --type: var(--lesson-type);
 }
 
 .history figcaption {
@@ -52,10 +57,23 @@
   text-align: right;
 }
 
-/* A name too long for the column breaks near its middle, not at its last word. */
+/* As narrow as the names allow. On a phone, a name too long for its line
+   breaks near its middle, not at its last word. */
 .history td:nth-child(2) {
-  width: 17.5rem;
+  width: 1px;
   text-wrap: balance;
+}
+
+/* Wider than a phone, the name of each Event is on one line: as wide as the
+   longest, --type characters, each with the spacing it inherits, 0.005em of
+   the body's 1.125rem, and a pixel to spare, or it would break where a phone
+   may break it. */
+@media (width > 40rem) {
+  .history td:nth-child(2):not([colspan]) code {
+    display: inline-block;
+    min-width: calc(var(--type) * (1ch + 0.005625rem) + 1px);
+    white-space: nowrap;
+  }
 }
 
 .history code {
@@ -117,6 +135,29 @@
   border-top: 1px solid var(--saved-divider);
   color: var(--saved-text-secondary);
   font-size: 0.9375rem;
+}
+
+/* In a narrower history, the cells are as close as on a phone, so that the
+   longest names leave the sentence room to read. */
+@container (width < 45rem) {
+  .history :is(th, td) {
+    padding-right: 0.75rem;
+  }
+
+  .history :is(th, td):first-child {
+    width: 2.75rem;
+    padding-left: 0.75rem;
+  }
+
+  .history[data-explained] :is(th, td):first-child {
+    width: calc(3rem + var(--room) * 0.75rem);
+    padding-left: calc(0.875rem + var(--room) * 0.75rem);
+  }
+
+  .lines {
+    left: 0.625rem;
+    gap: 0.25rem;
+  }
 }
 
 @media (max-width: 40rem) {

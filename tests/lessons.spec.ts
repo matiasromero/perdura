@@ -1266,6 +1266,39 @@ test("the histories of a group of options keep their columns where the others ha
   expect(Math.abs((await run(/primera/)) - (await run(/segunda/)) - 12)).toBeLessThanOrEqual(1);
 });
 
+test("beside a phone, the name of each Event is on one line, as wide as the longest of its lesson", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  for (const width of [1440, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The first has the longest name of the site, WorkflowExecutionCancelRequested.
+    for (const [path, ask] of [
+      ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
+      ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
+    ]) {
+      await page.goto(path);
+      const group = page.getByRole("group", { name: ask });
+      const says = [];
+      for (const radio of await group.getByRole("radio").all()) {
+        await radio.check();
+        const rows = group.locator("figure:visible tbody tr");
+        for (const name of await rows.locator("td:nth-child(2):not([colspan]) code").all())
+          expect(await linesOf(name), `at ${width}px`).toEqual([await name.textContent()]);
+        // What it says starts where it does in the other options.
+        says.push(await rows.first().locator("td").last().evaluate((cell) => cell.getBoundingClientRect().left));
+      }
+      for (const x of says) expect(Math.abs(x - says[0]), `${path} at ${width}px`).toBeLessThanOrEqual(1);
+    }
+  }
+  await page.goto("/es/learn/cancel-or-terminate/practice/");
+  const longest = main.locator("figure:visible code", { hasText: /^WorkflowExecutionCancelRequested$/ });
+  expect(await linesOf(longest)).toEqual(["WorkflowExecutionCancelRequested"]);
+  // On a phone it still breaks between its words.
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await linesOf(longest)).toEqual(["WorkflowExecution", "CancelRequested"]);
+});
+
 test("a short name in code stays whole in a table on a wide screen, and a long one breaks between its parts", async ({
   page,
 }) => {

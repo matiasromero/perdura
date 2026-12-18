@@ -137,7 +137,9 @@ export function EventHistory({
       style={
         {
           "--lines": open.length,
+          "--longest": Math.max(...events.map(({ type }) => type.length)),
           "--lesson-lines": Math.max(...others.map((events) => linesOf(events).open.length)),
+          "--lesson-type": Math.max(...others.flat().map(({ type }) => type.length)),
         } as CSSProperties
       }
     >
