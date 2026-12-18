@@ -74,11 +74,13 @@
 }
 
 /* With pieces, the programs share their rows: name, sentence, call and pieces.
-   The pieces line up, to be compared, and what is left over goes under them. */
+   Pieces in the same place start together; a shorter program keeps the space
+   between its pieces, and what is left over in each goes under its last piece. */
 @supports (grid-template-rows: subgrid) {
   @media (width > 40rem) {
     /* The rows of each program are the rows of all: no gap between them. Room
-       for nine pieces: a row with nothing in it takes no height. */
+       for nine pieces: a row with nothing in it takes no height. A tenth would
+       be drawn over the ninth. */
     .programs:has(> .worker > div > dd > .group > *) {
       grid-template-rows: repeat(12, auto);
       row-gap: 0;
@@ -109,12 +111,6 @@
       row-gap: 0;
     }
 
-    /* Each piece fills its row: what is left over goes under its words. */
-    .programs:has(> .worker + .worker) > .worker > div > dd > .group > div {
-      display: grid;
-      grid-template-rows: auto 1fr;
-    }
-
     .programs:has(> .worker + .worker) > .worker > div > dd > .group > * + * {
       margin-top: 1.25rem;
     }
@@ -131,6 +127,11 @@
 @media (max-width: 40rem) {
   .programs {
     grid-auto-flow: row;
+  }
+
+  /* Stacked, nothing above lines up with the band: the wider gap of before. */
+  .group {
+    column-gap: clamp(2rem, 5vw, 4rem);
   }
 
   /* Only the last one touches the line. */
@@ -168,12 +169,16 @@
 }
 
 /* As many columns as pieces, up to three, so that they line up with as many
-   programs above. Four would leave one alone on a row: two rows of two. */
-@media (width > 40rem) {
+   programs above. Four would leave one alone on a row: two rows of two. Three
+   only where a third of the band holds a name like reserve-repair-17 whole,
+   with the comma after it. */
+@media (width > 45rem) {
   .saved .group {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
 
+@media (width > 40rem) {
   .saved .group:has(> :nth-child(2):last-child, > :nth-child(4):last-child) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

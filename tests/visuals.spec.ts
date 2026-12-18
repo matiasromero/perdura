@@ -581,13 +581,18 @@ test("the programs of a drawing line up, row by row", async ({ page }) => {
       );
       for (const program of [0, 1])
         near(groups[program].y, calls[program].y + calls[program].height + gap);
-      // What is left over goes under the last piece, not between them.
+      // The second pieces start together too, so the Worker whose first piece
+      // is shorter has more room between them. What is left over goes under the
+      // last piece, not between them: in the other Worker the second piece
+      // follows the first as it always did, 1.25rem under its words.
       const between = (program: Locator) =>
         Promise.all([
           bottom(part(program, "dl > div").first().locator("dd")),
           box(part(program, "dl > div").nth(1).locator("dt")),
-        ]).then(([above, below]) => below.y - above);
-      near(await between(second), await between(first));
+        ]).then(([above, below]) => ({ y: below.y, gap: below.y - above }));
+      const [one, two] = [await between(first), await between(second)];
+      near(two.y, one.y);
+      near(Math.min(one.gap, two.gap), 20);
 
       // Every box still rests on the line.
       const line = (await box(drawing.locator(":scope > div").last())).y;
@@ -657,6 +662,13 @@ test("the columns of the service start where the programs above them do", async 
       near(pieces[0].left, boxes[0]);
       near(pieces[1].left, boxes[1]);
     }
+  // Stacked, below 40rem, nothing above lines up with the band: it keeps the
+  // wider gap of before, so at 624 px its two pieces still take a row each.
+  await page.setViewportSize({ width: 624, height: 900 });
+  await page.goto("/es/learn/durable-execution/");
+  const stacked = (await columns(page)).pieces;
+  expect(stacked).toHaveLength(2);
+  near(stacked[1].left, stacked[0].left);
 });
 
 test("the arrow of a call sits beside its first line", async ({ page }) => {
@@ -707,15 +719,10 @@ test("the pieces of programs side by side line up, row by row", async ({ page })
       expect(first).toHaveLength(3);
       expect(second).toHaveLength(3);
       for (const row of [0, 1, 2]) near(second[row].y, first[row].y);
-      // As far apart as before: the room left over goes under the words.
-      const gap = (pieces: { y: number; height: number }[]) =>
-        pieces[1].y - (pieces[0].y + pieces[0].height);
-      near(gap(first), 20);
-      near(gap(second), 20);
       // Where the words of a piece end: their lines, not the box that holds them.
-      const words = (index: number) =>
+      const words = (index: number, row = 0) =>
         pieces(index)
-          .first()
+          .nth(row)
           .locator("dd > span")
           .evaluate((said) => {
             const range = document.createRange();
@@ -726,11 +733,14 @@ test("the pieces of programs side by side line up, row by row", async ({ page })
       expect(supplier).toHaveLength(1);
       near(supplier[0].y, first[0].y);
       expect(supplier[0].y + supplier[0].height - (await words(2))).toBeLessThan(10);
-      // Nor does it push the Workers' second row down: that row starts right
-      // under the longer of their first pieces.
-      const under = second[1].y - 20 - Math.max(await words(0), await words(1));
-      expect(under).toBeGreaterThanOrEqual(0);
-      expect(under).toBeLessThan(10);
+      // Nor does it push the Workers' rows down: each starts right under the
+      // longer of the two pieces above it, as far as pieces always were apart.
+      for (const row of [0, 1]) {
+        const longer = Math.max(await words(0, row), await words(1, row));
+        const under = second[row + 1].y - 20 - longer;
+        expect(under).toBeGreaterThanOrEqual(0);
+        expect(under).toBeLessThan(10);
+      }
     }
 });
 
@@ -747,12 +757,40 @@ test("the pieces of the service fill their rows, with none alone", async ({ page
     near(four[2].left, four[0].left);
     near(four[3].left, four[1].left);
 
-    // Three: one row, even where three short sentences are narrow.
-    await page.setViewportSize({ width: 768, height: 900 });
-    await page.goto(`/${lang}/learn/nexus/`);
-    const three = (await columns(page)).pieces;
-    expect(three).toHaveLength(3);
-    for (const piece of three) near(piece.top, three[0].top);
+    // Three: one row where a third of the band holds the names of the pieces
+    // whole, and the comma after one on its line; narrower, two and one, as
+    // before, rather than a name in two or a line that starts with a comma.
+    for (const width of [641, 720, 721, 768]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/learn/nexus/`);
+      const three = (await columns(page)).pieces;
+      expect(three).toHaveLength(3);
+      near(three[1].top, three[0].top);
+      if (width > 720) near(three[2].top, three[0].top);
+      else expect(three[2].top).toBeGreaterThan(three[0].top);
+      const broken = await page
+        .locator("[data-wide]")
+        .filter({ has: page.locator("dl") })
+        .locator(":scope > div")
+        .last()
+        .locator("code")
+        .evaluateAll((names) =>
+          names
+            .filter((name) => {
+              const lines = [...name.getClientRects()].map((rect) => rect.top);
+              const after = name.nextSibling;
+              if (after && /^[,.;:]/.test(after.textContent ?? "")) {
+                const range = document.createRange();
+                range.setStart(after, 0);
+                range.setEnd(after, 1);
+                lines.push(range.getClientRects()[0].top);
+              }
+              return new Set(lines).size > 1;
+            })
+            .map((name) => name.textContent),
+        );
+      expect(broken).toEqual([]);
+    }
 
     // One: as wide as the band.
     await page.goto(`/${lang}/learn/bottlenecks/`);
