@@ -934,9 +934,73 @@ test("a name in code moves to the next line in one piece, and one longer than th
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/timeouts/explanation/");
   expect(await linesOf(code("workflowExecutionTimeout"))).toEqual(["workflowExecutionTimeout"]);
-  // In a narrow column, a name in capitals breaks after its underscore, not between two capitals.
+
+  // In a narrow column, a name in capitals breaks after its underscore, not
+  // between two capitals. An option writes its name twice, the second time
+  // bold and hidden: the one a reader sees, and the other, break alike.
+  await page.setViewportSize({ width: 1140, height: 900 });
   await page.goto("/es/learn/workflow-id/practice/");
-  expect(await linesOf(code("'TERMINATE_EXISTING'"))).toEqual(["'TERMINATE_", "EXISTING'"]);
+  const [shown, bold] = await code("'TERMINATE_EXISTING'").all();
+  await expect(shown).toBeVisible();
+  await expect(bold).toBeHidden();
+  expect(await linesOf(shown)).toEqual(["'TERMINATE_", "EXISTING'"]);
+  expect(await linesOf(bold)).toEqual(await linesOf(shown));
+});
+
+test("a name in code longer than its line breaks after a slash, a colon or a comma, and before a hyphen after a bracket, in a history too", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  const code = (text: string) => main.locator("code").filter({ hasText: text });
+  await page.setViewportSize({ width: 320, height: 900 });
+
+  // A placeholder made of placeholders, before each hyphen that joins two.
+  await page.goto("/es/learn/namespaces-and-task-queues/explanation/");
+  expect(await linesOf(code("<caso>-<dominio>-<entorno>"))).toEqual([
+    "<caso>-<dominio>",
+    "-<entorno>",
+  ]);
+  await page.goto("/en/learn/namespaces-and-task-queues/explanation/");
+  expect(await linesOf(code("<use-case>-<domain>-<environment>"))).toEqual([
+    "<use-case>-<domain>",
+    "-<environment>",
+  ]);
+
+  // An address, after its slash: the command moves to the next line at its
+  // space, and what is left is longer than the line.
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/saga/recap/`);
+    expect(await linesOf(code("curl localhost:4343/reservations"))).toEqual([
+      "curl",
+      "localhost:4343/",
+      "reservations",
+    ]);
+  }
+
+  // What a history shows: JSON breaks after a comma, in the first run, and in
+  // the second, which the first answer to the question shows.
+  await page.goto("/es/learn/continue-as-new/practice/");
+  const json = (run: string, text: string) =>
+    main.locator("figure", { hasText: `${run} ejecución` }).locator("code", { hasText: text });
+  const ana = '{"owner":"Ana","visits":0}';
+  const bruno = '{"owner":"Bruno","visits":10}';
+  expect(await linesOf(json("primera", ana))).toEqual(['{"owner":"Ana",', '"visits":0}']);
+  await main.getByRole("radio").first().check();
+  expect(await linesOf(json("segunda", bruno))).toEqual(['{"owner":"Bruno",', '"visits":10}']);
+  // And after a colon, where the column is wider.
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await linesOf(json("primera", bruno))).toEqual(['{"owner":"Bruno","visits":', "10}"]);
+
+  // A value that fits moves to the next line whole, where a hyphen used to cut it.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/es/learn/patching/practice/");
+  const value = code('["safety-inspection"]').filter({ visible: true });
+  expect(await linesOf(value)).toEqual(['["safety-inspection"]']);
+  // A number reads as it did.
+  await page.goto("/es/learn/read-an-event-history/");
+  const price = main.locator("figure code", { hasText: /^240$/ });
+  expect(await price.textContent()).toBe("240");
+  expect(await linesOf(price)).toEqual(["240"]);
 });
 
 for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))

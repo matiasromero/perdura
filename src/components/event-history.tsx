@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties } from "react";
 import type { Dictionary } from "@/i18n";
+import { breakable } from "./code";
 import styles from "./event-history.module.css";
 
 type Texts = Dictionary["history"];
@@ -70,8 +71,9 @@ function Lines({ parts, count }: { parts: (string | undefined)[]; count: number 
   );
 }
 
-// "{name} returned {value}", with what the Event says set as code. A part in
-// brackets needs what it names: "It started[: {value}]".
+// "{name} returned {value}", with what the Event says set as code, which breaks
+// only between its parts. A part in brackets needs what it names: "It
+// started[: {value}]".
 function Sentence({
   text,
   event,
@@ -82,7 +84,9 @@ function Sentence({
   return text
     .replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]/g, (_, part, key) => (key in event ? part : ""))
     .split(/\{(\w+)\}/)
-    .map((part, index) => (index % 2 ? <code key={index}>{event[part]}</code> : part));
+    .map((part, index) =>
+      index % 2 ? <code key={index}>{breakable(String(event[part]))}</code> : part,
+    );
 }
 
 // A history may have any Event, and each one needs its text.
