@@ -1,6 +1,7 @@
 // Saves the Event History of a Workflow, for a lesson to show it with
 // <EventHistory of="<lesson-slug>/<name>" />. One line per Event, with what it
-// says and without the times, the Run Ids or the name of the machine.
+// says and without the times, the Run Ids, the name of the machine or the name
+// of who recorded it.
 //
 //   node examples/record-history.ts <workflow-id> <lesson-slug>/<name> [--run-id <id>] [--scale <n>]
 //
@@ -10,6 +11,7 @@
 // examples/replay-and-determinism/short-timers.ts.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import { parseArgs } from 'node:util';
 
 const { positionals, values } = parseArgs({
@@ -71,13 +73,17 @@ type Failure = {
   applicationFailureInfo?: object;
   timeoutFailureInfo?: { timeoutType: string };
 };
+// The CLI signs the reason of a Reset with who ran it: "<user name>: <reason>".
+const me = `${userInfo().username}: `;
+const unsigned = (message: string) =>
+  message.startsWith(me) ? `user: ${message.slice(me.length)}` : message;
 function failureOf(failure?: Failure) {
   let message: string | undefined;
   let timeout: string | undefined;
   for (let current = failure; current; current = current.cause) {
     // The service writes the message of a timeout: the option already says it.
     if (current.timeoutFailureInfo) timeout = optionOf(current.timeoutFailureInfo.timeoutType);
-    else if (current.applicationFailureInfo || !current.cause) message = current.message;
+    else if (current.applicationFailureInfo || !current.cause) message = unsigned(current.message);
   }
   return { failure: message, timeout };
 }
