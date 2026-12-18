@@ -82,6 +82,7 @@ function piecesOf(line: string, room: number) {
   const call = run.findIndex((piece) => piece.endsWith("("));
   if (
     pieces[at] === " " &&
+    // Stryker disable next-line EqualityOperator: the one line of the site whose rest is exactly as long as a line below holds, "  if (device === 'tablet') {", is no longer than the room, and never breaks.
     run.join("").length > room - indent - 3 &&
     call >= 0 &&
     pieces.slice(0, at + call + 2).join("").length <= room

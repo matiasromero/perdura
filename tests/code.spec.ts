@@ -426,7 +426,14 @@ test("a run that would not fit on the line below starts on the line above, and b
     { text: "'safety-inspection')) {", left: 5 },
   ]);
   // Where the first line cannot hold the run up to its bracket, the run goes
-  // down as it did, and is not broken inside its name on the first line.
+  // down as it did: the call stays whole, and a name is not broken on the
+  // first line.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/en/learn/data-size-and-privacy/explanation/");
+  expect(await textsOf(line(page, "'encryption-key-id': Buffer.from("))).toEqual([
+    "      'encryption-key-id': ",
+    "Buffer.from(currentKey),",
+  ]);
   await page.setViewportSize({ width: 412, height: 800 });
   await page.goto("/en/learn/nexus/explanation/");
   expect(await textsOf(line(page, "reservePart: new WorkflowRunOperationHandler"))).toEqual([
