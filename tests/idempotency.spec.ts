@@ -96,7 +96,8 @@ function steps(loss: Loss): Step[] {
       status: "Worker A, con un error",
       marks: ["Intento 1: falló"],
       saved: 5,
-      pending: ["chargeCard, intento 2", "En 5 segundos"],
+      // The wait keeps its number: a no-break space.
+      pending: ["chargeCard, intento 2", "En 5\u00a0segundos"],
       got: "fetch failed",
       charged: first,
       press: "Dejar pasar los 5 segundos",
@@ -560,6 +561,40 @@ test("speaks English, and keeps the step when the language changes", async ({ pa
   ]);
   await expect(page.getByText("Attempt 2. The one before failed: fetch failed")).toBeVisible();
   await expect(page.getByText("The charge went through")).toBeVisible();
+});
+
+// A number stays with what it counts: a no-break space, as wide as a space.
+test("keeps an amount and a wait with their number, in what it says and what it shows", async ({
+  page,
+}) => {
+  const nbsp = "\u00a0";
+  await page.goto(at("lost-answer", 0));
+  expect(await narration(page).textContent()).toBe(
+    `Terminó la reparación 17. El Workflow va a cobrarle 85${nbsp}USD al cliente con chargeCard.`,
+  );
+  await page.goto(at("lost-answer", 2));
+  await button(page, "No").click();
+  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
+    `Tu predicción: no. Esta Retry Policy espera 5${nbsp}segundos antes del intento 2. El servicio cuenta ese tiempo.`,
+  );
+  expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 5${nbsp}segundos`);
+  await page.goto(at("lost-answer", 3));
+  expect(await narration(page).textContent()).toBe(
+    `Pasaron los 5${nbsp}segundos. El Worker A ejecuta chargeCard otra vez, con la misma solicitud.`,
+  );
+  await page.goto(at("lost-answer", 5));
+  expect(await payments(page).getByRole("listitem").allTextContents()).toEqual([
+    `charge-1 85${nbsp}USD`,
+    `charge-2 85${nbsp}USD`,
+  ]);
+  expect(await total(page).textContent()).toBe(`Cobrado a la tarjeta: 170${nbsp}USD`);
+  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
+    `El próximo cobro es igual: 85${nbsp}USD por la reparación${nbsp}17.`,
+  );
+  await page.goto(`/en/learn/idempotency/practice/?cut=lost-answer&step=5`);
+  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
+    `The next charge is the same: 85${nbsp}USD for repair${nbsp}17.`,
+  );
 });
 
 test("can be read without JavaScript", async ({ browser }) => {

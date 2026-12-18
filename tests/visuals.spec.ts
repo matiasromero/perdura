@@ -432,6 +432,30 @@ test("a program says what it does, and its call rests on the line", async ({ pag
   }
 });
 
+test("a piece of a drawing keeps a number with its unit, on one line on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  for (const [lang, words] of [
+    ["es", "esperar 3\u00a0días"],
+    ["en", "wait 3\u00a0days"],
+  ]) {
+    await page.goto(`/${lang}/learn/durable-execution/`);
+    const said = page.locator("dd > span", { hasText: words.slice(0, 6) });
+    expect(await said.textContent()).toContain(words);
+    // The top of each character of the number and its unit.
+    const tops = await said.evaluate((element, text) => {
+      const node = [...element.childNodes].find((child) => child.textContent!.includes(text))!;
+      const start = node.textContent!.indexOf(text) + text.indexOf("3");
+      return [...text.slice(text.indexOf("3"))].map((_, index) => {
+        const range = document.createRange();
+        range.setStart(node, start + index);
+        range.setEnd(node, start + index + 1);
+        return Math.round(range.getClientRects()[0].top);
+      });
+    }, words);
+    expect(new Set(tops).size, lang).toBe(1);
+  }
+});
+
 // The contrast of two computed colours, as WCAG defines it.
 const contrast = (...colors: string[]) => {
   const [light, dark] = colors

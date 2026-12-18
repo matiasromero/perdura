@@ -14,7 +14,7 @@ export const en: Dictionary = {
   try: "Kill a process now",
   drawing: {
     first: { name: "Process A", text: "It died during the wait. Its memory is gone." },
-    second: { name: "Process B", text: "Picks up at step 3. It does not repeat the others." },
+    second: { name: "Process B", text: "Picks up at step\u00a03. It does not repeat the others." },
     savedTitle: "What stayed saved",
     saved: ["Quote created", "3-day wait finished"],
   },
@@ -170,9 +170,9 @@ export const en: Dictionary = {
       begin: { label: "Start the repair", hint: "The service will hand the work to Worker A." },
       kill: { label: "Kill Worker A", hint: "It will stop running the code and lose its memory." },
       finish: { label: "Let {activity} finish", hint: "The Worker will report the result." },
-      timer: { label: "Let the 3 days pass", hint: "The service counts the 3 days, not the Worker." },
+      timer: { label: "Let the 3\u00a0days pass", hint: "The service counts the 3 days, not the Worker." },
       timeout: {
-        label: "Let the 10 seconds pass",
+        label: "Let the 10\u00a0seconds pass",
         hint: "{activity} has 10 seconds to answer. That limit is its timeout.",
       },
       start: { label: "Start Worker B", hint: "It will ask the service for pending work." },
@@ -308,7 +308,7 @@ export const en: Dictionary = {
         hint: "Worker A stops and Worker B starts, with the new code.",
       },
       deployed: {
-        label: "Let the 3 days pass",
+        label: "Let the 3\u00a0days pass",
         hint: "The service will give the repair to Worker B.",
       },
       follow: {
@@ -399,7 +399,7 @@ export const en: Dictionary = {
         before: "It will be cut before the request reaches the payment system.",
       },
       cut: {
-        label: "Let the 5 seconds pass",
+        label: "Let the 5\u00a0seconds pass",
         hint: "This Retry Policy waits 5 seconds before attempt 2. The service counts that time.",
       },
       retry: { label: "Let chargeCard finish", hint: "This time the connection holds." },
@@ -411,7 +411,7 @@ export const en: Dictionary = {
         "lost-answer": "Try losing the answer",
         "lost-request": "Try losing the request",
         "with-key": "Try with an idempotency key",
-        hint: "The next charge is the same: 85 USD for repair 17.",
+        hint: "The next charge is the same: 85 USD for repair\u00a017.",
       },
       explain: {
         label: "Read the explanation",
@@ -424,7 +424,7 @@ export const en: Dictionary = {
     changed: "changed line",
     question: "Temporal will retry {activity}. When it is over, will the customer have one charge only?",
     memory: "Got:",
-    pending: { running: "In progress", backoff: "In 5 seconds" },
+    pending: { running: "In progress", backoff: "In 5\u00a0seconds" },
     events: {
       WorkflowExecutionStarted: "Charge started",
       WorkflowTaskScheduled: "The service asked for a Worker",
@@ -441,7 +441,7 @@ export const en: Dictionary = {
       charges: "Registered charges",
       empty: "No charges yet.",
       key: "key",
-      total: "Charged to the card: {total} USD",
+      total: "Charged to the card: {total}\u00a0USD",
     },
     stories: {
       "lost-answer": [

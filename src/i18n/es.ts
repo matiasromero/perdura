@@ -12,9 +12,9 @@ export const es = {
   try: "Matar un proceso ahora",
   drawing: {
     first: { name: "Proceso A", text: "Murió durante la espera. Perdió su memoria." },
-    second: { name: "Proceso B", text: "Retoma en el paso 3. No repite los anteriores." },
+    second: { name: "Proceso B", text: "Retoma en el paso\u00a03. No repite los anteriores." },
     savedTitle: "Lo que quedó guardado",
-    saved: ["Presupuesto creado", "Espera de 3 días cumplida"],
+    saved: ["Presupuesto creado", "Espera de 3\u00a0días cumplida"],
   },
   pathSummary:
     "Son {total} lecciones en {levels} niveles. Cada una tiene cuatro etapas: idea, práctica, explicación y repaso.",
@@ -175,11 +175,11 @@ export const es = {
       kill: { label: "Matar el Worker A", hint: "Dejará de ejecutar el código y perderá su memoria." },
       finish: { label: "Dejar que {activity} termine", hint: "El Worker informará el resultado." },
       timer: {
-        label: "Dejar pasar los 3 días",
+        label: "Dejar pasar los 3\u00a0días",
         hint: "Los 3 días los cuenta el servicio, no el Worker.",
       },
       timeout: {
-        label: "Dejar pasar los 10 segundos",
+        label: "Dejar pasar los 10\u00a0segundos",
         hint: "{activity} tiene 10 segundos para responder. Ese plazo es su timeout.",
       },
       start: { label: "Iniciar el Worker B", hint: "Le pedirá al servicio el trabajo pendiente." },
@@ -323,7 +323,7 @@ export const es = {
         hint: "El Worker A se detiene y arranca el Worker B, con el código nuevo.",
       },
       deployed: {
-        label: "Dejar pasar los 3 días",
+        label: "Dejar pasar los 3\u00a0días",
         hint: "El servicio le dará la reparación al Worker B.",
       },
       follow: {
@@ -415,7 +415,7 @@ export const es = {
         before: "Se cortará antes de que la solicitud llegue al sistema de pagos.",
       },
       cut: {
-        label: "Dejar pasar los 5 segundos",
+        label: "Dejar pasar los 5\u00a0segundos",
         hint: "Esta Retry Policy espera 5 segundos antes del intento 2. El servicio cuenta ese tiempo.",
       },
       retry: { label: "Dejar que chargeCard termine", hint: "Esta vez la conexión no se corta." },
@@ -427,7 +427,7 @@ export const es = {
         "lost-answer": "Probar perdiendo la respuesta",
         "lost-request": "Probar perdiendo la solicitud",
         "with-key": "Probar con una clave de idempotencia",
-        hint: "El próximo cobro es igual: 85 USD por la reparación 17.",
+        hint: "El próximo cobro es igual: 85 USD por la reparación\u00a017.",
       },
       explain: {
         label: "Leer la explicación",
@@ -440,7 +440,7 @@ export const es = {
     changed: "línea cambiada",
     question: "Temporal va a reintentar {activity}. Al terminar, ¿el cliente tendrá un solo cobro?",
     memory: "Recibió:",
-    pending: { running: "En curso", backoff: "En 5 segundos" },
+    pending: { running: "En curso", backoff: "En 5\u00a0segundos" },
     events: {
       WorkflowExecutionStarted: "Empezó el cobro",
       WorkflowTaskScheduled: "El servicio pidió un Worker",
@@ -457,7 +457,7 @@ export const es = {
       charges: "Cobros registrados",
       empty: "Ningún cobro todavía.",
       key: "clave",
-      total: "Cobrado a la tarjeta: {total} USD",
+      total: "Cobrado a la tarjeta: {total}\u00a0USD",
     },
     stories: {
       "lost-answer": [

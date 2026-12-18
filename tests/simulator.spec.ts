@@ -743,6 +743,24 @@ test("sets names of code in the code font", async ({ page }) => {
   );
 });
 
+// A number stays with what it counts: a no-break space, as wide as a space.
+test("keeps a wait with its number, in what it says and on its button", async ({ page }) => {
+  const nbsp = "\u00a0";
+  await page.goto(at("wait", 3));
+  await button(page, "No").click();
+  expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 3${nbsp}días`);
+  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
+    `Tu predicción: no. Los 3${nbsp}días los cuenta el servicio, no el Worker.`,
+  );
+  await page.goto(at("wait", 4));
+  expect(await narration(page).textContent()).toBe(
+    `Pasaron los 3${nbsp}días y el Timer venció, sin ningún Worker encendido.`,
+  );
+  await page.goto(at("quote", 2));
+  await button(page, "No").click();
+  expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 10${nbsp}segundos`);
+});
+
 test("shows the value each Event keeps, as it was recorded", async ({ page }) => {
   await page.goto(at("wait", 8));
   const kept = histories.wait.filter((event) => "result" in event);

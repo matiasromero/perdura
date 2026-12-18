@@ -30,7 +30,7 @@ function Payments({ t, frame, previous }: { t: Texts; frame: LossFrame; previous
         <ul aria-label={world.charges}>
           {frame.charges.map(({ id, amount, key }, index) => (
             <li key={id} data-new={(previous && index >= previous.charges.length) || undefined}>
-              <code>{id}</code> <span>{amount} USD</span>
+              <code>{id}</code> <span>{amount}&nbsp;USD</span>
               {key && (
                 <span>
                   {world.key} <code>{key}</code>

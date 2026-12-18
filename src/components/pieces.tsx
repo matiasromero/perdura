@@ -1,6 +1,6 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import styles from "./pieces.module.css";
-import { Paragraph } from "./units";
+import { keepUnits, Paragraph } from "./units";
 
 // A name, what it does, what it says to the service and the pieces inside it.
 // MDX wraps the text and whatever follows it in a paragraph: its content goes
@@ -21,7 +21,7 @@ function Part({ name, children }: { name: string; children: ReactNode }) {
     <div>
       <dt>{name}</dt>
       <dd>
-        <span>{said}</span>
+        <span>{keepUnits(said)}</span>
         {of(Call)}
         <dl className={styles.group}>{of(Piece)}</dl>
       </dd>

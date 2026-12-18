@@ -401,6 +401,21 @@ for (const path of [practice, practice.replace("es", "en")])
     }
   });
 
+// A number stays with what it counts: a no-break space, as wide as a space.
+test("keeps a wait with its number, in its choices, its story and its button", async ({ page }) => {
+  const nbsp = "\u00a0";
+  await page.goto(at("longer-wait", 0));
+  expect(await moments(page).locator("label").nth(1).textContent()).toBe(
+    `Esperar 5${nbsp}días, no 3Sin probar`,
+  );
+  await page.goto(at("longer-wait", 1));
+  expect(await narration(page).textContent()).toBe(
+    `El Worker B tiene el código nuevo: espera 5${nbsp}días en lugar de 3. Por ahora no hay ningún error.`,
+  );
+  await button(page, "No").click();
+  expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 3${nbsp}días`);
+});
+
 test("a broken URL starts at step 0", async ({ page }) => {
   for (const search of ["?change=wait&step=2", "?change=reorder&step=9", "?crash=reorder&step=2"]) {
     await page.goto(practice + search);
