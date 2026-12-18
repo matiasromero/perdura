@@ -4,9 +4,9 @@ import { withCode } from "./question";
 import styles from "./timeline.module.css";
 
 type Texts = Dictionary["timeline"];
-type Kind = "wait" | "failed" | "done" | "lost";
+type Kind = "wait" | "failed" | "done" | "lost" | "skipped";
 
-const kinds: Kind[] = ["wait", "failed", "done", "lost"];
+const kinds: Kind[] = ["wait", "failed", "done", "lost", "skipped"];
 
 // Waiting has no icon: its bar is dashed and empty.
 const shapes: Record<Kind, ReactNode> = {
@@ -28,6 +28,13 @@ const shapes: Record<Kind, ReactNode> = {
     <>
       <circle cx="8" cy="8" r="6" strokeDasharray="3 2.3" />
       <path d="m5 8.2 2.1 2.1L11 6.2" />
+    </>
+  ),
+  // It never began, and nothing went wrong: a closed circle with a bar across.
+  skipped: (
+    <>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M5 8h6" />
     </>
   ),
 };

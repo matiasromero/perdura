@@ -49,6 +49,7 @@ export const en: Dictionary = {
     failed: "Failed or was cut short",
     done: "Finished",
     lost: "It ran, but the service did not get its result",
+    skipped: "Did not start",
     saved: "in the Temporal Service",
   },
 

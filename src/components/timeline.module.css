@@ -42,7 +42,8 @@
 .timeline:not(:has(.row[data-as="wait"])) .legend [data-as="wait"],
 .timeline:not(:has(.row[data-as="failed"])) .legend [data-as="failed"],
 .timeline:not(:has(.row[data-as="done"])) .legend [data-as="done"],
-.timeline:not(:has(.row[data-as="lost"])) .legend [data-as="lost"] {
+.timeline:not(:has(.row[data-as="lost"])) .legend [data-as="lost"],
+.timeline:not(:has(.row[data-as="skipped"])) .legend [data-as="skipped"] {
   display: none;
 }
 
@@ -279,6 +280,12 @@
   border-color: var(--text);
 }
 
+/* Nothing ran: the outline of where it would have been. */
+.row[data-as="skipped"] .bar {
+  border-color: var(--text);
+  background: var(--surface);
+}
+
 /* The instant, and its line across every track. */
 .moment .bar {
   width: 0.75rem;
@@ -345,11 +352,11 @@
   background: var(--saved-active);
 }
 
-.track[data-saved] .row:is([data-as="failed"], [data-as="lost"]) .bar {
+.track[data-saved] .row:is([data-as="failed"], [data-as="lost"], [data-as="skipped"]) .bar {
   border-color: var(--saved-text);
 }
 
-.track[data-saved] .row[data-as="wait"] .bar {
+.track[data-saved] .row:is([data-as="wait"], [data-as="skipped"]) .bar {
   background: var(--surface);
 }
 

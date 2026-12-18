@@ -47,6 +47,7 @@ export const es = {
     failed: "Falló o se cortó",
     done: "Terminó",
     lost: "Se ejecutó, pero el servicio no recibió su resultado",
+    skipped: "No empezó",
     saved: "en el Temporal Service",
   },
 

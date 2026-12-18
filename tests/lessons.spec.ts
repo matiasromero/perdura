@@ -674,7 +674,7 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
       const stage = part.slice(0, part.indexOf('"'));
       return {
         path: `/${lang}/learn/${slug}/${stage === "idea" ? "" : `${stage}/`}`,
-        options: [...part.matchAll(/<Question\s.*?options=\{\[(.*?)\]\}\n/gs)].map(
+        options: [...part.matchAll(/<Question\s[\s\S]*?options=\{\[([\s\S]*?)\]\}\n/g)].map(
           ([, list]) => list.match(/"(?:[^"\\]|\\.)*"/g)!.length,
         ),
         right: lang === "es" ? "Así es." : "That's right.",
@@ -690,7 +690,8 @@ for (const { path, options, right } of questionPages)
     const questions = page.getByRole("group").filter({ has: page.locator("input[data-right]") });
     await expect(questions).toHaveCount(options.length);
     for (const [index, question] of (await questions.all()).entries()) {
-      const explanation = question.locator("[aria-live=polite] p");
+      // An explanation may show a history or a drawing after its first paragraph.
+      const explanation = question.locator("[aria-live=polite] p").first();
       await expect(explanation).toBeHidden();
       // The verdict, and not a word the explanation sets in bold.
       const verdict = question.locator("[aria-live=polite] > div > strong:visible");
