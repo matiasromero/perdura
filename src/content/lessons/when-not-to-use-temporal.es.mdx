@@ -1,23 +1,160 @@
 <Stage name="idea">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="everything">El taller quiere un Workflow para todo</h2>
+
+En el taller les gustó Temporal y quieren un Workflow para todo: las fotos de cada reparación, el cierre de caja nocturno, el stock de repuestos y la reparación entera. En casi toda esa lista, el taller pagaría el costo de un Workflow sin ganar nada.
+
+<h2 id="questions">Tres preguntas antes de elegir</h2>
+
+1. **¿Cuántos pasos tienen que terminar juntos?** Uno solo se repite entero. Varios en tu base, sin esperas entre ellos, caben en una transacción; varios en otros sistemas, no.
+2. **¿Cuánto espera?** Nada, unos segundos, hasta una hora fija o días.
+3. **¿Qué cuesta perder el punto donde iba?** Si alcanza con volver a empezar, no hay nada que guardar.
+
+<table>
+  <caption>Cinco herramientas, y qué pasa si se cortan a la mitad</caption>
+  <thead>
+    <tr>
+      <th scope="col">Herramienta</th>
+      <th scope="col">Para qué trabajo</th>
+      <th scope="col">Si se corta</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Llamar a una función</th>
+      <td>Un paso, y alguien espera la respuesta.</td>
+      <td>Desde cero.</td>
+    </tr>
+    <tr>
+      <th scope="row">La cola que ya tienes</th>
+      <td>Un paso en segundo plano.</td>
+      <td>Desde cero.</td>
+    </tr>
+    <tr>
+      <th scope="row">Cron</th>
+      <td>Un paso a una hora fija.</td>
+      <td>Desde cero.</td>
+    </tr>
+    <tr>
+      <th scope="row">Standalone Activity</th>
+      <td>Un paso en segundo plano, ahora o en días, con reintentos y visible en el servicio.</td>
+      <td>Desde cero.</td>
+    </tr>
+    <tr>
+      <th scope="row">Workflow</th>
+      <td>Varios pasos en varios sistemas, aunque esperen días.</td>
+      <td>Sigue donde iba.</td>
+    </tr>
+  </tbody>
+</table>
+
+Un paso se elige por su espera; varios en sistemas distintos, caros de perder, van en un Workflow. **La herramienta sale de las tres respuestas, no de que el trabajo sea asíncrono.**
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="classify">Cuatro trabajos del taller</h2>
+
+Elige antes de ver la respuesta. Cada explicación termina con lo que cambiaría la respuesta: esa es la regla.
+
+<Question
+  ask="1. Al recibir un teléfono, el técnico sube 12 fotos de 3 MB, y el taller las reduce para la web. Si una falla, se reduce otra vez."
+  options={["Un Workflow que recibe las fotos.", "Un trabajo por foto en una cola.", "Una llamada dentro de la subida."]}
+  right={2}
+>
+  Cada foto es un paso que se repite entero, y nadie espera el resultado. Alcanza tu cola, o una Standalone Activity si ya operas Temporal. **Cambia si** el cliente tiene que aprobar las fotos antes de seguir: ahí son un paso de la reparación, y el Workflow recibe la dirección de cada foto.
+</Question>
+
+<Question
+  ask="2. Cada noche a las 23:00, el taller suma los cobros del día y guarda el total. Repetirlo da el mismo total."
+  options={["Un Workflow que espera 24 horas.", "Un trabajo en una cola.", "Un cron."]}
+  right={3}
+>
+  Un paso, a hora fija, que se puede repetir. **Cambia si** el total va al contador y hay que esperar su conformidad: varios pasos y una espera, un Workflow que un Schedule de Temporal inicia cada noche (<Lesson to="schedules" />).
+</Question>
+
+<Question
+  ask="3. Al usar un repuesto, el taller lo resta del stock y lo anota en la reparación. Las dos tablas están en la misma base."
+  options={["Una transacción de la base.", "Un Workflow de dos pasos.", "Dos trabajos en una cola."]}
+  right={1}
+>
+  La transacción hace las dos escrituras o ninguna; entre dos pasos de un Workflow, otro programa puede ver una sin la otra. **Cambia si** el stock está en el sistema del proveedor: ninguna transacción de tu base incluye su API, y un Workflow coordina los dos.
+</Question>
+
+<Question
+  ask="4. La reparación: diagnosticar, presupuestar, esperar hasta 3 días la aprobación, pedir el repuesto, reparar, cobrar y avisar."
+  options={["Un trabajo en la cola por paso.", "Un cron que la revisa cada hora.", "Un Workflow."]}
+  right={3}
+>
+  Con una cola, la posición y la espera de 3 días quedan entre trabajos, en un cron o una columna: si se pierden ahí, un paso se repite, y puede ser el cobro (<Lesson to="half-finished-process" />). **Cambia si** es un cliente en el mostrador: un arreglo de diez minutos, cobrado en el acto, termina ahí.
+</Question>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="cost">Lo que cuesta un Workflow, aunque nada falle</h2>
+
+- **Un servicio más.** Lo operas tú, o pagas Temporal Cloud.
+- **Workers.** Procesos tuyos que alguien despliega y vigila.
+- **Viajes y escrituras.** Un Workflow con una sola Activity deja 11 Events: el Worker recibe tres tareas y el servicio guarda cada resultado. No sirve para responder una página en pocos milisegundos.
+- **Reglas para el código.** El Workflow tiene que ser determinista (<Lesson to="replay-and-determinism" />).
+
+<h2 id="not-for">Lo que Temporal no reemplaza</h2>
+
+- **Tu base de datos.** Temporal guarda en qué punto va cada ejecución, no tus datos ni tus reportes.
+- **Tu almacenamiento.** Si inicias un Workflow con un argumento de 3 MB, el servicio lo rechaza: `Blob data size exceeds limit`. El límite por defecto es 2 MB. Las fotos quedan en tu almacenamiento, y el Workflow recibe sus direcciones.
+- **Un procesador de streams.** Para eventos pequeños que no esperan nada, un viaje y una escritura por cada uno no aportan nada.
+
+<h2 id="signs">La señal contraria: ya lo construiste a mano</h2>
+
+Una columna `status`, un cron que busca filas atascadas, reintentos escritos a mano, esperas de días y "¿qué pasó con la reparación 17?" son medio Workflow. Ahí Temporal reemplaza código en lugar de agregarlo.
+
+Un agente de IA no cambia el criterio: muchos pasos, llamadas al modelo que fallan y una persona que aprueba piden un Workflow. Una sola llamada al modelo es un paso: función si alguien la espera, cola si no.
+
+<h2 id="production">En producción</h2>
+
+- **Empieza por un proceso que ya duele,** como el de la columna `status`.
+- **No migres lo que funciona.** Un cron que cierra la caja sin fallar no gana nada.
+- **No decidas solo por volumen.** Una reparación por semana con 3 días de espera ya tiene forma de Workflow; si vale montar Temporal para ella depende de qué cuesta perder una. Un millón de fotos sigue siendo una cola.
+- **Para un solo paso dentro de Temporal, usa una Standalone Activity.** Un Workflow alrededor suma viajes y, en Temporal Cloud, costo. Envuélvela en un Workflow si se ejecuta a hora fija, porque un Schedule todavía no puede iniciarla, o si necesita Signals.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pendiente</h2>
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Un cliente cancela su reparación: devolver el cobro, liberar el repuesto reservado con el proveedor y avisarle. ¿Qué usas?"
+  options={["Una transacción de la base.", "Tres trabajos sueltos en la cola.", "Un Workflow."]}
+  right={3}
+>
+  Tres efectos en tres sistemas que tienen que terminar todos. Ninguna transacción los abarca, y con tres trabajos sueltos vuelve la columna `status`.
+</Question>
+
+<Question
+  ask="El taller envía dos millones de avisos de promoción al mes, uno por cliente, que no esperan nada. ¿Qué usas?"
+  options={["Un trabajo por aviso en una cola.", "Un Workflow por aviso.", "Un Workflow por cliente."]}
+  right={1}
+>
+  El volumen no cambia las tres respuestas: un paso, sin espera, y perder uno cuesta poco.
+</Question>
+
+<h2 id="apply">Prueba las tres preguntas en tu sistema</h2>
+
+Elige un proceso tuyo y responde las tres preguntas en cuatro líneas:
+
+1. **Pasos:** cuántos tienen que terminar juntos.
+2. **Esperas:** la más larga, y a quién espera.
+3. **Efectos fuera:** qué sistemas cambia, además de tu base.
+4. **Si se pierde a la mitad:** qué cuesta.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. La herramienta sale de tres preguntas: cuántos pasos tienen que terminar juntos, cuánto espera y qué cuesta perder el punto donde iba.
+2. Un solo paso va en una función, una cola o un cron, o en una Standalone Activity si ya operas Temporal. Varios pasos con efectos fuera van en un Workflow, salvo que perderlos a la mitad cueste poco.
+3. Temporal convive con lo que ya tienes: empieza por el proceso que ya duele.
 
 </Stage>
