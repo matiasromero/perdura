@@ -113,10 +113,11 @@
   }
 }
 
+/* The arrow beside the first line, however many follow. */
 .call {
   display: flex;
   gap: 0.625rem;
-  align-items: center;
+  align-items: flex-start;
   margin-top: 1rem;
   font-weight: 600;
 }
@@ -124,6 +125,7 @@
 .call svg {
   flex: none;
   width: 1.25rem;
+  height: 1lh;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.75;

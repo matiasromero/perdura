@@ -659,6 +659,37 @@ test("the columns of the service start where the programs above them do", async 
     }
 });
 
+test("the arrow of a call sits beside its first line", async ({ page }) => {
+  // The centre of the arrow and of the first line of the words, and how many lines.
+  const calls = (path: string) =>
+    page.goto(path).then(() =>
+      page.locator("dd > p").evaluateAll((elements) =>
+        elements.map((call) => {
+          const arrow = call.querySelector("svg")!.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(call.querySelector("span")!);
+          const rects = [...range.getClientRects()];
+          return {
+            arrow: arrow.top + arrow.height / 2,
+            line: rects[0].top + rects[0].height / 2,
+            lines: new Set(rects.map((rect) => Math.round(rect.bottom))).size,
+          };
+        }),
+      ),
+    );
+  const lines = new Set<number>();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const slug of ["who-does-what", "nexus"])
+      for (const call of await calls(`/es/learn/${slug}/`)) {
+        near(call.arrow, call.line);
+        lines.add(call.lines);
+      }
+  }
+  // Calls of one, two and three lines.
+  expect([...lines].sort()).toEqual([1, 2, 3]);
+});
+
 test("a flag moves to the next line in one piece", async ({ page }) => {
   await page.goto("/es/learn/who-does-what/recap/");
   const steps = page.locator("main ol code");
