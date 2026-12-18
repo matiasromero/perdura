@@ -135,7 +135,7 @@ El resultado de cada caso:
 <h2 id="limits">El tiempo de gracia tiene dos límites</h2>
 
 - **Solo se corta la Activity que escucha la cancelación,** como `sleep` del SDK o un `fetch` con `cancellationSignal()`. Con un `setTimeout` común, el Worker esperó los 20 s aunque el tiempo de gracia era 0.
-- **La plataforma no espera para siempre.** Kubernetes da 30 s por defecto para detener el Pod, contando un `preStop` si lo hay, y luego envía `SIGKILL`. En una prueba con 25 s de gracia y el `SIGKILL` a los 10 s del `SIGTERM`, el Worker no informó nada: el servicio esperó el `startToCloseTimeout` de 1 minuto.
+- **La plataforma no espera para siempre.** Kubernetes da 30 s por defecto para detener el Pod, contando un `preStop` si lo hay, y luego envía `SIGKILL`. Un Worker muerto así no informa nada: el servicio espera el timeout del intento.
 
 Una Activity más larga que el plazo de tu plataforma se va a cortar: que retome donde quedó (<Lesson to="heartbeat" />) y que repetirla no duplique el pedido (<Lesson to="idempotency" />).
 
@@ -149,18 +149,19 @@ is not registered on this Worker,
 available activities: ["notifyShop"]
 ```
 
-Cada intento falló y se reintentó hasta caer en el B. Una cola por tipo de trabajo evita eso, y separa lo lento de lo urgente (<Lesson to="namespaces-and-task-queues" />).
+Cada intento falló y se reintentó hasta caer en el B. Una cola por tipo de trabajo evita eso (<Lesson to="namespaces-and-task-queues" />).
 
 <h2 id="production">En producción</h2>
 
-El Worker del ejemplo aplica estas decisiones:
+El ejemplo aplica parte de estas decisiones:
 
 <ExampleCode file="production-workers/worker.ts" />
 
 - **Mantén al menos dos Workers por cola compartida, en máquinas distintas,** y despliégalos uno por uno. Con Worker Versioning, cuenta dos por versión (<Lesson to="worker-versioning" />).
 - **Elige `shutdownGraceTime` entre tu Activity normal y el plazo de tu plataforma.** Con los 30 s de Kubernetes, el ejemplo usa 25.
-- **Prepara el código de los Workflows al construir la imagen,** con `bundleWorkflowCode` y `workflowBundle`. En esta máquina, el Worker se creó unas cuatro veces más rápido que empaquetando al arrancar.
+- **Empaqueta los Workflows al construir la imagen** con `bundleWorkflowCode` y `workflowBundle`: el Worker arranca antes.
 - **Ejecuta el Worker en su propio proceso,** no dentro de tu API.
+- **Fija la memoria de Node en el contenedor:** `--max-old-space-size` en `NODE_OPTIONS`, cerca del 80 % de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4 GB: desaprovecha el contenedor, o lo desborda si detecta la de la máquina.
 
 </Stage>
 
