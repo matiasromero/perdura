@@ -386,9 +386,16 @@ export const levels = [
       },
       {
         slug: "bottlenecks",
-        reviewed: "2026-12-17",
+        reviewed: "2026-12-18",
         tested: true,
-        sources: ["develop/worker-performance"],
+        sources: [
+          "develop/worker-performance",
+          "troubleshooting/performance-bottlenecks",
+          "troubleshooting/worker-capacity",
+          "develop/worker-performance/configuration",
+          "develop/worker-performance/runtime-tuning",
+          "cloud/worker-health",
+        ],
       },
       {
         slug: "data-size-and-privacy",

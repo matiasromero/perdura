@@ -1,23 +1,225 @@
 <Stage name="idea">
 
-<h2 id="pending">Pending</h2>
+<h2 id="worse">They doubled the Workers and the wait grew</h2>
+
+After a promotion, the repairs wait for their quotes. The team doubles the Workers, and the wait grows. The supplier's API takes five requests at a time and turns the rest away.
+
+<h2 id="chain">A Task goes through four links</h2>
+
+For `findPrice` to move, it needs a poller that asks for the Task, a slot that runs it, a machine that keeps up and a supplier that answers. Each one has a signal when it is narrow:
+
+<Diagram>
+  <Programs>
+    <Program name="Worker 1">
+      Your process, on its machine.
+      <Call>“Any work on `repairs`?”</Call>
+      <Piece name="Pollers">They ask for Tasks. Narrow if slots are free and Tasks wait.</Piece>
+      <Piece name="Slots">The Tasks in progress. Narrow if all are taken, CPU is to spare and what you call takes more.</Piece>
+      <Piece name="Machine">Narrow if CPU or memory hits its limit.</Piece>
+    </Program>
+    <Program name="Worker 2">
+      The one you added, on another machine.
+      <Call>“Any work on `repairs`?”</Call>
+      <Piece name="Pollers">As many again.</Piece>
+      <Piece name="Slots">As many again.</Piece>
+      <Piece name="Machine">Its own CPU and memory.</Piece>
+    </Program>
+    <Program name="Supplier">
+      One for both Workers.
+      <Piece name="Limit">5 requests at a time. Narrow if 5 arrive at once or it answers slowly.</Piece>
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Keeps the Tasks and hands them out. It does not run your code.
+    <Piece name="Task Queue">The Tasks waiting for a poller.</Piece>
+  </Service>
+</Diagram>
+
+**The delay is in the narrowest link.** One more Worker, on another machine, adds pollers, slots and machine. It does not widen the supplier: it sends it more requests.
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pending</h2>
+<h2 id="experiment">Sixty prices at once</h2>
+
+The example starts 60 repairs together. Each one calls `findPrice` once, and the supplier, with no limit for now, takes 2 s to give each price. The Worker gets its Activity slots when it starts:
+
+<ExampleCode file="bottlenecks/worker.ts" />
+
+With `node worker.ts 5`, the 60 prices took 24.2 s, and the Worker's CPU never went above 7 %.
+
+<Question
+  ask="1. What cuts those 24.2 s the most?"
+  options={["A second identical Worker.", "20 slots in the same Worker.", "20 pollers in the same Worker."]}
+  right={2}
+>
+  The 5 slots were the narrow link, and the machine had room to spare. A second Worker adds only 5 slots: 12.4 s. With 20 pollers, it took the same time: without a free slot, the Worker does not ask for Tasks.
+</Question>
+
+<Question
+  ask="2. Now the supplier takes 5 at a time and turns the rest away with a 429, which makes `findPrice` fail. What about 20 slots?"
+  options={["About 6 s: as with no limit.", "About 24 s: the extra is turned away.", "Several minutes: each rejection waits."]}
+  right={3}
+>
+  With 20 slots or with two Workers of 5: 629.4 s and 385 rejected requests. Each rejection waits for its retry.
+</Question>
+
+Answer before you open each case:
+
+<Options ask="What do you change?">
+  <Option name="Nothing: 5 slots">
+
+    The Client: `60 repairs priced in 24.2 s`. The supplier:
+
+    ```text
+    60 prices given, 0 requests rejected
+    ```
+
+  </Option>
+  <Option name="20 slots">
+
+    The Client: `60 repairs priced in 6.2 s`. The supplier:
+
+    ```text
+    60 prices given, 0 requests rejected
+    ```
+
+  </Option>
+  <Option name="Two Workers of 5">
+
+    The Client: `60 repairs priced in 12.4 s`. The supplier:
+
+    ```text
+    60 prices given, 0 requests rejected
+    ```
+
+  </Option>
+  <Option name="20 slots, limit of 5">
+
+    The Client: `60 repairs priced in 629.4 s`. The supplier, in rounds:
+
+    ```text
+    5 prices given, 110 requests rejected
+    5 prices given, 50 requests rejected
+    5 prices given, 45 requests rejected
+    …
+    5 prices given, 0 requests rejected
+    ```
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pending</h2>
+<h2 id="retries">The extra slots only added rejections</h2>
+
+With the limit, no change in the Worker could go below 24 s: that is 60 prices, 5 at a time, 2 s each.
+
+Each rejection made an attempt fail, and the default Retry Policy waits 1 s, then 2, 4, 8, up to 100 s (<Lesson to="retries" />). In the first round, the 55 left over came back 1 s later and were turned away again: 110. After that, 5 got in per round, and the rest waited twice as long.
+
+<h2 id="signals">Each link has its signal</h2>
+
+<table>
+  <caption>What you see, which link it is and what you change (metrics without the temporal_ prefix)</caption>
+  <thead>
+    <tr>
+      <th scope="col">What you see</th>
+      <th scope="col">Link</th>
+      <th scope="col">What you change</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row"><code>worker_<wbr />task_<wbr />slots_<wbr />available</code> at 0, low CPU, what you call takes more</th>
+      <td>Slots</td>
+      <td>More slots</td>
+    </tr>
+    <tr>
+      <th scope="row">Low CPU, what you call at its limit: <code>activity_<wbr />execution_<wbr />latency</code> or <code>activity_<wbr />execution_<wbr />failed</code> rising</th>
+      <td>What you call (the supplier)</td>
+      <td>A limit on your side</td>
+    </tr>
+    <tr>
+      <th scope="row">The machine's CPU or memory at its limit</th>
+      <td>The machine</td>
+      <td>Workers on other machines</td>
+    </tr>
+    <tr>
+      <th scope="row">Free slots, low CPU, Tasks waiting</th>
+      <td>Pollers</td>
+      <td>More pollers</td>
+    </tr>
+    <tr>
+      <th scope="row">Slow Workflow Tasks, few <code>sticky_<wbr />cache_<wbr />hit</code></th>
+      <td>The machine: its cache</td>
+      <td>More cache</td>
+    </tr>
+    <tr>
+      <th scope="row">Polls that come back empty, low CPU, no waiting</th>
+      <td>None: too many Workers</td>
+      <td>Fewer Workers</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="defaults">What a TypeScript Worker comes with</h2>
+
+In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities; the documentation recommends setting them yourself, after measuring. Left unset, the pollers are 5 per Task type, never more than the slots. Poller Autoscaling moves them between 1 and 100: on your own server you ask for it (`activityTaskPollerBehavior: { type: 'autoscaling' }`), and Temporal Cloud is turning it on per Namespace; the Workers tab shows if it is on.
+
+<h2 id="thread">Node runs your Activities on one thread</h2>
+
+In another test, ten Activities that computed for 2 s each took 20 s with 20 slots, and a Workflow on the same Worker waited 18 s: its first Workflow Task timed out at 10 s. The Worker used one core at 100 % and the machine was almost idle: more slots do not add threads. Heavy computing goes to another process, or to its own Task Queue.
+
+<h2 id="cache">Without the cache, every step repeats the history</h2>
+
+With the execution in the Worker's cache, each Workflow Task goes on where the previous one stopped. Without it, the Worker fetches the whole history and replays it. In another test, a Workflow of 300 steps took 14 s with the cache and 19 to 45 s without it, over four runs.
+
+<h2 id="production">In production</h2>
+
+- **Change one thing at a time, and measure.**
+- **Cross the wait in the queue with slots, CPU and errors.** `activity_schedule_to_start_latency` (<Lesson to="first-five-alerts" />) says something is narrow; they say what.
+- **Put the limit on your side.** Give the Workers that call the supplier, together, as many slots as the requests it accepts, on their own Task Queue and with a fixed number of Workers: one more, or a deploy with two versions, goes over the limit. Sharing that capacity is the topic of <Lesson to="volume" />.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pending</h2>
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="The diagnosis Workers' machines are at 95 % CPU and Tasks are waiting in the queue. What do you change first?"
+  options={["More slots in each Worker.", "One more Worker on each machine.", "One more Worker, on another machine."]}
+  right={3}
+>
+  The narrow link is the machine. Another Worker on the same machine shares its CPU, and so do more slots.
+</Question>
+
+<Question
+  ask="The shipping API takes 10 requests at a time. Three Workers of 5 slots call it, and you see 429 errors. What do you do?"
+  options={["Bring the total down to 10 slots.", "Add a fourth Worker.", "Raise each Worker to 20 slots."]}
+  right={1}
+>
+  With 15 slots, 15 requests reach a link of 10.
+</Question>
+
+<h2 id="run">Try it on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/bottlenecks">examples/bottlenecks</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In two more terminals, start the supplier with `node supplier.ts` and the Worker with `node worker.ts 5`.
+3. In a fourth one, run `node client.ts`: about 24 s.
+4. Stop the Worker with Ctrl+C, start it with `node worker.ts 20` and repeat step 3: about 6 s.
+5. Restart the supplier with `node supplier.ts 5` and repeat step 3: about 10 minutes, and the supplier shows the rejections of each round.
+6. Restart the Worker with `node worker.ts 5` and repeat step 3: 24 s, with no rejections.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. A Task needs a poller, a slot, a machine and an answer from what it calls. The delay is in the narrowest link.
+2. One more Worker on another machine widens pollers, slots and machine. If the narrow link is what you call, it makes things worse.
+3. Find the signal before you change anything.
 
 </Stage>
