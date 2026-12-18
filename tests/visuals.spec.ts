@@ -308,8 +308,9 @@ const outline = (row: Locator) =>
 //   in, past its rounded corner and its anti-aliased end, stop before the
 //   middle, where a lost result breaks into dashes, and skip 4 px on either side
 //   of the line of a moment.
-// - Its left edge, a quarter and three quarters down: away from its rounded
-//   corners and from the bar across.
+// - Its left edge, the column Math.round(left), and its right edge, the one
+//   before Math.round(right), from 3 px below its top to 3 px above its bottom:
+//   away from its rounded corners.
 // - Its top and bottom edges over its last part, as long as the dashed end of a
 //   lost result, min(24px, 50%), and 3 px short of its end and its corner.
 // - Four rows at its middle, from 3 px in to 3 px before its end: the two the
@@ -337,14 +338,15 @@ const across = (row: Locator) =>
     const middle = between(Math.round(left) + 3, Math.round(right) - 3);
     const bottom = Math.round(top + height) - 1 - Math.round(top);
     const half = Math.round(height / 2);
+    const rows = Array.from({ length: bottom - 5 }, (_, i) => 3 + i);
     const at = (x: number, down: number) => ({
       x: x - origin.left,
       y: Math.round(top) + down + 0.5 - origin.top,
     });
     return [
       ...[0, 1, Math.round(height / 4), bottom].map((down) => columns.map((x) => at(x, down))),
-      [Math.round(height / 4), Math.round((height * 3) / 4)].map((down) =>
-        at(Math.round(left) + 0.5, down),
+      ...[Math.round(left) + 0.5, Math.round(right) - 0.5].map((x) =>
+        rows.map((down) => at(x, down)),
       ),
       ...[0, bottom].map((down) => end.map((x) => at(x, down))),
       ...[half - 3, half - 1, half, half + 2].map((down) => middle.map((x) => at(x, down))),
@@ -379,7 +381,7 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
       parts.flat(),
     );
     let read = 0;
-    const [first, second, within, last, side, endTop, endBottom, over, upper, lower, under] =
+    const [first, second, within, last, side, far, endTop, endBottom, over, upper, lower, under] =
       parts.map((part) => colors.slice(read, (read += part.length)));
     const [top] = parts;
     expect(top.length, text).toBeGreaterThan(style === "dashed" ? 5 : 1);
@@ -390,12 +392,16 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
     if (width === "2px") expect(second, text).toEqual(top.map(() => edge.color));
     else expect(second, text).not.toContain(edge.color);
     expect(within, text).not.toContain(edge.color);
-    // Its bottom edge as its top. The end of a wait breaks into dashes, and so
-    // does the end of a lost result: at 1 px a dash measured 3 px and a gap 1 to
-    // 2 px, so the 4 columns of the shortest end hold both.
+    // Its bottom edge and its ends as its top. The end of a wait breaks into
+    // dashes, and so does the end of a lost result: at 1 px a dash measured 3 px
+    // and a gap 1 to 2 px along an edge, 2 px and 2 to 3 px down one, so the 4
+    // columns of the shortest end and the 10 rows of an edge hold both.
     expect(endTop.length, text).toBeGreaterThan(kind === "lost" ? 3 : 0);
+    expect(far.length, text).toBeGreaterThan(9);
     for (const [where, pixels, dashed] of [
       ["bottom", last, style === "dashed"],
+      ["left", side, style === "dashed"],
+      ["right", far, style === "dashed" || kind === "lost"],
       ["end, top", endTop, style === "dashed" || kind === "lost"],
       ["end, bottom", endBottom, style === "dashed" || kind === "lost"],
     ] as const)
@@ -403,12 +409,13 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
         expect(pixels, `${text}, ${where}`).toContain(edge.color);
         expect(pixels.filter((pixel) => pixel !== edge.color), `${text}, ${where}`).not.toEqual([]);
       } else expect(pixels, `${text}, ${where}`).toEqual(pixels.map(() => edge.color));
-    // Its left edge, where it is drawn whole.
-    if (style === "solid") expect(side, `${text}, left`).toEqual([edge.color, edge.color]);
     // The bar across one that never ran is 1 px moved up by half of it: it is
     // drawn on the two rows at the middle, as a blend of the stroke and the fill
     // on each (measured). Each is one colour from end to end, and not both the
-    // fill. Two rows away, and in a bar that ran, there is only the fill.
+    // fill. Together they hold the whole line, a·stroke + (1 - a)·fill above and
+    // (1 - a)·stroke + a·fill below, so above + below - fill is the stroke,
+    // however the line falls on them. Two rows away, and in a bar that ran,
+    // there is only the fill.
     const fill = within[0];
     expect(upper.length, text).toBeGreaterThan(3);
     expect([...over, ...under], `${text}, middle`).toEqual([...over, ...under].map(() => fill));
@@ -416,6 +423,13 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
       for (const line of [upper, lower])
         expect(line, `${text}, middle`).toEqual(line.map(() => line[0]));
       expect([upper[0], lower[0]].filter((pixel) => pixel !== fill), text).not.toEqual([]);
+      const [above, below, behind, line] = [upper[0], lower[0], fill, edge.color].map((pixel) =>
+        pixel.match(/\d+/g)!.map(Number),
+      );
+      expect(
+        line.map((value, i) => Math.abs(above[i] + below[i] - behind[i] - value) <= 3),
+        `${text}, colour across`,
+      ).toEqual([true, true, true]);
     } else
       expect([...upper, ...lower], `${text}, middle`).toEqual([...upper, ...lower].map(() => fill));
     // Then how: the ::before draws it, and the bar's own border is none.
