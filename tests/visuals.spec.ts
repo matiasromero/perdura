@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test";
 
@@ -302,6 +303,72 @@ test("the span that worked is drawn as strongly as the ones that failed, on both
     expect(contrast(...success)).toBeGreaterThanOrEqual(contrast(...failure));
   }
 });
+
+// Every page with a timeline, read from the Spanish text of the lessons. Bars
+// sit by their times, which both languages share.
+const drawings = readdirSync("src/content/lessons")
+  .filter((file) => file.endsWith(".es.mdx"))
+  .flatMap((file) =>
+    readFileSync(`src/content/lessons/${file}`, "utf8")
+      .split('<Stage name="')
+      .filter((stage) => stage.includes("<Timeline"))
+      .map((stage) => {
+        const name = stage.slice(0, stage.indexOf('"'));
+        return `/es/learn/${file.replace(".es.mdx", "")}/${name === "idea" ? "" : `${name}/`}`;
+      }),
+  );
+
+// The bars that start before their rail or end after it, of the timelines shown.
+const outside = (page: Page) =>
+  page.locator("main").evaluate((main) =>
+    [...main.querySelectorAll(":is(li, p) > span[aria-hidden=true]")]
+      .filter((plot) => plot.getClientRects().length)
+      .filter((plot) => {
+        const rail = plot.getBoundingClientRect();
+        const start = rail.left + parseFloat(getComputedStyle(plot).paddingLeft);
+        const bar = plot.firstElementChild!.getBoundingClientRect();
+        return bar.left < start - 0.5 || bar.right > rail.right + 0.5;
+      })
+      .map((plot) => `${location.pathname} ${plot.parentElement!.textContent}`),
+  );
+
+for (const width of [320, 1440]) {
+  test(`no bar of any timeline leaves its rail, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    expect(drawings.length).toBeGreaterThan(15);
+    const found: string[] = [];
+    for (const path of drawings) {
+      await page.goto(path);
+      found.push(...(await outside(page)));
+      // The timelines of the options that are not chosen yet.
+      for (const radio of await options(page).getByRole("radio").all()) {
+        await radio.check();
+        found.push(...(await outside(page)));
+      }
+    }
+    expect(found).toEqual([]);
+
+    // An instant at 0 starts at the axis, and one at the end stops at it.
+    for (const [path, text, at] of [
+      ["/es/learn/production-workers/", "pedido 1", "left"],
+      ["/es/learn/idempotency/explanation/", "charge-2", "right"],
+    ] as const) {
+      await page.goto(path);
+      const plot = page
+        .getByRole("listitem")
+        .filter({ hasText: text })
+        .locator(":scope > span[aria-hidden=true]");
+      const rail = await plot.evaluate((element) => {
+        const { left, right } = element.getBoundingClientRect();
+        return { left: left + parseFloat(getComputedStyle(element).paddingLeft), right };
+      });
+      const instant = (await plot.locator("span").boundingBox())!;
+      expect(instant.width).toBe(10);
+      if (at === "left") near(instant.x, rail.left);
+      else near(instant.x + instant.width, rail.right);
+    }
+  });
+}
 
 test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
   browser,

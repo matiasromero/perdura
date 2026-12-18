@@ -250,7 +250,8 @@
   content: "";
 }
 
-/* An instant still gets a bar wide enough to show its kind, centred on it. */
+/* An instant still gets a bar wide enough to show its kind, centred on it, but
+   never out of the rail: at either end of the axis it stops at the end. */
 .bar {
   --length: calc((var(--to) - var(--from)) / var(--end) * 100%);
   --width: max(0.625rem, var(--length));
@@ -258,7 +259,11 @@
   position: relative;
   width: var(--width);
   height: 100%;
-  margin-left: calc(var(--from) / var(--end) * 100% - (var(--width) - var(--length)) / 2);
+  margin-left: clamp(
+    0px,
+    var(--from) / var(--end) * 100% - (var(--width) - var(--length)) / 2,
+    100% - var(--width)
+  );
   border: 1.5px solid var(--control-border);
   border-radius: 2px;
   background: var(--process);
@@ -307,15 +312,14 @@
   background: var(--surface);
 }
 
-/* The instant, and its line across every track. */
+/* The instant, and its line across every track. The diamond is cut out of its
+   box, so the box is what stays on the rail. */
 .moment .bar {
-  width: 0.75rem;
-  height: 0.75rem;
-  margin: 0.125rem 0 0 calc(var(--from) / var(--end) * 100% - 0.375rem);
+  --width: 1rem;
   border: 0;
-  border-radius: 1px;
+  border-radius: 0;
   background: currentColor;
-  rotate: 45deg;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
 .moment::before {
