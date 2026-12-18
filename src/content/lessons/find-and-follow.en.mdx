@@ -161,13 +161,14 @@ A **trace** puts your API, the Workflow and each attempt of its Activities on on
 
 Out of 12 seconds, `findPrice` worked for 1.5. The trace has no line for the wait in the queue: it is the gap before `RunWorkflow`.
 
-A trace is installed with **interceptors** in the Client and in the Worker, which pass its id in the headers of each call. With `@temporalio/interceptors-opentelemetry`, the package the documentation uses, each `log` line also carries `trace_id`. There is an experimental version for OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: an execution started with the original can fail to replay with it. Choose one before production.
+A trace is installed with **interceptors** in the Client and in the Worker, which pass its id in the headers of each call. With `@temporalio/interceptors-opentelemetry`, each `log` line also carries `trace_id`. There is an experimental version for OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: an execution started with the original can fail to replay with it. Choose one before production.
 
 <h2 id="production">In production</h2>
 
 - **Decide the attributes when you design the Workflow.** With a SQL database, a Namespace allows 3 `Datetime` and 10 `Keyword`, and adding an `upsertSearchAttributes` at a point open executions have already passed breaks replay (in a test, `TMPRL1100`): it takes patching (<Lesson to="patching" />).
 - **Write the stage also when the repair fails or is canceled.** Otherwise the closed ones mix with the open ones.
-- **Do not search by reading histories one by one.** Query the index and open only what it returns.
+- **Do not search by reading histories one by one.** Query the index, but not every second from a dashboard: on Temporal Cloud the whole Namespace shares 30 queries per second.
+- **Give people a readable line.** Set `staticSummary` when you start the repair and call `setCurrentDetails()` as the Workflow advances. The Web UI shows them, but they cannot be searched. The details show only while a Worker runs.
 
 </Stage>
 

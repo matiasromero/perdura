@@ -161,13 +161,14 @@ Una **traza** pone en una línea de tiempo tu API, el Workflow y cada intento de
 
 De 12 segundos, `findPrice` trabajó 1,5. La traza no tiene una línea para la espera en la cola: es el hueco antes de `RunWorkflow`.
 
-La traza se instala con **interceptors** en el Client y en el Worker, que pasan su id en los encabezados de cada llamada. Con `@temporalio/interceptors-opentelemetry`, el paquete de la documentación, cada línea de `log` lleva también `trace_id`. Hay una versión experimental para OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: una ejecución iniciada con el original puede fallar en el replay con ella. Elige uno antes de producción.
+La traza se instala con **interceptors** en el Client y en el Worker, que pasan su id en los encabezados de cada llamada. Con `@temporalio/interceptors-opentelemetry`, cada línea de `log` lleva también `trace_id`. Hay una versión experimental para OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: una ejecución iniciada con el original puede fallar en el replay con ella. Elige uno antes de producción.
 
 <h2 id="production">En producción</h2>
 
 - **Decide los atributos al diseñar el Workflow.** Con una base SQL, un Namespace admite 3 `Datetime` y 10 `Keyword`, y agregar un `upsertSearchAttributes` en un punto que las ejecuciones abiertas ya pasaron rompe el replay (en una prueba, `TMPRL1100`): necesita patching (<Lesson to="patching" />).
 - **Escribe la etapa también cuando la reparación falla o se cancela.** Si no, las cerradas se mezclan con las abiertas.
-- **No busques leyendo historiales uno por uno.** Consulta el índice y abre solo lo que devuelve.
+- **No busques leyendo historiales uno por uno.** Consulta el índice, pero no cada segundo desde un panel: en Temporal Cloud todo el Namespace comparte 30 consultas por segundo.
+- **Dale a las personas una línea legible.** Pon `staticSummary` al iniciar la reparación y llama a `setCurrentDetails()` cuando el Workflow avanza. La Web UI los muestra, pero no se pueden buscar. Los detalles, solo con un Worker encendido.
 
 </Stage>
 
