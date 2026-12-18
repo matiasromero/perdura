@@ -734,6 +734,34 @@ test("the pieces of programs side by side line up, row by row", async ({ page })
     }
 });
 
+test("the pieces of the service fill their rows, with none alone", async ({ page }) => {
+  for (const lang of ["es", "en"]) {
+    // Four pieces: two rows of two.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/${lang}/learn/architecture-review/recap/`);
+    const four = (await columns(page)).pieces;
+    expect(four).toHaveLength(4);
+    near(four[1].top, four[0].top);
+    near(four[3].top, four[2].top);
+    expect(four[2].top).toBeGreaterThan(four[0].top);
+    near(four[2].left, four[0].left);
+    near(four[3].left, four[1].left);
+
+    // Three: one row, even where three short sentences are narrow.
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto(`/${lang}/learn/nexus/`);
+    const three = (await columns(page)).pieces;
+    expect(three).toHaveLength(3);
+    for (const piece of three) near(piece.top, three[0].top);
+
+    // One: as wide as the band.
+    await page.goto(`/${lang}/learn/bottlenecks/`);
+    const one = await columns(page);
+    expect(one.pieces).toHaveLength(1);
+    near(one.pieces[0].width, one.width);
+  }
+});
+
 test("a flag moves to the next line in one piece", async ({ page }) => {
   await page.goto("/es/learn/who-does-what/recap/");
   const steps = page.locator("main ol code");
