@@ -294,7 +294,14 @@ export const levels = [
         slug: "worker-versioning",
         reviewed: "2026-12-17",
         tested: true,
-        sources: ["production-deployment/worker-deployments/worker-versioning"],
+        sources: [
+          "production-deployment/worker-deployments/worker-versioning",
+          "worker-versioning",
+          "production-deployment/worker-deployments/worker-versioning/roll-out-and-pin",
+          "production-deployment/worker-deployments/worker-versioning/sunset-and-gc",
+          "production-deployment/worker-deployments/kubernetes-controller",
+          "production-deployment/worker-deployments/unversioned-to-versioned-migration",
+        ],
       },
       {
         slug: "recover-from-a-bad-deploy",

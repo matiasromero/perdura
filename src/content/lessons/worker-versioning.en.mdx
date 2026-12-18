@@ -1,23 +1,281 @@
 <Stage name="idea">
 
-<h2 id="pending">Pending</h2>
+<h2 id="pile">Two deploys a day and nine patches</h2>
+
+The shop deploys twice a day and already carries nine `if (patched(…))` (<Lesson to="patching" />). Every repair takes days and spans several deploys.
+
+The other way out, the one the documentation recommends by default, is for each repair to finish with the code it started with. For that, each Worker states which version it has:
+
+<ExampleCode file="worker-versioning/worker.ts" only="worker" />
+
+`deploymentName` groups the versions and `buildId` names this one. `defaultVersioningBehavior` is `'PINNED'` or `'AUTO_UPGRADE'`. Then **the service decides which version serves each execution**:
+
+- **New ones go to the Current Version**, which you choose with the CLI.
+- **A Pinned one stays on the version where it started**, and that version needs Workers until it finishes.
+- **An Auto-Upgrade one moves to the Current Version** on its next task, and the new code replays its history.
+
+Version 2.0 adds `inspectSafety` before `repairDevice`, without `patched`. With Pinned and both Workers running:
+
+<Timeline title="Pinned: each repair on its own version" end={20} ticks={["0 s", "5 s", "10 s", "15 s", "20 s"]} unit="s">
+  <Track name="Worker 1.0">
+    <Span from={0} to={20}>runs `workflows-1.0.ts`</Span>
+  </Track>
+  <Track name="Worker 2.0">
+    <Span from={14} to={20}>runs `workflows-2.0.ts`</Span>
+  </Track>
+  <Moment at={14}>2.0 becomes the Current Version</Moment>
+  <Track name="repair-17">
+    <Span from={0} to={15} as="wait">waits for approval</Span>
+    <Span from={15} to={15} as="done">`repairDevice` on 1.0, no inspection</Span>
+  </Track>
+  <Track name="repair-19">
+    <Span from={14} to={15} as="done">starts on 2.0, with `inspectSafety`</Span>
+  </Track>
+  <Track name="Current Version" saved>
+    <Span from={0} to={14}>1.0</Span>
+    <Span from={14} to={20}>2.0</Span>
+  </Track>
+</Timeline>
+
+**Each Worker states which version of the code it has, and the service decides which one serves each execution. A Pinned execution finishes on the version it started with, so your change cannot break it.**
 
 </Stage>
 
 <Stage name="practice">
 
-<h2 id="pending">Pending</h2>
+<h2 id="three-repairs">Three repairs, two versions</h2>
+
+<Compare>
+  <ExampleCode file="worker-versioning/workflows-1.0.ts" only="repairWorkflow" />
+  <ExampleCode file="worker-versioning/workflows-2.0.ts" only="repairWorkflow" />
+</Compare>
+
+With 1.0 as the Current Version, **repair-17** waits for approval and **repair-18**, already repaired, waits to be picked up. Then 2.0 becomes Current and **repair-19** starts. Worker 1.0 keeps running.
+
+<Question
+  ask="1. Both Workers use Auto-Upgrade. The customer picks up repair 18. What happens?"
+  options={["Worker 1.0 charges it, where it started.", "Worker 2.0 charges it, with no inspection.", "It gets stuck on Worker 2.0."]}
+  right={3}
+>
+  Worker 2.0 replays it with the new code, which asks for `inspectSafety` where the history has `repairDevice` (<Lesson to="replay-and-determinism" />). With Auto-Upgrade, that change needs a patch.
+</Question>
+
+<Question
+  ask="2. Still with Auto-Upgrade, the customer approves repair 17. What happens?"
+  options={["Worker 2.0 inspects it and repairs it.", "It gets stuck on Worker 2.0.", "Worker 1.0 repairs it, with no inspection."]}
+  right={1}
+>
+  Its history ends before the new step, so it matches the 2.0 code. Repair 18 had already gone past it. What matters is where it was, not when it started.
+</Question>
+
+<Question
+  ask="3. Now with Pinned. You stop Worker 1.0, which gets no new repairs, and the customer picks up repair 18. What happens?"
+  options={["Worker 2.0 charges it.", "It waits until a Worker 1.0 is back.", "It fails, because its version has no Workers."]}
+  right={2}
+>
+  A Pinned execution only goes to Workers of its version. Its task waits in the service, with no error.
+</Question>
+
+Answer before you look:
+
+<Options ask="Which case do you want to see?">
+  <Option name="Pinned">
+
+    Each one was repaired on its own version. Repair 17, with no inspection.
+
+    ```text
+    Worker 1.0:
+    repairDevice 18
+    repairDevice 17
+    Worker 2.0:
+    createQuote 19
+    inspectSafety 19
+    repairDevice 19
+
+    $ temporal workflow describe \
+        -w repair-17
+    Versioning Info:
+
+      Behavior        Pinned
+      DeploymentName  workshop
+      BuildId         1.0
+    ```
+
+  </Option>
+  <Option name="Auto-Upgrade">
+
+    Repair 17 moved to 2.0 and was inspected. Repair 18 got stuck moving to 2.0.
+
+    ```text
+    Worker 2.0:
+    createQuote 19
+    inspectSafety 17
+    repairDevice 17
+    inspectSafety 19
+    repairDevice 19
+    [TMPRL1100] Nondeterminism error:
+    Activity type of scheduled event
+    'repairDevice' does not match
+    activity type of activity command
+    'inspectSafety'
+
+    $ temporal workflow describe \
+        -w repair-18
+      Behavior        AutoUpgrade
+      BuildId         1.0
+      TransitionVersionBuildId 2.0
+    ```
+
+  </Option>
+  <Option name="Pinned, no Worker 1.0">
+
+    Worker 2.0 got nothing. The history of repair 18 ended in a pending task:
+
+    ```text
+    $ temporal workflow show \
+        -w repair-18
+      21  WorkflowExecutionSignaled
+      22  WorkflowTaskScheduled
+      23  WorkflowTaskTimedOut
+      24  WorkflowTaskScheduled
+
+    $ node worker.ts 1.0
+    chargeCard 18 120 USD
+    ```
+
+    The `WorkflowTaskTimedOut` comes after 10 s: the task waited for the stopped Worker as long as its default `stickyQueueScheduleToStartTimeout`, then went back to `repairs`.
+
+  </Option>
+</Options>
 
 </Stage>
 
 <Stage name="explanation">
 
-<h2 id="pending">Pending</h2>
+<h2 id="why">Pinned prevents replay with other code</h2>
+
+Repair 18 got stuck because a Worker with new code replayed its history. Pinned prevents that: its tasks, including those of its Activities on the same Task Queue, only go to Workers of its version.
+
+That holds as long as nobody moves it: in another run, a Pinned repair 18 moved to 2.0 with `temporal workflow update-options` got stuck all the same.
+
+<h2 id="states">Current, Ramping and the states of a version</h2>
+
+The **Current Version** gets new executions and Auto-Upgrade ones. Without one, they go to unversioned Workers; if there are none, they wait. The **Ramping Version** gets a percentage of them, chosen by their Workflow Id. `describe-version` shows the state of each version:
+
+<table>
+  <caption>The states of a version</caption>
+  <thead>
+    <tr>
+      <th scope="col">State</th>
+      <th scope="col">What it means</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Inactive</th>
+      <td>Has Workers; was never Current or Ramping</td>
+    </tr>
+    <tr>
+      <th scope="row">Active</th>
+      <td>Is Current or Ramping; the CLI says <code>current</code> or <code>ramping</code></td>
+    </tr>
+    <tr>
+      <th scope="row">Draining</th>
+      <td>No longer is; a Pinned execution may still be open</td>
+    </tr>
+    <tr>
+      <th scope="row">Drained</th>
+      <td>No Pinned ones open. A Query to a closed one still needs its Workers</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="choose">Choose by how long the Workflow runs</h2>
+
+<table>
+  <caption>Which behavior fits</caption>
+  <thead>
+    <tr>
+      <th scope="col">The Workflow runs</th>
+      <th scope="col">Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Less than the time between deploys</th>
+      <td>Pinned, no patches</td>
+    </tr>
+    <tr>
+      <th scope="row">Across several deploys, or for years without Continue-As-New</th>
+      <td>Auto-Upgrade and patches</td>
+    </tr>
+    <tr>
+      <th scope="row">For years, with Continue-As-New</th>
+      <td>Pinned, moving to a new version on Continue-As-New (Public Preview)</td>
+    </tr>
+  </tbody>
+</table>
+
+If a repair takes ten days, Pinned means twenty versions running: the shop uses Auto-Upgrade, and the patches stay.
+
+<h2 id="infra">Both versions run at the same time</h2>
+
+A deploy that replaces the processes one by one stops the 1.0 Workers while Pinned executions are open, as in question 3. The new version starts next to the old one, and the old one stops after it is Drained, if nobody queries its closed executions. On Kubernetes, the Temporal Worker Controller automates this. Serverless Workers (Public Preview) require Worker Versioning.
+
+Going back means choosing another Current Version; <Lesson to="recover-from-a-bad-deploy" /> covers how to move Pinned ones off a bad version.
+
+<Note>The Build ID sets and `useVersioning` of older tutorials are another system, on its way out.</Note>
+
+<h2 id="production">In production</h2>
+
+- **Use the image or commit as the Build ID, never `latest`:** two builds with the same Build ID are one version.
+- **If the change worries you, start with a Ramping Version at 5 %.** A mistake only reaches that percentage.
+- **If you adopt Worker Versioning with repairs open, the new code must replay them:** once you set the first Current Version, the ones that started without a version move to it on their next task, even if the Worker says `PINNED`.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="pending">Pending</h2>
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="With Pinned, repair 19 started on 2.0. You find a bug in 2.0 and make 1.0 Current again. Where does repair 19 continue?"
+  options={["On 1.0, from its next task.", "On 2.0, until it finishes.", "Nowhere: it gets stuck."]}
+  right={2}
+>
+  Changing the Current Version moves new executions and Auto-Upgrade ones. A Pinned one only changes if you move it with `update-options`.
+</Question>
+
+<Question
+  ask="With Auto-Upgrade, version 3.0 adds `textCustomer` after `chargeCard`. Repair 19, which started on 2.0, waits to be picked up. Does that change need a patch?"
+  options={["Yes: with Auto-Upgrade, every change needs one.", "No: Auto-Upgrade does not replay.", "No: its history has not reached that place yet."]}
+  right={3}
+>
+  Auto-Upgrade replays, and the rule of <Lesson to="replay-and-determinism" /> applies: the change only breaks executions that already went past that place.
+</Question>
+
+<h2 id="run">Deploy two versions at once</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/worker-versioning">examples/worker-versioning</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, run `node worker.ts 1.0`. In a third one, make it the Current Version with the command below.
+3. Run `node client.ts 17` and `node client.ts 18`. Approve 18: `temporal workflow signal --workflow-id repair-18 --name approve`.
+4. In a fourth one, run `node worker.ts 2.0` and make it the Current Version with `--build-id 2.0`.
+5. Run `node client.ts 19` and approve 17 and 19. Worker 1.0 shows `repairDevice 17`; Worker 2.0, `inspectSafety 19`.
+6. Stop Worker 1.0 with Ctrl+C and pick up 18: the command of step 3 with `--name pickUp`. Nothing happens until you start it again: then it shows `chargeCard 18 120 USD`.
+
+```bash
+temporal worker deployment \
+  set-current-version \
+  --deployment-name workshop \
+  --build-id 1.0 --yes
+```
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. Each Worker states which version it has, and the service decides which one serves each execution.
+2. A Pinned execution finishes on its version: your change cannot break it, but that version needs Workers until its Pinned ones finish.
+3. An Auto-Upgrade execution moves to the new version and replays with that code: it still needs patches.
 
 </Stage>
