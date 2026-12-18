@@ -6,8 +6,8 @@ import { levels } from "../src/content/lessons";
 // order of the path, each one that brings something no earlier one has. That is
 // a component (any <Name in its MDX, in either language, the simulators too),
 // code that is tested or not, or being the first or the last lesson. Each one
-// is still tried in both languages and every stage. So no component can be left
-// out: the first lesson that uses it is always in.
+// is still tried in both languages and every stage. So no <Name component can
+// be left out: the first lesson that uses it is always in.
 // These tests are a subset of the whole suite, with the same titles and bodies:
 // whatever they detect, the whole suite detects. The score can come out lower
 // than with every lesson, never higher. EVERY_LESSON=1 tries them all.

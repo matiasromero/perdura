@@ -12,12 +12,13 @@ const port = mutation
   ? Number(process.env.MUTANT_PORTS ?? 20000) + Number(mutant ?? -1)
   : Number(process.env.PORT ?? 3210);
 
-// Each part of src/, and the spec that knows it best. The first match wins. A
+// Each part of src/, and the specs that know it best. The first match wins. A
 // wrong entry costs time, never a detection: every test still runs.
 const specs = [
   ["simulator/change", "change.spec.ts"],
   ["simulator/lost-answer", "idempotency.spec.ts"],
-  ["simulator/", "simulator.spec.ts"],
+  // The other two simulators are built on these files.
+  ["simulator/", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],
   ["components/timeline", "visuals.spec.ts"],
   ["components/pieces", "visuals.spec.ts"],
   ["components/options", "visuals.spec.ts"],
@@ -28,12 +29,13 @@ const specs = [
   ["metadata", "base.spec.ts"],
   ["site", "base.spec.ts"],
   ["i18n/", "base.spec.ts"],
+  ["app/[lang]/page", "base.spec.ts"],
   ["components/", "lessons.spec.ts"],
   ["content/", "lessons.spec.ts"],
   ["app/", "lessons.spec.ts"],
 ];
-// After that spec, the others: the quick ones that look at many pages first, the
-// simulators last. Then any spec this list does not name.
+// After those specs, the others: the quick ones that look at many pages first,
+// the simulators last. Then any spec this list does not name.
 const rest = [
   "visuals.spec.ts",
   "lessons.spec.ts",
@@ -54,9 +56,9 @@ const mutated =
       /\.tsx?$/.test(file) &&
       readFileSync(`src/${file}`, "utf8").includes(`stryMutAct_9fa48("${mutant}")`),
   );
-const first = mutated && specs.find(([part]) => mutated.startsWith(part))?.[1];
+const [, ...first] = (mutated && specs.find(([part]) => mutated.startsWith(part))) || [];
 // A file that the table does not name runs the suite in its usual order.
-const order = first ? [first, ...rest.filter((spec) => spec !== first)] : [];
+const order = first.length ? [...first, ...rest.filter((spec) => !first.includes(spec))] : [];
 
 // Runs against the production build: `pnpm build` first.
 // Set BASE_URL to test a deployment instead.
