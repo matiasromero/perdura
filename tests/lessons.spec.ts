@@ -5,7 +5,7 @@ import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
 import { sampled } from "./sample";
-import { expect, test } from "./test";
+import { expect, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
 const stages = ["", "practice/", "explanation/", "recap/"];
@@ -657,6 +657,185 @@ test("lesson 1.3 leaves out the Worker's turns and says what is still open", asy
       "middle start",
       "open open",
     ]);
+  }
+});
+
+// The pixels of a history that its lines and its rules paint, from its top
+// left corner, in parts, each with the colour it has: the stroke's, the
+// background's, the rule's, or both the stroke's and the background's down a
+// dashed line. A box and its border are drawn on whole pixels, from the one
+// each edge rounds to: the stroke of a line is the columns Math.round(left) and
+// the one after, and the tick of a start the two rows from Math.round(top), of
+// an end the two above Math.round(bottom). The rule above a row starts at its
+// top, and in a table, where two rows share it, half a pixel above. The middle
+// of each pixel is read, never where a glyph falls.
+const drawing = (history: Locator, table: boolean) =>
+  history.evaluate((figure, table) => {
+    const origin = figure.getBoundingClientRect();
+    const rows = [...figure.querySelectorAll("tbody tr")] as HTMLTableRowElement[];
+    const edges = rows.map((row) => row.getBoundingClientRect().top - (table ? 0.5 : 0));
+    const rules = edges.map(Math.round);
+    const end = Math.round(rows[rows.length - 1].getBoundingClientRect().bottom);
+    const parts: { what: string; is: string; points: { x: number; y: number }[] }[] = [];
+    // The middle of each pixel of some columns, from one row to the one before
+    // another.
+    const pixels = (columns: number[], from: number, to: number) =>
+      columns.flatMap((x) =>
+        Array.from({ length: to - from }, (_, i) => ({
+          x: x + 0.5 - origin.left,
+          y: from + i + 0.5 - origin.top,
+        })),
+      );
+    const from = (first: number, last: number) =>
+      Array.from({ length: last - first }, (_, i) => first + i);
+    // How far the tick of a start or an end is from the middle of the first line
+    // of the row's words, below its rule and its padding.
+    const level: { what: string; off: number }[] = [];
+    // Across the history, 1 px in from its edges.
+    const across = from(Math.round(origin.left) + 1, Math.round(origin.right) - 1);
+    rows.forEach((row, index) => {
+      const top = rules[index];
+      const bottom = rules[index + 1] ?? end;
+      const { paddingTop, lineHeight } = getComputedStyle(row.cells[0]);
+      const words = edges[index] + 1 + parseFloat(paddingTop) + parseFloat(lineHeight) / 2;
+      // The columns of the lines that cross the rule above the row.
+      const crossing: number[] = [];
+      row.querySelectorAll("i").forEach((line, number) => {
+        const box = line.getBoundingClientRect();
+        const left = Math.round(box.left);
+        const right = Math.round(box.right);
+        const stroke = [left, left + 1];
+        const kind = line.dataset.line;
+        const what = `row ${index + 1}, line ${number + 1}, ${kind ?? "free"}`;
+        const add = (where: string, is: string, points: { x: number; y: number }[]) =>
+          parts.push({ what: `${what}: ${where}`, is, points });
+        if (kind === "middle") {
+          crossing.push(...stroke);
+          add("the stroke, over the rule too", "stroke", pixels(stroke, top, bottom));
+          add("beside it", "background", pixels([left - 1, left + 2], top + 1, bottom));
+        } else if (kind === "start" || kind === "end") {
+          const tick = kind === "start" ? Math.round(box.top) : Math.round(box.bottom) - 2;
+          level.push({ what, off: (kind === "start" ? box.top + 1 : box.bottom - 1) - words });
+          // A start leaves the rule above it, and an end crosses it.
+          if (kind === "start") {
+            add("above the tick", "background", pixels(stroke, top + 1, tick));
+            add("below the tick", "stroke", pixels(stroke, tick + 2, bottom));
+          } else {
+            crossing.push(...stroke);
+            add("above the tick, over the rule too", "stroke", pixels(stroke, top, tick));
+            add("below the tick", "background", pixels(stroke, tick + 2, bottom));
+          }
+          add("the tick", "stroke", pixels(from(left, right), tick, tick + 2));
+          add("past the tick", "background", pixels([right], tick, tick + 2));
+          add("beside it", "background", [
+            ...pixels([left - 1], top + 1, bottom),
+            ...pixels([left + 2], top + 1, tick),
+            ...pixels([left + 2], tick + 2, bottom),
+          ]);
+        } else if (kind === "open") {
+          crossing.push(...stroke);
+          add("dashes", "dashed", pixels([left], top, bottom));
+          add("beside it", "background", pixels([left - 1, left + 2], top + 1, bottom));
+        } else add("its place", "background", pixels(from(left, right), top + 1, bottom));
+      });
+      parts.push({
+        what: `row ${index + 1}: the rule above it`,
+        is: "rule",
+        points: pixels(
+          across.filter((x) => !crossing.includes(x)),
+          top,
+          top + 1,
+        ),
+      });
+    });
+    const note = figure.querySelector(":scope > p");
+    if (note) {
+      const top = Math.round(note.getBoundingClientRect().top);
+      parts.push({
+        what: "the rule above the note",
+        is: "note",
+        points: pixels(across, top, top + 1),
+      });
+    }
+    return {
+      parts,
+      level,
+      colors: {
+        stroke: getComputedStyle(figure.querySelector("i")!).borderLeftColor,
+        background: getComputedStyle(figure).backgroundColor,
+        rule: getComputedStyle(table ? rows[0].cells[0] : rows[0]).borderTopColor,
+        note: note && getComputedStyle(note).borderTopColor,
+      },
+    };
+  }, table);
+
+// Every pixel of the first row of a history, from its top left corner.
+const firstRow = (history: Locator) =>
+  history.evaluate((figure) => {
+    const origin = figure.getBoundingClientRect();
+    const { left, top, width, height } = figure.querySelector("tbody tr")!.getBoundingClientRect();
+    return Array.from({ length: Math.floor(height) }, (_, y) =>
+      Array.from({ length: Math.floor(width) }, (_, x) => ({
+        x: left - origin.left + 0.5 + x,
+        y: top - origin.top + 0.5 + y,
+      })),
+    ).flat();
+  });
+
+// The longest run of one colour down a column of pixels.
+const longest = (pixels: string[], color: string) =>
+  pixels.reduce(
+    ([run, most], pixel) => (pixel === color ? [run + 1, Math.max(most, run + 1)] : [0, most]),
+    [0, 0],
+  )[1];
+
+test("lesson 1.3 draws each line of a history, the rules between its rows, and no head on a phone", async ({
+  page,
+}) => {
+  for (const [path, name] of [
+    ["/es/learn/read-an-event-history/", "repair-laptop"],
+    ["/es/learn/read-an-event-history/explanation/", "repair-tablet"],
+  ]) {
+    await page.goto(path);
+    const table = page.getByRole("table", { name });
+    const history = table.locator("xpath=ancestor::figure");
+    // A table, and a list on a phone, where the cells, the rows and the lines
+    // are laid out otherwise. Tall enough for either. A picture here is one
+    // pixel per px.
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1400 });
+      const where = `${name} at ${width}px`;
+      const { parts, level, colors } = await drawing(history, width > 640);
+      // Narrower than 40rem, the head is where the first row is.
+      const head = width > 640 ? [] : await firstRow(history);
+      const colours = await painted(history, [...parts.flatMap(({ points }) => points), ...head]);
+      let read = 0;
+      for (const { what, is, points } of parts) {
+        const pixels = colours.slice(read, (read += points.length));
+        const at = `${where}, ${what}`;
+        expect(points.length, at).toBeGreaterThan(0);
+        if (is === "dashed") {
+          // Dashes of 5 to 6 px and gaps of 5 px down a stroke of 2 px, measured:
+          // a row holds both. A dot would be 2 px.
+          expect(pixels, at).toContain(colors.background);
+          expect(longest(pixels, colors.stroke), at).toBeGreaterThan(3);
+        } else expect(pixels, at).toEqual(pixels.map(() => colors[is as keyof typeof colors]));
+      }
+      // The ticks of a start and an end are level with the row's first words.
+      for (const { what, off } of level)
+        expect(Math.abs(off), `${where}, ${what}`).toBeLessThanOrEqual(1);
+      // There the head draws nothing: the picture is the same with it hidden.
+      // A screen reader still has it.
+      if (head.length) {
+        const shown = colours.slice(read);
+        const style = await page.addStyleTag({ content: "thead { visibility: hidden }" });
+        const hidden = await painted(history, head);
+        await style.evaluate((style) => (style as HTMLStyleElement).remove());
+        const drawn = shown.filter((pixel, i) => pixel !== hidden[i]);
+        expect(drawn.length, `${where}, the head`).toBe(0);
+        await expect(table.getByRole("columnheader")).toHaveText(["ID", "Event", "Qué dice"]);
+      }
+    }
   }
 });
 

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./test";
+import { expect, painted, test } from "./test";
 
 const explanation = (lang: string) => `/${lang}/learn/durable-execution/explanation/`;
 
@@ -590,41 +590,6 @@ for (const width of [320, 768, 1440]) {
   });
 }
 
-// The colour of the pixels at some points of a drawing, read from a picture of
-// it alone. The points are measured from its top left corner.
-const painted = async (figure: Locator, points: { x: number; y: number }[]) => {
-  await figure.evaluate((figure) => figure.scrollIntoView());
-  const { x, y, width, height } = (await figure.boundingBox())!;
-  // Scrolled to the top, a drawing can start a fraction of a pixel above the
-  // screen, and the picture starts at the screen's edge.
-  const clip = { x: Math.max(0, Math.floor(x)), y: Math.max(0, Math.floor(y)) };
-  const picture = await figure.page().screenshot({
-    clip: { ...clip, width: Math.ceil(x + width) - clip.x, height: Math.ceil(y + height) - clip.y },
-  });
-  return figure.page().evaluate(
-    async ([picture, points]) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${picture}`;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      return points.map(({ x, y }) => {
-        const [r, g, b] = context.getImageData(x, y, 1, 1).data;
-        return `rgb(${r}, ${g}, ${b})`;
-      });
-    },
-    [
-      picture.toString("base64"),
-      points.map((point) => ({
-        x: Math.floor(x + point.x) - clip.x,
-        y: Math.floor(y + point.y) - clip.y,
-      })),
-    ] as const,
-  );
-};
 // The colour of the line of a moment.
 const line = "rgb(95, 125, 157)";
 
