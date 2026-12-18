@@ -1279,9 +1279,13 @@ test("the right answers are the right ones, and names look like code", async ({ 
 test("a right answer and a wrong one differ in their mark, their stroke and their words", async ({
   page,
 }) => {
-  // A drawing as the page has it.
+  // A drawing as the page has it, and its size before any style.
   const drawing = (svg: Locator) =>
-    svg.evaluate((element) => [element.getAttribute("viewBox"), element.innerHTML]);
+    svg.evaluate((element) =>
+      ["viewBox", "width", "height"]
+        .map((name) => element.getAttribute(name))
+        .concat(element.innerHTML),
+    );
   // One drawing for one meaning: the marks a timeline uses for finished and failed.
   await page.goto("/es/learn/durable-execution/explanation/");
   const done = await drawing(page.locator("li[data-as=done] svg").first());
@@ -1297,17 +1301,28 @@ test("a right answer and a wrong one differ in their mark, their stroke and thei
     const seen = async () => ({
       words: await verdict.textContent(),
       mark: await drawing(verdict.locator("svg")),
+      // The mark comes before the words: the first node, text included.
+      first: await verdict.evaluate((element) => element.firstChild!.nodeName),
       stroke: await answer.evaluate((element) => getComputedStyle(element).borderStyle),
     });
     await question.locator("input[data-right=false]").first().check();
-    expect(await seen()).toEqual({ words: wrong, mark: failed, stroke: "dashed" });
+    expect(await seen()).toEqual({ words: wrong, mark: failed, first: "svg", stroke: "dashed" });
     await question.locator("input[data-right=true]").check();
-    expect(await seen()).toEqual({ words: right, mark: done, stroke: "solid" });
+    expect(await seen()).toEqual({ words: right, mark: done, first: "svg", stroke: "solid" });
     // The words already say it to a screen reader.
     await expect(answer.locator("svg")).toHaveCount(2);
     for (const mark of await answer.locator("svg").all())
       await expect(mark).toHaveAttribute("aria-hidden", "true");
   }
+  // Forced colours paint the disc in the colour of the text: the check must
+  // not be painted alike, or only a disc is left.
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  const mark = page.locator("fieldset").first().locator("strong:visible svg");
+  const [disc, check] = await mark.evaluate((element) => [
+    getComputedStyle(element.querySelector("[data-fill]")!).fill,
+    getComputedStyle(element.querySelector("[data-cut]")!).stroke,
+  ]);
+  expect(check).not.toBe(disc);
 });
 
 test("code in the words of an answer or of a panel sits on a chip, and in a legend it is bare", async ({
@@ -1336,6 +1351,14 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
     "0.00",
     "0.00",
   ]);
+  // The name of a choice is a label too.
+  await page.goto("/es/learn/schedules/practice/");
+  const overlap = page.getByRole("group", { name: "¿Qué Overlap Policy tiene el Schedule?" });
+  expect(await chip(overlap.locator("label code").first())).toEqual([
+    "rgba(0, 0, 0, 0)",
+    "0.00",
+    "0.00",
+  ]);
 
   // A panel lies on the page: its chip is the one of the paragraphs around it.
   await page.goto("/es/learn/signal-query-update/practice/");
@@ -1351,23 +1374,32 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
 test("a question leaves no word alone on its last line, and a history stands apart from its answer", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto("/en/learn/who-does-what/practice/");
-  // The line of each of the last two words, which left "on." alone at this width.
-  const legend = page.locator("legend").filter({ hasText: "no Worker is on." });
-  const lines = await legend.evaluate((element) => {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    let last = walker.currentNode;
-    while (walker.nextNode()) last = walker.currentNode;
-    const text = last.textContent!;
-    return ["is", "on."].map((word) => {
-      const range = document.createRange();
-      range.setStart(last, text.lastIndexOf(word));
-      range.setEnd(last, text.lastIndexOf(word) + word.length);
-      return range.getBoundingClientRect().top;
+  // The line of each of the last two words of a legend.
+  const lines = (legend: Locator) =>
+    legend.evaluate((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let last = walker.currentNode;
+      while (walker.nextNode()) last = walker.currentNode;
+      const text = last.textContent!;
+      const words = text.trim().split(" ").slice(-2);
+      return words.map((word) => {
+        const range = document.createRange();
+        range.setStart(last, text.lastIndexOf(word));
+        range.setEnd(last, text.lastIndexOf(word) + word.length);
+        return range.getBoundingClientRect().top;
+      });
     });
-  });
-  expect(lines[1]).toBe(lines[0]);
+  await page.setViewportSize({ width: 390, height: 900 });
+  // A question, which left "on." alone at this width.
+  await page.goto("/en/learn/who-does-what/practice/");
+  const [is, on] = await lines(page.locator("legend").filter({ hasText: "no Worker is on." }));
+  expect(on).toBe(is);
+  // And the question of a group of options, which left "have?" alone.
+  await page.goto("/en/learn/schedules/practice/");
+  const [schedule, have] = await lines(
+    page.locator("legend").filter({ hasText: "Which Overlap Policy does the Schedule have?" }),
+  );
+  expect(have).toBe(schedule);
 
   // As in the lesson, 1.25rem between a paragraph and the figure under it.
   await page.goto("/es/learn/continue-as-new/practice/");

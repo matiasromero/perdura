@@ -45,13 +45,13 @@ export function Question({
           {/* The marks of the timeline for finished and failed. The words
               already say it to a screen reader. */}
           <strong className={styles.right}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               {shapes.done}
             </svg>
             {t.right}
           </strong>
           <strong className={styles.wrong}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               {shapes.failed}
             </svg>
             {t.wrong}
