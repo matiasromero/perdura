@@ -763,6 +763,8 @@ test("says what each mark next to the code means", async ({ page }) => {
 
 test("gives each state its own icon", async ({ page }) => {
   await page.goto(at("wait", 7));
+  // The step comes from the address once the page runs: the rows are read after that.
+  await expect(page.getByText("Paso 7 de 8")).toBeVisible();
   const icons = await page.locator("tbody svg").evaluateAll((elements) =>
     elements.map((icon) => [
       icon.querySelector("circle")?.getAttribute("fill"),
