@@ -1490,17 +1490,26 @@ test("a table narrower than 45rem keeps its cells as close as on a phone, and it
   page,
 }) => {
   const main = page.getByRole("main");
-  // Where the names start, where the first id ends, and where each line of the
-  // second row starts, from the left of the history.
+  // Where the names start, where the first id ends, how far apart the ends of
+  // the ids are, and where each line of the second row starts, from the left of
+  // the history.
   const cells = (history: Locator) =>
     history.evaluate((figure) => {
       const { left } = figure.getBoundingClientRect();
       const { cells } = figure.querySelector("tbody tr") as HTMLTableRowElement;
-      const range = document.createRange();
-      range.selectNodeContents(cells[0].lastChild!);
+      // Where each id ends: the units of 10 under those of 9.
+      const ends = [...figure.querySelectorAll("tbody tr")]
+        .map((row) => (row as HTMLTableRowElement).cells[0].lastChild!)
+        .filter((id) => id.nodeType === Node.TEXT_NODE)
+        .map((id) => {
+          const range = document.createRange();
+          range.selectNodeContents(id);
+          return range.getBoundingClientRect().right - left;
+        });
       return {
         name: cells[1].getBoundingClientRect().left - left,
-        id: range.getBoundingClientRect().right - left,
+        id: ends[0],
+        ids: ends.length > 8 ? Math.max(...ends) - Math.min(...ends) : NaN,
         lines: [...figure.querySelectorAll("tbody tr:nth-child(2) i")].map(
           (line) => line.getBoundingClientRect().left - left,
         ),
@@ -1511,15 +1520,17 @@ test("a table narrower than 45rem keeps its cells as close as on a phone, and it
     actual.forEach((x, index) => expect(Math.abs(x - expected[index]), where).toBeLessThanOrEqual(1));
   };
   // At 768px a history of the page column is 42rem wide. The ids take 2.75rem
-  // and keep 0.75rem from the names, where a wider one has 3.75rem and 1.25rem.
+  // and keep 0.75rem from the names, as on a phone, where a wider one has
+  // 3.75rem and 1.25rem. The units of 10 end under those of 9.
   for (const [width, name, gap] of [
+    [390, 44, 12],
     [768, 44, 12],
     [1440, 60, 20],
   ]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/es/learn/read-an-event-history/practice/");
     const history = await cells(main.locator("figure:has(table)").first());
-    near([history.name, history.name - history.id], [name, gap], `at ${width}px`);
+    near([history.name, history.name - history.id, history.ids], [name, gap, 0], `at ${width}px`);
   }
   // An explained one: 3rem and 0.75rem for each of its two lines, which start
   // 0.625rem in and 0.25rem apart, as on a phone. A wider one leaves 0.875rem
@@ -1527,16 +1538,19 @@ test("a table narrower than 45rem keeps its cells as close as on a phone, and it
   await page.goto("/es/learn/continue-as-new/practice/");
   await main.getByRole("radio").first().check();
   const run = (name: RegExp) => cells(main.locator("figure", { has: page.getByRole("table", { name }) }));
-  for (const [width, name, lines] of [
-    [768, 72, [10, 22]],
-    [1440, 88, [16, 30]],
+  // On a phone, 2.75rem and 0.75rem a line. The first id keeps the same room
+  // from the names as above.
+  for (const [width, name, gap, lines] of [
+    [390, 68, 12, [10, 22]],
+    [768, 72, 12, [10, 22]],
+    [1440, 88, 20, [16, 30]],
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     const first = await run(/primera/);
-    near([first.name, ...first.lines], [name, ...lines], `at ${width}px`);
+    near([first.name, first.name - first.id, ...first.lines], [name, gap, ...lines], `at ${width}px`);
     // The second run, in an answer, is narrower than 40rem: laid out as on a phone.
     const second = await run(/segunda/);
-    near([second.name, ...second.lines], [56, 10], `at ${width}px`);
+    near([second.name, second.name - second.id, ...second.lines], [56, 12, 10], `at ${width}px`);
   }
 });
 
@@ -1553,13 +1567,25 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
       const table = figure.querySelector("table")!;
       return {
         head: table.tBodies[0].getBoundingClientRect().top - table.getBoundingClientRect().top,
-        rows: [...table.tBodies[0].rows].map(({ cells }) => {
+        rows: [...table.tBodies[0].rows].map((row) => {
+          const { cells } = row;
           const [name, says] = [cells[1].getBoundingClientRect(), cells[2]?.getBoundingClientRect()];
-          const range = document.createRange();
-          range.selectNodeContents(cells[cells.length - 1]);
-          const tops = [...range.getClientRects()].filter(({ width }) => width).map(({ top }) => top);
+          const text = (cell: Element) => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            return range;
+          };
+          const tops = [...text(cells[cells.length - 1]).getClientRects()]
+            .filter(({ width }) => width)
+            .map(({ top }) => top);
           return {
             under: says ? [says.left - name.left, says.top - name.bottom] : null,
+            // The rule above the row, and from the name to the first line of
+            // what it says: no rule and no padding between them.
+            rule: name.top - row.getBoundingClientRect().top,
+            between: says
+              ? text(cells[2]).getBoundingClientRect().top - text(cells[1]).getBoundingClientRect().bottom
+              : 0,
             lines: tops.sort((a, b) => a - b).filter((top, index) => !index || top - tops[index - 1] > 4).length,
           };
         }),
@@ -1582,11 +1608,13 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
       const { head, rows: all } = await rows();
       const option = `${await radio.getAttribute("value")} at ${width}px`;
       expect(head, option).toBeLessThanOrEqual(1);
-      for (const [row, { under, lines }] of all.entries()) {
+      for (const [row, { under, rule, between, lines }] of all.entries()) {
         if (under) {
           expect(Math.abs(under[0]), option).toBeLessThanOrEqual(0.5);
           expect(under[1], option).toBeGreaterThanOrEqual(-0.5);
         }
+        expect(Math.abs(rule - 1), option).toBeLessThanOrEqual(0.5);
+        expect(between, option).toBeLessThanOrEqual(3.25);
         expect(lines, option).toBeLessThanOrEqual(phone[index].rows[row].lines);
       }
     }
