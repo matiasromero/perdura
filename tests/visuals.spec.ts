@@ -276,6 +276,44 @@ test("a span that ran and whose result was lost is drawn as one that ran, not as
   expect(lost.backgroundColor).not.toBe(wait.backgroundColor);
 });
 
+// A bar takes the colour and the dashes of its stroke, and its ::before draws
+// them, in front of what crosses the bar.
+const outline = (row: Locator) =>
+  row.locator("[aria-hidden=true] > span").evaluate((bar) => {
+    const own = getComputedStyle(bar);
+    const { content, borderTopStyle, borderTopColor, borderTopWidth } = getComputedStyle(
+      bar,
+      "::before",
+    );
+    return {
+      own: own.borderTopWidth,
+      color: own.borderTopColor,
+      edge: { content, style: borderTopStyle, color: borderTopColor, width: borderTopWidth },
+    };
+  });
+
+test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker for a failure", async ({
+  page,
+}) => {
+  // On a screen of one pixel per px a border is drawn on whole pixels: 1.5px
+  // as 1, and 2.5px as 2.
+  for (const [path, choice, text, style, width] of [
+    ["/es/learn/timeouts/practice/", "", "sin trabajo", "dashed", "1px"],
+    ["/es/learn/timeouts/practice/", "", "intento 1", "solid", "1px"],
+    ["/es/learn/timeouts/practice/", "", "intento 2", "solid", "1px"],
+    ["/es/learn/timeouts/practice/", "", "vence el plazo", "solid", "2px"],
+    ["/es/learn/retries/explanation/", "", "intento 5", "solid", "2px"],
+    ["/es/learn/schedules/practice/", "'SKIP'", "descartado", "solid", "1px"],
+  ] as const) {
+    await page.goto(path);
+    if (choice) await options(page).getByRole("radio", { name: choice, exact: true }).check();
+    const figure = page.locator("main figure:visible");
+    const { own, color, edge } = await outline(row(figure, text).first());
+    expect(own, text).toBe("0px");
+    expect(edge, text).toEqual({ content: '""', style, color, width });
+  }
+});
+
 // The colour of a bar's stroke, and of the surface behind it.
 const stroke = (row: Locator) =>
   row.locator("[aria-hidden=true] > span").evaluate((bar) => {
@@ -425,6 +463,60 @@ for (const width of [320, 768, 1440]) {
   });
 }
 
+// The colour of the pixels at some points of a drawing, read from a picture of
+// it alone. The points are measured from its top left corner.
+const painted = async (figure: Locator, points: { x: number; y: number }[]) => {
+  await figure.evaluate((figure) => figure.scrollIntoView());
+  const { x, y, width, height } = (await figure.boundingBox())!;
+  const clip = { x: Math.floor(x), y: Math.floor(y) };
+  const picture = await figure.page().screenshot({
+    clip: { ...clip, width: Math.ceil(x + width) - clip.x, height: Math.ceil(y + height) - clip.y },
+  });
+  return figure.page().evaluate(
+    async ([picture, points]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${picture}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      return points.map(({ x, y }) => {
+        const [r, g, b] = context.getImageData(x, y, 1, 1).data;
+        return `rgb(${r}, ${g}, ${b})`;
+      });
+    },
+    [
+      picture.toString("base64"),
+      points.map((point) => ({
+        x: Math.floor(x + point.x) - clip.x,
+        y: Math.floor(y + point.y) - clip.y,
+      })),
+    ] as const,
+  );
+};
+// The colour of the line of a moment.
+const line = "rgb(95, 125, 157)";
+
+// Every page with a moment, and the drawings shown with one.
+const moments = pages("<Moment");
+const withMoments = (page: Page) =>
+  page.locator("main figure:visible").filter({ has: page.locator("p > span[aria-hidden=true]") });
+// Runs a check on a page, and again behind each of its choices.
+const everyChoice = async (
+  page: Page,
+  path: string,
+  check: (first: boolean) => Promise<void>,
+) => {
+  await page.goto(path);
+  await check(true);
+  for (const radio of await options(page).getByRole("radio").all()) {
+    await radio.check();
+    await check(false);
+  }
+};
+
 // Where the line of each moment shown is, drawn by its rail, and where its time
 // is on the axis.
 const crossings = (page: Page) =>
@@ -442,24 +534,142 @@ const crossings = (page: Page) =>
         return { at, time, line };
       }),
   );
+// The middle of every rail that no bar or other moment comes near at the time of
+// a moment, from the drawing's top left corner: there only its line is drawn.
+const bare = (figure: Locator) =>
+  figure.evaluate((figure: HTMLElement) => {
+    const origin = figure.getBoundingClientRect();
+    const axis = figure.querySelector("div[aria-hidden=true]")!.getBoundingClientRect();
+    const end = Number(figure.style.getPropertyValue("--end"));
+    const times = [...figure.querySelectorAll<HTMLElement>("p:has(> span[aria-hidden=true])")].map(
+      (moment) => axis.left + (axis.width * Number(moment.style.getPropertyValue("--from"))) / end,
+    );
+    return times.flatMap((x) =>
+      [...figure.querySelectorAll("li > span[aria-hidden=true]")]
+        .filter((plot) => {
+          const bar = plot.firstElementChild!.getBoundingClientRect();
+          const far = (left: number, right: number) => right < x - 6 || left > x + 6;
+          return (
+            far(bar.left, bar.right) && times.every((other) => other === x || far(other, other))
+          );
+        })
+        .map((plot) => {
+          const { top, height } = plot.getBoundingClientRect();
+          return {
+            at: `${location.pathname} ${plot.closest("li")!.textContent} at ${x}`,
+            x: x - origin.left,
+            y: top + height / 2 - origin.top,
+          };
+        }),
+    );
+  });
+// Every pixel at the time of each moment, from the top of its drawing to its
+// tracks: its title, its legend and its axis.
+const column = (figure: Locator) =>
+  figure.evaluate((figure: HTMLElement) => {
+    const origin = figure.getBoundingClientRect();
+    const axis = figure.querySelector("div[aria-hidden=true]")!.getBoundingClientRect();
+    const tracks = figure.querySelector("div:has(> p > span[aria-hidden=true])")!;
+    const height = Math.floor(tracks.getBoundingClientRect().top - origin.top);
+    const end = Number(figure.style.getPropertyValue("--end"));
+    return [...figure.querySelectorAll<HTMLElement>("p:has(> span[aria-hidden=true])")].flatMap(
+      (moment) => {
+        const at = Number(moment.style.getPropertyValue("--from"));
+        const x = axis.left + (axis.width * at) / end - origin.left;
+        return Array.from({ length: height }, (_, y) => ({ x, y }));
+      },
+    );
+  });
+// How many of those pixels the line of a moment paints: the colour of the line
+// with it, and another without it. The axis is that colour already.
+const above = async (figure: Locator) => {
+  const points = await column(figure);
+  const shown = await painted(figure, points);
+  const style = await figure.page().addStyleTag({
+    content: "figure p > span[aria-hidden=true]::after { visibility: hidden }",
+  });
+  const hidden = await painted(figure, points);
+  await style.evaluate((style) => (style as HTMLStyleElement).remove());
+  return points.filter((point, i) => shown[i] === line && hidden[i] !== line).length;
+};
 
-test("the line of every moment crosses the rails at its time on the axis", async ({ page }) => {
-  const moments = pages("<Moment");
-  expect(moments.length).toBeGreaterThan(8);
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    const found: { at: number; time: number; line: number }[] = [];
-    for (const path of moments) {
-      await page.goto(path);
-      found.push(...(await crossings(page)));
-      for (const radio of await options(page).getByRole("radio").all()) {
-        await radio.check();
-        found.push(...(await crossings(page)));
+// Half of the pages with a moment each, so that each test stays short.
+const half = (part: number) =>
+  moments.filter((path, index) => index < moments.length / 2 === (part === 0));
+
+for (const width of [1440, 390])
+  for (const part of [0, 1])
+    test(`the line of every moment crosses the rails at its time on the axis, and nothing of it shows above them, at ${width} px, in half ${part + 1} of the lessons`, async ({
+      page,
+    }) => {
+      expect(moments.length).toBeGreaterThan(8);
+      // Tall enough for any drawing.
+      await page.setViewportSize({ width, height: 1400 });
+      const found: { at: number; time: number; line: number }[] = [];
+      const drawn: { at: string; colors: string[] }[] = [];
+      const heads: { at: string; count: number }[] = [];
+      for (const path of half(part))
+        await everyChoice(page, path, async (first) => {
+          found.push(...(await crossings(page)));
+          for (const figure of await withMoments(page).all()) {
+            // On a rail, the line is painted at the time, and not 3 px to either side.
+            const points = await bare(figure);
+            const colors = await painted(
+              figure,
+              points.flatMap(({ x, y }) => [-3, 0, 3].map((aside) => ({ x: x + aside, y }))),
+            );
+            drawn.push(
+              ...points.map(({ at }, i) => ({ at, colors: colors.slice(3 * i, 3 * i + 3) })),
+            );
+            // Above the tracks, nothing of it, once for each drawing.
+            if (first)
+              heads.push({
+                at: `${path} ${await figure.locator("figcaption").textContent()}`,
+                count: await above(figure),
+              });
+          }
+        });
+      expect(found.length).toBeGreaterThan(half(part).length);
+      for (const { at, time, line } of found)
+        expect(Math.abs(line - time), `${at} at ${width} px`).toBeLessThanOrEqual(0.5);
+      expect(drawn.length).toBeGreaterThan(half(part).length);
+      for (const {
+        at,
+        colors: [before, on, after],
+      } of drawn) {
+        expect(on, at).toBe(line);
+        expect([before, after], at).not.toContain(line);
       }
-    }
-    expect(found.length).toBeGreaterThan(moments.length);
-    for (const { at, time, line } of found)
-      expect(Math.abs(line - time), `${at} at ${width} px`).toBeLessThanOrEqual(0.5);
+      expect(heads.length).toBeGreaterThanOrEqual(half(part).length);
+      for (const { at, count } of heads) expect(count, at).toBe(0);
+    });
+
+test("with forced colours the line of a moment and its diamond still show", async ({ page }) => {
+  // Forced colours paint every background in the colour of the page, and the
+  // line is one: it would vanish, and cut every rail it crosses.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await page.goto("/es/learn/timeouts/practice/");
+    const figure = timeline(page);
+    // Below the middle of each bare rail, away from its hairline: the line, and
+    // 3 px aside, the page. Then the middle of the diamond, and the page beside it.
+    const pairs = (await bare(figure)).map(({ at, x, y }) => ({
+      at,
+      on: { x, y: y + 5 },
+      off: { x: x + 3, y: y + 5 },
+    }));
+    expect(pairs.length).toBeGreaterThan(1);
+    const origin = (await figure.boundingBox())!;
+    const diamond = (await figure.locator("p > [aria-hidden=true] > span").boundingBox())!;
+    const [x, y] = [diamond.x + diamond.width / 2 - origin.x, middle(diamond) - origin.y];
+    pairs.push({ at: "diamond", on: { x, y }, off: { x: x + 12, y: y + 5 } });
+    const colors = await painted(figure, pairs.flatMap(({ on, off }) => [on, off]));
+    for (const [i, { at }] of pairs.entries())
+      expect(
+        contrast(colors[2 * i], colors[2 * i + 1]),
+        `${colorScheme}: ${at}`,
+      ).toBeGreaterThanOrEqual(3);
   }
 });
 
@@ -506,35 +716,13 @@ test("the line of a moment passes behind the bars it crosses, and on a phone it 
   expect(await onTop(row(figure, "sin trabajo"), x, (box) => box.y + 12)).toBe(true);
 });
 
-// The colour of the pixels at some points of the screen, read from a picture.
-const painted = async (page: Page, points: { x: number; y: number }[]) => {
-  const picture = (await page.screenshot()).toString("base64");
-  return page.evaluate(
-    async ([picture, points]) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${picture}`;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      return points.map(({ x, y }) => {
-        const [r, g, b] = context.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
-        return `rgb(${r}, ${g}, ${b})`;
-      });
-    },
-    [picture, points] as const,
-  );
-};
-// The colour of the line of a moment.
-const line = "rgb(95, 125, 157)";
 // Where the instant of each moment, at the middle of its diamond, is in a bar
-// that covers it. A third down the bar is below its stroke, and above the
-// stroke across a bar that never ran.
+// that covers it, from the drawing's top left corner. A third down the bar is
+// below its stroke, and above the stroke across a bar that never ran.
 const covered = (figure: Locator) =>
-  figure.evaluate((figure) =>
-    [...figure.querySelectorAll("p > span[aria-hidden=true] > span")].flatMap((diamond) => {
+  figure.evaluate((figure) => {
+    const origin = figure.getBoundingClientRect();
+    return [...figure.querySelectorAll("p > span[aria-hidden=true] > span")].flatMap((diamond) => {
       const { left, width } = diamond.getBoundingClientRect();
       const x = left + width / 2;
       return [...figure.querySelectorAll("li > span[aria-hidden=true] > span")]
@@ -544,43 +732,48 @@ const covered = (figure: Locator) =>
         })
         .map((bar) => {
           const { top, height } = bar.getBoundingClientRect();
-          return { at: `${location.pathname} ${bar.closest("li")!.textContent}`, x, y: top + height / 3 };
+          return {
+            at: `${location.pathname} ${bar.closest("li")!.textContent}`,
+            x: x - origin.left,
+            y: top + height / 3 - origin.top,
+          };
         });
-    }),
-  );
+    });
+  });
 
-test("on a phone the line of a moment shows on every bar it crosses, and a short bar beside it stays a box", async ({
-  page,
-}) => {
-  const moments = pages("<Moment");
-  for (const width of [390, 320]) {
+// A long bar a moment crosses, in each of its colours, in each half of the lessons.
+for (const [width, part, bars] of [
+  [390, 0, ["intento 1, se agota el plazo"]],
+  [390, 1, ["vence el plazo", "ejecuta workflows-1.0.ts", "espera la aprobación"]],
+  [320, 0, ["intento 1, se agota el plazo"]],
+  [320, 1, ["vence el plazo", "ejecuta workflows-1.0.ts", "espera la aprobación"]],
+] as const)
+  test(`on a phone the line of a moment shows on every bar it crosses, at ${width} px, in half ${part + 1} of the lessons`, async ({
+    page,
+  }) => {
     // Tall enough for any drawing.
     await page.setViewportSize({ width, height: 1400 });
     const found: { at: string; color: string }[] = [];
-    const check = async () => {
-      for (const figure of await page.locator("main figure:visible").all()) {
-        await figure.evaluate((figure) => figure.scrollIntoView());
-        const points = await covered(figure);
-        const colors = await painted(page, points);
-        found.push(...points.map(({ at }, i) => ({ at, color: colors[i] })));
-      }
-    };
-    for (const path of moments) {
-      await page.goto(path);
-      await check();
-      for (const radio of await options(page).getByRole("radio").all()) {
-        await radio.check();
-        await check();
-      }
-    }
-    // A long bar a moment crosses, in each of its colours.
-    for (const text of ["vence el plazo", "ejecuta workflows-1.0.ts", "espera la aprobación"])
-      expect(found.some(({ at }) => at.includes(text)), text).toBe(true);
+    for (const path of half(part))
+      await everyChoice(page, path, async () => {
+        for (const figure of await withMoments(page).all()) {
+          const points = await covered(figure);
+          const colors = await painted(figure, points);
+          found.push(...points.map(({ at }, i) => ({ at, color: colors[i] })));
+        }
+      });
+    for (const text of bars) expect(found.some(({ at }) => at.includes(text)), text).toBe(true);
     for (const { at, color } of found) expect(color, `${at} at ${width} px`).toBe(line);
+  });
 
-    // A short bar that ends where a moment's line passes looks the same with the
-    // line and without it: the line runs beside its stroke, not over it. Its
-    // rounded corners let what is behind them show, as they always did.
+test("on a phone a short bar that ends where the line of a moment passes stays a box", async ({
+  page,
+}) => {
+  // It looks the same with the line and without it: the line runs beside its
+  // stroke, not over it. Its rounded corners let what is behind them show, as
+  // they always did.
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
     await page.goto("/es/learn/timeouts/practice/");
     for (const choice of ["10 segundos", "1 minuto"]) {
       await options(page).getByRole("radio", { name: choice }).check();

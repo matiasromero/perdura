@@ -451,6 +451,16 @@
   content: "";
 }
 
+/* Forced colours paint every background in the colour of the page, so the line
+   would vanish and cut every rail it crosses. A colour of the system is kept:
+   the line and its diamond take that of the text. */
+@media (forced-colors: active) {
+  .moment .plot::after,
+  .moment .bar {
+    background: CanvasText;
+  }
+}
+
 /* On a phone, a piece of it under the axis would pass for a tick. */
 @container (width < 34rem) {
   .tracks::before {
