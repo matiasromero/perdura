@@ -1326,6 +1326,26 @@ test("in a history a short value is never cut, and a number stays with the word 
   for (const run of ["primera", "segunda"])
     expect(await linesOf(bruno(run))).toEqual(['{"owner":"Bruno","visits":10}']);
 
+  // A piece of 16 characters is short: it moves to the next line whole, where
+  // it would break after its colon.
+  await page.setViewportSize({ width: 414, height: 900 });
+  await page.goto("/es/learn/nexus/practice/");
+  expect(await linesOf(main.locator("figure code", { hasText: '"part":"screen"}' }))).toEqual([
+    '{"repairId":"repair-17",',
+    '"part":"screen"}',
+  ]);
+  // A longer one with no comma still breaks where it must, inside the history.
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto("/es/learn/signal-query-update/practice/");
+  await page.getByRole("group", { name: "¿Qué envías a la reparación 17?" }).getByRole("radio").last().check();
+  const tracking = main.locator("figure:visible code", { hasText: '{"tracking":"TRK-17"}' }).first();
+  expect((await linesOf(tracking)).length).toBeGreaterThan(1);
+  const overflow = (code: Element) => {
+    const history = code.closest("figure")!;
+    return history.scrollWidth - history.clientWidth;
+  };
+  expect(await tracking.evaluate(overflow)).toBe(0);
+
   // The attempt and its number, on the narrowest phone, where the number was alone.
   await page.setViewportSize({ width: 320, height: 900 });
   for (const [path, id, says] of [
