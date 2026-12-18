@@ -1308,6 +1308,44 @@ test("a right answer and a wrong one differ in their mark, their stroke and thei
   }
 });
 
+test("code in the words of an answer or of a panel sits on a chip, and in a legend it is bare", async ({
+  page,
+}) => {
+  // Its background, and its padding in ems of its own size.
+  const chip = (code: Locator) =>
+    code.evaluate((element) => {
+      const { backgroundColor, paddingTop, paddingLeft, fontSize } = getComputedStyle(element);
+      const em = (length: string) => (parseFloat(length) / parseFloat(fontSize)).toFixed(2);
+      return [backgroundColor, em(paddingTop), em(paddingLeft)];
+    });
+  const tint = "rgb(224, 239, 250)";
+  await page.goto("/es/learn/workflows-and-activities/practice/");
+  const question = page.locator("fieldset").first();
+  await question.getByRole("radio").first().check();
+  // The box is white in every stage: the chip is the one of a paragraph on a
+  // white page.
+  expect(await chip(question.locator("[aria-live=polite] p code").first())).toEqual([
+    tint,
+    "0.10",
+    "0.25",
+  ]);
+  expect(await chip(question.locator("legend code").first())).toEqual([
+    "rgba(0, 0, 0, 0)",
+    "0.00",
+    "0.00",
+  ]);
+
+  // A panel lies on the page: its chip is the one of the paragraphs around it.
+  await page.goto("/es/learn/signal-query-update/practice/");
+  const [paragraph] = await chip(page.getByRole("main").locator("p > code").first());
+  const panel = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  expect(await chip(panel.locator("[aria-live=polite] p code").first())).toEqual([
+    paragraph,
+    "0.10",
+    "0.25",
+  ]);
+});
+
 test("the pieces sit on the side of the line where they live", async ({ page }) => {
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });

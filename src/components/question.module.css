@@ -13,6 +13,14 @@
   font-size: 0.9375em;
 }
 
+/* Code in running words sits on a chip, as in a paragraph of the lesson. The
+   box is white in every stage. In a label it is bare. */
+.answer > :is(p, ul, ol) code {
+  padding: 0.1em 0.25em;
+  border-radius: 3px;
+  background: var(--tint);
+}
+
 .question label {
   display: flex;
   gap: 0.625rem;
