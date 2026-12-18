@@ -46,7 +46,7 @@ export const es = {
     wait: "Espera: no se ejecuta nada",
     failed: "Falló o se cortó",
     done: "Terminó",
-    lost: "Se ejecutó, pero su resultado se perdió",
+    lost: "Se ejecutó, pero el servicio no recibió su resultado",
     saved: "en el Temporal Service",
   },
 

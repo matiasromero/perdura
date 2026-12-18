@@ -48,7 +48,7 @@ export const en: Dictionary = {
     wait: "Waiting: nothing runs",
     failed: "Failed or was cut short",
     done: "Finished",
-    lost: "It ran, but its result was lost",
+    lost: "It ran, but the service did not get its result",
     saved: "in the Temporal Service",
   },
 

@@ -105,7 +105,7 @@ test("a timeline tells a screen reader what happens in each track, and when", as
       - text: ", con 10 segundos para responder"
       - paragraph: Worker A
       - list:
-        - listitem: "Se ejecutó, pero su resultado se perdió: crea el presupuesto, pero no lo informa 0–1 s"
+        - listitem: "Se ejecutó, pero el servicio no recibió su resultado: crea el presupuesto, pero no lo informa 0–1 s"
       - paragraph: muere el Worker A 1 s
       - paragraph: Worker B
       - list:
@@ -143,7 +143,7 @@ test("a timeline tells a screen reader what happens in each track, and when", as
     "Waiting: nothing runs",
     "Failed or was cut short",
     "Finished",
-    "It ran, but its result was lost",
+    "It ran, but the service did not get its result",
   ]);
   // Each kind has its own icon, also next to its words. Waiting is drawn as its bar.
   const shapes = (icons: Locator) =>
@@ -215,11 +215,42 @@ test("options show the chosen panel, in the same place, without JavaScript", asy
   await context.close();
 });
 
+// What each part of the diagram of 0.3 says, what its programs tell the
+// service, and the pieces the service holds. The service's pieces come after
+// a blank line, so MDX hands them over outside the paragraph.
+const diagram = {
+  es: {
+    said: [
+      "Vive dentro de tu aplicación. Aquí, en la API del taller.",
+      "Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.",
+      "Anota lo que pasa y reparte lo que falta. No tiene tu código.",
+      "Lo que ya pasó en cada reparación.",
+      "Las tareas que esperan un Worker. Esta se llama taller.",
+    ],
+    calls: ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola taller?”"],
+  },
+  en: {
+    said: [
+      "Lives inside your application. Here, in the workshop's API.",
+      "Another program of yours, which stays on. It has your code and runs it.",
+      "Records what happens and hands out what is left. It does not have your code.",
+      "What already happened in each repair.",
+      "The tasks waiting for a Worker. This one is called taller.",
+    ],
+    calls: ["“Start repair 17.”", "“Is there any work in the taller queue?”"],
+  },
+};
+
 test("a program says what it does, and its call rests on the line", async ({ page }) => {
   // Two columns, with descriptions that take a different number of lines.
   await page.setViewportSize({ width: 700, height: 900 });
-  for (const lang of ["es", "en"]) {
+  for (const lang of ["es", "en"] as const) {
     await page.goto(`/${lang}/learn/who-does-what/`);
+    // Each text in its own place, once, with the code it names.
+    await expect(page.locator("dd > span")).toHaveText(diagram[lang].said);
+    await expect(page.locator("dd > p")).toHaveText(diagram[lang].calls);
+    await expect(page.locator("dd > dl > div > dt")).toHaveText(["Event History", "Task Queue"]);
+    await expect(page.locator("dd > span code")).toHaveText("taller");
     const calls = page.locator("dd > p");
     const [client, worker] = await Promise.all(
       (await calls.all()).map(async (call) => (await call.boundingBox())!),

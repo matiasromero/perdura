@@ -45,7 +45,9 @@ const decode = (base64: string) => Buffer.from(base64, 'base64').toString();
 function valueOf(payload?: Payload) {
   if (!payload?.data || !decode(payload.metadata?.encoding ?? '').startsWith('json/')) return;
   const value = JSON.parse(decode(payload.data));
-  return typeof value === 'string' || typeof value === 'number' ? value : JSON.stringify(value);
+  // The service names the Run Id that took the place of a terminated execution.
+  if (typeof value === 'string') return value.replace(/ runID: [\w-]+$/, ' run');
+  return typeof value === 'number' ? value : JSON.stringify(value);
 }
 // Most fields hold a list of payloads. Nexus holds one.
 const first = (payloads?: { payloads?: Payload[] } & Payload) =>
