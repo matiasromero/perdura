@@ -1236,8 +1236,10 @@ test("a calculation breaks only before a ×: no line starts with = or ends in a 
   page,
 }) => {
   const main = page.getByRole("main");
-  await page.setViewportSize({ width: 390, height: 900 });
-  // Each calculation, and the lines its paragraph takes at 390 px.
+  // Each calculation, and the lines its paragraph takes at three widths. At one
+  // width a break can hang on a fraction of a pixel, which another system draws
+  // otherwise: each paragraph breaks before a × at one of these widths at least
+  // with ten pixels to spare either way.
   const pages = [
     {
       path: "/es/learn/cloud-or-self-hosted/explanation/",
@@ -1287,12 +1289,18 @@ test("a calculation breaks only before a ×: no line starts with = or ends in a 
     const paragraph = main.locator(":is(p, li)", { hasText: text }).last();
     const content = (await paragraph.textContent())!;
     for (const calculation of calculations) expect(content, path).toContain(calculation);
-    // Where each line ends, measured on the screen.
-    const lines = await linesOf(paragraph);
-    expect(lines.join(""), path).toBe(content);
-    expect(lines.filter((line) => /^[=≈]|[×=≈]\s*$/.test(line)), path).toEqual([]);
-    // At this width each of them does break, and before a sign.
-    expect(lines.filter((line) => line.startsWith(`×${nbsp}`)).length, path).toBeGreaterThan(0);
+    let breaks = 0;
+    for (const width of [320, 350, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const where = `${path} ${width}`;
+      // Where each line ends, measured on the screen.
+      const lines = await linesOf(paragraph);
+      expect(lines.join(""), where).toBe(content);
+      expect(lines.filter((line) => /^[=≈]|[×=≈]\s*$/.test(line)), where).toEqual([]);
+      breaks += lines.filter((line) => line.startsWith(`×${nbsp}`)).length;
+    }
+    // At these widths each of them does break, and before a sign.
+    expect(breaks, path).toBeGreaterThan(0);
   }
 
   // The answer of a question.
