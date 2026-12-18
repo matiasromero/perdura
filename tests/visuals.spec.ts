@@ -304,19 +304,21 @@ test("the span that worked is drawn as strongly as the ones that failed, on both
   }
 });
 
-// Every page with a timeline, read from the Spanish text of the lessons. Bars
-// sit by their times, which both languages share.
-const drawings = readdirSync("src/content/lessons")
-  .filter((file) => file.endsWith(".es.mdx"))
-  .flatMap((file) =>
-    readFileSync(`src/content/lessons/${file}`, "utf8")
-      .split('<Stage name="')
-      .filter((stage) => stage.includes("<Timeline"))
-      .map((stage) => {
-        const name = stage.slice(0, stage.indexOf('"'));
-        return `/es/learn/${file.replace(".es.mdx", "")}/${name === "idea" ? "" : `${name}/`}`;
-      }),
-  );
+// Every page with a timeline, or with a moment in one, read from the Spanish
+// text of the lessons. Bars sit by their times, which both languages share.
+const pages = (tag: string) =>
+  readdirSync("src/content/lessons")
+    .filter((file) => file.endsWith(".es.mdx"))
+    .flatMap((file) =>
+      readFileSync(`src/content/lessons/${file}`, "utf8")
+        .split('<Stage name="')
+        .filter((stage) => stage.includes(tag))
+        .map((stage) => {
+          const name = stage.slice(0, stage.indexOf('"'));
+          return `/es/learn/${file.replace(".es.mdx", "")}/${name === "idea" ? "" : `${name}/`}`;
+        }),
+    );
+const drawings = pages("<Timeline");
 
 // The bars that start before their rail or end after it, of the timelines shown.
 const outside = (page: Page) =>
@@ -332,18 +334,50 @@ const outside = (page: Page) =>
       .map((plot) => `${location.pathname} ${plot.parentElement!.textContent}`),
   );
 
-for (const width of [320, 1440]) {
+// The axis whose ends are not those of every rail, the drawings that scroll
+// sideways, and the rails beside their words shorter than 17rem, of the
+// timelines shown.
+const offAxis = (page: Page) =>
+  page.locator("main").evaluate((main) =>
+    [...main.querySelectorAll("figure:has(li > span[aria-hidden=true])")]
+      .filter((figure) => figure.getClientRects().length)
+      .flatMap((figure) => {
+        const found: string[] = [];
+        const ticks = [...figure.querySelectorAll("div[aria-hidden=true] > span")];
+        const first = ticks[0].getBoundingClientRect().left;
+        const last = ticks[ticks.length - 1].getBoundingClientRect().right;
+        for (const plot of figure.querySelectorAll(":is(li, p) > span[aria-hidden=true]")) {
+          const rail = plot.getBoundingClientRect();
+          const start = rail.left + parseFloat(getComputedStyle(plot).paddingLeft);
+          if (Math.abs(start - first) > 0.5 || Math.abs(rail.right - last) > 0.5)
+            found.push(`axis ${first}–${last}, rail ${start}–${rail.right}`);
+          const words = plot.parentElement!.firstElementChild!.getBoundingClientRect();
+          if (words.bottom > rail.top && rail.right - start < 17 * 16 - 0.5)
+            found.push(`a rail of ${rail.right - start} px beside its words`);
+        }
+        const chart = ticks[0].parentElement!.parentElement!;
+        for (const box of [figure, chart])
+          if (box.scrollWidth > box.clientWidth) found.push("it scrolls sideways");
+        return found.map(
+          (problem) => `${location.pathname} ${figure.textContent!.slice(0, 40)}: ${problem}`,
+        );
+      }),
+  );
+
+// At 768 px a drawing has room for its words beside the bars, but not much: the
+// rail is often as short as it may be.
+for (const width of [320, 768, 1440]) {
   test(`no bar of any timeline leaves its rail, at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     expect(drawings.length).toBeGreaterThan(15);
     const found: string[] = [];
     for (const path of drawings) {
       await page.goto(path);
-      found.push(...(await outside(page)));
+      found.push(...(await outside(page)), ...(await offAxis(page)));
       // The timelines of the options that are not chosen yet.
       for (const radio of await options(page).getByRole("radio").all()) {
         await radio.check();
-        found.push(...(await outside(page)));
+        found.push(...(await outside(page)), ...(await offAxis(page)));
       }
     }
     expect(found).toEqual([]);
@@ -369,6 +403,44 @@ for (const width of [320, 1440]) {
     }
   });
 }
+
+// Where the line of each moment shown is, drawn by its rail, and where its time
+// is on the axis.
+const crossings = (page: Page) =>
+  page.locator("main").evaluate((main) =>
+    [...main.querySelectorAll<HTMLElement>("figure p:has(> span[aria-hidden=true])")]
+      .filter((moment) => moment.getClientRects().length)
+      .map((moment) => {
+        const figure = moment.closest("figure")!;
+        const axis = figure.querySelector("div[aria-hidden=true]")!.getBoundingClientRect();
+        const at = Number(moment.style.getPropertyValue("--from"));
+        const time = axis.left + (axis.width * at) / Number(figure.style.getPropertyValue("--end"));
+        const plot = moment.querySelector("span[aria-hidden=true]")!;
+        const { left, width } = getComputedStyle(plot, "::after");
+        const line = plot.getBoundingClientRect().left + parseFloat(left) + parseFloat(width) / 2;
+        return { at, time, line };
+      }),
+  );
+
+test("the line of every moment crosses the rails at its time on the axis", async ({ page }) => {
+  const moments = pages("<Moment");
+  expect(moments.length).toBeGreaterThan(8);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const found: { at: number; time: number; line: number }[] = [];
+    for (const path of moments) {
+      await page.goto(path);
+      found.push(...(await crossings(page)));
+      for (const radio of await options(page).getByRole("radio").all()) {
+        await radio.check();
+        found.push(...(await crossings(page)));
+      }
+    }
+    expect(found.length).toBeGreaterThan(moments.length);
+    for (const { at, time, line } of found)
+      expect(Math.abs(line - time), `${at} at ${width} px`).toBeLessThanOrEqual(0.5);
+  }
+});
 
 // What is drawn on top at a point of a timeline, after bringing it into view.
 type Box = { x: number; y: number; width: number; height: number };
@@ -437,6 +509,19 @@ const lines = (label: Locator) =>
     const { lineHeight } = getComputedStyle(element);
     return Math.round(element.getBoundingClientRect().height / parseFloat(lineHeight));
   });
+// The words of every span and moment of a drawing.
+const allWords = (figure: Locator) =>
+  figure.locator("li > span:first-child, p:has(> [aria-hidden=true]) > span:first-child");
+// Where a label could end: it starts at the left, so its words do not say it.
+const rooms = (labels: Locator) =>
+  labels.evaluateAll((elements: HTMLElement[]) =>
+    elements.map((label) => {
+      label.style.width = "100%";
+      const { left, right } = label.getBoundingClientRect();
+      label.style.width = "";
+      return { left, right };
+    }),
+  );
 // Where each line of a label's words starts, after its icon.
 const starts = (label: Locator) =>
   label.evaluate((element) => {
@@ -486,7 +571,8 @@ test("on a desktop the words of a timeline fit beside it, and all of them get th
       ["las otras 10, una por una", "12 ActivityTaskScheduled", "12 ActivityTaskCompleted"],
     ],
     ["/en/learn/child-workflows/", "", ["one at a time"]],
-    ["/es/learn/worker-versioning/", "", ["ejecuta workflows-2.0.ts"]],
+    ["/es/learn/find-and-follow/explanation/", "", ["POST /repairs inicia el Workflow"]],
+    ["/es/learn/worker-versioning/", "", ["ejecuta workflows-1.0.ts", "ejecuta workflows-2.0.ts"]],
   ] as const) {
     await page.goto(path);
     if (choice) await options(page).getByRole("radio", { name: choice }).check();
@@ -494,14 +580,81 @@ test("on a desktop the words of a timeline fit beside it, and all of them get th
     for (const label of labels) expect(await lines(words(figure, label)), label).toBe(1);
   }
 
-  // Two rows of the same kind look the same, whatever the time beside them.
-  const workers = await page
-    .getByRole("listitem")
-    .filter({ hasText: "ejecuta workflows" })
-    .locator(":scope > span:first-child")
-    .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().width));
-  expect(workers).toHaveLength(2);
-  expect(workers[1]).toBe(workers[0]);
+  // Every row has the same room for its words, whatever the time beside them.
+  const drawing = page.locator("main figure:visible").filter({ has: page.getByRole("list") });
+  const room = await rooms(allWords(drawing));
+  expect(room.length).toBeGreaterThan(5);
+  expect(new Set(room.map(({ right }) => right)).size).toBe(1);
+});
+
+// Where the rail of a drawing starts, and how long it is.
+const rail = (figure: Locator) =>
+  figure
+    .locator("li > span[aria-hidden=true]")
+    .first()
+    .evaluate((plot) => {
+      const { left, width } = plot.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(plot).paddingLeft);
+      return { x: left + gap, length: width - gap };
+    });
+// The rail beside the words: a drawing keeps its padding on both sides and a gap
+// before the rail, and the rest is the side of the words, their times and the
+// gaps between them.
+const beside = (drawing: number, side: number) => drawing - side - 2 * 20 - 8;
+// The rail before the words took only what they need: their side grew with the
+// drawing, from 40% to 57% of it, whatever the words.
+const before = (drawing: number) =>
+  beside(drawing, Math.min(Math.max(0.4 * drawing, drawing - 320), 0.57 * drawing));
+
+test("short words leave every timeline the same rail, as long as 40% of the drawing for them allows", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const found: { x: number; length: number; width: number; time: number }[] = [];
+  for (const [path, count] of [
+    ["/es/learn/retries/explanation/", 2],
+    ["/es/learn/heartbeat/", 1],
+  ] as const) {
+    await page.goto(path);
+    const figures = page.locator("main figure:visible").filter({ has: page.getByRole("list") });
+    for (let index = 0; index < count; index++) {
+      const figure = figures.nth(index);
+      const times = await figure
+        .locator("li > span:nth-child(2)")
+        .evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().width));
+      found.push({
+        ...(await rail(figure)),
+        width: (await figure.boundingBox())!.width,
+        time: Math.max(...times),
+      });
+    }
+  }
+  // Times of different widths, and still one rail.
+  expect(new Set(found.map(({ time }) => time)).size).toBeGreaterThan(1);
+  for (const { x, length, width } of found) {
+    expect(x).toBeCloseTo(found[0].x, 1);
+    expect(length).toBeCloseTo(beside(width, 0.4 * width), 1);
+  }
+});
+
+test("words that need more room than 40% of the drawing get just what they need, and the rail the rest", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/es/learn/worker-versioning/");
+  const figure = page.locator("main figure:visible").filter({ has: page.getByRole("list") });
+  const width = (await figure.boundingBox())!.width;
+  const { length } = await rail(figure);
+  expect(length).toBeLessThan(beside(width, 0.4 * width) - 1);
+  expect(length).toBeGreaterThan(before(width) - 0.05);
+  // The widest label, on one line, ends where its column does.
+  const labels = allWords(figure);
+  const ends = await labels.evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().right),
+  );
+  const widest = ends.indexOf(Math.max(...ends));
+  expect(await lines(labels.nth(widest))).toBe(1);
+  near(ends[widest], (await rooms(labels))[widest].right);
 });
 
 test("a label that takes two lines starts both under its first word, not under its icon", async ({

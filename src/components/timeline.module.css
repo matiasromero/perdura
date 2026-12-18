@@ -80,12 +80,14 @@
 }
 
 /* On a phone the words go above their bar and the bars take the whole width.
-   With room, they go beside it, in a column of their own. The rail keeps 17rem,
-   and what a wider drawing has beyond that goes to the words, up to 57% of it:
-   enough for the longest words of a span to fit on one line on a desktop. */
+   With room, they go beside it, and every row takes its three columns from the
+   drawing: its words, its time, and the rail with the axis above it. The words
+   and the times get what their longest line needs, and the rail the rest. Short
+   words still get 40% of the drawing, so the rail of every drawing with short
+   words has the same length. Long words get up to what leaves the rail 17rem,
+   and never more than 57% of the drawing: past that they take two lines. */
 .chart {
   --pad: 0.75rem;
-  --side: 0rem;
   --gap: 0rem;
   margin-top: 0.75rem;
 }
@@ -93,15 +95,27 @@
 @container (width >= 34rem) {
   .chart {
     --pad: 1.25rem;
-    --side: clamp(40cqi, 100cqi - 20rem, 57cqi);
     --gap: 0.5rem;
+    display: grid;
+    grid-template-columns:
+      minmax(0, max-content) minmax(0, max-content)
+      minmax(calc(100% - clamp(40cqi, 100cqi - 20rem, 57cqi) - var(--pad)), 1fr);
+    column-gap: 0.75rem;
+  }
+
+  /* Nothing, as wide as 40% of the drawing with its padding: the words never
+     take less, so the rail never grows past the length it has with short words. */
+  .chart::before {
+    grid-area: 1 / 1 / 2 / 3;
+    width: calc(40cqi + var(--pad) - 0.75rem);
+    content: "";
   }
 }
 
 .axis {
   position: relative;
   height: 1.75rem;
-  margin: 0 var(--pad) 0 calc(var(--pad) + var(--side) + var(--gap));
+  margin: 0 var(--pad);
   border-bottom: 1px solid var(--control-border);
   color: var(--text-secondary);
   font-size: 0.875rem;
@@ -201,15 +215,15 @@
 }
 
 /* Every row takes its columns from the whole drawing, so every label has the
-   same room, whatever the time beside it. A row's padding is part of its
-   first and last column. */
+   same room, whatever the time beside it, and the axis is over every rail. A
+   row's padding is part of its first and last column. */
 @container (width >= 34rem) {
-  .tracks {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto calc(100% - var(--side) - var(--pad));
-    column-gap: 0.75rem;
+  .axis {
+    grid-area: 1 / 3;
+    margin-left: var(--gap);
   }
 
+  .tracks,
   .track,
   .spans.spans,
   .tracks .row {
@@ -387,14 +401,17 @@
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
-.moment::before {
+/* Its line starts on its rail, where the diamond is, and reaches above and
+   below it as far as the tracks go, which cut it there. */
+.tracks {
+  overflow-y: clip;
+}
+
+.moment .plot::after {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(
-    var(--pad) + var(--side) + var(--gap) +
-      (100% - 2 * var(--pad) - var(--side) - var(--gap)) * var(--from) / var(--end) - 1px
-  );
+  top: -999rem;
+  bottom: -999rem;
+  left: calc(var(--gap) + (100% - var(--gap)) * var(--from) / var(--end) - 1px);
   width: 2px;
   background: var(--control-border);
   content: "";
@@ -402,8 +419,15 @@
 
 /* On a phone, a piece of it under the axis would pass for a tick. */
 @container (width < 34rem) {
-  .moment::before {
-    top: 0.25rem;
+  .tracks::before {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 0.25rem;
+    background: var(--surface);
+    content: "";
   }
 }
 
