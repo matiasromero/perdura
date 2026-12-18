@@ -49,10 +49,6 @@
   padding-left: 1.5rem;
 }
 
-.lesson li a {
-  overflow-wrap: anywhere;
-}
-
 .lesson li + li {
   margin-top: 0.625rem;
 }

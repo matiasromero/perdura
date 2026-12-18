@@ -1124,6 +1124,44 @@ test("in code, a number stays with its unit, and other words break at their spac
   ]);
 });
 
+test("an address shown as a link breaks before a slash or a hyphen, never inside a word", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  await page.setViewportSize({ width: 320, height: 900 });
+  // Each broke inside a word: ".../t" and "emporal-client", ".../types" and "cript/...".
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/who-does-what/recap/`);
+    // Its name is the address, as it was: no space is added between its parts.
+    const client = main.getByRole("link", {
+      name: "docs.temporal.io/encyclopedia/temporal-client",
+      exact: true,
+    });
+    expect(await partsOf(client)).toEqual([
+      "docs",
+      ".temporal",
+      ".io",
+      "/encyclopedia",
+      "/temporal",
+      "-client",
+    ]);
+    expect(await linesOf(client)).toEqual(["docs.temporal.io/encyclopedia", "/temporal-client"]);
+    await page.goto(`/${lang}/learn/workflows-and-activities/recap/`);
+    expect(
+      await linesOf(
+        main.getByRole("link", { name: "docs.temporal.io/develop/typescript/workflows/basics" }),
+      ),
+    ).toEqual(["docs.temporal.io/develop", "/typescript/workflows/basics"]);
+  }
+
+  // The lesson's project moves to the next line whole, where it lost its last word.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/es/learn/workflow-id/recap/");
+  const project = main.getByRole("link", { name: "examples/workflow-id", exact: true });
+  expect(await partsOf(project)).toEqual(["examples", "/workflow", "-id"]);
+  expect(await linesOf(project)).toEqual(["examples/workflow-id"]);
+});
+
 for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);

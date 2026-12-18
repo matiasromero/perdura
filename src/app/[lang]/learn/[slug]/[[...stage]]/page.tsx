@@ -110,8 +110,9 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
         fill(t.lesson.reference, { number: lessons.find(({ slug }) => slug === to)!.number })}
     </Link>
   ),
-  Repository: ({ path, children }: { path: string; children: ReactNode }) => (
-    <a href={`${repositoryUrl}/tree/main/${path}`}>{children}</a>
+  // A path breaks where a name does, never inside a word. Every lesson gives it one string.
+  Repository: ({ path, children }: { path: string; children: string }) => (
+    <a href={`${repositoryUrl}/tree/main/${path}`}>{breakable(children)}</a>
   ),
   // Words keep each number with its unit. Code keeps its spaces as they are.
   p: Paragraph,
@@ -176,7 +177,9 @@ export default async function LessonPage({ params }: Props) {
           <ul>
             {sources.map((source) => (
               <li key={source}>
-                <a href={`https://docs.temporal.io/${source}`}>docs.temporal.io/{source}</a>
+                <a href={`https://docs.temporal.io/${source}`}>
+                  {breakable(`docs.temporal.io/${source}`)}
+                </a>
               </li>
             ))}
           </ul>
