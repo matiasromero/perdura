@@ -51,12 +51,6 @@ const textsOf = async (element: Locator) => (await rowsOf(element)).map(({ text 
 const cutIn = (page: Page) =>
   page.getByRole("main").evaluate((main) => {
     const cut = new Set<string>();
-    const box = (text: Node, index: number) => {
-      const range = document.createRange();
-      range.setStart(text, index);
-      range.setEnd(text, index + 1);
-      return range.getClientRects()[0];
-    };
     const look = (chosen: string) => {
       for (const block of main.querySelectorAll("pre")) {
         if (!block.getClientRects().length) continue;
@@ -64,20 +58,9 @@ const cutIn = (page: Page) =>
         const edge = right - parseFloat(getComputedStyle(block).paddingRight) + 0.5;
         const start = `${chosen}${block.textContent!.slice(0, 40)}`;
         if (block.scrollWidth > block.clientWidth) cut.add(`${start} scrolls`);
-        for (const line of block.querySelectorAll("span[style*='--indent']")) {
+        for (const line of block.querySelectorAll("span[style*='--indent']"))
           if ([...line.getClientRects()].some((rect) => rect.width && rect.right > edge))
             cut.add(`${start}: ${line.textContent!.slice(0, 40)} is cut`);
-          // Nor does a row below its first start with a space drawn before its
-          // code. Only a piece can start one, and a piece starts a text.
-          let above: DOMRect | undefined;
-          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-          for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-            const first = box(text, 0);
-            if (text.textContent![0] === " " && first && above && first.top - above.top > 4)
-              cut.add(`${start}: ${line.textContent!.slice(0, 40)} starts a row with a space`);
-            above = box(text, text.textContent!.length - 1) ?? above;
-          }
-        }
       }
     };
     look("");
@@ -86,6 +69,38 @@ const cutIn = (page: Page) =>
       look(`option ${index + 1}: `);
     });
     return [...cut];
+  });
+
+// No row of a line below its first starts with a space, drawn before the code
+// of that row: the lines of every option, as above. Only a piece can start a
+// row, and each piece starts a text.
+const spaced = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const found = new Set<string>();
+    const box = (text: Node, index: number) => {
+      const range = document.createRange();
+      range.setStart(text, index);
+      range.setEnd(text, index + 1);
+      return range.getClientRects()[0];
+    };
+    const look = () => {
+      for (const line of main.querySelectorAll("pre span[style*='--indent']")) {
+        let above: DOMRect | undefined;
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          const first = box(text, 0);
+          if (text.textContent![0] === " " && first && above && first.top - above.top > 4)
+            found.add(line.textContent!.slice(0, 40));
+          above = box(text, text.textContent!.length - 1) ?? above;
+        }
+      }
+    };
+    look();
+    main.querySelectorAll("fieldset[class*='_options'] input").forEach((radio) => {
+      (radio as HTMLInputElement).checked = true;
+      look();
+    });
+    return [...found];
   });
 
 for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
@@ -100,6 +115,7 @@ for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
         for (const width of [320, 390, 1440]) {
           await page.setViewportSize({ width, height: 800 });
           expect(await cutIn(page), `${path} at ${width}px`).toEqual([]);
+          expect(await spaced(page), `${path} at ${width}px`).toEqual([]);
         }
       }
   });
@@ -270,6 +286,14 @@ test("a row that starts with what follows a keyword starts where the others do",
     { text: "repairWorkflow(id: ", left: 3 },
     { text: "string) {", left: 3 },
   ]);
+  // A keyword after another stays on the first line, and leaves the name the
+  // room of a line below, three characters in.
+  await page.goto("/en/learn/schedules/explanation/");
+  expect(await rowsOf(line(page, "export async function reportWorkflow"))).toEqual([
+    { text: "export async function", left: 0 },
+    { text: "reportWorkflow(): ", left: 3 },
+    { text: "Promise<string> {", left: 3 },
+  ]);
   await page.goto("/en/learn/cancel-or-terminate/");
   const scope = line(page, "await CancellationScope");
   expect(await rowsOf(scope)).toEqual([
@@ -277,7 +301,6 @@ test("a row that starts with what follows a keyword starts where the others do",
     { text: "CancellationScope", left: 9 },
     { text: ".nonCancellable(", left: 9 },
   ]);
-
   // Where the keyword and its name fit on a row, they are a space apart.
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await rowsOf(scope)).toEqual([

@@ -67,7 +67,7 @@ function piecesOf(line: string, room: number) {
     .flatMap((piece, index, all) =>
       lone.test(all[index - 1]) &&
       all[index - 2]?.trim() === "" &&
-      // Stryker disable next-line EqualityOperator: the one line of the site where the two are as long as the room breaks after the keyword either way, one character apart.
+      // Stryker disable next-line EqualityOperator: no keyword of the site after a space where the line may break is, with the piece after it, as long as the room.
       all[index - 1].length + piece.length > most
         ? [" ", piece.slice(1)]
         : [piece],
@@ -89,14 +89,16 @@ function piecesOf(line: string, room: number) {
     pieces.slice(0, at + call + 2).join("").length <= room
   )
     pieces.splice(at, 2, ` ${run[0]}`);
-  // The longest of what goes down whole: a piece, or a keyword with the piece
-  // after it when the two fit on a line below. The first piece never starts a
-  // line below.
+  // The longest of what goes down whole: a piece, or a keyword after a space
+  // where the line may break with the piece after it. A keyword after another
+  // stays on the line above. The first piece never starts a line below.
   const longest = Math.max(
-    ...pieces.map((piece, index) => {
-      const both = pieces.slice(index, index + 2).join("");
-      return index ? (lone.test(piece) && both.length <= most ? both : piece).length : 0;
-    }),
+    ...pieces.map((piece, index) =>
+      index
+        ? pieces.slice(index, index + (lone.test(piece) && !pieces[index - 1].trim() ? 2 : 1)).join("")
+            .length
+        : 0,
+    ),
   );
   let end = 0;
   return {
