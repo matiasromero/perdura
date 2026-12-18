@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./test";
 import { version } from "../package.json";
 
@@ -113,6 +114,47 @@ test("the step the home page names keeps its number, on one line", async ({ page
         });
       }, step);
       expect(tops[0], `${lang} at ${width}px`).toBe(tops[1]);
+    }
+});
+
+test("the two processes of the home page start at the same height and rest on the line", async ({
+  page,
+}) => {
+  const edges = (locator: Locator) =>
+    locator.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, bottom, left, right } = element.getBoundingClientRect();
+        return [top, bottom, left, right].map(Math.round);
+      }),
+    );
+  for (const lang of ["es", "en"])
+    for (const width of homeWidths) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/`);
+      const where = `${lang} at ${width}px`;
+      const main = page.getByRole("main");
+      const [[topA, bottomA, leftA, rightA], [topB, bottomB, leftB]] = await edges(
+        main.getByRole("paragraph").filter({ hasText: /^Proce(so|ss) [AB]/ }),
+      );
+      const [[line]] = await edges(main.getByRole("list").locator(".."));
+      expect([topA, bottomA], where).toEqual([topB, line]);
+      expect(bottomB, where).toBe(line);
+      // Side by side: beside the headline where there is room, else below it.
+      expect(leftB, where).toBeGreaterThan(rightA);
+      const [[, bottomIntro, , rightIntro]] = await edges(main.locator("h1").locator(".."));
+      if (width > 832) expect(leftA, where).toBeGreaterThan(rightIntro);
+      else expect(topA, where).toBeGreaterThanOrEqual(bottomIntro);
+
+      // The saved steps: in one row with one gap where there is room, else one
+      // below the other. No empty column is left for a third.
+      const [first, second] = await edges(main.getByRole("listitem"));
+      if (width > 832) {
+        expect(second[0], where).toBe(first[0]);
+        expect(second[2] - first[3], where).toBe(48);
+      } else {
+        expect(second[2], where).toBe(first[2]);
+        expect(second[0], where).toBeGreaterThan(first[1]);
+      }
     }
 });
 

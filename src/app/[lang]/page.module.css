@@ -1,16 +1,18 @@
 /* The headline, drawn: one process dies, another goes on, and what was saved
-   stays where it was. */
+   stays where it was. The boxes share the last row: as tall as each other, they
+   start at the same height whatever their words take. */
 .top {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
   column-gap: 1.25rem;
-  align-items: end;
   max-width: calc(var(--content) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
 
 .intro {
+  grid-area: 1 / 1 / 3;
   padding-block: clamp(2rem, 6vw, 5rem) clamp(2rem, 5vw, 4rem);
 }
 
@@ -54,7 +56,7 @@
 
 /* Both rest on the line, like the process in the simulator. */
 .process {
-  align-self: end;
+  grid-row: 2;
   min-height: 9rem;
   padding: 1rem 1.125rem 1.25rem;
   border: 1px solid var(--control-border);
@@ -97,10 +99,11 @@
   line-height: 1.3;
 }
 
+/* Steps in a row, one after the other: no empty column waits for a third one. */
 .saved ol {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 3rem;
   margin-block: 0;
   padding-block: 0.75rem 2rem;
   list-style-position: inside;
@@ -122,6 +125,7 @@
 
   .intro {
     grid-column: 1 / -1;
+    grid-row: 1;
   }
 
   .process {
@@ -131,6 +135,6 @@
   }
 
   .saved ol {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
   }
 }
