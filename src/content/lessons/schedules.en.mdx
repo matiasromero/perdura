@@ -195,26 +195,27 @@ temporal schedule backfill -s nightly-report \
 ```
 
 - **Pausing** stops future starts, not the reports already running. When you unpause, what was due during the pause does not start.
-- **`trigger`** starts a report now, even while paused, but not if another one is open.
+- **`trigger`** starts a report now, even while paused.
 - **`backfill`** starts now what was due in a range: December 1, 2 and 3.
 
 Without `--overlap-policy`, `trigger` and `backfill` use `Skip`, not the Schedule's policy: here, the backfill started only one.
 
 <h2 id="scheduled-time">Each report knows what time it was for</h2>
 
-The scheduled time goes in the `workflowId` and arrives as the `TemporalScheduledStartTime` Search Attribute (<Lesson to="find-and-follow" />). The Workflow uses it to decide which day it covers:
+The scheduled time arrives as the `TemporalScheduledStartTime` Search Attribute (<Lesson to="find-and-follow" />). The Workflow uses it to decide which day it covers:
 
 <ExampleCode file="schedules/workflows.ts" />
 
 With `new Date()` instead, the three reports of the backfill covered the same day: yesterday.
 
-Without `timezone`, `spec` uses UTC, as the documentation recommends. With a time zone, according to `temporal schedule list-matching-times` (experimental), a Schedule at 2:30 in `Europe/Madrid` does not start on March 29, 2026, and one at 1:30 in `America/New_York` starts twice on November 1; at Madrid's repeated 2:30, on October 25, only once.
+Without `timezone`, `spec` uses UTC, as the documentation recommends. With a time zone, according to `temporal schedule list-matching-times` (experimental), a Schedule at 2:30 in `Europe/Madrid` does not start on March 29, 2026, and one at 1:30 in `America/New_York` starts twice on November 1.
 
-<Note>The `cronSchedule` option of `workflow.start` still works, but it cannot be paused or backfilled. The documentation recommends Schedules.</Note>
+<Note>The `cronSchedule` option of `workflow.start` still works, but it cannot be paused or backfilled.</Note>
 
 <h2 id="production">In production</h2>
 
 - **Check that the report was made, not that it started.** A paused Schedule warns nobody, and `describe` still shows its next time.
+- **Spread, pause, delete.** `spec.jitter` delays each start at random, up to that value: a hundred 6:00 Schedules spread out. `policies.pauseOnFailure` pauses the Schedule, silently, when a report fails. An unused Schedule stays open as a Workflow: delete it.
 - **Give each Schedule its own `workflowId`.** Here, two Schedules with `workflowId: 'report'` at the same time produced the same Id (<Lesson to="workflow-id" />), and one start was lost with no trace in its Schedule.
 - **A Schedule starts processes; to wait inside one, use a Timer** (<Lesson to="durable-timers" />).
 
