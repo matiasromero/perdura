@@ -125,7 +125,7 @@ It is not faster: the diagnosis is the same Activity, on the same Worker. Nor do
 - **Its own history.** A history holds up to 51,200 Events. If a part leaves hundreds, in a child the parent writes only 3.
 - **Its own Id.** You find `diagnosis-laptop-7` without the parent.
 - **Outliving the parent.** The repair closes, and each laptop's warranty runs one more year: a child per warranty, with `ABANDON`.
-- **Another owner.** If the part is a multi-step process another group deploys, a child with `taskQueue` runs it on their Workers, in the same Namespace. For a single call, an Activity with `taskQueue` is enough; across Namespaces, Nexus (<Lesson to="nexus" />).
+- **Another owner.** If the part is a multi-step process another group deploys, a child with `taskQueue` runs it on their Workers, in the same Namespace. For a single call, an Activity with `taskQueue` is enough; across Namespaces, or to avoid depending on the name of their Workflow, Nexus (<Lesson to="nexus" />).
 
 Not reasons: tidying up the code (functions do that), retrying or going faster.
 
