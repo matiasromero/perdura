@@ -81,6 +81,11 @@
   overflow-wrap: anywhere;
 }
 
+/* A short value, or a piece of a long one between two commas. */
+.whole {
+  white-space: nowrap;
+}
+
 /* The Worker's turns say nothing about the repair: they step back. */
 .history tr[data-turn="true"] {
   color: var(--saved-text-secondary);

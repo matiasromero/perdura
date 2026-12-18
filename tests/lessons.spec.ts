@@ -1199,9 +1199,9 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
   expect(await linesOf(json("primera", ana))).toEqual(['{"owner":"Ana",', '"visits":0}']);
   await main.getByRole("radio").first().check();
   expect(await linesOf(json("segunda", bruno))).toEqual(['{"owner":"Bruno",', '"visits":10}']);
-  // And after a colon, where the column is wider.
+  // Where the column is wider too, and the line used to end between a key and its value.
   await page.setViewportSize({ width: 390, height: 900 });
-  expect(await linesOf(json("primera", bruno))).toEqual(['{"owner":"Bruno","visits":', "10}"]);
+  expect(await linesOf(json("primera", bruno))).toEqual(['{"owner":"Bruno",', '"visits":10}']);
 
   // A value that fits moves to the next line whole, where a hyphen used to cut it.
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1297,6 +1297,48 @@ test("beside a phone, the name of each Event is on one line, as wide as the long
   // On a phone it still breaks between its words.
   await page.setViewportSize({ width: 390, height: 900 });
   expect(await linesOf(longest)).toEqual(["WorkflowExecution", "CancelRequested"]);
+});
+
+test("in a history a short value is never cut, and a number stays with the word it counts", async ({
+  page,
+}) => {
+  const main = page.getByRole("main");
+  const value = (text: string) => main.locator("figure:visible code", { hasText: new RegExp(`^${text}$`) });
+  // Each was cut at its space at these widths.
+  for (const [width, path, text] of [
+    [1440, "/en/learn/read-an-event-history/", "not worth it"],
+    [1440, "/es/learn/child-workflows/explanation/", "laptop-7: ok"],
+    [641, "/es/learn/saga/explanation/", "Card declined"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    for (const each of await value(text).all())
+      expect(await linesOf(each), `${path} at ${width}px`).toEqual([text]);
+  }
+
+  // JSON broke between a key and its value in the second run, which has the
+  // room for it now. Where it breaks, it breaks after a comma: see above.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/es/learn/continue-as-new/practice/");
+  await main.getByRole("radio").first().check();
+  const bruno = (run: string) =>
+    main.locator("figure", { hasText: `${run} ejecución` }).locator("code", { hasText: '{"owner":"Bruno"' });
+  for (const run of ["primera", "segunda"])
+    expect(await linesOf(bruno(run))).toEqual(['{"owner":"Bruno","visits":10}']);
+
+  // The attempt and its number, on the narrowest phone, where the number was alone.
+  await page.setViewportSize({ width: 320, height: 900 });
+  for (const [path, id, says] of [
+    ["/es/learn/workflow-id/explanation/", 6, `Un Worker la tomó, intento${nbsp}1`],
+    ["/en/learn/cancel-or-terminate/practice/", 6, `A Worker took it, attempt${nbsp}1`],
+  ] as const) {
+    await page.goto(path);
+    const row = main.locator("figure:visible tbody tr", { hasText: /\s1$/ }).first();
+    // Only the space before the number has changed.
+    expect(await row.textContent()).toBe(`${id}ActivityTaskStarted${says}`);
+    const lines = await linesOf(row.locator("td").last());
+    expect(lines[lines.length - 1], path).toContain(says.slice(-9));
+  }
 });
 
 test("a short name in code stays whole in a table on a wide screen, and a long one breaks between its parts", async ({

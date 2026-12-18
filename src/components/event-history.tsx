@@ -79,9 +79,28 @@ function Lines({ parts, count }: { parts: (string | undefined)[]; count: number 
   );
 }
 
-// "{name} returned {value}", with what the Event says set as code, which breaks
-// only between its parts. A part in brackets needs what it names: "It
-// started[: {value}]".
+// A value this short moves to the next line whole, on the narrowest phone too.
+const whole = 16;
+
+// What the Event says. A short value is never cut, not even at a space. A long
+// one breaks after a comma, so that a key keeps its value, and breaks as code
+// does only in a piece that is longer than a short value.
+function Value({ value }: { value: string }) {
+  return value
+    .split(/(?<=,)/)
+    .map((piece, index) =>
+      piece.length > whole ? (
+        <Fragment key={index}>{breakable(piece)}</Fragment>
+      ) : (
+        <span key={index} className={styles.whole}>
+          {piece}
+        </span>
+      ),
+    );
+}
+
+// "{name} returned {value}", with what the Event says set as code. A part in
+// brackets needs what it names: "It started[: {value}]".
 function Sentence({
   text,
   event,
@@ -93,7 +112,13 @@ function Sentence({
     .replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]/g, (_, part, key) => (key in event ? part : ""))
     .split(/\{(\w+)\}/)
     .map((part, index) =>
-      index % 2 ? <code key={index}>{breakable(String(event[part]))}</code> : part,
+      index % 2 ? (
+        <code key={index}>
+          <Value value={String(event[part])} />
+        </code>
+      ) : (
+        part
+      ),
     );
 }
 
