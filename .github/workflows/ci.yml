@@ -59,7 +59,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository)
     needs: e2e
     runs-on: [self-hosted, Linux, X64, perdura-linux]
-    timeout-minutes: 60
+    # The time grows with the mutants of a release. The job of 0.9.0, with 931,
+    # took 59 minutes on this PC.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
         with:
