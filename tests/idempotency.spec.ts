@@ -604,16 +604,16 @@ test("keeps an amount and a wait with their number, in what it says and what it 
   );
 });
 
-test("can be read without JavaScript", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  const page = await context.newPage();
-  await page.goto(practice);
-  await expect(page.getByRole("row")).toHaveCount(1);
-  await expect(page.getByText(s.world.empty)).toBeVisible();
-  await expect(page.getByText(plain[1].trim())).toBeVisible();
-  await page.getByText(s.transcript).click();
-  await expect(page.getByRole("group").getByRole("listitem")).toHaveText(s.stories["lost-answer"]);
-  await context.close();
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("can be read without JavaScript", async ({ page }) => {
+    await page.goto(practice);
+    await expect(page.getByRole("row")).toHaveCount(1);
+    await expect(page.getByText(s.world.empty)).toBeVisible();
+    await expect(page.getByText(plain[1].trim())).toBeVisible();
+    await page.getByText(s.transcript).click();
+    await expect(page.getByRole("group").getByRole("listitem")).toHaveText(s.stories["lost-answer"]);
+  });
 });
 
 for (const [path, width] of [

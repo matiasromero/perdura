@@ -69,6 +69,12 @@ export default defineConfig({
   testDir: "tests",
   outputDir: `test-results/${port}`,
   fullyParallel: true,
+  // When the network of the machine changes, as on a PC that has just started,
+  // the browser drops what it is loading. Only that failure is tried again, once,
+  // after the tests still to run in its project: by then the network has usually
+  // had time to settle.
+  retries: [{ count: 1, condition: /net::ERR_NETWORK_CHANGED/ }],
+  retryStrategy: "deferred",
   workers: mutation ? 1 : undefined,
   timeout: mutation ? 15_000 : undefined,
   expect: { timeout: mutation ? 2_000 : undefined },

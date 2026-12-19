@@ -7,6 +7,23 @@ export { expect } from "@playwright/test";
 const mutant = process.env.__STRYKER_ACTIVE_MUTANT__;
 
 export const test = base.extend({
+  // A change of the network drops a script or a style sheet too, and the test
+  // then fails further on without naming it. Naming it in an error of the test
+  // gets it the second try of playwright.config.ts. A test that passed stays so,
+  // also one that was expected to fail.
+  context: async ({ context }, provide, testInfo) => {
+    const dropped: string[] = [];
+    context.on("requestfailed", (request) => {
+      if (request.failure()?.errorText === "net::ERR_NETWORK_CHANGED") dropped.push(request.url());
+    });
+    await provide(context);
+    if (dropped.length && testInfo.status !== "passed" && testInfo.status !== testInfo.expectedStatus)
+      throw new Error(
+        `net::ERR_NETWORK_CHANGED: the network of the machine changed while the test ran, and the browser gave up ${
+          dropped.length > 1 ? `${dropped.length} requests, the first ` : ""
+        }${dropped[0]}`,
+      );
+  },
   page: async ({ page }, provide) => {
     if (mutant) {
       await page.addInitScript((activeMutant) => {

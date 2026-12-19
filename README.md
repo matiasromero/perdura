@@ -41,7 +41,7 @@ Cuánto tarda depende de cuántos mutantes haya. Antes de probarlos, Stryker hac
 
 El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre las líneas que cambiaron desde la última versión.
 
-El CI corre en una [PC propia](.github/runner/README.md).
+El CI corre en una [PC propia](.github/runner/README.md). Un test que falla porque la red de esa PC cambió mientras corría (el navegador dice `net::ERR_NETWORK_CHANGED`; pasa, por ejemplo, cuando la PC acaba de prender) se prueba una vez más, después de los demás: si entonces pasa, el trabajo sale en verde, el resumen lo cuenta como flaky y el error del primer intento queda como anotación del trabajo. Ninguna otra falla tiene un segundo intento.
 
 | Qué | Dónde |
 |---|---|

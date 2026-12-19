@@ -68,24 +68,24 @@ for (const { path, lang, other, heading } of pages) {
       });
     }
 
-    test("can be read without JavaScript", async ({ browser }) => {
-      const context = await browser.newContext({ javaScriptEnabled: false });
-      const page = await context.newPage();
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-      await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
+    test.describe(() => {
+      test.use({ javaScriptEnabled: false });
+      test("can be read without JavaScript", async ({ page }) => {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+        await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
 
-      // The stages are pages, so they work too. So do the questions.
-      await page.goto(`${path}learn/half-finished-process/practice/`);
-      const question = page.getByRole("group").first();
-      await expect(question.locator("p")).toBeHidden();
-      await question.getByRole("radio").first().check();
-      await expect(question.locator("p")).toBeVisible();
+        // The stages are pages, so they work too. So do the questions.
+        await page.goto(`${path}learn/half-finished-process/practice/`);
+        const question = page.getByRole("group").first();
+        await expect(question.locator("p")).toBeHidden();
+        await question.getByRole("radio").first().check();
+        await expect(question.locator("p")).toBeVisible();
 
-      await page.goto(`${path}learn/durable-execution/practice/`);
-      await expect(page.getByRole("row")).toHaveCount(1);
-      await expect(page.getByRole("group").getByText(/await sleep/)).toBeVisible();
-      await context.close();
+        await page.goto(`${path}learn/durable-execution/practice/`);
+        await expect(page.getByRole("row")).toHaveCount(1);
+        await expect(page.getByRole("group").getByText(/await sleep/)).toBeVisible();
+      });
     });
   });
 }

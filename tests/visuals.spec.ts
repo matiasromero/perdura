@@ -1163,105 +1163,105 @@ test("a label that takes two lines starts both under its first word, not under i
   }
 });
 
-test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
-  browser,
-}) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  const page = await context.newPage();
-  // Where an element starts and ends on the page.
-  const box = (locator: Locator) =>
-    locator.evaluate((element) => {
-      const { top, bottom } = element.getBoundingClientRect();
-      return { top: top + scrollY, bottom: bottom + scrollY };
-    });
-  for (const width of [320, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(explanation("es"));
-    const group = options(page);
-    await expect(group.getByRole("radio")).toHaveCount(2);
-    await expect(group.locator("legend")).toHaveText("¿Cuándo muere el Worker A?");
-    await expect(group.locator("[aria-live=polite]")).toHaveCount(1);
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("options are as tall as the chosen panel, which starts in one place, without JavaScript", async ({
+    page,
+  }) => {
+    // Where an element starts and ends on the page.
+    const box = (locator: Locator) =>
+      locator.evaluate((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return { top: top + scrollY, bottom: bottom + scrollY };
+      });
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(explanation("es"));
+      const group = options(page);
+      await expect(group.getByRole("radio")).toHaveCount(2);
+      await expect(group.locator("legend")).toHaveText("¿Cuándo muere el Worker A?");
+      await expect(group.locator("[aria-live=polite]")).toHaveCount(1);
 
-    const [after, other] = await group.getByRole("radio").all();
-    const said = (text: string) => group.getByText(text);
-    await expect(after).toBeChecked();
-    await expect(said("Ningún Worker la vuelve a ejecutar.")).toBeVisible();
-    await expect(said("El presupuesto se crea dos veces.")).toBeHidden();
-    await expect(group.locator("figure:visible")).toHaveCount(1);
+      const [after, other] = await group.getByRole("radio").all();
+      const said = (text: string) => group.getByText(text);
+      await expect(after).toBeChecked();
+      await expect(said("Ningún Worker la vuelve a ejecutar.")).toBeVisible();
+      await expect(said("El presupuesto se crea dos veces.")).toBeHidden();
+      await expect(group.locator("figure:visible")).toHaveCount(1);
 
-    // The lesson goes on right under what the chosen panel shows: the first
-    // option is the shorter one, and no blank is left for the other.
-    const panel = group.locator("[aria-live=polite] > :visible");
-    const next = page.getByText(/^Lo que viste en la práctica/);
-    const space = await group.evaluate((element) => parseFloat(getComputedStyle(element).marginTop));
-    const layout = async () => ({
-      top: (await box(panel)).top,
-      gap: (await box(next)).top - (await box(panel.locator(":scope > :last-child"))).bottom,
-    });
-    const first = await layout();
-    expect(first.gap).toBeGreaterThanOrEqual(0);
-    expect(first.gap).toBeLessThanOrEqual(space);
+      // The lesson goes on right under what the chosen panel shows: the first
+      // option is the shorter one, and no blank is left for the other.
+      const panel = group.locator("[aria-live=polite] > :visible");
+      const next = page.getByText(/^Lo que viste en la práctica/);
+      const space = await group.evaluate((element) => parseFloat(getComputedStyle(element).marginTop));
+      const layout = async () => ({
+        top: (await box(panel)).top,
+        gap: (await box(next)).top - (await box(panel.locator(":scope > :last-child"))).bottom,
+      });
+      const first = await layout();
+      expect(first.gap).toBeGreaterThanOrEqual(0);
+      expect(first.gap).toBeLessThanOrEqual(space);
 
-    await other.check();
-    await expect(said("El presupuesto se crea dos veces.")).toBeVisible();
-    await expect(said("Ningún Worker la vuelve a ejecutar.")).toBeHidden();
-    await expect(group.locator("figure:visible")).toHaveCount(1);
-    const second = await layout();
-    expect(second.top).toBe(first.top);
-    expect(second.gap).toBeGreaterThanOrEqual(0);
-    expect(second.gap).toBeLessThanOrEqual(space);
+      await other.check();
+      await expect(said("El presupuesto se crea dos veces.")).toBeVisible();
+      await expect(said("Ningún Worker la vuelve a ejecutar.")).toBeHidden();
+      await expect(group.locator("figure:visible")).toHaveCount(1);
+      const second = await layout();
+      expect(second.top).toBe(first.top);
+      expect(second.gap).toBeGreaterThanOrEqual(0);
+      expect(second.gap).toBeLessThanOrEqual(space);
 
-    // As wide as the code, beside the notes, on a desktop.
-    const fits = (await group.boundingBox())!;
-    if (width === 1440) expect(fits.width).toBe(760);
-    else expect(fits.x + fits.width).toBeLessThanOrEqual(300);
-  }
-
-  // Each of the five options shows its own code, and from the radios Tab goes
-  // past it: its lines fit, so it is no Tab stop. Query, chosen at first, goes
-  // last so that it is clicked too.
-  await page.goto("/es/learn/signal-query-update/practice/");
-  const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
-  for (const [name, code] of [
-    ["Update", /^approved\s*$/],
-    ["Update repetido", /^WorkflowUpdateFailedError/],
-    ["Signal", /^signal sent\s*$/],
-    ["Sin Worker", /^ServiceError/],
-    ["Query", /^waiting for an answer\s*$/],
-  ] as const) {
-    await messages.getByRole("radio", { name, exact: true }).check();
-    await expect(messages.locator("pre:visible")).toHaveText(code);
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Leer la explicación" })).toBeFocused();
-  }
-
-  // Choosing moves nothing. A name is wider in bold, and in the second lesson
-  // it holds code: each keeps that room chosen or not, so the names stay on one
-  // line, and every radio and the panel stay where they were.
-  for (const [path, ask] of [
-    ["/es/learn/child-workflows/practice/", "Elige una forma y mira qué pasó"],
-    ["/es/learn/schedules/practice/", "¿Qué Overlap Policy tiene el Schedule?"],
-  ] as const) {
-    await page.goto(path);
-    const group = page.getByRole("group", { name: ask });
-    const places = [];
-    for (const radio of await group.getByRole("radio").all()) {
-      await radio.check();
-      const names = await group.locator("label").evaluateAll((labels) =>
-        labels.map((label) => {
-          const { x, y, width, height } = label.getBoundingClientRect();
-          const name = label.querySelector("span")!;
-          const lines = name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight);
-          return [x, y + scrollY, width, height, Math.round(lines)];
-        }),
-      );
-      expect(names.map(([, , , , lines]) => lines), path).toEqual([1, 1, 1]);
-      const { top } = await box(group.locator("[aria-live=polite] > :visible"));
-      places.push(JSON.stringify([names, top]));
+      // As wide as the code, beside the notes, on a desktop.
+      const fits = (await group.boundingBox())!;
+      if (width === 1440) expect(fits.width).toBe(760);
+      else expect(fits.x + fits.width).toBeLessThanOrEqual(300);
     }
-    expect(new Set(places).size, path).toBe(1);
-  }
-  await context.close();
+
+    // Each of the five options shows its own code, and from the radios Tab goes
+    // past it: its lines fit, so it is no Tab stop. Query, chosen at first, goes
+    // last so that it is clicked too.
+    await page.goto("/es/learn/signal-query-update/practice/");
+    const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+    for (const [name, code] of [
+      ["Update", /^approved\s*$/],
+      ["Update repetido", /^WorkflowUpdateFailedError/],
+      ["Signal", /^signal sent\s*$/],
+      ["Sin Worker", /^ServiceError/],
+      ["Query", /^waiting for an answer\s*$/],
+    ] as const) {
+      await messages.getByRole("radio", { name, exact: true }).check();
+      await expect(messages.locator("pre:visible")).toHaveText(code);
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: "Leer la explicación" })).toBeFocused();
+    }
+
+    // Choosing moves nothing. A name is wider in bold, and in the second lesson
+    // it holds code: each keeps that room chosen or not, so the names stay on one
+    // line, and every radio and the panel stay where they were.
+    for (const [path, ask] of [
+      ["/es/learn/child-workflows/practice/", "Elige una forma y mira qué pasó"],
+      ["/es/learn/schedules/practice/", "¿Qué Overlap Policy tiene el Schedule?"],
+    ] as const) {
+      await page.goto(path);
+      const group = page.getByRole("group", { name: ask });
+      const places = [];
+      for (const radio of await group.getByRole("radio").all()) {
+        await radio.check();
+        const names = await group.locator("label").evaluateAll((labels) =>
+          labels.map((label) => {
+            const { x, y, width, height } = label.getBoundingClientRect();
+            const name = label.querySelector("span")!;
+            const lines = name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight);
+            return [x, y + scrollY, width, height, Math.round(lines)];
+          }),
+        );
+        expect(names.map(([, , , , lines]) => lines), path).toEqual([1, 1, 1]);
+        const { top } = await box(group.locator("[aria-live=polite] > :visible"));
+        places.push(JSON.stringify([names, top]));
+      }
+      expect(new Set(places).size, path).toBe(1);
+    }
+  });
 });
 
 test("choices on a row are as far apart as any two, and on a phone they are a list", async ({
