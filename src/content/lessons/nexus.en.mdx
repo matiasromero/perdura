@@ -1,0 +1,182 @@
+<Stage name="idea">
+
+<h2 id="name">The name of another team's Workflow</h2>
+
+Parts and Repairs shared the `workshop-prd` Namespace. To reserve a screen, Repairs started the Parts Workflow as a Child Workflow, by its name, as <Lesson to="child-workflows" /> suggests for another group's process:
+
+<ExampleCode file="nexus/workflows.ts" only="repairWithChild" />
+
+One Monday, Parts renamed that Workflow and split it in two. New repairs stopped moving. Nobody had decided that `'reservePartWorkflow'`, its arguments and the `parts` queue were a public interface. They were: Repairs had them written in its code.
+
+<h2 id="contract">A contract instead of a name</h2>
+
+Now Parts has its own Namespace, `parts-prd`, which a child cannot reach: it is created in its parent's Namespace (<Lesson to="namespaces-and-task-queues" />). Parts offers a Nexus service with one operation, `reservePart`: it takes the repair and the part, and returns a reservation. Repairs calls it like this:
+
+<ExampleCode file="nexus/workflows.ts" only="repairWorkflow" />
+
+It names an **Endpoint**, `parts`, the operation and its input. It names no Workflow, no queue and no Namespace: the Endpoint says the queue and the Namespace, and Parts' **handler**, the code that serves the operation, picks the Workflow.
+
+<Diagram>
+  <Programs>
+    <Program name="Repairs Worker">
+      Connects to `workshop-prd` and runs `repairWorkflow`.
+      <Call>“Operation `reservePart`, through the `parts` Endpoint.”</Call>
+    </Program>
+    <Program name="Parts Worker">
+      Connects to `parts-prd`. Holds the handler and the Workflow.
+      <Call>“Any work on the `parts` queue?”</Call>
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Keeps both Namespaces and the Endpoint that joins them.
+    <Piece name="workshop-prd">`repair-17`, with the operation in its history.</Piece>
+    <Piece name="Endpoint parts">Takes each call to the `parts` queue of `parts-prd`.</Piece>
+    <Piece name="parts-prd">`reserve-repair-17`, the Workflow Parts chose.</Piece>
+  </Service>
+</Diagram>
+
+**With Nexus, a team offers operations with a name, an input and an output. The caller does not know whether there is a Workflow behind them, or which one, so the other team can change it.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="rename">Parts changes its own code</h2>
+
+Repairs has two versions: `repairWorkflow`, with Nexus, and `repairWithChild`, with a Parts Worker still in `workshop-prd`. Both complete.
+
+<Question
+  ask="1. Parts renames its Workflow to `holdPartWorkflow`, in its handler too, and restarts its Workers. What happens to a new repair in each version?"
+  options={["Child: it fails, with the error in the parent's history. Nexus: it completes.", "Child: it waits, with no error in the parent's history. Nexus: it completes.", "Both wait until Repairs deploys a change."]}
+  right={2}
+>
+  The child is created anyway, with the old name. The Parts Worker no longer has it: the child fails its turn again and again, and the repair waits without an error. With Nexus, the handler already starts `holdPartWorkflow`.
+</Question>
+
+<Question
+  ask="2. Now Parts renames the operation in the contract to `bookPart`. What happens to the next repair, which still asks for `reservePart`?"
+  options={["It completes: the Endpoint did not change.", "It waits: the handler cannot find it, and it is retried.", "It fails at once: the handler cannot find it."]}
+  right={3}
+>
+  The handler answers `NOT_FOUND`, an error that is not retried. The contract is the interface: changing it breaks the caller, but in plain sight.
+</Question>
+
+The history of `repair-17`, without the Worker's turns:
+
+<EventHistory of="nexus/repair-17" brief caption="Repair 17, with Nexus" />
+
+<Question
+  ask="3. To reserve the screen, Parts ran a Workflow with an Activity. Where are its Events?"
+  options={["In this history, between Events 6 and 10.", "In the history of `reserve-repair-17`, in `parts-prd`.", "Nowhere: a Nexus operation keeps no Events."]}
+  right={2}
+>
+  The caller keeps the operation: input, start and result. `NexusOperationStarted` also carries a link to the Parts Workflow, for debugging; Repairs does not use it.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="pieces">Four pieces, two owners</h2>
+
+**The contract** is code both teams share:
+
+<ExampleCode file="nexus/service.ts" />
+
+**The handler**, in the Parts Worker, starts a Workflow with an Id built from the repair:
+
+<ExampleCode file="nexus/parts-handler.ts" />
+
+**The Endpoint** is created with the CLI:
+
+```bash
+temporal operator nexus endpoint create \
+  --name parts \
+  --target-namespace parts-prd \
+  --target-task-queue parts
+```
+
+**The call**, in `repairWorkflow`, names the Endpoint and sets a deadline for the whole operation.
+
+<h2 id="kinds">Two kinds of operation</h2>
+
+- **Synchronous:** the handler returns the result in the same request, which has a 10 s deadline according to the documentation. In one run, a handler that took 11 s was retried again and again.
+- **Asynchronous,** the one in the example: the handler starts a Workflow and answers at once. The result arrives when the Workflow ends; in Temporal Cloud, up to 60 days later.
+
+A Workflow allows 30 operations in progress by default: with 31, its turn failed with `PendingNexusOperationsLimitExceeded`. And each pair of caller Namespace and Endpoint has a **circuit breaker**: after 5 retryable errors in a row, it stops sending for 60 s.
+
+<h2 id="twice">It can arrive twice</h2>
+
+Nexus delivers each operation at least once. In one run, the handler started the Workflow and failed before answering. With the Id `reserve-repair-17`, the retry of the same call found the same Workflow. With a random Id, there were two reservations. Another call with the same `repairId`, while that Workflow runs, fails without retries. The handler must be idempotent (<Lesson to="idempotency" />).
+
+<h2 id="errors">Which errors reach Repairs</h2>
+
+With a plain `Error` from the handler, or with the Parts Worker down, the call is retried, further apart each time, until the deadline. A non-retryable error, such as `NOT_FOUND`, or the failure of the Parts Workflow arrives at once, as a `NexusOperationFailure`.
+
+<h2 id="edges">A handler, not a URL</h2>
+
+Nexus calls a handler in a Worker; an HTTP API is called from an Activity. In Temporal Cloud, only the Namespaces on an Endpoint's list can call it; on a self-hosted service, your Authorizer decides, and without one any Namespace can call it. It also works inside one Namespace: an Endpoint pointing at `workshop-prd` worked the same.
+
+<Note>Nexus is GA. In TypeScript, `service`, `operation` and `serviceHandler` from `nexus-rpc` 0.0.3 are marked experimental; `WorkflowRunOperationHandler` and `startWorkflow` in SDK 1.28 are not.</Note>
+
+<h2 id="production">In production</h2>
+
+- **Version the contract like an API, and publish its deadlines and errors.** Add optional fields, and never change existing ones. For an incompatible change, a new service beside the old one, until nobody calls the old one.
+- **Put the data the Workflow Id is built from in the input,** such as `repairId`.
+- **Always keep handler Workers running,** or calls run out of time and open the circuit breaker.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="Billing wants to offer `chargeCard` to Repairs, and both live in `workshop-prd`. Can it use Nexus?"
+  options={["No: Nexus only joins different Namespaces.", "Yes, if they want the contract without separate Namespaces.", "No: within one Namespace, Child Workflows are the way."]}
+  right={2}
+>
+  Nexus needs an Endpoint, not two Namespaces. The contract protects Repairs even when they share `workshop-prd`.
+</Question>
+
+<Question
+  ask="The Parts Worker is down for two days, and Repairs calls with `scheduleToCloseTimeout: '1 day'`. What happens to `reservePart`?"
+  options={["It is retried from the start of the Workflow.", "It waits, and goes on when the Worker is back.", "It fails when the day is up, on the deadline."]}
+  right={3}
+>
+  Retries go on only until the deadline: with a 2-minute one, `reservePart` failed with a `TimeoutFailure`, and the repair with it.
+</Question>
+
+<h2 id="run">Try it on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/nexus">examples/nexus</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Start the server with both Namespaces:
+
+```bash
+temporal server start-dev \
+  --namespace workshop-prd \
+  --namespace parts-prd
+```
+
+2. In another terminal, create the Endpoint:
+
+```bash
+temporal operator nexus endpoint create \
+  --name parts \
+  --target-namespace parts-prd \
+  --target-task-queue parts
+```
+
+3. Start, each in its own terminal, `node parts-worker.ts`, `node parts-worker.ts workshop-prd` (Parts for the child version) and `node worker.ts`.
+4. In another, `node client.ts` prints `repair-17: { reservationId: 'hold-repair-17' }`, and `node client.ts repairWithChild 18` completes too.
+5. In `parts-workflows.ts` and `parts-handler.ts`, replace `reservePartWorkflow` with `holdPartWorkflow` and restart the Parts Workers.
+6. `node client.ts repairWorkflow 19` completes. `node client.ts repairWithChild 20` keeps waiting, and a Parts Worker prints `Failed to initialize workflow of type 'reservePartWorkflow'`. Stop the Client with Ctrl+C.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. A Child Workflow started by name turns another team's Workflow name, arguments and queue into an interface nobody decided on.
+2. With Nexus, the caller knows an Endpoint, an operation and its types. The other team decides what is behind it and can change it.
+3. An operation can arrive twice and has deadlines: make it idempotent, and version its contract like an API.
+
+</Stage>

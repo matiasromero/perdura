@@ -1,0 +1,193 @@
+<Stage name="idea">
+
+<h2 id="forever">La ficha de un equipo no se cierra nunca</h2>
+
+El taller abre una ficha por cada equipo: `device-17` es el teléfono de Ana. Anota cada visita y cada cambio de dueño, durante años. Es un Workflow que recibe Signals (<Lesson to="signal-query-update" />) y no termina.
+
+En este ejemplo, cada visita dejó cuatro Events en el historial: la Signal y un turno del Worker. Una ficha muy usada, la de un equipo que viene a diario, recibe 30 Signals por semana: 120 Events. En unos seis años llega a 10.000 Signals, el límite de la <Lesson to="signal-query-update" />, y **el servicio rechaza las siguientes**. Con más de 51.200 Events, **el servicio termina la ejecución** (<Lesson to="read-an-event-history" />). Mucho antes, cada Worker que la retoma recorre todos esos Events en el replay.
+
+<h2 id="chain">Un Workflow Id, varias ejecuciones</h2>
+
+**Continue-As-New cierra la ejecución y abre otra con el mismo Workflow Id, un historial nuevo y el estado que le pasas.** Lo hacen las tres últimas líneas:
+
+<ExampleCode file="continue-as-new/workflows.ts" only="deviceFileWorkflow" />
+
+1. `continueAsNewSuggested`: espera a que el servicio sugiera el cambio.
+2. `allHandlersFinished`: espera a que terminen los handlers, las funciones que atienden cada Signal.
+3. `continueAsNew(file)`: cierra esta ejecución y pide otra, con `file` como argumento.
+
+Así quedó el servicio después de 15 visitas, en un servidor que sugiere el cambio a los 30 Events:
+
+<Diagram>
+  <Programs>
+    <Program name="Client">
+      El mostrador. Solo conoce el Workflow Id.
+      <Call>“La ficha de `device-17`.”</Call>
+    </Program>
+    <Program name="Worker">
+      Avanza la ejecución abierta. Lo que tiene en memoria no pasa a la siguiente.
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Un Workflow Id, `device-17`. Una sola ejecución abierta.
+    <Piece name="Ejecución 1, cerrada">55 Events. Termina pasando la ficha de Bruno, con 10 visitas.</Piece>
+    <Piece name="Ejecución 2, abierta">Empieza con un solo Event, que trae esa ficha.</Piece>
+  </Service>
+</Diagram>
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="two-runs">La ficha cambia de ejecución</h2>
+
+La ficha se abre a nombre de Ana, Ana le pasa el teléfono a Bruno, y Bruno lo trae 15 veces. El mensaje a Bruno tarda 2 segundos en salir, y las visitas llegan cada 200 ms. Esta es la primera ejecución, sin los turnos del Worker:
+
+<EventHistory of="continue-as-new/run-1" explained brief caption="device-17, primera ejecución" />
+
+<Question
+  ask="1. Un Worker nuevo retoma la segunda ejecución, que ya recibió 5 visitas. ¿Qué Events recorre en el replay?"
+  options={["Los 55 de la primera y los de la segunda.", "Solo los de la segunda, desde el que trae la ficha.", "Solo los de las 5 visitas, sin el que trae la ficha."]}
+  right={2}
+>
+  Cada ejecución tiene su propio historial. El replay empieza por `WorkflowExecutionStarted`, que trae la ficha con Bruno y 10 visitas, y sigue con las 5 visitas. Los 55 Events quedan en la ejecución cerrada.
+
+  <EventHistory of="continue-as-new/run-2" explained brief caption="device-17, segunda ejecución" />
+
+</Question>
+
+<Question
+  ask="2. El mostrador pide la ficha solo con el Workflow Id. Facturación guardó el Run Id de la primera ejecución y envía con él una visita. ¿Qué pasa?"
+  options={["Los dos llegan a la segunda ejecución.", "El mostrador ve la segunda; la visita falla.", "El mostrador ve la primera; la visita llega a la segunda."]}
+  right={2}
+>
+  El Workflow Id lleva a la ejecución más reciente: el mostrador ve la ficha con Bruno y 15 visitas. El Run Id nombra una sola ejecución, ya cerrada (<Lesson to="workflow-id" />), y la Signal termina en `workflow execution already completed`.
+</Question>
+
+Ahora alguien borra la línea `await condition(allHandlersFinished)` de este código:
+
+<ExampleCode file="continue-as-new/workflows.ts" only="deviceFileWorkflow" />
+
+<Question
+  ask="3. Llega `newOwner('Bruno')`, y mientras sale el mensaje para Bruno, el servicio sugiere el cambio. ¿Qué dice la ficha de la ejecución siguiente?"
+  options={["Bruno, que recibió el mensaje.", "Ana, aunque Bruno recibió el mensaje.", "Ana, y Bruno no recibió nada."]}
+  right={2}
+>
+  La ejecución cerró con el handler detenido en el `await`, así que `file.owner = owner` nunca se ejecutó. La Activity ya estaba en curso en el Worker, y el mensaje salió de todos modos.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="when">El servicio dice cuándo</h2>
+
+`workflowInfo().continueAsNewSuggested` pasa a `true` en un turno del Worker, cuando el historial supera un umbral del servicio o la ejecución acumula demasiados Updates. En el servidor de desarrollo por defecto, apareció al pasar los **4.096 Events** o los **4 MB**. No cuentes Events por tu cuenta: con Signals de 100 KB enviadas una a una, la sugerencia llegó tras unas 40, por tamaño.
+
+<h2 id="handlers">Antes de cerrar, deja terminar los handlers</h2>
+
+En la primera ejecución, la sugerencia llegó con la visita del Event 30, y el cierre, en el 55: `allHandlersFinished` esperó el mensaje a Bruno. Sin esa línea, el Worker avisa con `[TMPRL1102] Workflow finished while a signal handler was still running`. Un handler no puede esperar a que terminen todos, porque él es uno: por eso Continue-As-New se pide desde la función principal.
+
+Una Signal que llega durante el cierre no se pierde: el servicio rechaza el cierre con `UnhandledCommand`, y el Worker recibe otro turno con ella.
+
+<h2 id="argument">Solo el argumento pasa a la ejecución nueva</h2>
+
+<Table>
+  <caption>Qué pasa con lo que estaba en curso al cambiar de ejecución</caption>
+  <thead>
+    <tr>
+      <th scope="col">En curso</th>
+      <th scope="col">Qué le pasó</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Una variable</th>
+      <td>Se pierde, si no va en el argumento.</td>
+    </tr>
+    <tr>
+      <th scope="row">Un Timer</th>
+      <td>Nunca se dispara.</td>
+    </tr>
+    <tr>
+      <th scope="row">Una Activity</th>
+      <td>Si ya estaba en un Worker, termina ahí y su resultado se descarta. Si no, nunca empieza.</td>
+    </tr>
+    <tr>
+      <th scope="row">Un Child Workflow</th>
+      <td>El servicio lo termina, por la Parent Close Policy por defecto (<Lesson to="child-workflows" />). Con `ABANDON`, sigue.</td>
+    </tr>
+  </tbody>
+</Table>
+
+El argumento tiene el límite de 2 MB de un inicio. Con 3 MB, el cambio falló con `PAYLOADS_TOO_LARGE`, y la ejecución quedó abierta, repitiendo el turno que fallaba.
+
+<h2 id="normal">Cerrar así no es un error</h2>
+
+`ContinuedAsNew` es un cierre normal, como `Completed`:
+
+```text
+$ temporal workflow list
+  Status          WorkflowId  Type
+  Running         device-17   deviceFileWorkflow
+  ContinuedAsNew  device-17   deviceFileWorkflow
+```
+
+Cada ejecución cerrada guarda su historial durante el Retention Period. La nueva empieza sin historial que repetir, así que puede pasar a código nuevo aunque cambien los pasos. Si Worker Versioning la fija a una versión, solo pasa si lo pides (Public Preview, <Lesson to="worker-versioning" />).
+
+<h2 id="production">En producción</h2>
+
+- **Si el proceso tiene final y pocos Events, deja que termine.** Una reparación de dos semanas no lo necesita.
+- **La ficha no es una base de datos.** Pasa contadores y referencias. La lista de visitas va en tu base de datos, con una Activity.
+- **Llama a `continueAsNew` fuera de un `try`, o relanza su error.** Funciona lanzando un error especial. Un `catch` que no lo relanza, o un `finally` con `return`, anula el Continue-As-New sin avisar: no hay ejecución nueva.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Un Workflow recorre 200.000 reparaciones viejas para un informe, con una Activity por reparación. ¿Cómo lo construyes?"
+  options={["En una sola ejecución, con un bucle que espera cada Activity.", "En varias ejecuciones, una página por ejecución.", "En una sola ejecución, con las 200.000 Activities en paralelo."]}
+  right={2}
+>
+  Cada Activity deja varios Events, en serie o en paralelo, y 200.000 pasan de largo los 51.200. El número de página es el estado que pasa de una ejecución a la otra.
+</Question>
+
+<Question
+  ask="La ficha espera `sleep('365 days')` para recordar la revisión anual. A mitad de año cambia de ejecución. ¿Qué pasa con el recordatorio?"
+  options={["Llega en su fecha.", "Llega si la ejecución nueva lo pide.", "Llega en el momento del cambio."]}
+  right={2}
+>
+  El Timer era de la ejecución que cerró. Pasa la fecha en el argumento, y que la nueva espere lo que falta.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/continue-as-new">examples/continue-as-new</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con el umbral en 30 Events, para ver el cambio en segundos:
+
+```bash
+temporal server start-dev \
+  --dynamic-config-value \
+  limit.historyCount.suggestContinueAsNew=30
+```
+
+1. En otra terminal, inicia el Worker con `node worker.ts`.
+2. En una tercera, ejecuta `node client.ts`. Al final muestra la ficha:
+
+```text
+{ owner: 'Bruno', visits: 15 }
+```
+
+3. Ejecuta `temporal workflow list`. `device-17` aparece dos veces: `ContinuedAsNew` y `Running`.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Al llegar al límite del historial, el servicio termina la ejecución. Continue-As-New la cierra antes y abre otra con el mismo Workflow Id y un historial nuevo.
+2. A la ejecución nueva solo pasa el argumento. Lo que estaba en curso queda en la vieja.
+3. Cambia cuando el servicio lo sugiere, y después de que terminen los handlers.
+
+</Stage>

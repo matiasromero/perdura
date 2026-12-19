@@ -11,6 +11,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { breakable } from "@/components/code";
+import { withUnits } from "@/components/units";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
 import type { Action, Frame, Mark, RecordedEvent, Scenario } from "./scenario";
@@ -21,22 +23,30 @@ type Common = Dictionary["simulator"];
 type EventState = keyof Common["states"];
 
 // What every scenario says in its own words.
-type Texts = Omit<Common, "moments" | "results" | "status" | "stories" | "actions"> & {
+type Texts = Omit<
+  Common,
+  "moments" | "results" | "status" | "stories" | "actions" | "events" | "pending"
+> & {
   moments: Record<string, string>;
   results: Record<string, string>;
   status: Record<string, string>;
   stories: Record<string, string[]>;
   actions: { again: Record<string, string>; explain: Action };
+  events: Record<string, string>;
+  pending: Record<string, string>;
 };
 
 // Events that only matter to the service. Shown on request.
 const internal = /WorkflowTask(?!Failed)|ActivityTaskStarted/;
 
-// Sets Activity names in the code font.
+// Sets Activity names, and what they send and get, in the code font. The words
+// around them keep each number with its unit.
 function WithCode({ text }: { text: string }) {
   return text
-    .split(/(createQuote|remindCustomer|notifyShop)/)
-    .map((part, index) => (index % 2 ? <code key={index}>{part}</code> : part));
+    .split(/(createQuote|remindCustomer|notifyShop|chargeCard|fetch failed|charge-\d|repair-17-charge)/)
+    .map((part, index) =>
+      index % 2 ? <code key={index}>{breakable(part)}</code> : withUnits(part),
+    );
 }
 
 // Lets long event names wrap between words on narrow screens.
@@ -55,7 +65,7 @@ function EventType({ name }: { name: string }) {
 
 function eventText(t: Texts, event: RecordedEvent) {
   const activity = event.activity ? ` ${event.activity}` : "";
-  return t.events[`${event.type}${activity}` as keyof Texts["events"]];
+  return t.events[`${event.type}${activity}`];
 }
 
 function StateIcon({ state }: { state: EventState | "Pending" }) {
@@ -102,6 +112,10 @@ function MarkIcon({ mark, label, fresh }: { mark: Mark; label?: string; fresh?: 
   );
 }
 
+// An attempt after one that failed. A failure alone, like a Workflow Task that
+// failed, is not a retry.
+const retry = (event: RecordedEvent) => Boolean(event.attempt && event.failure);
+
 // The Event that keeps what createQuote returned.
 const quoteOf = (history: RecordedEvent[]) => history.find((event) => event.result)!;
 
@@ -122,7 +136,8 @@ function History({
 }) {
   const [showAll, setShowAll] = useState(false);
   const saved = history.slice(0, frame.saved);
-  const rows = saved.filter(({ type }) => showAll || !internal.test(type));
+  // A later attempt is the only trace of a retry: it stays in sight.
+  const rows = saved.filter((event) => showAll || !internal.test(event.type) || retry(event));
   const { pending, compared } = frame;
   const toggle = () => {
     settle();
@@ -161,6 +176,14 @@ function History({
                       {event.result && (
                         <span>
                           {t.result} <code data-stop="stored">&apos;{event.result}&apos;</code>
+                        </span>
+                      )}
+                      {retry(event) && (
+                        <span>
+                          {fill(t.retried, { attempt: event.attempt! })}{" "}
+                          <span className={styles.failure}>
+                            {t.failed} <code>{event.failure}</code>
+                          </span>
                         </span>
                       )}
                     </div>
@@ -262,6 +285,7 @@ export function Simulator<Choice extends string, F extends Frame>({
   const previous = moving ? frames[step - 1] : null;
   const stored = quoteOf(history);
   const value = `'${stored.result}'`;
+  const source = scenario.source?.(frame) ?? 1;
   // The value goes down when it is saved, and up when a Worker gets it.
   const flight =
     previous &&
@@ -420,7 +444,7 @@ export function Simulator<Choice extends string, F extends Frame>({
 
           <div className={styles.panel} data-empty={worker === null}>
             <div className={styles.bar}>
-              <code>workflows.ts</code>
+              <code>{scenario.file}</code>
               <span>{fill(t.status[kind], { worker: String(worker) })}</span>
             </div>
             <p className={styles.workers} aria-hidden="true">
@@ -428,7 +452,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                 <span key={head}>{head}</span>
               ))}
             </p>
-            <pre aria-label="workflows.ts">
+            <pre aria-label={scenario.file}>
               <code>
                 {scenario.code(frame).map((content, index) => (
                   <span
@@ -451,7 +475,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                         <span key={column}>{note?.text}</span>
                       ),
                     )}
-                    <span data-stop={index === 1 ? "source" : undefined}>{content}</span>
+                    <span data-stop={index === source ? "source" : undefined}>{content}</span>
                   </span>
                 ))}
               </code>
@@ -466,25 +490,33 @@ export function Simulator<Choice extends string, F extends Frame>({
             </p>
             <p className={styles.memory}>
               {t.memory}{" "}
-              {quote === "lost" && (
+              {scenario.memory ? (
+                scenario.memory(frame)
+              ) : (
                 <>
-                  <s>
-                    <code>quote = {value}</code>
-                  </s>{" "}
-                </>
-              )}
-              {(worker === null || quote === "lost") && <span>{t.lost}</span>}
-              {worker !== null && quote === null && t.nothing}
-              {quote === "known" && (
-                <>
-                  <code>
-                    quote = <span data-stop="memory">{value}</span>
-                  </code>{" "}
-                  <small>{fill(t.from, { id: stored.id })}</small>
+                  {quote === "lost" && (
+                    <>
+                      <s>
+                        <code>quote = {value}</code>
+                      </s>{" "}
+                    </>
+                  )}
+                  {(worker === null || quote === "lost") && <span>{t.lost}</span>}
+                  {worker !== null && quote === null && t.nothing}
+                  {quote === "known" && (
+                    <>
+                      <code>
+                        quote = <span data-stop="memory">{value}</span>
+                      </code>{" "}
+                      <small>{fill(t.from, { id: stored.id })}</small>
+                    </>
+                  )}
                 </>
               )}
             </p>
           </div>
+
+          {scenario.world?.(frame, previous)}
         </div>
       </div>
 

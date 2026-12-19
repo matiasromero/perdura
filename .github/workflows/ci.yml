@@ -37,10 +37,11 @@ jobs:
             exit 1
           fi
       - run: pnpm install --frozen-lockfile
+      # One install for every example: versions, imports and types.
       - run: pnpm install --frozen-lockfile
-        working-directory: examples/typescript
+        working-directory: examples
       - run: pnpm typecheck
-        working-directory: examples/typescript
+        working-directory: examples
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
@@ -54,7 +55,7 @@ jobs:
           retention-days: 7
 
   mutation:
-    # Before a release, only what changed since the last one. On demand, everything.
+    # Before a release, only the lines that changed since the last one. On demand, everything.
     if: github.event_name == 'workflow_dispatch' || (github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository)
     needs: e2e
     runs-on: [self-hosted, Linux, X64, perdura-linux]

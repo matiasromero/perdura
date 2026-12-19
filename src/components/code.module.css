@@ -1,0 +1,17 @@
+/* A line breaks between two parts of a name only when nothing else on it can:
+   no part is cut, and a name that fits moves to the next line whole. */
+.name {
+  overflow-wrap: anywhere;
+}
+
+.name span {
+  white-space: nowrap;
+}
+
+/* A line may break where a part ends, and after the last one the punctuation
+   that follows the name would start the next line. Around the last part the
+   line breaks as in prose, where a comma stays with its word. */
+.name > .last {
+  white-space: normal;
+  overflow-wrap: normal;
+}

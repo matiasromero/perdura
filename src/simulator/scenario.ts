@@ -8,6 +8,10 @@ export type RecordedEvent = {
   activity?: string;
   // What an Activity returned.
   result?: string;
+  // The attempt an ActivityTaskStarted is about and, when it is not the
+  // first, how the one before it ended.
+  attempt?: number;
+  failure?: string;
 };
 
 // What the simulator shows at each step, whatever the scenario.
@@ -22,7 +26,11 @@ export type Frame = {
   reading: number | null;
   // Event that replay compares with what the code asks for.
   compared?: { id: number; same: boolean };
-  pending: { activity: string; attempt: number; state: "running" | "lost" | "waiting" | "failing" } | null;
+  pending: {
+    activity: string;
+    attempt: number;
+    state: "running" | "lost" | "waiting" | "failing" | "backoff";
+  } | null;
   // The variable of the workflow: in the Worker's memory, gone with it, or not there yet.
   quote: "known" | "lost" | null;
   // Here the reader predicts, and here they learn the right answer.
@@ -42,11 +50,20 @@ export type Scenario<Choice extends string, F extends Frame> = {
   // The only way forward from each step but the last.
   actionFor: (frames: F[], step: number) => Action;
   code: (frame: F) => ReactNode[];
+  // The file the code comes from.
+  file: string;
   // Above the two columns next to the code, and what they say about each line.
   heads: [string, string];
   gutter: (frames: F[], step: number, line: number) => Note[];
+  // The line the saved value comes from, when it is not the first one in the body.
+  source?: (frame: F) => number;
   // Explains something else about the code, after the marks.
   legend?: ReactNode;
+  // What the Worker knows, when it is not the variable of the workflow.
+  memory?: (frame: F) => ReactNode;
+  // Outside of Temporal, what the code changed. With the frame before it, when
+  // a press led here.
+  world?: (frame: F, previous: F | null) => ReactNode;
 };
 
 export type Note = { key: string; mark?: Mark; label?: string; text?: string } | null;

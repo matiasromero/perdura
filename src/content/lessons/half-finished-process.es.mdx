@@ -58,7 +58,7 @@ await db.save(repair, {
 
 <Question
   ask="1. El proceso muere después de `createQuote` y antes de `db.save`. La cola reintenta el trabajo 1."
-  options={["Sigue con la espera de tres días.", "Crea un segundo presupuesto.", "No hace nada: el presupuesto ya existe."]}
+  options={["Sigue con la espera de tres días.", "Crea un segundo presupuesto.", "No hace nada."]}
   right={2}
 >
   El presupuesto existe, pero nadie lo anotó. Para la cola, el trabajo 1 no terminó, así que lo ejecuta entero otra vez.
@@ -94,7 +94,7 @@ Una cola no resuelve esto. Reintenta **un trabajo**, desde el principio y sin sa
 
 Cada paso tiene dos partes: hacer el trabajo y dejar constancia. Si el proceso muere entre las dos, queda hecho y sin anotar.
 
-Cambiar el orden no lo arregla. Si anotas primero y mueres después, queda anotado y sin hacer, que suele ser peor: nadie vuelve a intentarlo.
+Cambiar el orden no lo arregla. Si anotas primero y mueres después, queda anotado y sin hacer, que suele ser peor: quien lee la anotación no vuelve a intentarlo.
 
 <h2 id="cost">Lo que termina costando</h2>
 
@@ -113,19 +113,19 @@ Para cubrir esos huecos agregas un estado `reminding`, una fecha por cada paso, 
 <h2 id="check">Comprueba lo que entendiste</h2>
 
 <Question
-  ask="¿Por qué reintentar un trabajo de la cola puede repetir algo que ya se hizo?"
-  options={["Porque la cola pierde mensajes.", "Porque la cola no sabe qué parte del trabajo se completó.", "Porque el cron lo agrega otra vez."]}
-  right={2}
+  ask="Un trabajo de la cola le envía un mensaje de texto al cliente y después pide el repuesto. El proveedor falla dos veces antes de responder, y la cola reintenta el trabajo cada vez. ¿Cuántos mensajes recibe el cliente?"
+  options={["Uno.", "Dos.", "Tres."]}
+  right={3}
 >
-  La cola solo sabe si el trabajo terminó. Si se cortó a la mitad, vuelve a empezar desde la primera línea.
+  Cada reintento ejecuta el trabajo entero, desde la primera línea. Son tres intentos y tres mensajes: la cola no sabe que el primero ya salió.
 </Question>
 
 <Question
-  ask="Anotas `'reminded'` antes de enviar el aviso y el proceso muere antes de enviarlo. ¿Qué recibe el cliente?"
-  options={["Un aviso.", "Dos avisos.", "Ninguno."]}
-  right={3}
+  ask="Para no avisar dos veces, cambias el cron: anota `'reminded'` y después pone el aviso en la cola. El proceso muere entre las dos cosas. ¿Cuántos avisos recibe el cliente?"
+  options={["Ningún aviso.", "Un aviso.", "Dos avisos."]}
+  right={1}
 >
-  La tabla dice que ya se avisó, así que nadie lo intenta de nuevo. El error queda escondido.
+  El aviso nunca llegó a la cola, y para el cron la reparación ya no está en `'quoted'`: no la vuelve a buscar. El error queda escondido.
 </Question>
 
 <h2 id="apply">Búscalo en tu sistema</h2>

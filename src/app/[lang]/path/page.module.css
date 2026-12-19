@@ -49,71 +49,35 @@
 
 .level li {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) 7.5rem;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
   gap: 0 0.75rem;
   align-items: baseline;
-  padding-block: 0.875rem;
-  border-top: 1px dashed var(--control-border);
+  padding-block: 1rem;
+  border-top: 1px solid var(--hairline);
 }
 
 .level li:last-child {
-  border-bottom: 1px dashed var(--control-border);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .level li p,
-.status,
 .number {
   color: var(--text-secondary);
   font-size: 1rem;
   line-height: 1.5;
 }
 
+.level li p {
+  margin-top: 0.25rem;
+}
+
 .number {
   font-variant-numeric: tabular-nums;
 }
 
-.status {
-  text-align: right;
-}
-
 .level li a {
-  color: var(--text-secondary);
-  text-decoration-color: var(--control-border);
-}
-
-.level li a:hover {
-  color: var(--link);
-  text-decoration-color: currentColor;
-}
-
-/* The lesson you can read now: solid lines, white surface, link colour. */
-.level li[data-ready="true"] {
-  margin-inline: -1rem;
-  padding: 1.125rem 1rem;
-  border: 2px solid var(--navy);
-  border-radius: 4px;
-  background: var(--process);
-}
-
-.level li[data-ready="true"] + li {
-  border-top: 0;
-}
-
-/* Neighbours share one border. */
-.level li[data-ready="true"] + li[data-ready="true"] {
-  margin-top: -2px;
-}
-
-.level li[data-ready="true"] a {
-  color: var(--link);
-  font-size: 1.25rem;
   font-weight: 700;
-  text-decoration-color: currentColor;
-}
-
-.level li[data-ready="true"] .status {
-  color: var(--text);
-  font-weight: 600;
+  line-height: 1.4;
 }
 
 @media (max-width: 52rem) {
@@ -125,15 +89,5 @@
 
   .level li {
     grid-template-columns: 2.25rem minmax(0, 1fr);
-  }
-
-  .level li[data-ready="true"] {
-    margin-inline: -0.75rem;
-    padding-inline: 0.625rem;
-  }
-
-  .status {
-    grid-column: 2;
-    text-align: left;
   }
 }

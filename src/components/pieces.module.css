@@ -31,11 +31,17 @@
   background: var(--process);
 }
 
-/* Side by side when each one has room for a short sentence. */
+/* Side by side when each one has room for a short sentence. The gap between
+   columns is the one between programs, so that the columns of the band start
+   where the boxes above them do. */
 .group {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-  gap: 1.25rem clamp(2rem, 5vw, 4rem);
+  gap: 1.25rem clamp(1.25rem, 4vw, 3rem);
+}
+
+.group:empty {
+  display: none;
 }
 
 .worker .group {
@@ -44,10 +50,11 @@
   border-top: 1px solid var(--hairline);
 }
 
-/* Two programs that share nothing but the line they rest on. */
+/* A column for each program, each box reaching down to the line. */
 .programs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 1.25rem clamp(1.25rem, 4vw, 3rem);
 }
 
@@ -60,28 +67,86 @@
   grid-template-rows: auto 1fr;
 }
 
-/* Both calls sit at the same height, next to the line. */
+/* Without pieces, the calls sit at the same height, next to the line. */
 .programs dd {
   display: grid;
   grid-template-rows: 1fr auto;
 }
 
+/* With pieces, the programs share their rows: name, sentence, call and pieces.
+   Pieces in the same place start together, so a program whose pieces say less
+   has more room between them; what is left over in each goes under its last
+   piece. */
+@supports (grid-template-rows: subgrid) {
+  @media (width > 40rem) {
+    /* The rows of each program are the rows of all: no gap between them. Room
+       for nine pieces: a row with nothing in it takes no height. A tenth would
+       be drawn over the ninth. */
+    .programs:has(> .worker > div > dd > .group > *) {
+      grid-template-rows: repeat(12, auto);
+      row-gap: 0;
+    }
+
+    .programs:has(> .worker > div > dd > .group > *) > .worker,
+    .programs:has(> .worker > div > dd > .group > *) > .worker > div {
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+    }
+
+    .programs:has(> .worker > div > dd > .group > *) > .worker > div > dd {
+      grid-row: 2 / -1;
+      grid-template-rows: subgrid;
+      align-items: start;
+    }
+
+    /* In the last rows even without a call. */
+    .programs:has(> .worker > div > dd > .group > *) > .worker > div > dd > .group {
+      grid-row: 3 / -1;
+    }
+
+    /* Programs side by side share a row for each piece too, so that the pieces
+       in the same place start together. Their pieces are one column: the space
+       between them is a margin, since a gap would also open between empty rows. */
+    .programs:has(> .worker + .worker) > .worker > div > dd > .group {
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    .programs:has(> .worker + .worker) > .worker > div > dd > .group > * + * {
+      margin-top: 1.25rem;
+    }
+
+    /* A piece alone sits at the top, as tall as its words, without pushing the
+       rows of the others down. */
+    .programs:has(> .worker + .worker) > .worker > div > dd > .group > :only-child {
+      grid-row: 1 / -1;
+      align-self: start;
+    }
+  }
+}
+
 @media (max-width: 40rem) {
   .programs {
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+  }
+
+  /* Stacked, nothing above lines up with the band: the wider gap of before. */
+  .group {
+    column-gap: clamp(2rem, 5vw, 4rem);
   }
 
   /* Only the last one touches the line. */
-  .programs .worker:first-child {
+  .programs .worker:not(:last-child) {
     border-bottom: 1px solid var(--control-border);
     border-radius: 4px;
   }
 }
 
+/* The arrow beside the first line, however many follow. */
 .call {
   display: flex;
   gap: 0.625rem;
-  align-items: center;
+  align-items: flex-start;
   margin-top: 1rem;
   font-weight: 600;
 }
@@ -89,6 +154,7 @@
 .call svg {
   flex: none;
   width: 1.25rem;
+  height: 1lh;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.75;
@@ -96,10 +162,32 @@
   stroke-linejoin: round;
 }
 
-.saved .group {
+/* Under a named part only: a service without a name has nothing above its pieces. */
+.saved dd > .group {
   margin-top: 1.25rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--saved-divider);
+}
+
+/* As many columns as pieces, up to three, so that they line up with as many
+   programs above. Four would leave one alone on a row: two rows of two; seven
+   or ten would still leave one, and no drawing has that many. Three only where
+   a third of the band holds a name like reserve-repair-17 whole, with the comma
+   after it, and some room to spare for a font that sets a little wider. */
+@media (width > 46rem) {
+  .saved .group {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width > 40rem) {
+  .saved .group:has(> :nth-child(2):last-child, > :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .saved .group:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .saved {
@@ -109,4 +197,14 @@
   color: var(--saved-text);
   font-weight: 450;
   letter-spacing: 0.005em;
+}
+
+/* A link on the dark blue takes the color of the words around it: the underline
+   says it is a link. The focus ring is the one of the simulator's saved panel. */
+.saved a {
+  color: inherit;
+}
+
+.saved :focus-visible {
+  outline-color: var(--amber);
 }

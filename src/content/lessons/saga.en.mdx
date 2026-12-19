@@ -1,0 +1,183 @@
+<Stage name="idea">
+
+<h2 id="stays-reserved">The part stays reserved for good</h2>
+
+Repair 17 has three steps: it reserves the part with the supplier, books an appointment with the technician and charges the card. The bank declines the card and the Workflow fails. The part is still reserved, and the technician has an appointment for a repair that will not happen. Nobody remembers to undo them.
+
+Between systems that do not share a transaction, there is no rollback. The supplier and the technician's calendar have already saved their change. A `catch` catches the error, but it undoes nothing. Someone has to ask each system for the opposite action: release the part, cancel the appointment, refund the charge. That action is a **compensation**.
+
+<h2 id="undo-list">Each step writes down how to undo it before it acts</h2>
+
+<ExampleCode file="saga/workflows.ts" only="repairWorkflow" />
+
+- **Before each step,** the Workflow adds its compensation to `undo`.
+- **If something fails,** the `catch` walks `undo` backwards: it starts with the last compensation it wrote down.
+- **When it is done, it throws the error again,** and the repair shows as failed.
+
+Compensations are Activities, like the steps. This pattern is called a **saga**.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="predict">The bank declines, the supplier does not answer</h2>
+
+Both versions run the same steps. They differ in when they write down each compensation: `repairWorkflow` before the step, `registerAfterWorkflow` after it.
+
+<Compare>
+  <ExampleCode file="saga/workflows.ts" only="repairWorkflow" />
+  <ExampleCode file="saga/workflows.ts" only="registerAfterWorkflow" />
+</Compare>
+
+<Question
+  ask="1. In `repairWorkflow`, the bank declines `chargeCard`. Which Activity runs right after it?"
+  options={["`refundCard`.", "`cancelTechnician`.", "`releasePart`."]}
+  right={1}
+>
+  `refundCard` went into `undo` before the charge, and the list is walked from the last one in. It finds nothing to refund. Then come `cancelTechnician` and `releasePart`.
+</Question>
+
+Another day, the bank works but the network to the supplier does not. The supplier saves the reservation, and the connection drops before its answer arrives. It happens on every attempt, until the next one no longer fits in the steps' 10-second deadline (`scheduleToCloseTimeout`).
+
+<Question
+  ask="2. This happens to `registerAfterWorkflow`. What does the supplier hold at the end?"
+  options={["Nothing: `reservePart` failed.", "Nothing: the `catch` releases it.", "A reservation: nobody releases it."]}
+  right={3}
+>
+  `releasePart` goes into `undo` when `reservePart` succeeds, and it never did. The `catch` finds an empty list. The supplier still holds the reservation.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="reverse">It is undone from the last step to the first</h2>
+
+<EventHistory of="saga/card-declined" brief caption="Repair 17, with the card declined" />
+
+`refundCard` ran even though the charge failed: it was already in the list. The execution still ends in `WorkflowExecutionFailed`: the `catch` throws the error again.
+
+<h2 id="before">Write down the compensation before the step</h2>
+
+This is how each version ended in the case of question 2. There were four attempts and a single reservation, because `reservePart` always sends the same key (<Lesson to="idempotency" />).
+
+<Options ask="When is `releasePart` written down?">
+  <Option name="Before reserving">
+
+    The supplier releases the reservation. The supplier's terminal showed:
+
+    ```text
+    repair-17-part: reserved
+    repair-17-part: already reserved
+    repair-17-part: already reserved
+    repair-17-part: already reserved
+    repair-17-part: released
+    ```
+
+    <EventHistory of="saga/lost-answer-before" brief caption="With the compensation written down before" />
+
+  </Option>
+  <Option name="After reserving">
+
+    The supplier keeps the reservation. The supplier's terminal showed:
+
+    ```text
+    repair-17-part: reserved
+    repair-17-part: already reserved
+    repair-17-part: already reserved
+    repair-17-part: already reserved
+    ```
+
+    <EventHistory of="saga/lost-answer-after" brief caption="With the compensation written down after" />
+
+  </Option>
+</Options>
+
+A step that failed may have happened: what got lost was the answer. That is why the compensation is written down first, and it has to cope with two things:
+
+- **Nothing to undo.** If the reservation is not there, the supplier answers 404, and `releasePart` takes it as a success. An attempt that hung can still arrive after the 404 and reserve the part. That is why the supplier remembers the released key and refuses a later reservation with it.
+- **Running again.** It is an Activity, and it is retried. Releasing a reservation that is already released changes nothing.
+
+<ExampleCode file="saga/activities.ts" only="releasePart" />
+
+<h2 id="new-action">Compensating is another action, not going back</h2>
+
+A refund leaves two entries in the customer's account. Between the step and its compensation, others see the state in between: in this run, with the lost answer, the part showed as reserved for about 7 s.
+
+That is why the order of the steps is a decision. **What cannot be undone goes last:** a reserved part can be released; a part cut to measure cannot.
+
+<h2 id="durable">A `catch` is enough because the Workflow survives</h2>
+
+If an ordinary process dies halfway through the compensations, the list dies with it. A Workflow rebuilds it in the replay.
+
+Unlike the steps, the compensations have no `scheduleToCloseTimeout`: the default Retry Policy retries them with no limit of attempts or time (<Lesson to="retries" />).
+
+If a compensation fails:
+
+- **For a while,** it is retried and the ones after it wait.
+- **With a `nonRetryable` error,** it reaches the inner `catch`: it is logged as `Compensation failed` and the others go on.
+
+<h2 id="production">In production</h2>
+
+- **If the repair can be canceled, compensate inside `CancellationScope.nonCancellable`.** With this code, canceling repair 17 left the reservation: `releasePart` was never requested, and the log showed `Compensation failed` with `CancelledFailure` (<Lesson to="cancel-or-terminate" />). Terminating the execution or a `workflowExecutionTimeout` skips the `catch`: do not set an execution timeout.
+- **Do not call `continueAsNew` inside this `try`.** It works by throwing an error (<Lesson to="continue-as-new" />), and the `catch` would compensate everything before moving on to the new execution.
+- **Alert when a compensation keeps retrying or logs `Compensation failed`.** A person has to finish what it could not.
+- **If every step writes to the same database, use a transaction.** A saga is for when each system saves on its own.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="The Worker dies while `cancelTechnician` is running. Another Worker picks up the repair. Which compensations does it run?"
+  options={["None: `undo` was in memory.", "All three: it starts over.", "Two: `refundCard` already finished."]}
+  right={3}
+>
+  The replay rebuilds `undo` and takes the result of `refundCard` from the history. `cancelTechnician` has no result, so it is tried again after its Start-To-Close runs out.
+</Question>
+
+<Question
+  ask="The workshop wants to tell the customer, with `textCustomer`, that the repair is confirmed. Where does it go?"
+  options={["After `chargeCard`, outside the `try`.", "Before `chargeCard`, with its compensation.", "In the `catch`, before compensating."]}
+  right={1}
+>
+  A sent message cannot be taken back: its compensation would be another message. Outside the `try`, if the message fails, the `catch` does not refund a charge that was fine.
+</Question>
+
+<h2 id="run">Leave a reservation hanging on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/saga">examples/saga</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, start the supplier with `node supplier.ts`. It listens on `localhost:4343`.
+3. In a third one, start the Worker with `node worker.ts`.
+4. In a fourth one, run `node client.ts`. It shows `The repair failed: Card declined`. The Worker shows the `Activity failed` warning, and then `refundCard`, `cancelTechnician` and `releasePart`.
+5. Stop the supplier and start it with `CUT=after node supplier.ts`. Run `node client.ts`: about 7 s later it shows `The repair failed: other side closed`, and `curl localhost:4343/reservations` shows the reservation with `"status":"released"`.
+6. Restart the supplier the same way and run `node client.ts registerAfterWorkflow`. Now `curl` shows `"status":"reserved"`.
+
+<h2 id="extend">Add a step</h2>
+
+The workshop also books the courier who returns the device. `activities.ts` already has `bookCourier` and `cancelCourier`. In `workflows.ts`, add `bookCourier` to the first `proxyActivities` and `cancelCourier` to the second. In `repairWorkflow`, put these two lines before the one that writes down `refundCard`:
+
+```ts
+undo.push(() => cancelCourier(id));
+await bookCourier(id);
+```
+
+Restart the Worker, start the supplier without `CUT` and run `node client.ts`. Then:
+
+```bash
+temporal workflow show -w repair-17 --detailed | grep ^activityType
+```
+
+The list ends with `refundCard`, `cancelCourier`, `cancelTechnician` and `releasePart`. The `catch` did not change.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. Between systems that do not share a transaction there is no rollback: each step with an effect needs a compensation, which is another action in that system.
+2. Write down the compensation before the step, because a step that failed may have happened. So it has to cope with finding nothing and with running again.
+3. If something fails, the Workflow compensates from the last step to the first. A `catch` is enough because the Workflow survives the Worker's crash.
+
+</Stage>

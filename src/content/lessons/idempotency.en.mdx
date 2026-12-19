@@ -1,0 +1,161 @@
+<Stage name="idea">
+
+<h2 id="lost-answer">The charge went through, the answer did not</h2>
+
+Repair 17 is done. The Workflow calls the Activity `chargeCard`, which asks the payment system to charge the customer 85 USD. The payment system charges the card, and the connection drops before its answer reaches the Worker.
+
+All the Worker gets is `fetch failed`. It gets the same when the connection drops before the request arrives:
+
+<Table>
+  <caption>Two dropped connections, as the Worker sees them</caption>
+  <thead>
+    <tr>
+      <th scope="col">Lost</th>
+      <th scope="col">The Worker sees</th>
+      <th scope="col">Charged</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">The request</th>
+      <td>`fetch failed`</td>
+      <td>Nothing</td>
+    </tr>
+    <tr>
+      <th scope="row">The answer</th>
+      <td>`fetch failed`</td>
+      <td>85 USD</td>
+    </tr>
+  </tbody>
+</Table>
+
+In both cases, the Worker reports that the attempt failed, and the service retries `chargeCard` with the same data (<Lesson to="retries" />). Temporal guarantees that the history keeps **a single result** for the Activity. It does not guarantee that its code runs only once: **an Activity can run again after its effect already happened**, because the service never found out.
+
+<h2 id="key">Whoever receives the request has to recognize it</h2>
+
+Only the payment system knows whether it already charged. So that it can recognize a retry, every attempt sends it the same **idempotency key**:
+
+<Compare>
+  <ExampleCode file="idempotency/activities.ts" only="chargeCard" />
+  <ExampleCode file="idempotency/changes/with-key.ts" only="chargeCard" />
+</Compare>
+
+The key is built from the repair, which does not change between attempts. If the payment system already has a charge with that key, it answers with that charge and does not charge again.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="simulator">Drop the connection during the charge</h2>
+
+Choose what the network loses and step through the charge. Answer before you see the result, and try all three choices: in each one, compare the history with the charges in the payment system. Columns 1 and 2 beside the code mark what each attempt ran.
+
+<LostAnswerSimulator />
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="same-history">The history was the same all three times</h2>
+
+In all three choices, the history kept one `chargeCard` completed on attempt 2. Only the result changed: `charge-2` without the key, `charge-1` in the other two. How many charges there were, only the payment system knows.
+
+If the answer gets lost, or if the Worker dies after charging and before reporting (<Lesson to="workflows-and-activities" />), the service never learns about the charge.
+
+<h2 id="where-key">The key comes from something that does not change between attempts</h2>
+
+- **A piece of business data,** such as `repair-17-charge`: one charge per repair. A legitimate second charge needs another key.
+- **The Run Id plus the Activity Id** from `activityInfo()` (in `@temporalio/activity`): the same in every attempt; the Run Id changes in every execution.
+- **A value the Workflow creates with `uuid4()`** from `@temporalio/workflow` and passes to the Activity: the history saves it with the Activity's input, and every attempt receives the same one.
+
+The trap is to generate it at random inside the Activity: with `crypto.randomUUID()` there, each attempt sends a different key, and the payment system charges twice.
+
+<Note>A customer who taps "pay" twice is a different problem: <Lesson to="workflow-id" /> and <Lesson to="signal-query-update" /> deal with it.</Note>
+
+<h2 id="no-key">When the other system does not take keys</h2>
+
+Setting a value (`status = 'paid'`) or reading already tolerate repetition, and so does deleting by id, if you treat "not found" as success. Adding, sending and charging do not.
+
+If the effect is a row in your own database, store the key under a unique constraint, in the same transaction as the effect. The second attempt hits the constraint and repeats nothing: treat that as a success, or the Activity will fail on every retry.
+
+If the effect lives in another system, asking before acting is not enough. If attempt 1 hangs, attempt 2 starts after Start-To-Close runs out, while 1 is still running (<Lesson to="timeouts" />). Both can ask before either one charges:
+
+<Timeline title="Ask, then charge, with attempt 1's charge delayed 20 s" end={20} ticks={["0 s", "5 s", "10 s", "15 s", "20 s"]} unit="s">
+  <Track name="Attempt 1">
+    <Span from={0} to={0} as="done">asks: no charge yet</Span>
+    <Span from={0} to={20} as="lost">charges, and nobody uses its answer</Span>
+  </Track>
+  <Track name="Attempt 2">
+    <Span from={15} to={15} as="done">asks: no charge yet</Span>
+    <Span from={15} to={15} as="done">charges, and its result is saved</Span>
+  </Track>
+  <Track name="Payment system">
+    <Span from={15} to={15}>`charge-1`</Span>
+    <Span from={20} to={20}>`charge-2`</Span>
+  </Track>
+  <Track name="Start-To-Close" saved>
+    <Span from={0} to={10} as="failed">attempt 1, runs out of time</Span>
+    <Span from={10} to={15} as="wait">waits before retrying</Span>
+  </Track>
+</Timeline>
+
+Without a key, nothing on your side fully prevents the second charge: asking first makes it rare, `maximumAttempts: 1` trades it for a charge that may never happen, and reconciling with the other system finds the duplicates that are left.
+
+<h2 id="at-most-once">Without retries, the charge may never happen</h2>
+
+With `maximumAttempts: 1` there is no attempt 2. With the answer lost, there is one charge; with the request lost, none. The Workflow gets the same `ActivityFailure` and cannot tell which one happened. This is **at most once**: use it when repeating is worse than not doing it, and someone reviews the failures by hand.
+
+<Note>A replicated Namespace (High Availability on Temporal Cloud, or the experimental Multi-Cluster Replication when self-hosted) is the exception: after a failover, the replica can run a completed Activity again, even with `maximumAttempts: 1`.</Note>
+
+<h2 id="production">In production</h2>
+
+- **Make retries end before the key is forgotten.** Many systems remember a key only for a while, and the default Retry Policy has no limit: give the Activity a `scheduleToCloseTimeout` shorter than that.
+- **Throw when the answer is an error,** so that the attempt fails and is retried or not (<Lesson to="retries" />). `chargeCard` does not, because this payment system never answers with one.
+- **Write a test that runs the Activity twice** with the same input, and check that there is a single charge.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="`orderPart` sends a `crypto.randomUUID()` created in the Activity as its key. The supplier registers the order, and the Worker dies before reporting it. What happens?"
+  options={["The service does not retry: the order went out.", "The service retries, and the supplier returns the order it already had.", "The service retries, and the supplier registers another order."]}
+  right={3}
+>
+  The service never learned that the order went out, and retries after Start-To-Close runs out. Attempt 2 creates another key, so the supplier does not recognize the request and registers another order.
+</Question>
+
+<Question
+  ask="The key of `chargeCard` is the Run Id plus the Activity Id. The Workflow `charge-17` ends with one charge, and someone runs `node client.ts` again. How many charges are there?"
+  options={["One: the key does not change between attempts.", "Two: the new execution has another Run\u00a0Id.", "One: Temporal does not repeat a Workflow\u00a0Id."]}
+  right={2}
+>
+  The first execution had finished and, with the default Reuse Policy, the same Workflow Id starts another one, with another Run Id and another key.
+</Question>
+
+<h2 id="run">Charge twice on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/idempotency">examples/idempotency</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, start the payment system with `CUT=after node payments.ts`. It listens on `localhost:4242` and drops the first connection after charging.
+3. In a third one, start the Worker with `node worker.ts`.
+4. In a fourth one, run `node client.ts`. About 5 s later it prints `charge-2`. Before that, the Worker prints the warning `Activity failed`, with `fetch failed`.
+5. `curl localhost:4242/charges` shows two charges.
+
+<h2 id="extend">Add the key</h2>
+
+1. Run `cp changes/with-key.ts activities.ts`.
+2. Restart the payment system and the Worker as in steps 2 and 3, and run `node client.ts` again.
+
+It prints `charge-1`, and `curl localhost:4242/charges` has a single charge, with the key `repair-17-charge`.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. Temporal keeps a single result for each Activity, but its code can run again after the effect happened.
+2. Only whoever receives the request can recognize a retry: send it the same key in every attempt.
+3. The key comes from something that does not change between attempts, such as the repair; a UUID created in the Activity changes in every one.
+
+</Stage>

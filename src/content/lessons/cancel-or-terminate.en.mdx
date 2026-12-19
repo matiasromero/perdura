@@ -1,0 +1,219 @@
+<Stage name="idea">
+
+<h2 id="two-buttons">The customer takes the device back</h2>
+
+Repair 17 has reserved the part with the supplier and waits the 3 days it takes to arrive. The customer comes to the front desk and takes the device back unrepaired. Someone opens the execution in the Web UI and finds two ways to stop it: the **Request Cancellation** button and, under **More Actions**, a red **Terminate**.
+
+Both can stop it. Only one tells this code:
+
+<ExampleCode file="cancel-or-terminate/workflows.ts" only="repairWorkflow" />
+
+<h2 id="ask-or-close">Canceling asks, terminating closes</h2>
+
+- **Canceling asks.** The service saves the request and hands the Worker a task. Your code gets it as an error, at the `await` where it was waiting: here, the `sleep`. The `catch` checks with `isCancellation` that it is a cancellation, and releases the part. `nonCancellable` is needed because, once cancellation is requested, every new Activity is canceled before it starts, `releasePart` included.
+- **Terminating closes from outside.** The service writes the last Event of the history, no Worker ever runs this code again, and the part stays reserved.
+
+<Table>
+  <caption>What the Workflow sees with each button</caption>
+  <thead>
+    <tr>
+      <th scope="col">Button</th>
+      <th scope="col">The Workflow</th>
+      <th scope="col">How it closes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Request Cancellation</th>
+      <td>Gets an error and can clean up</td>
+      <td>Your code decides</td>
+    </tr>
+    <tr>
+      <th scope="row">Terminate</th>
+      <td>Never finds out</td>
+      <td>Terminated</td>
+    </tr>
+  </tbody>
+</Table>
+
+**Canceling asks your code to stop and lets it clean up. Terminating closes the execution without your Workflow knowing.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="three-endings">Three endings for the same repair</h2>
+
+You stop repair 17 in three ways: you cancel it, you terminate it, or you cancel `repairWithoutCleanup`.
+
+<Question
+  ask="1. You cancel `repairWithoutCleanup`, the same repair without `try` or `catch`. What happens to the part?"
+  options={["It is released: canceling undoes the Activities already done.", "It stays reserved: no code calls `releasePart`.", "It is released later: the execution stays open until it cleans up."]}
+  right={2}
+>
+  Canceling only interrupts the wait: the error leaves the function and the execution closes as Canceled. Only your `catch` cleans up, and here there is none.
+</Question>
+
+All three are runs recorded on a real server. Before picking one, decide how it closes and what stays reserved.
+
+<Options ask="How is repair 17 stopped?">
+  <Option name="Cancel">
+
+    The `sleep` throws the error, and the `catch` releases the part before throwing it again. It closes as **Canceled**. The Worker shows:
+
+    ```text
+    reservePart 17
+    releasePart 17
+    ```
+
+    <EventHistory of="cancel-or-terminate/cancelled" caption="Canceled, with cleanup" explained brief />
+
+  </Option>
+  <Option name="Terminate">
+
+    The service writes the last Event without asking. It closes as **Terminated**. The Worker shows:
+
+    ```text
+    reservePart 17
+    ```
+
+    <EventHistory of="cancel-or-terminate/terminated" caption="Terminated" explained brief />
+
+  </Option>
+  <Option name="Cancel without catch">
+
+    The SDK cancels the wait and the error leaves the function. It closes as **Canceled**, but nobody called `releasePart`. The Worker shows:
+
+    ```text
+    reservePart 17
+    ```
+
+    <EventHistory of="cancel-or-terminate/no-cleanup" caption="Canceled, without cleanup" explained brief />
+
+  </Option>
+</Options>
+
+<Question
+  ask="2. After a deploy, the code of repair 18 no longer matches its history, and it is stuck. You ask to cancel it. What happens?"
+  options={["It closes as Canceled and releases the part.", "It closes as Canceled, with the part still reserved.", "It stays open, with the request saved."]}
+  right={3}
+>
+  Handling the request means running the code that fails (<Lesson to="replay-and-determinism" />). In a test, it stayed open until the old code came back, then released the part. If you cannot go back, fix the code or Reset it (<Lesson to="recover-from-a-bad-deploy" />), Terminate is what is left.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="where">The request arrives where the code is waiting</h2>
+
+- **`sleep` and `condition`** throw a `CancelledFailure`. Any Timer is canceled.
+- **An Activity in progress** fails at once in the Workflow, because `cancellationType` is `TRY_CANCEL` by default. The Activity only finds out if it sends Heartbeats (<Lesson to="heartbeat" />): in a test, one without Heartbeats kept working 6 s after the execution closed. With `WAIT_CANCELLATION_COMPLETED`, the Workflow waits for it, and cleanup cannot get ahead of it.
+
+Handling the request takes a Worker that runs your code. With none, the execution stays open with the request saved. If the code cannot run, as with repair 18, it waits until you fix it.
+
+<h2 id="shield">Cleanup goes where the cancellation cannot reach</h2>
+
+In a test without `CancellationScope.nonCancellable`, `releasePart` never even reached the history, and the part stayed reserved, the same as with no `catch`.
+
+A `CancellationScope` can also cancel only one part: for example, the wait for the reminder (<Lesson to="durable-timers" />) once the customer has answered. `CancellationScope.withTimeout('1 hour', fn)` cancels that part on its own when the time runs out.
+
+<h2 id="status">You decide how it closes</h2>
+
+`repairWorkflow` throws the error again, so it closes as Canceled. If the `catch` returns a value, the execution closes as **Completed**. Choose by what you want to see later in the list of executions, in the Web UI or with `temporal workflow list`.
+
+<h2 id="other">Other ways to stop an execution</h2>
+
+<Table>
+  <caption>Other actions that stop it</caption>
+  <thead>
+    <tr>
+      <th scope="col">Action</th>
+      <th scope="col">What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Reset</th>
+      <td>Terminates the execution and starts another one from an Event you choose (<Lesson to="recover-from-a-bad-deploy" />).</td>
+    </tr>
+    <tr>
+      <th scope="row">Pause</th>
+      <td>Pre-release: holds it without closing it. It is off by default.</td>
+    </tr>
+    <tr>
+      <th scope="row">Execution timeout</th>
+      <td>Closes it as TimedOut, without telling your code.</td>
+    </tr>
+  </tbody>
+</Table>
+
+<h2 id="production">In production</h2>
+
+- **Cancel by default.** Terminate only what cannot handle a request, and release by hand what it left reserved.
+- **Do not give Terminate to the support team.** The front desk cancels from your app, like `client.ts`.
+- **Write the reason when you terminate.** `--reason` is kept in the last Event: nothing else says why. When you cancel, `handle.cancel()`, the Web UI and `temporal workflow cancel -w` save no reason; the API does (`reason` through `client.workflowService`).
+- **Stop many with a filter, but try one first.** `temporal workflow cancel --query` cancels every match (<Lesson to="recover-from-a-bad-deploy" />).
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="The customer takes the device back while `repairDevice` runs, calling `heartbeat` every second, with a `heartbeatTimeout` of 5 s. You cancel the repair. What happens?"
+  options={["The Workflow waits for `repairDevice` to stop, then releases the part.", "The part is released at once, and `repairDevice` does not find out until its work is done.", "The part is released at once, and `repairDevice` finds out in the answer to a Heartbeat."]}
+  right={3}
+>
+  `cancellationType` is still `TRY_CANCEL`: the `await` fails at once and the `catch` releases the part. The Activity finds out in the answer to the next Heartbeat the SDK sends: without `heartbeatTimeout`, it sends only one every 30 s. For the Workflow to wait for it, you need `WAIT_CANCELLATION_COMPLETED`.
+</Question>
+
+<Question
+  ask="The `catch` releases the part and returns `'released'`. Tomorrow you filter by `ExecutionStatus = 'Canceled'`. Does this repair show up?"
+  options={["Yes: someone asked to cancel it.", "No: it closed as Completed.", "Yes: it shows up with the result `'released'`."]}
+  right={2}
+>
+  Your code decides the final status. To have it show as Canceled, throw the error again.
+</Question>
+
+<Question
+  ask="The supplier stops making a part that 40 repairs are waiting for. You have to stop them all. What do you do?"
+  options={["You terminate them with `--reason`: each one keeps the reason.", "You cancel them: each one releases its reservation in its `catch`.", "You terminate them, then cancel them: they still clean up."]}
+  right={2}
+>
+  A terminated execution handles nothing: the CLI accepts a later cancellation and nothing happens. The 40 reservations would have to be released by hand.
+</Question>
+
+<h2 id="run">Stop the repair on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/cancel-or-terminate">examples/cancel-or-terminate</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, start the Worker with `node worker.ts`.
+3. In a third one, run `node client.ts start`. The Worker shows `reservePart 17`.
+4. Run `node client.ts cancel`. The Worker shows `releasePart 17`.
+5. Run `node client.ts start` again, then the command below. The Worker shows `reservePart 17` again, and nothing after the terminate.
+
+```bash
+temporal workflow terminate \
+  -w repair-17 \
+  --reason "customer took the device back"
+```
+
+6. Run the commands below. `releasePart` does not appear either.
+
+```bash
+node client.ts start repairWithoutCleanup
+node client.ts cancel
+```
+
+`temporal workflow list` shows the three: Canceled, Terminated and Canceled.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. Canceling asks: the request arrives as an error at the `await` where your code is, and your `catch` decides what to clean up.
+2. Terminating closes from outside: the Workflow never finds out, and whatever was reserved stays reserved.
+3. Terminate is for what cannot handle a request, such as a stuck execution you cannot fix. Everything else gets canceled.
+
+</Stage>

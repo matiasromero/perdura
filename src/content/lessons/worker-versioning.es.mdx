@@ -1,0 +1,281 @@
+<Stage name="idea">
+
+<h2 id="pile">Dos despliegues por día y nueve patches</h2>
+
+El taller despliega dos veces por día y ya tiene nueve `if (patched(…))` (<Lesson to="patching" />). Cada reparación dura días y cruza varios despliegues.
+
+Otra salida, la que la documentación recomienda por defecto, es Worker Versioning: cada reparación puede terminar con el código con el que empezó. Cada Worker dice qué versión tiene:
+
+<ExampleCode file="worker-versioning/worker.ts" only="worker" />
+
+`deploymentName` agrupa las versiones y `buildId` nombra esta. `defaultVersioningBehavior` es `'PINNED'` o `'AUTO_UPGRADE'`. Así, **el servicio decide qué versión atiende cada ejecución**:
+
+- **Las nuevas van a la Current Version**, que eliges con el CLI.
+- **Una Pinned se queda en la versión donde empezó**, y esa versión necesita Workers hasta que termine.
+- **Una Auto-Upgrade pasa a la Current Version** en su próxima tarea, y el código nuevo hace replay de su historial.
+
+La 2.0 agrega `inspectSafety` antes de `repairDevice`, sin `patched`. Con Pinned y los dos Workers encendidos:
+
+<Timeline title="Pinned: cada reparación con su versión" end={20} ticks={["0 s", "5 s", "10 s", "15 s", "20 s"]} unit="s">
+  <Track name="Worker 1.0">
+    <Span from={0} to={20}>ejecuta `workflows-1.0.ts`</Span>
+  </Track>
+  <Track name="Worker 2.0">
+    <Span from={14} to={20}>ejecuta `workflows-2.0.ts`</Span>
+  </Track>
+  <Moment at={14}>2.0 pasa a ser la Current Version</Moment>
+  <Track name="repair-17">
+    <Span from={0} to={15} as="wait">espera la aprobación</Span>
+    <Span from={15} to={15} as="done">`repairDevice` en 1.0, sin inspección</Span>
+  </Track>
+  <Track name="repair-19">
+    <Span from={14} to={15} as="done">empieza en 2.0, con `inspectSafety`</Span>
+  </Track>
+  <Track name="Current Version" saved>
+    <Span from={0} to={14}>1.0</Span>
+    <Span from={14} to={20}>2.0</Span>
+  </Track>
+</Timeline>
+
+**Cada Worker dice qué versión de código tiene, y el servicio decide cuál atiende cada ejecución. Una Pinned termina con la versión con la que empezó, así que tu cambio no puede romperla.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="three-repairs">Tres reparaciones, dos versiones</h2>
+
+<Compare>
+  <ExampleCode file="worker-versioning/workflows-1.0.ts" only="repairWorkflow" />
+  <ExampleCode file="worker-versioning/workflows-2.0.ts" only="repairWorkflow" />
+</Compare>
+
+Con la 1.0 como Current Version, **repair-17** espera la aprobación y **repair-18**, ya reparada, espera que la retiren. Luego la 2.0 pasa a ser Current y empieza **repair-19**. El Worker 1.0 sigue encendido.
+
+<Question
+  ask="1. Los dos Workers usan Auto-Upgrade. El cliente retira la 18. ¿Qué pasa?"
+  options={["La cobra el Worker 1.0, donde empezó.", "La cobra el Worker 2.0, sin inspección.", "Se atasca en el Worker 2.0."]}
+  right={3}
+>
+  El Worker 2.0 hace replay con el código nuevo, que pide `inspectSafety` donde el historial tiene `repairDevice` (<Lesson to="replay-and-determinism" />). Con Auto-Upgrade, ese cambio necesita un patch.
+</Question>
+
+<Question
+  ask="2. También con Auto-Upgrade, el cliente aprueba la 17. ¿Qué pasa?"
+  options={["La inspecciona y la repara el Worker 2.0.", "Se atasca en el Worker 2.0.", "La repara el Worker 1.0, sin inspección."]}
+  right={1}
+>
+  Su historial termina antes del paso nuevo, así que coincide con el código 2.0. La 18 ya había pasado por ahí. Importa dónde estaba, no cuándo empezó.
+</Question>
+
+<Question
+  ask="3. Ahora con Pinned. Apagas el Worker 1.0, que ya no recibe reparaciones nuevas, y el cliente retira la 18. ¿Qué pasa?"
+  options={["La cobra el Worker 2.0.", "Espera hasta que vuelva un Worker 1.0.", "Falla, porque su versión no tiene Workers."]}
+  right={2}
+>
+  Una Pinned solo va a Workers de su versión. Su tarea espera en el servicio, sin error.
+</Question>
+
+Responde antes de mirar:
+
+<Options ask="¿Qué caso quieres ver?">
+  <Option name="Pinned">
+
+    Cada una se reparó en su versión. La 17, sin inspección.
+
+    ```text
+    Worker 1.0:
+    repairDevice 18
+    repairDevice 17
+    Worker 2.0:
+    createQuote 19
+    inspectSafety 19
+    repairDevice 19
+
+    $ temporal workflow describe \
+        -w repair-17
+    Versioning Info:
+
+      Behavior        Pinned
+      DeploymentName  workshop
+      BuildId         1.0
+    ```
+
+  </Option>
+  <Option name="Auto-Upgrade">
+
+    La 17 pasó a la 2.0 y se inspeccionó. La 18 quedó atascada en transición a la 2.0.
+
+    ```text
+    Worker 2.0:
+    createQuote 19
+    inspectSafety 17
+    repairDevice 17
+    inspectSafety 19
+    repairDevice 19
+    [TMPRL1100] Nondeterminism error:
+    Activity type of scheduled event
+    'repairDevice' does not match
+    activity type of activity command
+    'inspectSafety'
+
+    $ temporal workflow describe \
+        -w repair-18
+      Behavior        AutoUpgrade
+      BuildId         1.0
+      TransitionVersionBuildId 2.0
+    ```
+
+  </Option>
+  <Option name="Pinned, sin Worker 1.0">
+
+    El Worker 2.0 no recibió nada. El historial de la 18 terminó en una tarea pendiente:
+
+    ```text
+    $ temporal workflow show \
+        -w repair-18
+      21  WorkflowExecutionSignaled
+      22  WorkflowTaskScheduled
+      23  WorkflowTaskTimedOut
+      24  WorkflowTaskScheduled
+
+    $ node worker.ts 1.0
+    chargeCard 18 120 USD
+    ```
+
+    El `WorkflowTaskTimedOut` llega a los 10 s: la tarea esperó en la cola propia del Worker apagado (su `stickyQueueScheduleToStartTimeout` por defecto) y volvió a `repairs`.
+
+  </Option>
+</Options>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="why">Pinned evita el replay con otro código</h2>
+
+La 18 se atascó porque un Worker con código nuevo hizo replay de su historial. Pinned lo impide: sus tareas, también las de sus Activities en la misma Task Queue, van solo a Workers de su versión.
+
+Eso vale mientras nadie la mueva: en otra prueba, una 18 Pinned pasada a la 2.0 con `temporal workflow update-options` se atascó de todos modos.
+
+<h2 id="states">Current, Ramping y los estados de una versión</h2>
+
+La **Current Version** recibe las nuevas y las Auto-Upgrade. Sin ella, van a Workers sin versión; si no hay ninguno, esperan. La **Ramping Version** recibe un porcentaje de ellas, elegidas por su Workflow Id. `describe-version` muestra el estado de cada versión:
+
+<Table>
+  <caption>Los estados de una versión</caption>
+  <thead>
+    <tr>
+      <th scope="col">Estado</th>
+      <th scope="col">Qué significa</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Inactive</th>
+      <td>Tiene Workers; nunca fue Current ni Ramping</td>
+    </tr>
+    <tr>
+      <th scope="row">Active</th>
+      <td>Es Current o Ramping; el CLI dice `current` o `ramping`</td>
+    </tr>
+    <tr>
+      <th scope="row">Draining</th>
+      <td>Ya no lo es; puede quedarle una Pinned abierta</td>
+    </tr>
+    <tr>
+      <th scope="row">Drained</th>
+      <td>Sin Pinned abiertas. Una Query a una cerrada todavía necesita sus Workers</td>
+    </tr>
+  </tbody>
+</Table>
+
+<h2 id="choose">Elige por cuánto dura el Workflow</h2>
+
+<Table>
+  <caption>Qué comportamiento conviene</caption>
+  <thead>
+    <tr>
+      <th scope="col">El Workflow dura</th>
+      <th scope="col">Comportamiento</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Menos que el tiempo entre despliegues</th>
+      <td>Pinned, sin patches</td>
+    </tr>
+    <tr>
+      <th scope="row">Varios despliegues, o años sin Continue-As-New</th>
+      <td>Auto-Upgrade y patches</td>
+    </tr>
+    <tr>
+      <th scope="row">Años, con Continue-As-New</th>
+      <td>Pinned, y cambia de versión al hacer Continue-As-New (Public Preview)</td>
+    </tr>
+  </tbody>
+</Table>
+
+Si una reparación dura diez días, Pinned exige veinte versiones encendidas: el taller usa Auto-Upgrade, y los patches siguen.
+
+<h2 id="infra">Las dos versiones funcionan a la vez</h2>
+
+Un despliegue que reemplaza los procesos uno por uno apaga los Workers 1.0 con Pinned abiertas, como en la pregunta 3. La versión nueva se inicia al lado, y la vieja se apaga después de quedar Drained, si nadie consulta sus cerradas. En Kubernetes, el Temporal Worker Controller lo automatiza. Los Serverless Workers (Public Preview o Pre-release) exigen Worker Versioning.
+
+Volver atrás es elegir otra Current Version; cómo sacar las Pinned de una versión mala lo explica la <Lesson to="recover-from-a-bad-deploy" />.
+
+<Note>Los Build ID sets y `useVersioning` de tutoriales viejos son otro sistema, en vías de desaparecer.</Note>
+
+<h2 id="production">En producción</h2>
+
+- **Usa como Build ID el de la imagen o el commit, nunca `latest`:** dos builds con el mismo Build ID son una sola versión.
+- **Si el cambio te da miedo, empieza con una Ramping Version al 5 %.** Un error alcanza solo a ese porcentaje.
+- **Si adoptas Worker Versioning con reparaciones abiertas, el código nuevo tiene que poder hacer su replay:** al fijar la primera Current Version, las que empezaron sin versión pasan a ella en su próxima tarea, aunque el Worker diga `PINNED`.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Con Pinned, la 19 empezó en la 2.0. Encuentras un error en la 2.0 y vuelves a hacer Current la 1.0. ¿Dónde sigue la 19?"
+  options={["En la 1.0, desde su próxima tarea.", "En la 2.0, hasta terminar.", "En ninguna: se atasca."]}
+  right={2}
+>
+  Cambiar la Current Version mueve las nuevas y las Auto-Upgrade. Una Pinned solo cambia si la mueves con `update-options`.
+</Question>
+
+<Question
+  ask="Con Auto-Upgrade, la versión 3.0 agrega `textCustomer` después de `chargeCard`. La 19, que empezó en la 2.0, espera que la retiren. ¿Ese cambio necesita un patch?"
+  options={["Sí: con Auto-Upgrade, todo cambio lo necesita.", "No: Auto-Upgrade no hace replay.", "No: su historial todavía no llegó a ese lugar."]}
+  right={3}
+>
+  Auto-Upgrade hace replay, y vale la regla de la <Lesson to="replay-and-determinism" />: el cambio solo rompe las que ya pasaron por ese lugar.
+</Question>
+
+<h2 id="run">Despliega dos versiones a la vez</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/worker-versioning">examples/worker-versioning</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otra terminal, ejecuta `node worker.ts 1.0`. En una tercera, hazla Current Version con el comando de abajo.
+3. Ejecuta `node client.ts 17` y `node client.ts 18`. Aprueba la 18: `temporal workflow signal --workflow-id repair-18 --name approve`.
+4. En una cuarta, ejecuta `node worker.ts 2.0` y hazla Current Version con `--build-id 2.0`.
+5. Ejecuta `node client.ts 19` y aprueba la 17 y la 19. El Worker 1.0 muestra `repairDevice 17`; el 2.0, `inspectSafety 19`.
+6. Detén el Worker 1.0 con Ctrl+C y retira la 18: el comando del paso 3 con `--name pickUp`. Nada pasa hasta que lo vuelves a iniciar: entonces muestra `chargeCard 18 120 USD`.
+
+```bash
+temporal worker deployment \
+  set-current-version \
+  --deployment-name workshop \
+  --build-id 1.0 --yes
+```
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Cada Worker dice qué versión tiene, y el servicio decide cuál atiende cada ejecución.
+2. Una Pinned termina en su versión: tu cambio no puede romperla, pero esa versión necesita Workers hasta que terminen sus Pinned.
+3. Una Auto-Upgrade pasa a la versión nueva y hace replay con ese código: sigue necesitando patches.
+
+</Stage>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { path, lessons, readyLessons } from "@/content/path";
+import { path, lessons } from "@/content/path";
 import { lessonPath } from "@/content/stages";
 import { pathTexts } from "@/content/texts";
 import { dictionaries, type Locale } from "@/i18n";
@@ -24,7 +24,7 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
   return (
     <main id="content" className={styles.path}>
       <h1>{t.pathTitle}</h1>
-      <p>{fill(t.pathCount, { total: lessons.length, ready: readyLessons.length })}</p>
+      <p>{fill(t.pathCount, { total: lessons.length, levels: path.length })}</p>
 
       {path.map((level) => (
         <section key={level.id} className={styles.level} aria-labelledby={`level-${level.id}`}>
@@ -32,22 +32,19 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
             <h2 id={`level-${level.id}`}>{texts.levels[level.id].name}</h2>
             <p>{texts.levels[level.id].outcome}</p>
             <p className={styles.count}>
-              {fill(t.level, { number: level.number })}.{" "}
-              {fill(t.levelCount, {
-                ready: level.lessons.filter((lesson) => lesson.ready).length,
-                total: level.lessons.length,
-              })}
+              {/* Not a full stop: "Nivel 1. 4" reads as lesson 1.4, listed below. */}
+              {fill(t.level, { number: level.number })} ·{" "}
+              {fill(t.levelCount, { total: level.lessons.length })}
             </p>
           </div>
           <ol>
-            {level.lessons.map(({ slug, number, ready }) => (
-              <li key={slug} data-ready={ready}>
+            {level.lessons.map(({ slug, number }) => (
+              <li key={slug}>
                 <span className={styles.number}>{number}</span>
                 <div>
                   <Link href={`/${lang}/${lessonPath(slug)}`}>{texts.lessons[slug].title}</Link>
-                  {ready && <p>{texts.lessons[slug].summary}</p>}
+                  <p>{texts.lessons[slug].summary}</p>
                 </div>
-                <span className={styles.status}>{ready ? t.ready : t.upcoming}</span>
               </li>
             ))}
           </ol>

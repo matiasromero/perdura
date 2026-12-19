@@ -18,4 +18,8 @@ node client.ts
 
 El Client inicia `repair-laptop`, `repair-phone`, `repair-tablet` y `repair-console`. Lee sus historiales con `temporal workflow show --workflow-id repair-phone`.
 
-`record.ts` guarda los historiales que muestra la lección. Se ejecuta con `node record.ts`, unos segundos después de `client.ts`.
+La lección muestra esos historiales grabados con [`record-history.ts`](../record-history.ts). Unos segundos después de `client.ts`, desde la raíz del repositorio, graba cada uno así:
+
+```bash
+node examples/record-history.ts repair-phone read-an-event-history/repair-phone
+```

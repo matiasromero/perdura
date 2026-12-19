@@ -31,7 +31,7 @@ Para ubicar una línea, pregúntate: **¿toca algo fuera de mi programa?** Si la
 
 <h2 id="predict">El mensaje falla. ¿Qué se repite?</h2>
 
-Hoy el servicio de mensajes anda mal: `textCustomer` falla en los dos primeros intentos y funciona en el tercero. Cuando una Activity falla, el servicio la intenta otra vez.
+Hoy la API de mensajes anda mal: `textCustomer` falla en los dos primeros intentos y funciona en el tercero. Cuando una Activity falla, el servicio la intenta otra vez.
 
 <ExampleCode file="workflows-and-activities/activities.ts" />
 
@@ -67,33 +67,33 @@ Hoy el servicio de mensajes anda mal: `textCustomer` falla en los dos primeros i
 
 <h2 id="retry">Una Activity se reintenta entera</h2>
 
-<table>
+<Table>
   <caption>Veces que se ejecutó cada función, con dos fallos del mensaje</caption>
   <thead>
     <tr>
       <th scope="col">Función</th>
-      <th scope="col">Todo en una Activity</th>
-      <th scope="col">Una Activity por acción</th>
+      <th scope="col">Una Activity</th>
+      <th scope="col">Tres Activities</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>findPrice</code></th>
+      <th scope="row">`findPrice`</th>
       <td>3</td>
       <td>1</td>
     </tr>
     <tr>
-      <th scope="row"><code>orderPart</code></th>
+      <th scope="row">`orderPart`</th>
       <td>3</td>
       <td>1</td>
     </tr>
     <tr>
-      <th scope="row"><code>textCustomer</code></th>
+      <th scope="row">`textCustomer`</th>
       <td>3</td>
       <td>3</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 El servicio no mira dentro de una Activity: sabe si terminó o no. Como `handleRepair` no había terminado, empezó de nuevo.
 
@@ -105,7 +105,7 @@ El mensaje sigue fallando y alguien pregunta si el repuesto ya está pedido. Con
 
 <h2 id="isolated">Por qué el Workflow corre aislado</h2>
 
-Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la primera línea. Si esa función pidiera el repuesto por su cuenta, lo pediría otra vez. Por eso el SDK no le da acceso a lo de afuera:
+Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la primera línea: es el replay (<Lesson to="replay-and-determinism" />). Si esa función pidiera el repuesto por su cuenta, lo pediría otra vez. Por eso el SDK no le da acceso a lo de afuera:
 
 - **No hay red ni disco.** `fetch` no existe.
 - **No hay módulos de Node.js.** Si el archivo importa uno, el Worker no arranca. De las Activities se importan solo los tipos, con `import type`.
@@ -116,8 +116,9 @@ Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la p
 
 - **Separa lo que no quieres repetir.** Si dos acciones van en la misma Activity y falla la segunda, la primera ocurre otra vez.
 - **No hagas una Activity por línea.** Cada una agrega Events y viajes al servicio. Los cálculos simples quedan en el Workflow, y varias lecturas seguidas pueden ir juntas: repetirlas no cambia nada.
-- **Lleva el cálculo pesado a una Activity,** aunque no toque nada de afuera. Un Workflow que calcula durante segundos puede fallar y demora a los demás.
-- **Separar no evita todos los duplicados.** Si el Worker muere después de pedir el repuesto y antes de informarlo, `orderPart` también se repite. Cómo resolverlo es el tema de la lección 2.4.
+- **Lleva el cálculo pesado a una Activity,** aunque no toque nada de afuera. Un Workflow que calcula durante segundos demora a los demás. Pasados 5 s (el plazo del SDK de TypeScript), el Worker corta su turno y el servicio lo repite: la ejecución queda abierta, sin avanzar.
+- **Separar no evita todos los duplicados.** Si el Worker muere después de pedir el repuesto y antes de informarlo, `orderPart` también se repite. Cómo resolverlo es el tema de la <Lesson to="idempotency" />.
+- **Pasa datos simples.** Por defecto, los argumentos y los resultados viajan por el servicio como JSON (un `Uint8Array`, como bytes). Un `Date` llega como string, y una instancia de clase, como un objeto sin sus métodos. Si el Workflow le pasa un `BigInt` a una Activity, el Worker muestra el error `Unable to convert` y la ejecución queda abierta. Para enviar esos tipos, configura en el Client y en el Worker un Payload Converter propio, la pieza que convierte cada valor.
 
 </Stage>
 
@@ -142,16 +143,16 @@ Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la p
 </Question>
 
 <Question
-  ask="¿Qué distingue a una Activity de una función auxiliar?"
-  options={["Corre en el Temporal Service.", "No puede fallar.", "El servicio guarda su resultado y la reintenta por separado."]}
+  ask="El Workflow llama a una función auxiliar, `formatPrice`, que da formato al precio. ¿El historial guarda esa llamada?"
+  options={["Sí, con su resultado: es un paso como cualquier Activity.", "Sí, solo su nombre: anota cada función, sin el valor.", "No: corre dentro del Workflow y no es una Activity."]}
   right={3}
 >
-  Su código corre en tu Worker, como el resto, y puede fallar. Lo que cambia es que el servicio sabe si terminó.
+  El historial anota lo que el Workflow le pide al servicio, como una Activity, no las funciones que llama por dentro. Si la función del Workflow se vuelve a ejecutar, llama a `formatPrice` otra vez, y da lo mismo: no toca nada de afuera.
 </Question>
 
 <h2 id="run">Compruébalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/workflows-and-activities">examples/workflows-and-activities</Repository>, en el repositorio de este sitio. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/workflows-and-activities">examples/workflows-and-activities</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
 2. En otra terminal, inicia el Worker con `node worker.ts`. Ahí vas a ver cada función que se ejecuta.

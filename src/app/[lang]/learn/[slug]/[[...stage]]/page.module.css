@@ -44,28 +44,40 @@
   margin-bottom: 2.25rem;
 }
 
+/* A sentence right before a question or a group of options leads into it: it
+   sits with what it introduces, as far from a question above as questions are
+   from each other. */
+.lesson > p + fieldset {
+  margin-top: 0.75rem;
+}
+
+.lesson > fieldset:has(+ p + fieldset) {
+  margin-bottom: 1rem;
+}
+
+/* A dark band needs more room under it than a paragraph does. */
+.lesson > figure:has(+ :is(p, ul, ol)) {
+  margin-bottom: 0.75rem;
+}
+
 .lesson :is(ul, ol) {
   margin-bottom: 0;
   padding-left: 1.5rem;
-}
-
-.lesson li a {
-  overflow-wrap: anywhere;
 }
 
 .lesson li + li {
   margin-top: 0.625rem;
 }
 
-.lesson > :is(p, ul, ol:not([data-wide])) code {
-  padding: 0.1em 0.3em;
+.lesson > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
+  padding: 0.1em 0.25em;
   border-radius: 3px;
   background: var(--tint);
   font-size: 0.9375em;
   overflow-wrap: anywhere;
 }
 
-.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide])) code {
+.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
   background: var(--process);
 }
 
@@ -90,13 +102,20 @@
 }
 
 .lesson > pre {
-  overflow-x: auto;
   padding: 1rem 1.25rem;
   border: 1px solid var(--control-border);
   border-radius: 4px;
   background: var(--process);
   font-size: 0.9375rem;
   line-height: 1.75;
+}
+
+/* On a phone every character of a line counts. */
+@media (max-width: 52rem) {
+  .lesson > pre {
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
 }
 
 .lesson > table {
@@ -131,6 +150,12 @@
 .lesson > table thead th {
   border-color: var(--control-border);
   font-weight: 600;
+}
+
+/* A cell does not end in a line of one word, where it can take as many lines
+   without it. */
+.lesson > table :is(th, td) {
+  text-wrap: pretty;
 }
 
 /* Once inside the lesson, its title only says where you are. */
@@ -187,16 +212,14 @@
   margin-top: 2.25rem;
 }
 
-.lesson > .unwritten {
-  margin-top: 2rem;
-  padding-top: 2rem;
-  border-top: 1px dashed var(--control-border);
-  font-weight: 600;
-}
-
 .lesson > .tested {
   color: var(--text-secondary);
   font-size: 1rem;
+}
+
+/* The date and the link move to the next line whole. */
+.lesson > .tested > :is(span, a) {
+  white-space: nowrap;
 }
 
 .following {
@@ -222,6 +245,7 @@
   font-weight: 600;
   line-height: 1.4;
   text-decoration: none;
+  text-wrap: balance;
 }
 
 .following .forward:hover {
@@ -229,13 +253,19 @@
   background: var(--link);
 }
 
-/* In the practice, the main button is the simulator's. */
-.lesson[data-stage="practice"] .forward {
+.following .back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+}
+
+/* In a practice with a simulator, the main button is the simulator's. */
+.lesson[data-stage="practice"]:has([data-scenario]) .forward {
   background: none;
   color: var(--navy);
 }
 
-.lesson[data-stage="practice"] .forward:hover {
+.lesson[data-stage="practice"]:has([data-scenario]) .forward:hover {
   color: var(--link);
 }
 
@@ -245,11 +275,80 @@
   }
 }
 
-@media (max-width: 24rem) {
+/* A name that is all its cell says is kept whole, cut it reads as two: from
+   30rem, one of 20 characters or fewer. On a phone, only one its column has
+   room for: in a table of two columns, 16 characters or fewer below 22.5rem
+   and 20 from there; in one of three, 12 or fewer from 22.5rem, and none
+   below, where a name of 12 pushed a table past its place. A name in a
+   sentence breaks as it does anywhere, and leaves its column to the words. */
+@media (min-width: 30rem) {
+  .lesson > table [data-only] code > span {
+    overflow-wrap: normal;
+  }
+}
+
+@media (width < 30rem) {
+  .lesson > table:not(:has(td + td)) [data-only~="16"] code > span {
+    overflow-wrap: normal;
+  }
+}
+
+@media (22.5rem <= width < 30rem) {
+  .lesson > table [data-only~="12"] code > span,
+  .lesson > table:not(:has(td + td)) [data-only] code > span {
+    overflow-wrap: normal;
+  }
+}
+
+@media (min-width: 48rem) {
+  /* A row's name longer than 30em wraps anyway: the table counts it as no
+     longer, so the short phrases beside it keep their words. */
+  .lesson > table tbody th {
+    max-width: 30em;
+  }
+
+  /* With two columns, the other one wraps at 28em: what is left keeps a short
+     row name on one line, and a name in code stays whole. With three, no
+     floor: one as wide as Schedule-To-Close takes words from the prose beside
+     names as short as Stuck. */
+  .lesson > table:not(:has(td + td)) td {
+    max-width: 28em;
+  }
+
+  .lesson > table:not(:has(td + td)) tbody th code > span {
+    overflow-wrap: normal;
+  }
+
+  /* A row's name of one word is not broken at its hyphens: Schedule-To-Start.
+     A phone needs the room. */
+  .lesson > table tbody th[data-word] {
+    white-space: nowrap;
+  }
+}
+
+/* On a phone a table's columns hold a few words each: smaller type and
+   narrower gaps fit it in the column, with as many words a line as they can. */
+@media (max-width: 30rem) {
+  .lesson > table {
+    font-size: 1rem;
+  }
+
+  .lesson > table :is(th, td) {
+    padding-right: 0.5rem;
+  }
+
   .lesson > table code {
     font-size: 0.875rem;
   }
 
+  /* The two ways back of a recap, side by side where both fit. */
+  .lesson[data-stage="recap"] .following .back {
+    column-gap: 1.25rem;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 24rem) {
   .stages ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -1,0 +1,220 @@
+<Stage name="idea">
+
+<h2 id="three">Three people talk to the same repair</h2>
+
+Repair 17 gives the customer three days to answer the quote. In the morning the customer approves by phone, and the shop orders the part. In the afternoon they reject it on the website, which says "Done". Does that mean the shop got the message, or that it accepted it?
+
+Each person needs something different:
+
+<Table>
+  <caption>Which message to use for what you need</caption>
+  <thead>
+    <tr>
+      <th scope="col">Who</th>
+      <th scope="col">What they need</th>
+      <th scope="col">Message</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Supplier</th>
+      <td>Report the shipment, no answer needed.</td>
+      <td>Signal</td>
+    </tr>
+    <tr>
+      <th scope="row">Front&nbsp;desk</th>
+      <td>See how it goes, changing nothing.</td>
+      <td>Query</td>
+    </tr>
+    <tr>
+      <th scope="row">Customer</th>
+      <td>Answer, and know if it was accepted.</td>
+      <td>Update</td>
+    </tr>
+  </tbody>
+</Table>
+
+The Workflow declares a **handler** for each message with `setHandler`: the function that runs when that message arrives.
+
+<ExampleCode file="signal-query-update/workflows.ts" only="repairWorkflow" />
+
+- `getStatus` is the Query, `partShipped` the Signal and `answerQuote` the Update.
+- `condition` waits until the function returns `true` or three days pass. If time runs out, it returns `false`.
+- The **validator** rejects a second answer before the handler sees it.
+
+With a Signal, the website that afternoon would say "Done" before your code saw the answer. With the Update, it gets `Quote already approved`.
+
+There is one rule: **you choose by what you need. Leaving a message is a Signal, reading is a Query, and changing something and knowing how it went is an Update.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="experiment">The three messages, with&nbsp;and&nbsp;without a Worker</h2>
+
+`client.ts` uses the handle of `repair-17`: `status` calls `handle.query`, `approve` calls `handle.executeUpdate` and `shipped` calls `handle.signal`.
+
+<Question
+  ask="1. A deploy leaves the Task Queue with no Workers for ten minutes. Meanwhile, the front desk checks the status, the supplier reports the shipment and the customer approves. What does each one get?"
+  options={["All three wait until a Worker comes back.", "The front desk, an error; the supplier, an OK; the customer waits.", "All three get an OK, and the Worker handles them when it is back.", "The front desk, an error; the supplier and the customer, an OK."]}
+  right={2}
+>
+  A Signal only needs the service to save it. A Query and an Update need a Worker to run your code. The Query waits for one and gives up; the Update keeps waiting.
+</Question>
+
+Before each case, decide what the sender gets and what stays in the history.
+
+<Options ask="What do you send to repair 17?">
+  <Option name="Query">
+
+    With a Worker running, `status` answers at once:
+
+    ```text
+    waiting for an answer
+    ```
+
+    <EventHistory of="signal-query-update/waiting" caption="After the Query" explained brief />
+
+  </Option>
+  <Option name="Update">
+
+    `approve` waits for the Worker to run the handler, and gets its result:
+
+    ```text
+    approved
+    ```
+
+    <EventHistory of="signal-query-update/approved" caption="After the Update" explained brief />
+
+  </Option>
+  <Option name="Update, again">
+
+    The same `approve`, again. The validator rejects it; compare the history with the Update's:
+
+    ```text
+    WorkflowUpdateFailedError:
+      Workflow Update failed
+      cause: Error:
+      Quote already approved
+    ```
+
+    <EventHistory of="signal-query-update/rejected" caption="After the rejected Update" explained brief />
+
+  </Option>
+  <Option name="Signal">
+
+    Another `repair-17`, waiting for the answer. `shipped` returns as soon as the service saves the Signal; the code keeps waiting:
+
+    ```text
+    signal sent
+    ```
+
+    <EventHistory of="signal-query-update/shipped" caption="After the Signal" explained brief />
+
+  </Option>
+  <Option name="No Worker">
+
+    With the Worker stopped, `status` fails after 30 seconds in this run, `shipped` answers at once and `approve` keeps waiting:
+
+    ```text
+    ServiceError:
+      Failed to query Workflow
+      cause: Error:
+      9 FAILED_PRECONDITION:
+      no poller seen for task queue
+      recently, worker may be down
+    signal sent
+    ```
+
+    <EventHistory of="signal-query-update/no-worker" caption="The repair-17 from the Signal case, with no Worker" explained brief />
+
+    When the Worker came back, `approve` showed `approved`.
+
+  </Option>
+</Options>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="who-answers">Who answers each message</h2>
+
+- **A Signal returns when the service saves it.** Saving it takes no Worker, only an open execution. Another Workflow can send one with `getExternalWorkflowHandle`; Updates and Queries need an Activity.
+- **An Update returns when a Worker has run your code.** The sender gets what the handler returned, or the `ApplicationFailure` it threw; a plain `Error` fails the Workflow Task.
+- **A Query writes nothing.** A Worker answers it from the state in its memory; its handler cannot use `await` or Activities. It works on a closed execution that the service still keeps, unless it was ended with `terminate`, and must not change the state: nothing would remember it.
+
+<h2 id="validator">The validator rejects before anything is written</h2>
+
+The validator runs on the Worker, before the Update enters the history. If it throws, the sender gets the error and the history does not change: it had 17 Events before the second `approve`, and 17 after.
+
+<h2 id="anytime">Messages arrive at any moment</h2>
+
+- **Before the handler exists.** A Signal waits for the code to register its handler; an Update is rejected. Register handlers before the first `await`.
+- **While a handler waits.** A handler with an `await` pauses there while the Workflow and other handlers go on. If the Workflow finishes first, the Update fails. If two handlers must not overlap, use a lock, such as `Mutex` from `async-mutex`.
+- **Twice.** Each Update carries an Update Id, and within one execution the handler runs once per Id. The SDK makes a new one per call: to retry, pass the same one yourself. Two identical Signals are two Events: put your key in the data.
+
+If your handlers use `await`, import `allHandlersFinished` and add before the `return`:
+
+```ts
+await condition(
+  allHandlersFinished,
+);
+```
+
+`signalWithStart` creates the execution if needed and sends it the Signal in one atomic step. Update-with-Start does not: with no Worker, the execution starts and the Update stays pending, with no guarantee.
+
+<h2 id="production">In production</h2>
+
+- **Give an Update from a web request your own deadline.** When your deadline passes, confirm nothing: the Update can still apply, be lost or be rejected.
+- **Count the messages each execution will get.** It accepts 10 Updates in progress, 2,000 in total and 10,000 Signals. The docs advise at most 5 Signals per second: batch them or split them across executions. If the messages never end, see <Lesson to="continue-as-new" />.
+- **Treat messages as a public API.** The handler does not know who sent it: authorize in your API.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="The customer adds a case to the quote. The website must show them the new price, or the reason if it was too late. Which message does it use?"
+  options={["A Signal: the service saves it even with no Worker.", "A Signal and a Query: one saves the case, the other reads the price.", "An Update: one call, which waits for the Worker."]}
+  right={3}
+>
+  A Signal does not say whether it was accepted; a Query after it would make the website poll for the change. The Update returns the price or the validator's error in one call.
+</Question>
+
+<Question
+  ask="A Query handler adds 1 to a counter on every query. Three queries return 1, 2 and 3. You restart the Worker and query again. What does it return?"
+  options={["4.", "1.", "An error, because the Query changed the state."]}
+  right={2}
+>
+  The counter lived in the Worker's memory. The new Worker rebuilt the state from the history, which has no queries.
+</Question>
+
+<Question
+  ask="The `repair-17` execution finished yesterday. Today the supplier resends the shipping notice. What does it get?"
+  options={["An OK: the service saves the Signal anyway.", "An error: the execution is already closed.", "Nothing: it waits for a Worker."]}
+  right={2}
+>
+  A Signal needs an open execution. The Client gets `WorkflowNotFoundError: workflow execution already completed`.
+</Question>
+
+<h2 id="run">Send the three messages on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/signal-query-update">examples/signal-query-update</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev`.
+2. In another terminal, start the Worker with `node worker.ts`.
+3. In a third, run `node client.ts` with `start`, `status`, `approve`, `approve` again and `shipped`.
+4. Run `node client.ts start` and `shipped` again. Stop the Worker with `Ctrl+C` and send `status`, `shipped` and `approve`.
+5. While `approve` waits, start the Worker: `approve` shows `approved`.
+
+`temporal workflow show -w repair-17` shows the history.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. You choose by what you need: leaving a message is a Signal, reading is a Query, and changing something and knowing how it went is an Update.
+2. A Signal only confirms that the service saved it. An Update brings back what your code did, so it needs a Worker.
+3. Neither a Query nor an Update that the validator rejects leaves anything in the history.
+
+</Stage>

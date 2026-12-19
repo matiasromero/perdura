@@ -1,0 +1,225 @@
+<Stage name="idea">
+
+<h2 id="worse">Duplicaron los Workers y la espera creció</h2>
+
+Después de una campaña, las reparaciones esperan su presupuesto. El taller duplica los Workers, y la espera crece. La API del proveedor acepta cinco solicitudes a la vez y rechaza el resto.
+
+<h2 id="chain">Una tarea pasa por cuatro eslabones</h2>
+
+Para que `findPrice` avance, hacen falta un poller que pida la tarea, un slot que la ejecute, una máquina que dé abasto y un proveedor que responda. Cada uno da su señal cuando es el angosto:
+
+<Diagram>
+  <Programs>
+    <Program name="Worker 1">
+      Tu proceso, en su máquina.
+      <Call>“¿Hay trabajo en `repairs`?”</Call>
+      <Piece name="Pollers">Piden tareas. Angostos si hay slots libres y las tareas esperan.</Piece>
+      <Piece name="Slots">Las tareas en curso. Angostos si están todos ocupados, la CPU sobra y lo que llamas acepta más.</Piece>
+      <Piece name="Máquina">Angosta si la CPU o la memoria llegan al límite.</Piece>
+    </Program>
+    <Program name="Worker 2">
+      El que sumaste, en otra máquina.
+      <Call>“¿Hay trabajo en `repairs`?”</Call>
+      <Piece name="Pollers">Otros tantos.</Piece>
+      <Piece name="Slots">Otros tantos.</Piece>
+      <Piece name="Máquina">Su propia CPU y memoria.</Piece>
+    </Program>
+    <Program name="Proveedor">
+      Uno solo para los dos Workers.
+      <Piece name="Límite">5 solicitudes a la vez. Angosto si le llegan 5 a la vez o responde lento.</Piece>
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Guarda las tareas y las reparte. No ejecuta tu código.
+    <Piece name="Task Queue">Las tareas que esperan un poller.</Piece>
+  </Service>
+</Diagram>
+
+**La demora está en el eslabón más angosto.** Un Worker más, en otra máquina, agrega pollers, slots y máquina. Al proveedor no lo agranda: le manda más solicitudes.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="experiment">Sesenta precios a la vez</h2>
+
+El ejemplo inicia 60 reparaciones juntas. Cada una llama una vez a `findPrice`, y el proveedor, por ahora sin límite, tarda 2 s en dar cada precio. El Worker recibe sus slots de Activity al arrancar:
+
+<ExampleCode file="bottlenecks/worker.ts" />
+
+Con `node worker.ts 5`, los 60 precios tardaron 24,2 s, y la CPU del Worker no pasó del 7 %.
+
+<Question
+  ask="1. ¿Qué acorta más esos 24,2 s?"
+  options={["Un segundo Worker igual.", "20 slots en el mismo Worker.", "20 pollers en el mismo Worker."]}
+  right={2}
+>
+  Los 5 slots eran el eslabón angosto, y la máquina tenía lugar de sobra. Un segundo Worker suma solo 5 slots: 12,4 s. Con 20 pollers tardó lo mismo: sin un slot libre, el Worker no pide tareas.
+</Question>
+
+<Question
+  ask="2. Ahora el proveedor acepta 5 a la vez y rechaza el resto con un 429, que hace fallar a `findPrice`. ¿Y con 20 slots?"
+  options={["Lo mismo que sin límite: nada espera.", "Unos 24 s: lo que sobra se rechaza.", "Varios minutos: cada rechazo espera."]}
+  right={3}
+>
+  Con 20 slots o con dos Workers de 5: 629,4 s y 385 solicitudes rechazadas. Cada rechazo espera su reintento.
+</Question>
+
+Responde antes de abrir cada caso:
+
+<Options ask="¿Qué cambias?">
+  <Option name="Nada: 5 slots">
+
+    El Client: `60 repairs priced in 24.2 s`. El proveedor:
+
+    ```text
+    60 prices given, 0 requests rejected
+    ```
+
+  </Option>
+  <Option name="20 slots">
+
+    El Client: `60 repairs priced in 6.2 s`. El proveedor:
+
+    ```text
+    60 prices given, 0 requests rejected
+    ```
+
+  </Option>
+  <Option name="Dos Workers de 5">
+
+    El Client: `60 repairs priced in 12.4 s`. El proveedor:
+
+    ```text
+    60 prices given, 0 requests rejected
+    ```
+
+  </Option>
+  <Option name="20 slots, límite de 5">
+
+    El Client: `60 repairs priced in 629.4 s`. El proveedor, por tandas:
+
+    ```text
+    5 prices given, 110 requests rejected
+    5 prices given, 50 requests rejected
+    5 prices given, 45 requests rejected
+    …
+    5 prices given, 0 requests rejected
+    ```
+
+  </Option>
+</Options>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="retries">Los slots de más solo sumaron rechazos</h2>
+
+Con el límite, ningún cambio en el Worker podía bajar de 24 s: son 60 precios, 5 a la vez, 2 s cada uno.
+
+Cada rechazo hizo fallar un intento, y la Retry Policy por defecto espera 1 s, luego 2, 4, 8, hasta 100 s (<Lesson to="retries" />). En la primera tanda, las 55 que sobraban volvieron 1 s después, y el proveedor las rechazó otra vez: 110. Después entraban 5 por tanda, y el resto esperaba el doble.
+
+<h2 id="signals">Cada eslabón tiene su señal</h2>
+
+<Table>
+  <caption>Qué ves, qué eslabón es y qué cambias (CPU del proceso del Worker; métricas sin el prefijo temporal_)</caption>
+  <thead>
+    <tr>
+      <th scope="col">Lo que ves</th>
+      <th scope="col">Eslabón</th>
+      <th scope="col">Qué cambias</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">`worker_task_slots_available` en 0, CPU baja, lo que llamas acepta más</th>
+      <td>Slots</td>
+      <td>Más slots</td>
+    </tr>
+    <tr>
+      <th scope="row">CPU baja, lo que llamas en su límite: `activity_execution_latency` o `activity_execution_failed` suben</th>
+      <td>Lo que llamas (el proveedor)</td>
+      <td>Un límite de tu lado</td>
+    </tr>
+    <tr>
+      <th scope="row">CPU o memoria de la máquina al límite</th>
+      <td>La máquina</td>
+      <td>Workers en otras máquinas</td>
+    </tr>
+    <tr>
+      <th scope="row">Slots libres, CPU baja, tareas que esperan</th>
+      <td>Pollers</td>
+      <td>Más pollers</td>
+    </tr>
+    <tr>
+      <th scope="row">Workflow Tasks lentas, pocos `sticky_cache_hit`</th>
+      <td>La máquina: su caché</td>
+      <td>Más caché</td>
+    </tr>
+    <tr>
+      <th scope="row">Polls que vuelven vacíos, CPU baja, ninguna espera</th>
+      <td>Ninguno: sobran Workers</td>
+      <td>Menos Workers</td>
+    </tr>
+  </tbody>
+</Table>
+
+<h2 id="defaults">Lo que trae un Worker de TypeScript</h2>
+
+En el SDK 1.28, un Worker trae 40 slots para Workflow Tasks y 100 para Activities; la documentación recomienda fijarlos tú, midiendo. Sin configurarlos, los pollers son 5 por tipo de tarea, nunca más que los slots. Poller Autoscaling los mueve entre 1 y 100: en un servidor propio pones `type: 'autoscaling'` en `activityTaskPollerBehavior`, y Temporal Cloud lo está activando por Namespace; la pestaña Workers muestra si está&nbsp;activo.
+
+<h2 id="thread">Node ejecuta tus Activities en un solo hilo</h2>
+
+En otra prueba, diez Activities que calculaban 2 s cada una tardaron 20 s con 20 slots, y un Workflow del mismo Worker esperó 18 s: su primera Workflow Task venció a los 10 s. El Worker usaba un núcleo al 100 % y la máquina estaba casi libre: más slots no agregan hilos. El cálculo pesado va a otro proceso, o a su propia Task Queue.
+
+<h2 id="cache">Sin caché, cada paso repite el historial</h2>
+
+Con la ejecución en la caché del Worker, cada Workflow Task sigue donde quedó la anterior. Sin ella, el Worker trae el historial entero y hace el replay. En otra prueba, un Workflow de 300 pasos tardó 14 s con caché y de 19 a 45 s sin ella, en cuatro ejecuciones.
+
+<h2 id="production">En producción</h2>
+
+- **Cambia una cosa por vez y mide.**
+- **Cruza la espera en la cola con los slots, la CPU y los errores.** `activity_schedule_to_start_latency` (<Lesson to="first-five-alerts" />) dice que algo está angosto; ellos dicen qué.
+- **Pon el límite de tu lado.** Que los Workers que llaman al proveedor sumen tantos slots como solicitudes acepta, en una Task Queue propia y con un número fijo de Workers: uno más, o un despliegue con dos versiones, pasa el límite. Repartir esa capacidad es el tema de la <Lesson to="volume" />.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Las máquinas de los Workers de diagnóstico están al 95 % de CPU y las tareas esperan en la cola. ¿Qué cambias primero?"
+  options={["Más slots en cada Worker.", "Un segundo Worker en cada máquina.", "Máquinas nuevas para más Workers."]}
+  right={3}
+>
+  El eslabón angosto es la máquina. Un Worker más en la misma máquina, o más slots, comparten la misma CPU.
+</Question>
+
+<Question
+  ask="La API de envíos acepta 10 solicitudes a la vez. La llaman tres Workers de 5 slots, y ves errores 429. ¿Qué haces?"
+  options={["Bajas el total a 10 slots.", "Agregas un cuarto Worker.", "Subes cada Worker a 20 slots."]}
+  right={1}
+>
+  Con 15 slots llegan 15 solicitudes a un eslabón de 10.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/bottlenecks">examples/bottlenecks</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
+2. En otras dos terminales, inicia el proveedor con `node supplier.ts` y el Worker con `node worker.ts 5`.
+3. En una cuarta, ejecuta `node client.ts`: unos 24 s.
+4. Detén el Worker con Ctrl+C, inícialo con `node worker.ts 20` y repite el paso 3: unos 6 s.
+5. Reinicia el proveedor con `node supplier.ts 5` y repite el paso 3: unos 10 minutos, y el proveedor muestra los rechazos de cada tanda.
+6. Reinicia el Worker con `node worker.ts 5` y repite el paso 3: 24 s, sin rechazos.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Una tarea necesita un poller, un slot, máquina y respuesta de lo que llama. La demora está en el eslabón más angosto.
+2. Un Worker más en otra máquina agranda pollers, slots y máquina. Si lo angosto es lo que llamas, lo empeora.
+3. Busca la señal antes de cambiar algo.
+
+</Stage>

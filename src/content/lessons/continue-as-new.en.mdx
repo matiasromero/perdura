@@ -1,0 +1,193 @@
+<Stage name="idea">
+
+<h2 id="forever">A device's file never closes</h2>
+
+The workshop opens a file for each device: `device-17` is Ana's phone. It records every visit and every change of owner, for years. It is a Workflow that receives Signals (<Lesson to="signal-query-update" />) and never ends.
+
+In this example, each visit left four Events: the Signal and a Worker turn. A busy file, one for a device that comes in every day, gets 30 Signals a week: 120 Events. In about six years it reaches 10,000 Signals, the limit from <Lesson to="signal-query-update" />, and **the service rejects the rest**. Past 51,200 Events, **the service terminates the execution** (<Lesson to="read-an-event-history" />). Long before that, every Worker that picks it up replays all those Events.
+
+<h2 id="chain">One Workflow&nbsp;Id, several runs</h2>
+
+**Continue-As-New closes the run and opens another one with the same Workflow Id, a fresh history and the state you hand it.** The last three lines do it:
+
+<ExampleCode file="continue-as-new/workflows.ts" only="deviceFileWorkflow" />
+
+1. `continueAsNewSuggested`: wait until the service suggests the change.
+2. `allHandlersFinished`: wait until the handlers, the functions that answer each Signal, finish.
+3. `continueAsNew(file)`: close this run and ask for another one, with `file` as its argument.
+
+The service after 15 visits, on a server that suggests the change at 30 Events:
+
+<Diagram>
+  <Programs>
+    <Program name="Client">
+      The front desk. It only knows the Workflow Id.
+      <Call>“The file of `device-17`.”</Call>
+    </Program>
+    <Program name="Worker">
+      Moves the open run forward. What it holds in memory does not reach the next one.
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    One Workflow Id, `device-17`. Only one open run.
+    <Piece name="Run 1, closed">55 Events. It ends by handing over Bruno's file, with 10 visits.</Piece>
+    <Piece name="Run 2, open">It starts with a single Event, which carries that file.</Piece>
+  </Service>
+</Diagram>
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="two-runs">The file moves to a new run</h2>
+
+The file opens in Ana's name, Ana gives the phone to Bruno, and he brings it in 15 times. The text to Bruno takes 2 seconds to go out, and visits arrive every 200 ms. This is the first run, without the Worker's turns:
+
+<EventHistory of="continue-as-new/run-1" explained brief caption="device-17, first run" />
+
+<Question
+  ask="1. A new Worker picks up the second run, which has already had 5 visits. Which Events does it replay?"
+  options={["The 55 of the first run and those of the second.", "Only those of the second, from the one that carries the file.", "Only those of the 5 visits, without the one that carries the file."]}
+  right={2}
+>
+  Each run has its own history. The replay starts at `WorkflowExecutionStarted`, which carries the file with Bruno and 10 visits, and goes on through the 5 visits. The 55 Events stay in the closed run.
+
+  <EventHistory of="continue-as-new/run-2" explained brief caption="device-17, second run" />
+
+</Question>
+
+<Question
+  ask="2. The front desk asks for the file with only the Workflow Id. Billing saved the Run Id of the first run and sends a visit with it. What happens?"
+  options={["Both reach the second run.", "The desk sees the second run; the visit fails.", "The desk sees the first run; the visit reaches the second."]}
+  right={2}
+>
+  The Workflow Id leads to the latest run: the desk sees the file with Bruno and 15 visits. The Run Id names one run, already closed (<Lesson to="workflow-id" />), and the Signal ends in `workflow execution already completed`.
+</Question>
+
+Now someone deletes the line `await condition(allHandlersFinished)` from this code:
+
+<ExampleCode file="continue-as-new/workflows.ts" only="deviceFileWorkflow" />
+
+<Question
+  ask="3. `newOwner('Bruno')` arrives, and while the text to Bruno goes out, the service suggests the change. What does the file of the next run say?"
+  options={["Bruno, who got the text.", "Ana, although Bruno got the text.", "Ana, and Bruno got nothing."]}
+  right={2}
+>
+  The run closed with the handler stopped at its `await`, so `file.owner = owner` never ran. The Activity was already running in the Worker, and the text went out anyway.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="when">The service says when</h2>
+
+`workflowInfo().continueAsNewSuggested` becomes `true` in a Worker turn, when the history passes a threshold of the service or the run piles up too many Updates. On a default development server, it showed up past **4,096 Events** or **4 MB**. Do not count Events yourself: with Signals of 100 KB sent one at a time, the suggestion came after about 40, because of size.
+
+<h2 id="handlers">Let the handlers finish before closing</h2>
+
+In the first run, the suggestion came with the visit at Event 30, and the close at 55: `allHandlersFinished` waited for the text to Bruno. Without that line, the Worker warns with `[TMPRL1102] Workflow finished while a signal handler was still running`. A handler cannot wait for all handlers to finish, since it is one of them: that is why Continue-As-New is called from the main function.
+
+A Signal that arrives during the close is not lost: the service rejects the close with `UnhandledCommand`, and the Worker gets another turn with it.
+
+<h2 id="argument">Only the argument goes across</h2>
+
+<Table>
+  <caption>What happened to work in progress when the run changed</caption>
+  <thead>
+    <tr>
+      <th scope="col">In&nbsp;progress</th>
+      <th scope="col">What happened to it</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">A variable</th>
+      <td>Lost, unless it goes in the argument.</td>
+    </tr>
+    <tr>
+      <th scope="row">A Timer</th>
+      <td>It never fires.</td>
+    </tr>
+    <tr>
+      <th scope="row">An Activity</th>
+      <td>If it was already in a Worker, it finishes there and its result is thrown away. If not, it never starts.</td>
+    </tr>
+    <tr>
+      <th scope="row">A Child Workflow</th>
+      <td>The service terminates it, by the default Parent Close Policy (<Lesson to="child-workflows" />). With `ABANDON`, it goes on.</td>
+    </tr>
+  </tbody>
+</Table>
+
+The argument has the 2 MB limit of a start. With 3 MB, the change failed with `PAYLOADS_TOO_LARGE`, and the run stayed open, repeating the turn that failed.
+
+<h2 id="normal">Closing this way is not an error</h2>
+
+`ContinuedAsNew` is a normal close, like `Completed`:
+
+```text
+$ temporal workflow list
+  Status          WorkflowId  Type
+  Running         device-17   deviceFileWorkflow
+  ContinuedAsNew  device-17   deviceFileWorkflow
+```
+
+Each closed run keeps its history for the Retention Period. The new one starts with no history to replay, so it can move to new code even if the steps change. If Worker Versioning pins it to a version, it moves only on request (Public Preview, <Lesson to="worker-versioning" />).
+
+<h2 id="production">In production</h2>
+
+- **If the process has an end and few Events, let it end.** A two-week repair does not need it.
+- **The file is not a database.** Hand over counters and references. The list of visits goes in your database, through an Activity.
+- **Call `continueAsNew` outside a `try`, or rethrow its error.** It works by throwing a special error. A `catch` that does not rethrow it, or a `finally` with a `return`, cancels the Continue-As-New without a warning: no new run starts.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="A Workflow goes through 200,000 old repairs for a report, with one Activity per repair. How do you build it?"
+  options={["In a single run, with a loop that awaits each Activity.", "In several runs, one page per run.", "In a single run, with all 200,000 Activities in parallel."]}
+  right={2}
+>
+  Each Activity leaves several Events, in sequence or in parallel, and 200,000 go far past 51,200. The page number is the state that goes from one run to the next.
+</Question>
+
+<Question
+  ask="The file waits on `sleep('365 days')` to send the yearly check-up reminder. Halfway through the year, it moves to a new run. What happens to the reminder?"
+  options={["It arrives on its date.", "It arrives if the new run asks for it.", "It arrives at the moment of the change."]}
+  right={2}
+>
+  The Timer belonged to the run that closed. Hand over the date in the argument, and let the new run wait for what is left.
+</Question>
+
+<h2 id="run">Try it on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/continue-as-new">examples/continue-as-new</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+Clone the repository, go to that folder and run `npm install`. Start the server with the threshold at 30 Events, so the change happens in seconds:
+
+```bash
+temporal server start-dev \
+  --dynamic-config-value \
+  limit.historyCount.suggestContinueAsNew=30
+```
+
+1. In another terminal, start the Worker with `node worker.ts`.
+2. In a third one, run `node client.ts`. At the end it shows the file:
+
+```text
+{ owner: 'Bruno', visits: 15 }
+```
+
+3. Run `temporal workflow list`. `device-17` shows up twice: `ContinuedAsNew` and `Running`.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. At the history limit, the service terminates the execution. Continue-As-New closes it first and opens another with the same Workflow Id and a fresh history.
+2. Only the argument reaches the new run. Whatever was in progress stays in the old one.
+3. Change when the service suggests it, and after the handlers finish.
+
+</Stage>

@@ -1,14 +1,26 @@
+import type { MDXContent } from "mdx/types";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { breakable } from "@/components/code";
+import { lines } from "@/components/code-block";
 import { EventHistory } from "@/components/event-history";
-import { Compare, ExampleCode, repairVersions, repairWorkflow } from "@/components/example-code";
-import { Pieces, Roles } from "@/components/pieces";
+import {
+  chargeVersions,
+  Compare,
+  ExampleCode,
+  repairVersions,
+  repairWorkflow,
+} from "@/components/example-code";
+import { Option, Options } from "@/components/options";
+import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Step, Steps } from "@/components/steps";
-import { bodies } from "@/content/bodies";
+import { Table } from "@/components/table";
+import { Moment, Span, Timeline, Track } from "@/components/timeline";
+import { keepUnits, Paragraph } from "@/components/units";
 import type { Slug } from "@/content/lessons";
-import { lessons, readyLessons } from "@/content/path";
+import { lessons } from "@/content/path";
 import { lessonPath, stages, type Stage } from "@/content/stages";
 import { pathTexts } from "@/content/texts";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n";
@@ -16,14 +28,15 @@ import { fill } from "@/i18n/fill";
 import { alternates } from "@/metadata";
 import { ChangeSimulator } from "@/simulator/change";
 import { CrashSimulator } from "@/simulator/crash";
+import { LostAnswerSimulator } from "@/simulator/lost-answer";
 import { repositoryUrl } from "@/site";
 import styles from "./page.module.css";
 
 type Props = PageProps<"/[lang]/learn/[slug]/[[...stage]]">;
 
-// An unwritten lesson has one page. The rest have one per stage.
+// One page per stage of every lesson. Any other one is a 404.
 // Stryker disable next-line all: mutation tests skip prerendering, the only user of this.
-export const generateStaticParams = () => lessons.flatMap(({ slug, ready }) => [{ slug, stage: [] }, ...(ready ? stages.slice(1).map((stage) => ({ slug, stage: [stage] })) : [])]);
+export const generateStaticParams = () => lessons.flatMap(({ slug }) => [{ slug, stage: [] }, ...stages.slice(1).map((stage) => ({ slug, stage: [stage] }))]);
 
 async function load(params: Props["params"]) {
   const { lang, slug, stage } = (await params) as {
@@ -44,8 +57,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// A block has a language, and each of its lines is its own.
+const code = ({ className, children }: { className?: string; children: string }) => (
+  <code className={className}>{className ? lines(children) : breakable(children)}</code>
+);
+
 // What a lesson can use in its MDX, besides plain Markdown.
-const lessonComponents = (t: Dictionary, current: Stage, explanation: string) => ({
+const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanation: string) => ({
   // A lesson is one file. Each page shows the part it is about.
   Stage: ({ name, children }: { name: Stage; children: ReactNode }) => name === current && children,
   ExampleCode,
@@ -60,37 +78,73 @@ const lessonComponents = (t: Dictionary, current: Stage, explanation: string) =>
       explanation={explanation}
     />
   ),
+  LostAnswerSimulator: () => (
+    <LostAnswerSimulator
+      t={{ ...t.simulator, ...t.lostAnswer }}
+      code={chargeVersions}
+      explanation={explanation}
+    />
+  ),
   EventHistory: (props: Omit<ComponentProps<typeof EventHistory>, "t">) => (
     <EventHistory t={t.history} {...props} />
   ),
-  Pieces: () => <Pieces t={t.pieces} />,
-  Roles: () => <Roles t={t.roles} />,
+  Diagram,
+  Programs,
+  Program,
+  Service,
+  Piece,
+  Call,
+  Timeline: (props: Omit<ComponentProps<typeof Timeline>, "t">) => (
+    <Timeline t={t.timeline} {...props} />
+  ),
+  Track: (props: Omit<ComponentProps<typeof Track>, "t">) => <Track t={t.timeline} {...props} />,
+  Span: (props: Omit<ComponentProps<typeof Span>, "t">) => <Span t={t.timeline} {...props} />,
+  Moment: (props: Omit<ComponentProps<typeof Moment>, "t">) => (
+    <Moment t={t.timeline} {...props} />
+  ),
+  Options,
+  Option,
   Steps,
   Step,
   Question: (props: Omit<ComponentProps<typeof Question>, "t">) => (
     <Question t={t.question} {...props} />
   ),
-  Note: ({ children }: { children: ReactNode }) => <div role="note">{children}</div>,
-  Repository: ({ path, children }: { path: string; children: ReactNode }) => (
-    <a href={`${repositoryUrl}/tree/main/${path}`}>{children}</a>
+  Note: ({ children }: { children: ReactNode }) => <div role="note">{keepUnits(children)}</div>,
+  // Another lesson, by its number: a link, so it cannot point at the wrong one.
+  Lesson: ({ to, children }: { to: Slug; children?: ReactNode }) => (
+    <Link href={`/${lang}/${lessonPath(to)}`}>
+      {children ??
+        fill(t.lesson.reference, { number: lessons.find(({ slug }) => slug === to)!.number })}
+    </Link>
   ),
-  // Long lines scroll, so the keyboard has to reach them.
-  pre: (props: ComponentProps<"pre">) => <pre tabIndex={0} {...props} />,
+  // A path breaks where a name does, never inside a word. Every lesson gives it one string.
+  Repository: ({ path, children }: { path: string; children: string }) => (
+    <a href={`${repositoryUrl}/tree/main/${path}`}>{breakable(children)}</a>
+  ),
+  // Words keep each number with its unit. Code keeps its spaces as they are.
+  p: Paragraph,
+  li: ({ children }: { children?: ReactNode }) => <li>{keepUnits(children)}</li>,
+  strong: ({ children }: { children?: ReactNode }) => <strong>{keepUnits(children)}</strong>,
+  em: ({ children }: { children?: ReactNode }) => <em>{keepUnits(children)}</em>,
+  code,
+  // A table knows which of its cells hold nothing but code.
+  Table: ({ children }: { children: ReactNode }) => <Table code={code}>{children}</Table>,
 });
 
 export default async function LessonPage({ params }: Props) {
   const { lang, slug, stage, t, texts } = await load(params);
   const index = lessons.findIndex((lesson) => lesson.slug === slug);
-  const { number, levelId, sources } = lessons[index];
+  const { number, levelId, sources, reviewed, tested } = lessons[index];
   const { title, outcome } = texts.lessons[slug];
-  const lesson = bodies[slug];
-  const Body = lesson?.body[lang];
+  // Each lesson is its own pair of files, so an author touches nothing else.
+  // Stryker disable next-line all: the bundler finds every lesson by this path while it builds.
+  const Body: MDXContent = (await import(`@/content/lessons/${slug}.${lang}.mdx`)).default;
   const position = stages.indexOf(stage);
   const previousStage = stages[position - 1];
   const nextStage = stages[position + 1];
-  // Skips what is not written yet, unless nothing else is ready.
-  const next = lessons.slice(index + 1).find(({ ready }) => ready) ?? lessons[index + 1];
-  const firstReady = readyLessons[0];
+  const next = lessons[index + 1];
+  // The date stands apart from the words around it, to move to the next line whole.
+  const [reviewedBefore, reviewedAfter] = t.lesson.reviewed.split("{date}");
 
   return (
     <main id="content" className={styles.lesson} data-stage={stage}>
@@ -105,92 +159,77 @@ export default async function LessonPage({ params }: Props) {
         </>
       )}
 
-      {Body ? (
-        <>
-          <nav className={styles.stages} aria-label={t.stagesNav}>
-            <ol>
-              {stages.map((name) => (
-                <li key={name}>
-                  <Link
-                    href={`/${lang}/${lessonPath(slug, name)}`}
-                    aria-current={name === stage ? "page" : undefined}
-                  >
-                    {t.stages[name]}
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </nav>
-          <Body components={lessonComponents(t, stage, `/${lang}/${lessonPath(slug, "explanation")}`)} />
-        </>
-      ) : (
-        <p className={styles.unwritten}>{t.lesson.unwritten}</p>
-      )}
+      <nav className={styles.stages} aria-label={t.stagesNav}>
+        <ol>
+          {stages.map((name) => (
+            <li key={name}>
+              <Link
+                href={`/${lang}/${lessonPath(slug, name)}`}
+                aria-current={name === stage ? "page" : undefined}
+              >
+                {t.stages[name]}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <Body
+        components={lessonComponents(lang, t, stage, `/${lang}/${lessonPath(slug, "explanation")}`)}
+      />
 
-      {(stage === "recap" || !lesson) && (
+      {stage === "recap" && (
         <>
-          <h2 id="sources">{lesson ? t.lesson.sources : t.lesson.learnToday}</h2>
+          <h2 id="sources">{t.lesson.sources}</h2>
           <ul>
             {sources.map((source) => (
               <li key={source}>
-                <a href={`https://docs.temporal.io/${source}`}>docs.temporal.io/{source}</a>
+                <a href={`https://docs.temporal.io/${source}`}>
+                  {breakable(`docs.temporal.io/${source}`)}
+                </a>
               </li>
             ))}
           </ul>
+          <p className={styles.tested}>
+            {tested && `${t.lesson.tested} `}
+            {reviewedBefore}
+            <span>
+              {new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(
+                new Date(reviewed),
+              )}
+            </span>
+            {reviewedAfter}{" "}
+            <a
+              href={`${repositoryUrl}/issues/new?title=${encodeURIComponent(`${number} (${lang}): `)}`}
+            >
+              {t.lesson.report}
+            </a>
+          </p>
         </>
-      )}
-      {lesson && stage === "recap" && (
-        <p className={styles.tested}>
-          {lesson.tested && `${t.lesson.tested} `}
-          {fill(t.lesson.reviewed, {
-            date: new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(
-              new Date(lesson.reviewed),
-            ),
-          })}{" "}
-          <a
-            href={`${repositoryUrl}/issues/new?title=${encodeURIComponent(`${number} (${lang}): `)}`}
-          >
-            {t.lesson.report}
-          </a>
-        </p>
       )}
 
       <nav className={styles.following} aria-label={t.lesson.following}>
-        {lesson ? (
-          <>
-            {nextStage && (
-              <Link className={styles.forward} href={`/${lang}/${lessonPath(slug, nextStage)}`}>
-                {t.goTo[position]}
-              </Link>
-            )}
-            {!nextStage && next.ready && (
-              <Link className={styles.forward} href={`/${lang}/${lessonPath(next.slug)}`}>
-                {fill(t.lesson.next, { number: next.number, title: texts.lessons[next.slug].title })}
-              </Link>
-            )}
-            {!nextStage && !next.ready && (
-              <p>
-                {fill(t.lesson.nextUnwritten, {
-                  number: next.number,
-                  title: texts.lessons[next.slug].title,
-                })}
-              </p>
-            )}
-            {previousStage && (
-              <Link href={`/${lang}/${lessonPath(slug, previousStage)}`}>
-                {t.backTo[position - 1]}
-              </Link>
-            )}
-          </>
-        ) : (
-          <p>
-            {t.lesson.readNow}:{" "}
-            <Link href={`/${lang}/${lessonPath(firstReady.slug)}`}>
-              {texts.lessons[firstReady.slug].title}
-            </Link>
-          </p>
+        {nextStage && (
+          <Link className={styles.forward} href={`/${lang}/${lessonPath(slug, nextStage)}`}>
+            {t.goTo[position]}
+          </Link>
         )}
-        {!nextStage || !lesson ? <Link href={`/${lang}/path/`}>{t.lesson.backToPath}</Link> : null}
+        {!nextStage &&
+          (next ? (
+            <Link className={styles.forward} href={`/${lang}/${lessonPath(next.slug)}`}>
+              {fill(t.lesson.next, { number: next.number, title: texts.lessons[next.slug].title })}
+            </Link>
+          ) : (
+            <p>{t.lesson.last}</p>
+          ))}
+        {/* The ways back go together, beside the button or under it. */}
+        {previousStage && (
+          <div className={styles.back}>
+            <Link href={`/${lang}/${lessonPath(slug, previousStage)}`}>
+              {t.backTo[position - 1]}
+            </Link>
+            {!nextStage && <Link href={`/${lang}/path/`}>{t.lesson.backToPath}</Link>}
+          </div>
+        )}
       </nav>
     </main>
   );

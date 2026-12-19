@@ -1,0 +1,56 @@
+/* A line of a block, in its own box. It breaks at a space, and between two of
+   its pieces only when nothing else can. What does not fit goes on below, four
+   characters further in than the line starts, three on a phone. Less when the
+   longest name that may go down would not fit there whole, but always at least
+   one character in. The pixel is room for rounding. */
+.line {
+  --hang: 4;
+  display: block;
+  overflow-wrap: anywhere;
+  text-indent: max(
+      (var(--indent) + 1) * 1ch,
+      min((var(--indent) + var(--hang)) * 1ch, 100% - var(--longest) * 1ch - 1px)
+    )
+    hanging;
+  white-space: pre-wrap;
+}
+
+.line span {
+  white-space: pre;
+}
+
+/* The space a piece starts with collapses, and is no place to break. */
+.line > span > span {
+  white-space: nowrap;
+}
+
+/* In an option the code of a block of Markdown, whose code has a language, is
+   smaller than its block, and its lines must still be as far apart as the size
+   of the block asks. An empty piece at that size does it. It is in the font of
+   the code: in another font its ascent would make the line taller, by as much
+   as that font differs from one system to another. */
+@property --block-font-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+:global(pre) {
+  --block-font-size: 1em;
+}
+
+:global(pre) > code[class] > .line::before {
+  content: "";
+  font-size: var(--block-font-size);
+}
+
+/* A long string breaks between its pieces. */
+.line .string {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 52rem) {
+  .line {
+    --hang: 3;
+  }
+}

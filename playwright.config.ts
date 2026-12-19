@@ -6,16 +6,62 @@ import { defineConfig, devices } from "@playwright/test";
 const mutation = process.env.MUTATION === "1";
 const mutant = process.env.__STRYKER_ACTIVE_MUTANT__;
 // Browsers block some ports below 10081, and systems hand out those above 32767.
-const port = mutant ? 20000 + Number(mutant) : 3210;
+// Two mutation runs on one machine need MUTANT_PORTS to tell their servers apart.
+// The first pass, with no mutant, takes the port below them.
+const port = mutation
+  ? Number(process.env.MUTANT_PORTS ?? 20000) + Number(mutant ?? -1)
+  : Number(process.env.PORT ?? 3210);
 
-// Starts with the tests most likely to notice the mutant, to finish sooner.
-const inSimulator =
+// Each part of src/, and the specs that know it best. The first match wins. A
+// wrong entry costs time, never a detection: every test still runs.
+const specs = [
+  ["simulator/change", "change.spec.ts"],
+  ["simulator/lost-answer", "idempotency.spec.ts"],
+  // The other two simulators are built on these files.
+  ["simulator/", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],
+  ["components/timeline", "visuals.spec.ts"],
+  ["components/pieces", "visuals.spec.ts"],
+  ["components/options", "visuals.spec.ts"],
+  ["components/header", "base.spec.ts"],
+  ["components/footer", "base.spec.ts"],
+  ["app/[lang]/layout", "base.spec.ts"],
+  ["app/global-not-found", "base.spec.ts"],
+  ["metadata", "base.spec.ts"],
+  ["site", "base.spec.ts"],
+  ["i18n/", "base.spec.ts"],
+  ["app/[lang]/page", "base.spec.ts"],
+  ["components/code-block", "code.spec.ts", "lessons.spec.ts"],
+  ["components/example-code", "code.spec.ts", "lessons.spec.ts"],
+  ["components/", "lessons.spec.ts"],
+  ["content/", "lessons.spec.ts"],
+  ["app/", "lessons.spec.ts"],
+];
+// After those specs, the others: the quick ones that look at many pages first,
+// the simulators last. Then any spec this list does not name.
+const rest = [
+  "visuals.spec.ts",
+  "code.spec.ts",
+  "lessons.spec.ts",
+  "base.spec.ts",
+  "simulator.spec.ts",
+  "change.spec.ts",
+  "idempotency.spec.ts",
+];
+// The tests that repeat once per lesson take most of the time: always last.
+const perLesson =
+  / (\d+\.\d+ is accessible and fits|\d+\.\d+ shows its code whole|\S+ has questions with one right answer|the recap of \d+\.\d+ says)/;
+// The file that holds the mutant, to start with the tests most likely to
+// notice it and finish sooner.
+const mutated =
   mutant &&
-  readdirSync("src/simulator").some(
+  readdirSync("src", { recursive: true, encoding: "utf8" }).find(
     (file) =>
-      /\.tsx?$/.test(file) && readFileSync(`src/simulator/${file}`, "utf8").includes(`("${mutant}")`),
+      /\.tsx?$/.test(file) &&
+      readFileSync(`src/${file}`, "utf8").includes(`stryMutAct_9fa48("${mutant}")`),
   );
-const simulator = "simulator.spec.ts";
+const [, ...first] = (mutated && specs.find(([part]) => mutated.startsWith(part))) || [];
+// A file that the table does not name runs the suite in its usual order.
+const order = first.length ? [...first, ...rest.filter((spec) => !first.includes(spec))] : [];
 
 // Runs against the production build: `pnpm build` first.
 // Set BASE_URL to test a deployment instead.
@@ -23,13 +69,25 @@ export default defineConfig({
   testDir: "tests",
   outputDir: `test-results/${port}`,
   fullyParallel: true,
+  // When the network of the machine changes, as on a PC that has just started,
+  // the browser drops what it is loading. Only that failure is tried again, once,
+  // after the tests still to run in its project: by then the network has usually
+  // had time to settle.
+  retries: [{ count: 1, condition: /net::ERR_NETWORK_CHANGED/ }],
+  retryStrategy: "deferred",
   workers: mutation ? 1 : undefined,
   timeout: mutation ? 15_000 : undefined,
   expect: { timeout: mutation ? 2_000 : undefined },
-  projects: inSimulator
+  projects: mutation
     ? [
-        { name: "simulator", testMatch: simulator },
-        { name: "rest", testIgnore: simulator, dependencies: ["simulator"] },
+        ...order.map((spec, index) => ({
+          name: spec,
+          testMatch: spec,
+          grepInvert: perLesson,
+          dependencies: order.slice(index - 1, index),
+        })),
+        { name: "rest", testIgnore: order, grepInvert: perLesson, dependencies: order.slice(-1) },
+        { name: "each lesson", grep: perLesson, dependencies: ["rest"] },
       ]
     : [{ name: "all" }],
   forbidOnly: !!process.env.CI,
@@ -38,6 +96,11 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     // Locally, use the installed Chrome instead of downloading a test browser.
     channel: process.env.CI ? undefined : "chrome",
+    // The test browser of the CI is a headless shell on Linux. Left alone it
+    // hints its fonts in full, which gives every letter a whole number of
+    // pixels: a line would break elsewhere than in a browser with a window,
+    // which does not round them. Chrome itself ignores the switch.
+    launchOptions: { args: ["--font-render-hinting=none"] },
     baseURL: process.env.BASE_URL ?? `http://localhost:${port}`,
     trace: mutation ? "off" : "retain-on-failure",
   },

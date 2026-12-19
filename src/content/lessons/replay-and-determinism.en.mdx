@@ -6,13 +6,13 @@ A repair can take weeks. Meanwhile, the shop deploys new versions of this code:
 
 <ExampleCode file="replay-and-determinism/workflows.ts" only="repairWorkflow" />
 
-In lesson 0.2 you saw **replay**: when a Worker picks up a repair, it runs the function from the first line and takes the results from the history. For that, the code has to match what already happened.
+In <Lesson to="durable-execution" /> you saw **replay**: when a Worker picks up a repair, it runs the function from the first line and takes the results from the history. For that, the code has to match what already happened.
 
 <h2 id="compare">How they are compared</h2>
 
 Each step of the Workflow leaves an Event when it is asked for:
 
-<table>
+<Table>
   <caption>What each line leaves in the history</caption>
   <thead>
     <tr>
@@ -22,19 +22,19 @@ Each step of the Workflow leaves an Event when it is asked for:
   </thead>
   <tbody>
     <tr>
-      <th scope="row"><code>await createQuote(id)</code></th>
-      <td>Activity<wbr />Task<wbr />Scheduled, for <code>createQuote</code></td>
+      <th scope="row">`await createQuote(id)`</th>
+      <td>`ActivityTaskScheduled`, for `createQuote`</td>
     </tr>
     <tr>
-      <th scope="row"><code>await sleep('3 days')</code></th>
-      <td>TimerStarted</td>
+      <th scope="row">`await sleep('3 days')`</th>
+      <td>`TimerStarted`</td>
     </tr>
     <tr>
-      <th scope="row"><code>await remindCustomer(id, quote)</code></th>
-      <td>Activity<wbr />Task<wbr />Scheduled, for <code>remind<wbr />Customer</code></td>
+      <th scope="row">`await remindCustomer(id, quote)`</th>
+      <td>`ActivityTaskScheduled`, for `remindCustomer`</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 In a replay, each step the code asks for is compared with the next step in the history. There are three cases:
 
@@ -62,7 +62,7 @@ Repair 17 is in the middle of its 3-day wait. Deploy a change, predict whether i
 
 Replay compares which step the code asks for, and in which place. It does not compare how long a wait lasts or what data an Activity receives:
 
-<table>
+<Table>
   <caption>Changes with a repair in the middle of its wait</caption>
   <thead>
     <tr>
@@ -84,7 +84,7 @@ Replay compares which step the code asks for, and in which place. It does not co
       <td>Yes</td>
     </tr>
     <tr>
-      <th scope="row">Call another Activity instead of <code>createQuote</code></th>
+      <th scope="row">Call another Activity instead of `createQuote`</th>
       <td>Yes</td>
     </tr>
     <tr>
@@ -104,7 +104,7 @@ Replay compares which step the code asks for, and in which place. It does not co
       <td>No</td>
     </tr>
   </tbody>
-</table>
+</Table>
 
 What was already asked for does not change. That is why a longer wait breaks nothing, and does not extend the one that was running either.
 
@@ -112,7 +112,7 @@ What was already asked for does not change. That is why a longer wait breaks not
 
 Adding a step after the wait is safe for repair 17, because its history has not reached that place yet. Another repair that already reminded the customer has `remindCustomer` in that place, and it breaks.
 
-Before you deploy, this is the question: **has any open execution already gone past the place I am changing?**
+Before you deploy, this is the question: **has any open execution already reached the place I am changing?**
 
 <h2 id="error">What happens when it does not match</h2>
 
@@ -126,14 +126,15 @@ HistoryEvent(id: 11, TimerStarted)
 
 - **The repair does not fail: it gets stuck.** It is still open, and the service repeats the attempt again and again.
 - **Nothing is lost.** With the previous code back, it goes on from where it was.
-- **The error comes late.** It does not appear when you deploy, but when a Worker picks up each repair. In the practice, three days went by.
+- **The error comes late.** It does not appear when you deploy, but when a Worker picks up each repair. In the simulator, three days went by.
 
 <Note>In TypeScript, `Date.now()` and `Math.random()` do not break replay: inside a Workflow, the SDK replaces them with versions that repeat the same values in every replay. Do not count on that in other languages.</Note>
 
 <h2 id="production">In production</h2>
 
-- **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. Lesson 4.2 is about doing it in CI.
-- **If the change breaks, separate the executions.** With **patching**, the open ones keep the steps they had and the new ones use the current steps. Lesson 4.3 is about it.
+- **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. <Lesson to="replay-in-ci">Lesson 4.2</Lesson> is about doing it in CI.
+- **If the change breaks, separate the executions.** The documentation recommends **Worker Versioning** as the default: it can keep each execution on the Worker version where it started (<Lesson to="worker-versioning" />). If you cannot yet run two versions of the Worker at once, or an open execution has to move to the new code, use **patching**: open executions that already went past that point keep the old steps, and the rest use the new ones (<Lesson to="patching" />).
+- **Pass a single object as the argument.** Replay does not compare data, but your new code gets the arguments already in the history of each open execution, in their old shape. With an object, you add an optional field without breaking them: the documentation recommends it for Workflows and Activities. Most examples in this course pass separate values, to stay short.
 - **Set an alert.** A stuck execution shows as open, like a healthy one. The metric `temporal_workflow_task_execution_failed`, with `failure_reason=NonDeterminismError`, tells them apart.
 
 </Stage>
@@ -143,7 +144,7 @@ HistoryEvent(id: 11, TimerStarted)
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="You deploy a change on Monday and all looks well. On Thursday, several repairs get stuck. Why not until Thursday?"
+  ask="You deploy a change on Monday and all looks well. On Thursday, several repairs get stuck. Why on Thursday and not on Monday?"
   options={["Because a Worker picked them up on Thursday.", "Because the new code takes time to reach the service.", "Because the service checks for changes every three days."]}
   right={1}
 >
@@ -168,7 +169,7 @@ HistoryEvent(id: 11, TimerStarted)
 
 <h2 id="run">Break a repair on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/replay-and-determinism">examples/replay-and-determinism</Repository>, in the repository of this site. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/replay-and-determinism">examples/replay-and-determinism</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.
@@ -183,7 +184,7 @@ Undo the change and try another one, such as `'5 days'`. If it is safe, you will
 <h2 id="takeaway">Takeaways</h2>
 
 1. The code must ask for the same steps, in the same order, as the ones already in the history.
-2. A change is dangerous if any open execution has already gone past that place.
+2. Changing which step the code asks for at one place is dangerous if any open execution has already reached it.
 3. The error appears when a Worker picks up the execution, not when you deploy. Test it first with a history.
 
 </Stage>

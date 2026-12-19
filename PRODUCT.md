@@ -30,7 +30,7 @@ The reader chooses when the Worker dies, predicts what happens and checks it aga
 
 ## Capabilities and Constraints
 
-- First release: the full path of 35 lessons visible, 12 of them finished.
+- First release: the full path of 35 lessons, in both languages.
 - Spanish (neutral, "tú") and English launch together. Temporal terms and all code identifiers stay in English.
 - TypeScript examples only, tested against a stated SDK version.
 - Everything is readable without an account. Signing in with Google is optional and syncs progress.

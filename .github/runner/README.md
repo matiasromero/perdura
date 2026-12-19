@@ -37,4 +37,4 @@ systemctl status ci-runner-perdura.service
 journalctl -u ci-runner-perdura.service -n 80 --no-pager
 ```
 
-Con la PC apagada, los trabajos quedan en cola.
+Con la PC apagada, los trabajos quedan en cola. Un trabajo que esperaba arranca apenas prende la PC, mientras su red todavía cambia: un test que falla porque el navegador dice `net::ERR_NETWORK_CHANGED` se prueba una vez más, después de los demás (ver el [README](../../README.md)). Si lo que falla es un paso anterior a los tests, como bajar el código o las dependencias, hay que volver a correr el trabajo.
