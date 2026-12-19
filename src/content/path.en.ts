@@ -14,7 +14,7 @@ export const pathEn: PathText = {
     "half-finished-process": {
       title: "The process that dies halfway",
       summary: "Coordinating several steps means saving how far each one got.",
-      outcome: "recognise what is lost when a multi-step process is cut short.",
+      outcome: "recognize what is lost when a multi-step process is cut short.",
     },
     "durable-execution": {
       title: "Durable Execution on one screen",
@@ -53,12 +53,12 @@ export const pathEn: PathText = {
     },
     "replay-and-determinism": {
       title: "Replay and determinism",
-      summary: "The code must ask for the same steps in the same order.",
+      summary: "The code must ask, in the same order, for the steps already in the history.",
       outcome: "spot a change that would break a running execution.",
     },
     timeouts: {
       title: "Timeouts answer different questions",
-      summary: "Each timeout detects one kind of problem.",
+      summary: "Each timeout limits a different wait.",
       outcome: "choose the timeout that matches each failure.",
     },
     retries: {
@@ -73,7 +73,7 @@ export const pathEn: PathText = {
     },
     heartbeat: {
       title: "Heartbeat: long work with signs of life",
-      summary: "A Heartbeat detects crashes early and saves progress.",
+      summary: "With its timeout, a Heartbeat detects crashes early; with an argument, it saves progress.",
       outcome: "resume a long task from where it stopped.",
     },
     saga: {
@@ -92,8 +92,8 @@ export const pathEn: PathText = {
       outcome: "communicate with a running Workflow.",
     },
     "cancel-or-terminate": {
-      title: "Cancelling is not terminating",
-      summary: "Cancelling lets the code clean up; terminating closes it without warning.",
+      title: "Canceling is not terminating",
+      summary: "Canceling lets the code clean up; terminating closes it without warning.",
       outcome: "stop an execution without leaving effects half done.",
     },
     schedules: {
@@ -123,8 +123,8 @@ export const pathEn: PathText = {
     },
     patching: {
       title: "Patching: two paths in one codebase",
-      summary: "A patch separates old and new executions, and is removed later.",
-      outcome: "change a Workflow without affecting the ones already started.",
+      summary: "A patch separates executions that already went past a point from those that did not, and is removed later.",
+      outcome: "change a Workflow without breaking the executions already open.",
     },
     "worker-versioning": {
       title: "Worker Versioning",
@@ -158,7 +158,7 @@ export const pathEn: PathText = {
     },
     bottlenecks: {
       title: "Where the bottleneck is",
-      summary: "Slots, pollers, cache and resources fail in different ways.",
+      summary: "Pollers, slots, machine or supplier: the delay sits in the narrowest link.",
       outcome: "know whether to add Workers or change their configuration.",
     },
     "data-size-and-privacy": {
@@ -178,7 +178,7 @@ export const pathEn: PathText = {
     },
     volume: {
       title: "Volume without overwhelming anyone",
-      summary: "Protect the provider and each customer, as well as the Worker.",
+      summary: "Protect the supplier and each customer, as well as the Worker.",
       outcome: "share capacity when demand exceeds what is available.",
     },
     "architecture-review": {

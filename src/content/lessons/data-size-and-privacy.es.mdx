@@ -1,0 +1,191 @@
+<Stage name="idea">
+
+<h2 id="unlock-code">El código del teléfono quedó en el historial</h2>
+
+Una clienta deja su teléfono y el código que lo desbloquea, para que el técnico pueda probarlo. El mostrador inicia la reparación con ese código como dato del Workflow. Días después, alguien que solo despacha envíos abre la reparación en la Web UI y ve el código. El CLI lo muestra en el primer Event:
+
+```text
+--------------- [1] WorkflowExecutionStarted ---------------
+input[0].device: phone
+input[0].unlockCode: 4321
+workflowId: repair-16
+```
+
+No lo filtró el Worker: lo mandó el Client al iniciar la ejecución, y el servicio lo guardó. **Todo lo que un Workflow recibe, devuelve o le pasa a una Activity queda en el historial**: ocupa lugar, dura hasta después de cerrar la reparación, y lo lee cualquiera con acceso al Namespace.
+
+<h2 id="encrypt">Cifrado antes de salir de tu proceso</h2>
+
+Un **Payload Codec** es un par de funciones tuyas, `encode` y `decode`, que el SDK aplica a cada valor al enviarlo al servicio y al recibirlo. Una reparación idéntica, con un codec que cifra con AES-GCM de `node:crypto`:
+
+```text
+--------------- [1] WorkflowExecutionStarted ---------------
+input.payloads[0].data: NxsiCfhI6iEe9Ytbh7hG/5d7vcNgseECxBB/bREQ…
+input.payloads[0].metadata.encoding: YmluYXJ5L2VuY3J5cHRlZA==
+input.payloads[0].metadata.encryption-key-id: a2V5LTE=
+workflowId: repair-17
+```
+
+El servicio guarda bytes que no puede leer. La metadata dice, en base64, `binary/encrypted` y `key-1`: cómo se cifró y el nombre de la clave, no la clave.
+
+**Lo que entra en el historial, cífralo en tu proceso o no lo pongas ahí.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="predict">Con el codec, ¿qué sigue legible?</h2>
+
+`repair-17` se ejecutó con el codec en el Client y el Worker. Su Activity falla en el primer intento y funciona en el segundo:
+
+<ExampleCode file="data-size-and-privacy/activities.ts" />
+
+El Client le puso el Search Attribute `CustomerId` con el valor `c-2291`. Alguien sin la clave abre el historial. ¿Qué ve?
+
+<Question
+  ask="1. ¿Qué ve del error del primer intento?"
+  options={["El mensaje: `The phone rejected the code 4321`.", "Nada: un intento fallido no deja su propio Event.", "Bytes: el codec cifra todo lo que sale del Worker."]}
+  right={1}
+>
+  Un intento fallido no deja su propio Event, pero el `ActivityTaskStarted` del siguiente guarda su error en texto plano. El codec solo cifra Payloads, y un mensaje de error no lo es.
+</Question>
+
+<Question
+  ask="2. ¿Qué ve del resultado de `testDevice`?"
+  options={["Nada: el resultado se queda en el Worker.", "El texto: lo devolvió el Worker, no el Client.", "Bytes: el Worker lo cifra antes de informarlo."]}
+  right={3}
+>
+  El servicio guarda el resultado en `ActivityTaskCompleted`. Cada proceso con el codec cifra lo que envía.
+</Question>
+
+<Question
+  ask="3. ¿Y el valor de `CustomerId`?"
+  options={["Bytes: lo envió el Client, que tiene el codec.", "`c-2291`: no pasa por el codec.", "Nada: el servicio lo guarda solo en su índice."]}
+  right={2}
+>
+  El Event 1 lo guarda sin cifrar, al lado de la entrada cifrada: el servicio lo necesita legible para buscar con `CustomerId = 'c-2291'`.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="values">El codec cifra valores, no nombres</h2>
+
+Los Events 6 y 7 de `repair-17`:
+
+```text
+--------------- [6] ActivityTaskStarted ---------------
+attempt: 2
+lastFailure.message: The phone rejected the code 4321
+lastFailure.stackTrace: Error: The phone rejected the code 4321
+--------------- [7] ActivityTaskCompleted ---------------
+result.payloads[0].data: RacUH3Ifn79PVH34uZmC8+7H+GXswODi07aZd0o…
+result.payloads[0].metadata.encoding: YmluYXJ5L2VuY3J5cHRlZA==
+```
+
+El codec transforma los **Payloads**, como Temporal llama a esos valores: entradas y resultados de Workflows, Activities, Signals, Updates y Queries (estas no se guardan). Queda legible lo que el servicio usa para repartir y buscar (ids, nombres, Task Queue, Search Attributes) y el mensaje de los errores. **No pongas datos de una persona en un Id, un nombre ni un Search Attribute.** Los errores se cifran solo si lo pides, con `encodeCommonAttributes: true`.
+
+<h2 id="where">El codec va en el Client y en el Worker</h2>
+
+<Diagram>
+  <Programs>
+    <Program name="Client">
+      Tiene la clave. Cifra la entrada.
+      <Call>“Empieza la reparación 17 con estos bytes.”</Call>
+    </Program>
+    <Program name="Worker">
+      Tiene la clave. Descifra lo que recibe y cifra lo que devuelve.
+    </Program>
+  </Programs>
+  <Service name="Temporal Service">
+    Guarda y reparte bytes. No tiene la clave.
+    <Piece name="Event History">Valores cifrados. Ids, nombres, Search Attributes y errores, legibles.</Piece>
+  </Service>
+</Diagram>
+
+Con el codec solo en el Client, la Workflow Task falló con `Unknown encoding: binary/encrypted`, y la reparación esperó a un Worker con el codec.
+
+Cada valor lleva el nombre de su clave:
+
+<ExampleCode file="data-size-and-privacy/codec.ts" only="encrypt" />
+
+Al cambiar de clave, conserva las viejas mientras las usen historiales: un Worker sin `key-1` dejó atascada una reparación con `Cannot decrypt this payload`.
+
+Con el codec, la Web UI muestra bytes. Un **Codec Server** tuyo los descifra: comprueba quién pide y, con el header `X-Namespace`, si puede leer ese Namespace.
+
+<h2 id="size">Lo que pesa tiene un límite</h2>
+
+Los límites por defecto:
+
+- **2 MB por llamada:** todos los argumentos de un inicio juntos, o el resultado de una Activity. Un argumento de 3 MB hizo fallar el inicio con `Blob data size exceeds limit`, y también dos de 1,2 MB.
+- **4 MB por Workflow Task:** suman los Payloads de su respuesta, como los de varias Activities pedidas a la vez. Al pasarlo, el servicio terminó la ejecución.
+- **50 MB o 51.200 Events por historial** (<Lesson to="read-an-event-history" />). Al pasarlo, el servicio termina la ejecución.
+
+Una foto del teléfono, tomada al recibirlo, va a tu almacenamiento de objetos, y el Workflow lleva su dirección. External Storage (Public Preview) lo hace por ti, pero no borra esos objetos.
+
+<h2 id="retention">Cuánto dura y cómo se borra</h2>
+
+Un historial dura lo que la ejecución abierta, más el Retention Period del Namespace: 24 horas en el servidor de desarrollo, 30 días por defecto en Temporal Cloud. No se edita: para borrar los datos de una persona, borras sus ejecuciones y sus copias archivadas o exportadas. `temporal workflow delete --query "CustomerId = 'c-2291'"` borró todas las suyas.
+
+**La mejor protección es no guardarlo:** pasa un id, y que la Activity busque el código.
+
+<h2 id="production">En producción</h2>
+
+- **Cifra desde el primer día.** Si lo activas después, los historiales viejos siguen en claro hasta que se borran.
+- **Comprime antes de cifrar.** Lo cifrado ya no se puede comprimir: en `payloadCodecs`, la compresión va primero.
+- **Prueba el replay con el codec.** Sin él, el replay de una reparación cifrada falló (<Lesson to="replay-in-ci" />).
+- **Sin tocar el código,** Temporal Proxy (Public Preview) cifra entre tus procesos y el servicio.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="El codec comprime y después cifra un informe de diagnóstico de 3 MB, que queda en 640 KB. ¿Qué pasa al iniciar?"
+  options={["El servicio rechaza el inicio: el informe pesa 3 MB.", "Empieza: el servicio mide lo que sale del codec.", "Falla después: el Worker recibe los 3 MB."]}
+  right={2}
+>
+  En esta prueba, el informe comprimido entró y el Worker leyó los 3 MB. Una foto de 3 MB casi no se comprime: no entra.
+</Question>
+
+<Question
+  ask="Un script viejo, sin el codec, inicia una reparación. El Worker sí tiene el codec. ¿Qué muestra el primer Event a alguien sin la clave?"
+  options={["El código: el Client lo envió sin cifrar.", "Bytes: el Worker cifra la entrada al recibirla.", "Un error: el Worker no puede leer la entrada."]}
+  right={1}
+>
+  Cada proceso cifra solo lo que envía, y este codec acepta lo que llega sin cifrar. El primer Event mostró `unlockCode: 4321`.
+</Question>
+
+<h2 id="run">Mira el historial en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/data-size-and-privacy">examples/data-size-and-privacy</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con `temporal server start-dev --search-attribute CustomerId=Keyword`.
+2. En otra terminal, inicia un Worker sin codec: `node worker.ts plain`.
+3. En una tercera, ejecuta `node client.ts plain` y después `temporal workflow show -w repair-16 --detailed`. El Event 1 muestra `input[0].unlockCode: 4321`.
+4. Detén el Worker e inícialo con el codec: `node worker.ts`.
+5. Ejecuta `node client.ts` y después `temporal workflow show -w repair-17 --detailed`. Los datos son bytes, pero el Event 6 muestra el error con el código.
+
+<h2 id="extend">Cifra también los errores</h2>
+
+En `codec.ts`, agrega `failureConverterPath` a `dataConverter`. Carga `failure-converter.ts`, que activa `encodeCommonAttributes`:
+
+```ts
+export const dataConverter = {
+  payloadCodecs: [codec],
+  failureConverterPath:
+    `${import.meta.dirname}/failure-converter.ts`,
+};
+```
+
+Reinicia el Worker y repite el paso 5. El Event 6 dice ahora `lastFailure.message: Encoded failure`.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. Lo que un Workflow recibe, devuelve o le pasa a una Activity queda en el historial: pesa, dura y lo lee quien tenga acceso.
+2. Un Payload Codec lo cifra en tu Client y en tu Worker. Los ids, los nombres, los Search Attributes y, por defecto, los errores quedan legibles.
+3. Lo más seguro es no guardarlo: pasa un id, y que la Activity busque el dato.
+
+</Stage>

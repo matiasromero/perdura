@@ -1,0 +1,7 @@
+# Its own project, apart from the site and from examples/typescript.
+packages: []
+# They only check or speed up binaries that come already built.
+ignoredBuiltDependencies:
+  - '@swc/core'
+  - esbuild
+  - protobufjs

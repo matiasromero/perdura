@@ -2,8 +2,8 @@
 
 Sitio web independiente para aprender Temporal.io, de cero a producción, con ejemplos que se pueden romper.
 
-- **Estado:** borrador para aprobar
-- **Fecha:** 2026-12-16
+- **Estado:** en construcción. Las 35 lecciones están escritas; faltan la referencia, la búsqueda, las cuentas y el lanzamiento (sección 12)
+- **Fecha:** 2026-12-18
 - **Detalle y fuentes:** [docs/research/](docs/research/). Si un informe contradice este documento, vale este documento. En particular, el informe de UX recomendaba Astro y rechazaba las cuentas; las dos cosas cambiaron después.
 
 ## 1. Resumen
@@ -16,12 +16,12 @@ Un desarrollador backend entiende Temporal cuando ve que un Worker muere, otro v
 | Audiencia | Desarrolladores backend que no conocen Temporal, pero ya usan APIs, colas o cron |
 | Idiomas | Español neutro (tú) e inglés desde el lanzamiento. Términos de Temporal y código en inglés |
 | Código | Solo TypeScript |
-| Alcance de la v1 | Camino completo de 35 lecciones visible, 12 terminadas |
+| Alcance de la v1 | Camino completo de 35 lecciones, en los dos idiomas |
 | Cuentas | Opcionales, con Google. Todo se lee sin cuenta |
 | Diseño | Dirección C, "La línea". Solo modo claro |
 | Stack | Next.js, MDX, Better Auth, Neon Postgres, Vercel |
 | Repositorio | `perdura`, público. Código MIT, lecciones CC BY 4.0 |
-| Dirección web | Subdominio gratuito de `vercel.app` |
+| Dirección web | `perdura-learn.vercel.app`, un subdominio gratuito |
 
 ## 2. Problema y oportunidad
 
@@ -34,12 +34,15 @@ Un desarrollador backend entiende Temporal cuando ve que un Worker muere, otro v
 
 ## 3. Objetivos
 
-Al terminar las lecciones de la v1, la persona puede:
+Al terminar el camino, la persona puede:
 
 1. Explicar dónde vive el estado cuando un proceso muere y qué se vuelve a ejecutar.
 2. Escribir un Workflow con Activities que se pueden reintentar sin duplicar su efecto.
 3. Elegir timeouts, reintentos y compensaciones con criterio.
-4. Definir las primeras alertas de un sistema con Temporal.
+4. Modelar esperas de días, mensajes de personas y procesos sin final.
+5. Cambiar el código con ejecuciones abiertas y volver de un mal despliegue.
+6. Operar un sistema con Temporal: Workers, alertas, búsqueda de una ejecución, cuellos de botella y datos.
+7. Revisar una arquitectura con varios equipos y defender sus decisiones.
 
 **Fuera de alcance en la v1:** ejecutar código en el navegador, tutor de IA, comentarios, certificados, puntos o rachas, otros SDKs, otros proveedores de login, modo oscuro, aplicación móvil y pagos.
 
@@ -47,47 +50,70 @@ Al terminar las lecciones de la v1, la persona puede:
 
 Siete niveles, 35 lecciones y unas 27,5 horas. Las horas son una estimación sin probar con alumnos, y no se publican hasta medirlas.
 
-| Nivel | La persona puede | Lecciones | Listas en la v1 |
+| Nivel | La persona puede | Lecciones |
+|---|---|---|
+| 0. Orientarse | Decidir si un problema necesita Temporal | 4 |
+| 1. Construir | Ejecutar un Workflow y explicar qué hizo | 4 |
+| 2. Resistir | Soportar fallos sin duplicar efectos | 6 |
+| 3. Esperar | Modelar procesos de días, con personas y mensajes | 6 |
+| 4. Cambiar | Modificar código con ejecuciones en curso | 5 |
+| 5. Operar | Desplegar, monitorear y recuperar en producción | 6 |
+| 6. Diseñar | Definir la arquitectura para varios equipos | 4 |
+
+Cada nivel va a cerrar con un ejercicio y una prueba de salida, que se muestran como "nivel completado", nunca como certificación. Todavía no se publicó ninguno.
+
+### Las 35 lecciones
+
+| # | Lección | Idea única | Qué muestra |
 |---|---|---|---|
-| 0. Orientarse | Decidir si un problema necesita Temporal | 4 | 3 |
-| 1. Construir | Ejecutar un Workflow y explicar qué hizo | 4 | 3 |
-| 2. Resistir | Soportar fallos sin duplicar efectos | 6 | 5 |
-| 3. Esperar | Modelar procesos de días, con personas y mensajes | 6 | 0 |
-| 4. Cambiar | Modificar código con ejecuciones en curso | 5 | 0 |
-| 5. Operar | Desplegar, monitorear y recuperar en producción | 6 | 1 |
-| 6. Diseñar | Definir la arquitectura para varios equipos | 4 | 0 |
+| 0.1 | El proceso que se cae a la mitad | Coordinar varios pasos obliga a guardar en qué punto quedó cada uno. | Pasos |
+| 0.2 | Durable Execution en una pantalla | El código continúa porque su progreso quedó registrado fuera del proceso. | Simulador A, Línea de tiempo, Diagrama |
+| 0.3 | Quién hace qué | El Client pide, el Temporal Service registra y reparte, el Worker ejecuta. | Diagrama, Código |
+| 0.4 | Cuándo no usar Temporal | La herramienta depende de los pasos, la espera y el costo de perder el estado. | Texto |
+| 1.1 | Tu primer Workflow | Un servidor local, un Worker y un Client alcanzan para empezar. | Código |
+| 1.2 | El Workflow decide, la Activity actúa | Separar la coordinación de los efectos define todo el diseño. | Comparación, Código |
+| 1.3 | Leer un Event History | Cada paso deja un rastro que permite explicar la ejecución. | Historial grabado, Código |
+| 1.4 | Workflow Id: la identidad del proceso | Un Id de negocio evita dos ejecuciones abiertas del mismo proceso. | Historial grabado, Comparación, Opciones |
+| 2.1 | Replay y determinismo | El código debe pedir, en el mismo orden, los pasos que ya están en el historial. | Simulador C, Código |
+| 2.2 | Los timeouts responden preguntas distintas | Cada timeout limita una espera distinta. | Línea de tiempo, Opciones, Código |
+| 2.3 | Reintentar o rendirse | Lo transitorio se reintenta, lo permanente se corta. | Línea de tiempo, Historial grabado, Comparación |
+| 2.4 | Idempotencia: el efecto que no se repite | Una Activity puede ejecutarse más de una vez aunque su efecto ya haya ocurrido. | Simulador D, Línea de tiempo, Comparación |
+| 2.5 | Heartbeat: trabajo largo con señales de vida | Con su plazo, un Heartbeat detecta caídas pronto; con un argumento, guarda el progreso. | Línea de tiempo, Historial grabado, Opciones |
+| 2.6 | Saga: deshacer en orden | Cada paso con efecto registra cómo compensarse. | Historial grabado, Comparación, Opciones |
+| 3.1 | Dormir tres días | Un Timer durable no ocupa un proceso mientras espera. | Línea de tiempo, Comparación, Código |
+| 3.2 | Signal, Query y Update | Se elige según si escribes, lees o necesitas una respuesta. | Historial grabado, Opciones, Código |
+| 3.3 | Cancelar no es terminar | Cancelar permite limpiar; terminar cierra sin avisar al código. | Historial grabado, Opciones, Código |
+| 3.4 | Schedules: un cron que se puede operar | La superposición y la recuperación son decisiones explícitas. | Línea de tiempo, Diagrama, Opciones |
+| 3.5 | Paralelo primero, Child Workflow después | Un Child Workflow se justifica por límites, ciclo de vida u otro responsable. | Línea de tiempo, Historial grabado, Comparación |
+| 3.6 | Procesos sin final | Continue-As-New mantiene el proceso y renueva su historial. | Diagrama, Historial grabado, Código |
+| 4.1 | Probar tres días en segundos | El entorno de pruebas puede saltar el tiempo. | Línea de tiempo, Código |
+| 4.2 | Replay en CI | Los historiales reales detectan cambios incompatibles antes de desplegar. | Historial grabado, Opciones, Código |
+| 4.3 | Patching: dos caminos en un código | Un patch separa las ejecuciones que ya pasaron por un lugar de las que no, y después se retira. | Historial grabado, Opciones, Código |
+| 4.4 | Worker Versioning | Cada ejecución puede quedar asociada a una versión del Worker. | Línea de tiempo, Comparación, Opciones |
+| 4.5 | Volver de un mal despliegue | Primero se frena el daño; después se elige rollback, corrección o Reset. | Historial grabado, Comparación, Opciones |
+| 5.1 | Cloud o self-hosted | La diferencia principal es qué parte opera tu equipo. | Línea de tiempo, Código |
+| 5.2 | Workers listos para producción | Redundancia, cierre ordenado y separación por Task Queue. | Línea de tiempo, Opciones, Código |
+| 5.3 | Las primeras cinco alertas | Se empieza por lo que detiene ejecuciones. | Código |
+| 5.4 | Encontrar y seguir una ejecución | Search Attributes, logs y trazas responden preguntas distintas. | Línea de tiempo, Historial grabado, Código |
+| 5.5 | Dónde está el cuello de botella | Pollers, slots, máquina o proveedor: la demora está en el eslabón más angosto. | Diagrama, Opciones, Código |
+| 5.6 | Datos: tamaño y privacidad | Lo que entra en el historial se guarda, pesa y puede leerse. | Diagrama, Código |
+| 6.1 | Namespaces, Task Queues y responsables | Los límites técnicos deben seguir el aislamiento y la propiedad. | Diagrama, Código |
+| 6.2 | Nexus: contratos entre equipos | Un equipo ofrece operaciones sin exponer sus Workflows. | Diagrama, Historial grabado, Código |
+| 6.3 | Volumen sin saturar a nadie | Se protege al proveedor y a cada cliente, además del Worker. | Línea de tiempo, Opciones, Código |
+| 6.4 | Revisar una arquitectura | Las decisiones se defienden con fallos, costos y responsables. | Diagrama |
 
-Cada nivel cierra con un ejercicio y una prueba de salida. Se muestra como "nivel completado", nunca como certificación. En la v1 se publican los del nivel 1 y los del nivel 2, limitados a las lecciones listas.
-
-### Lecciones de la v1
-
-| # | Lección | Idea única | Visual |
-|---|---|---|---|
-| 0.1 | El proceso que se cae a la mitad | Coordinar pasos obliga a guardar en qué punto quedó cada uno | Diagrama |
-| 0.2 | Durable Execution en una pantalla | El progreso queda registrado fuera del proceso | Simulador A |
-| 0.3 | Quién hace qué | Client pide, Service registra y reparte, Worker ejecuta | Diagrama |
-| 1.1 | Tu primer Workflow | Un servidor local, un Worker y un Client alcanzan | Código |
-| 1.2 | El Workflow decide, la Activity actúa | Separar coordinación de efectos define el diseño | Comparación |
-| 1.3 | Leer un Event History | Cada paso deja un rastro que explica la ejecución | Historiales grabados |
-| 2.1 | Replay y determinismo | El código debe pedir los mismos pasos en el mismo orden | Simulador C |
-| 2.2 | Los timeouts responden preguntas distintas | Cada timeout detecta una clase de problema | Diagrama |
-| 2.3 | Reintentar o rendirse | Lo transitorio se reintenta, lo permanente se corta | Código |
-| 2.4 | Idempotencia | Una Activity puede ejecutarse más de una vez | Simulador D |
-| 2.6 | Saga: deshacer en orden | Cada paso con efecto registra cómo compensarse | Código y diagrama |
-| 5.3 | Las primeras cinco alertas | Se empieza por lo que detiene ejecuciones | Tabla |
-
-Las 11 primeras se pueden seguir en orden, sin depender de una lección pendiente. Quedan para la segunda entrega la 0.4 (cuándo no usar Temporal), la 1.4 (Workflow Id) y la 2.5 (Heartbeat). La 5.3 se adelanta para que el sitio salga con contenido de telemetría: se escribe para quien terminó el nivel 2 y resume lo que haga falta de los niveles intermedios.
+Se siguen en orden: ninguna depende de una lección posterior. "Qué muestra" nombra los recursos principales de cada una. Los simuladores A, C y D son los tres escenarios de la sección 5. La 6.4 cierra el camino con la revisión de una arquitectura y el mapa de todo lo aprendido.
 
 ### Dónde vive cada tema pedido
 
-| Tema | v1 | Después |
-|---|---|---|
-| Conceptos | Niveles 0 y 1, glosario | Nivel 3 |
-| Separación de responsabilidades | 0.3, 1.2 | 5.1 y 5.2 (aplicación y plataforma), 6.1 y 6.2 (equipos) |
-| Resiliencia | 2.1 a 2.4, 2.6 | 2.5, 4.5 |
-| Telemetría | 5.3 | 5.4 (logs, trazas, búsqueda), 5.5 (cuellos de botella) |
-| Producción | Bloque "En producción" de cada lección donde aplique, 5.3 | Niveles 4 y 5 |
-| Diferencias entre versiones | Página de versiones | 4.4 (Worker Versioning) |
+| Tema | Dónde |
+|---|---|
+| Conceptos | Niveles 0 y 1, y el nivel 3 para esperas y mensajes. El glosario está pendiente |
+| Separación de responsabilidades | 0.3 y 1.2; 5.1 y 5.2 (aplicación y plataforma); 6.1 y 6.2 (equipos) |
+| Resiliencia | Nivel 2 completo y 4.5 |
+| Telemetría | 5.3 (alertas), 5.4 (logs, trazas, búsqueda) y 5.5 (cuellos de botella) |
+| Producción | Bloque "En producción" de cada lección donde aplique, y los niveles 4 y 5 |
+| Diferencias entre versiones | 4.4 (Worker Versioning) y la sección 9. La página de versiones está pendiente |
 
 ### Caminos por rol
 
@@ -111,7 +137,7 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 | Funcionalidad | Problema que resuelve |
 |---|---|
 | **Camino visible**, en su propia página, con el estado de cada lección | "No sé por dónde empezar ni cuánto falta" |
-| **12 lecciones** en dos idiomas, cada una en cuatro etapas | Aprender en orden, sin mezclar teoría y práctica |
+| **35 lecciones** en dos idiomas, cada una en cuatro etapas | Aprender en orden, sin mezclar teoría y práctica |
 | **Simulador** con Event History y fallas | "No entiendo qué significa que el código sobreviva" |
 | **Preguntas de predicción**, sin puntaje | Creer que se entendió |
 | **Progreso** en el navegador, y en la cuenta si la hay | "¿Dónde había quedado?" |
@@ -122,6 +148,8 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 | **Página de versiones** | "¿Este ejemplo vale para mi versión?" |
 | **Ejemplos ejecutables** en el mismo repositorio | Pasar de leer a programar |
 | **Reportar un error**, con un issue prellenado | Corregir contenido |
+
+**Hecho hasta hoy:** el camino, las 35 lecciones, el simulador con sus tres escenarios, las preguntas y los ejemplos. Lo demás está pendiente (sección 12).
 
 ### Simulador
 
@@ -145,7 +173,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 - **Orden de construcción:** A, C, D. Los tres comparten controles, movimiento e historial, y cada uno agrega su modelo y sus textos. D no se recorta: muestra que Temporal no elimina la necesidad de idempotencia.
 - **Predecir el siguiente Event**, que iba a ser el escenario B, se hace en la 1.3 con historiales grabados y preguntas. No hay nada que animar y la página no suma JavaScript.
 - Es una función pura en el navegador: sin red, sin azar y sin reloj real.
-- **Los historiales se graban, no se inventan.** Cada escenario se ejecuta contra un servidor local de Temporal, y un test comprueba que el simulador muestre los mismos Events, en el mismo orden. Volver a grabarlos en CI queda para la fase 4, porque necesita el CLI de Temporal en la PC.
+- **Los historiales se graban, no se inventan.** Cada escenario se ejecuta contra un servidor local de Temporal, y un test comprueba que el simulador muestre los mismos Events, en el mismo orden. Volver a grabarlos en CI queda pendiente, porque necesita el CLI de Temporal en la PC. Las demás lecciones muestran historiales grabados del mismo modo, con `examples/record-history.ts`.
 - Un texto visible aclara que es una simulación guiada y que el tiempo está comprimido.
 - Los reintentos se muestran como pendientes, nunca como filas del historial.
 
@@ -168,9 +196,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 ### Lecciones próximas
 
-- Aparecen en el camino con título, resumen y el texto "Próximamente". Sin candados, sin fechas prometidas y sin contar en el progreso.
-- Enlazan a una página corta: qué se podrá hacer, dónde aprenderlo hoy en la documentación oficial y cuál es la lección lista más cercana.
-- Los números dicen la verdad: "35 lecciones, 12 listas".
+Hoy no hay ninguna: las 35 están escritas. Una lección nueva se publica completa y en los dos idiomas, o no se publica.
 
 ## 6. Estructura y flujos
 
@@ -178,7 +204,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 /                                      redirige a /es/ o /en/ según el navegador
 /{lang}/                               qué es esto y por dónde empezar
 /{lang}/path/                          las 35 lecciones
-/{lang}/learn/{slug}/                  etapa 1, idea. Única página de una lección próxima
+/{lang}/learn/{slug}/                  etapa 1, idea
 /{lang}/learn/{slug}/practice/         etapa 2
 /{lang}/learn/{slug}/explanation/      etapa 3
 /{lang}/learn/{slug}/recap/            etapa 4
@@ -191,7 +217,8 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 /{lang}/privacy/
 ```
 
-- **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar.
+- **Hoy existen** la portada, el camino y las lecciones. La referencia, la cuenta, la página de autoría y la de privacidad llegan con sus fases.
+- **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar. Hoy, Camino y ES / EN.
 - **Idiomas:** el slug es el mismo en inglés para los dos. Cambiar de idioma conserva la lección, la etapa y el paso del simulador. Solo `/` redirige. Cada página declara su par con `hreflang`.
 - **Traducciones:** una lección lista existe en los dos idiomas o el build falla.
 
@@ -204,7 +231,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 | Viene de Google a mitad del camino | Etapa con el título de la lección y el índice de las cuatro |
 | Completa una lección sin cuenta | Se guarda en el navegador → invitación discreta a entrar, que se puede descartar |
 
-**Anatomía de una lección** (8 a 12 minutos, unas 700 palabras por idioma). Todas tienen las mismas cuatro etapas, cada una en su página:
+**Anatomía de una lección** (8 a 12 minutos, de 800 a 1.250 palabras por idioma). Todas tienen las mismas cuatro etapas, cada una en su página:
 
 | Etapa | Para qué | Qué lleva |
 |---|---|---|
@@ -270,13 +297,11 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 app/[lang]/              páginas
 app/api/auth/            login
 src/content/             camino, lecciones en MDX y, más adelante, glosario
+src/content/histories/   historiales grabados que muestran las lecciones
 src/simulator/           modelo puro, textos por idioma, historiales grabados
 src/db/                  esquema y migraciones
-examples/typescript/     Taller, proyecto real probado en CI
-examples/first-workflow/ el proyecto mínimo de la lección 1.1
-examples/workflows-and-activities/ la comparación de la lección 1.2
-examples/read-an-event-history/ los historiales de la lección 1.3
-examples/replay-and-determinism/ los cambios de código de la lección 2.1
+examples/typescript/     Taller, el proyecto del simulador y de las lecciones 0.2 y 0.3
+examples/<slug>/         el proyecto de cada una de las demás lecciones que tienen uno
 docs/research/           informes que respaldan este PRD
 ```
 
@@ -303,13 +328,13 @@ Referencia al 2026-12-16: Server 1.32.3, CLI 1.10.2, UI 2.60.1 y SDK de TypeScri
 
 | Área | Requisito |
 |---|---|
-| Exactitud | Todos los ejemplos compilan y pasan sus tests en CI. Las lecciones importan el código de ahí |
+| Exactitud | Todos los ejemplos compilan en CI, y cada lección dice si su ejemplo se ejecutó al escribirla. Las lecciones importan el código de ahí |
 | Accesibilidad | WCAG 2.2 AA, cero errores de axe, simulador usable con teclado y lector de pantalla |
 | Rendimiento | LCP hasta 2,5 s, INP hasta 200 ms y CLS hasta 0,1, en el percentil 75 |
 | JavaScript | Hasta 170 kB comprimidos en una lección y 210 kB con simulador. Se ajusta al medir el primer prototipo |
 | Sin JavaScript | La lección se lee completa, y el simulador tiene su versión en texto |
 | Pantallas | Sin pérdida de contenido desde 320 px, revisado en los dos idiomas |
-| Buscadores | Título, descripción y `hreflang` en cada página lista. Las próximas no se indexan |
+| Buscadores | Título, descripción y `hreflang` en cada página |
 | Cuentas | Tests de inicio de sesión, unión del progreso, acceso a datos ajenos, datos guardados y borrado de cuenta |
 
 ## 11. Cómo sabremos si funciona
@@ -335,19 +360,21 @@ Se usa Vercel Web Analytics, sin cookies de terceros. El plan gratuito no mide e
 | 1. Base | Proyecto, dos idiomas, tokens de diseño, CI, repositorio y primer deploy | Una página de prueba está publicada en los dos idiomas |
 | 2. Prueba de la idea | Portada, camino, simulador A y lecciones 0.1 y 0.2 | Se entiende sin ayuda en celular y escritorio |
 | 3. Cuentas | Login con Google, progreso, borrado de cuenta y privacidad | Pasan los tests de cuentas |
-| 4. Contenido | Las otras 10 lecciones, simuladores D, C y B, ejemplos y referencia | Los ejemplos pasan en CI y todo está en dos idiomas |
+| 4. Contenido | Las otras 33 lecciones, simuladores C y D, ejemplos y referencia | Los ejemplos compilan en CI y todo está en dos idiomas |
 | 5. Lanzamiento | Revisión con cinco personas, accesibilidad y rendimiento | Se cumplen las secciones 10 y 11 |
 
 La fase 2 va antes que las cuentas y el contenido porque valida lo más incierto: si el simulador enseña.
 
-**Siguientes entregas:** completar los niveles 0 a 2 → nivel 3 → niveles 4 y 5 → nivel 6.
+**Al 2026-12-18:** están hechas las fases 1 y 2 y, de la 4, las 35 lecciones con sus ejemplos y los simuladores C y D: el contenido se adelantó a las cuentas. Faltan la referencia y la búsqueda (fase 4), la fase 3 y la fase 5.
+
+**Siguientes entregas:** referencia y búsqueda → cuentas → revisión con cinco personas y lanzamiento.
 
 ## 13. Riesgos
 
 | Riesgo | Respuesta |
 |---|---|
 | El simulador enseña algo falso | Historiales grabados de un servidor real y comparados en CI |
-| Dos idiomas duplican el trabajo: 12 lecciones son 24 textos | Lecciones cortas, código único y manifiesto compartido |
+| Dos idiomas duplican el trabajo: 35 lecciones son 70 textos | Lecciones cortas, código único y manifiesto compartido |
 | El contenido envejece | Versión y fecha por lección, y revisión mensual |
 | Parece un sitio oficial | Nombre propio y aviso visible: "Proyecto independiente. No está afiliado a Temporal Technologies" |
 | Se filtran datos personales | Datos mínimos, acceso por sesión y borrado de cuenta |
@@ -359,11 +386,11 @@ La fase 2 va antes que las cuentas y el contenido porque valida lo más incierto
 
 1. Crear las credenciales de Google (OAuth) y cargarlas en Vercel, antes de la fase 3.
 2. Aceptar los términos de Neon en Vercel, si los pide, antes de la fase 3.
-3. Conseguir a alguien con Temporal en producción que revise la lección 5.3 y, más adelante, los niveles 5 y 6.
+3. Conseguir a alguien con Temporal en producción que revise los niveles 4, 5 y 6. Se escribieron contra la documentación oficial y un servidor local, sin esa revisión.
 4. Definir quién hace la revisión mensual de versiones y traducciones.
+5. Autorizar la descarga del servidor de pruebas que salta el tiempo (`temporal-test-server`), para ejecutar tal cual las pruebas de la lección 4.1. Hoy esa lección figura como no probada.
 
 **A confirmar**
 
-- El subdominio. `perdura.vercel.app` está ocupado; `perdura-learn.vercel.app` no respondía el 2026-12-16.
 - Si "Perdura" ya es una marca registrada. Los dominios .com, .dev, .io, .app y .org están tomados, y en GitHub existe una organización `perdura`.
 - El plan gratuito de Vercel es solo para uso personal o no comercial. Si el sitio genera ingresos, hay que cambiar de plan.

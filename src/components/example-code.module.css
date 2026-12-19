@@ -12,11 +12,37 @@
   font-size: 0.9375rem;
 }
 
+/* The declaration a listing shows, after its file. Each goes down whole, the
+   declaration with the dot before it. */
+.figure figcaption code,
+.figure figcaption > span {
+  white-space: nowrap;
+}
+
+.figure figcaption span code {
+  color: var(--text);
+}
+
+.figure figcaption [aria-hidden] {
+  padding-inline: 0.25em;
+}
+
 .figure pre {
-  overflow-x: auto;
   padding: 1rem 1.25rem;
   font-size: 0.9375rem;
   line-height: 1.667;
+}
+
+/* On a phone every character of a line counts. */
+@media (max-width: 52rem) {
+  .figure figcaption,
+  .figure pre {
+    padding-inline: 0.75rem;
+  }
+
+  .figure pre {
+    font-size: 0.875rem;
+  }
 }
 
 .figure b {
@@ -29,9 +55,11 @@
   font-style: normal;
 }
 
+/* Side by side, each as tall as its own code. */
 .compare {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 1.25rem 1.5rem;
   width: 100%;
   max-width: calc(var(--content) + 2 * var(--gutter));

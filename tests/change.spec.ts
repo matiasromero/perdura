@@ -251,6 +251,8 @@ for (const change of changes)
       );
       if (step.flight)
         await expect(page.locator("[data-kind]")).toHaveAttribute("data-flight", step.flight);
+      // A saved value would leave from the call that returned it.
+      await expect(page.locator("[data-stop=source]")).toHaveText([quote]);
 
       await expect(buttons(page)).toHaveText(index ? [step.press, s.back] : [step.press]);
       await expect(button(page, step.press)).toHaveAccessibleDescription(step.hint);
@@ -274,7 +276,7 @@ test("each change leaves its result, and after the last one comes the explanatio
     /^Avisar antes de esperar/,
   );
   const untried = "Sin probar";
-  const all = ["Quedó trabada", "Siguió, y esperó 3 días", "Siguió, con el paso nuevo"];
+  const all = ["Quedó atascada", "Siguió, y esperó 3 días", "Siguió, con el paso nuevo"];
   for (const [index, change] of changes.entries()) {
     await expect(page).toHaveURL(index ? new RegExp(`change=${change}&step=0$`) : practice);
     for (const [step, { press }] of scenarios[change].slice(0, -1).entries()) {
@@ -288,7 +290,7 @@ test("each change leaves its result, and after the last one comes the explanatio
   const explanation = simulator(page).getByRole("link", { name: "Leer la explicación" });
   await expect(explanation).toBeFocused();
   await expect(explanation).toHaveAccessibleDescription(
-    "Compara los tres resultados: solo un cambio dejó trabada la reparación.",
+    "Compara los tres resultados: solo un cambio dejó atascada la reparación.",
   );
   await explanation.click();
   await expect(page).toHaveURL(/\/es\/learn\/replay-and-determinism\/explanation\/$/);
@@ -342,6 +344,29 @@ test("a step that does not match looks different from one that does", async ({ p
   await expect(page.locator("pre [data-new]")).toHaveCount(1);
 });
 
+test("a Workflow Task that failed is not a retry: it says only what failed", async ({ page }) => {
+  const failed = reorder.find(({ type }) => type === "WorkflowTaskFailed")!;
+  for (const [language, texts] of [
+    ["es", es],
+    ["en", en],
+  ] as const)
+    for (const width of [375, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(at("reorder", 4).replace("/es/", `/${language}/`));
+      const row = page
+        .locator("tbody tr")
+        .filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${failed.id}$`) }) });
+      const event = row.locator("td").nth(1);
+      // Its sentence and its type, and nothing about an attempt.
+      await expect(event.locator(":scope > div > *")).toHaveText([
+        texts.simulator.events.WorkflowTaskFailed,
+        "WorkflowTaskFailed",
+      ]);
+      await expect(event).toHaveText(`${texts.simulator.events.WorkflowTaskFailed}WorkflowTaskFailed`);
+      await expect(event).not.toContainText("undefined");
+    }
+});
+
 test("says what each mark means, and which column has the Events", async ({ page }) => {
   await page.goto(practice);
   const legend = page.locator("p[aria-hidden]").last();
@@ -356,25 +381,45 @@ test("says what each mark means, and which column has the Events", async ({ page
   await expect(page.locator("p[aria-hidden]").first().locator("span")).toHaveText(["", "Event"]);
 });
 
+// One test for each width: every run at five widths takes more time than a
+// mutation run gives one test.
 for (const path of [practice, practice.replace("es", "en")])
-  test(`${path} keeps the saved section still during every run`, async ({ page }) => {
-    const top = () =>
-      page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
-    const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
-    const presses = Object.values(scenarios).flat().length + changes.length - 1;
+  for (const width of [320, 375, 840, 1280, 1440])
+    test(`${path} keeps the saved section still during every run, at ${width} px`, async ({
+      page,
+    }) => {
+      const top = () =>
+        page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
+      const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
+      const presses = Object.values(scenarios).flat().length + changes.length - 1;
 
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const width of [320, 375, 840, 1280, 1440]) {
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const start = await top();
       for (let press = 0; press < presses; press++) {
         await forward.click();
-        expect(Math.abs((await top()) - start), `${width}px, ${page.url()}`).toBeLessThanOrEqual(1);
+        expect(Math.abs((await top()) - start), page.url()).toBeLessThanOrEqual(1);
       }
       await expect(page).toHaveURL(/change=new-step&step=6$/);
-    }
-  });
+    });
+
+// A number stays with what it counts: a no-break space, as wide as a space.
+test("keeps a wait with its number, in its choices, its story and its button", async ({ page }) => {
+  const nbsp = "\u00a0";
+  await page.goto(at("longer-wait", 0));
+  expect(await moments(page).locator("label").nth(1).textContent()).toBe(
+    `Esperar 5${nbsp}días, no 3Sin probar`,
+  );
+  await page.goto(at("longer-wait", 1));
+  // The step comes from the address once the page runs: it is read after that.
+  await expect(page.getByText("Paso 1 de")).toBeVisible();
+  expect(await narration(page).textContent()).toBe(
+    `El Worker B tiene el código nuevo: espera 5${nbsp}días en lugar de 3. Por ahora no hay ningún error.`,
+  );
+  await button(page, "No").click();
+  expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 3${nbsp}días`);
+});
 
 test("a broken URL starts at step 0", async ({ page }) => {
   for (const search of ["?change=wait&step=2", "?change=reorder&step=9", "?crash=reorder&step=2"]) {

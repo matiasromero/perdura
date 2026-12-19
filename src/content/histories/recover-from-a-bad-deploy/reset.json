@@ -1,0 +1,21 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted","value":"18"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskFailed","failure":"user: price in cents"},
+  {"id":5,"type":"WorkflowTaskScheduled"},
+  {"id":6,"type":"WorkflowTaskStarted"},
+  {"id":7,"type":"WorkflowTaskCompleted"},
+  {"id":8,"type":"ActivityTaskScheduled","name":"findPrice","value":"18"},
+  {"id":9,"type":"ActivityTaskStarted","name":"findPrice","attempt":1,"opener":8},
+  {"id":10,"type":"ActivityTaskCompleted","name":"findPrice","value":85,"opener":8},
+  {"id":11,"type":"WorkflowTaskScheduled"},
+  {"id":12,"type":"WorkflowTaskStarted"},
+  {"id":13,"type":"WorkflowTaskCompleted"},
+  {"id":14,"type":"ActivityTaskScheduled","name":"textCustomer","value":"18, Your quote: 85 USD"},
+  {"id":15,"type":"ActivityTaskStarted","name":"textCustomer","attempt":1,"opener":14},
+  {"id":16,"type":"ActivityTaskCompleted","name":"textCustomer","opener":14},
+  {"id":17,"type":"WorkflowTaskScheduled"},
+  {"id":18,"type":"WorkflowTaskStarted"},
+  {"id":19,"type":"WorkflowTaskCompleted"}
+]

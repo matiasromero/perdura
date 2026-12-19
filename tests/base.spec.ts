@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./test";
 import { version } from "../package.json";
 
@@ -67,27 +68,95 @@ for (const { path, lang, other, heading } of pages) {
       });
     }
 
-    test("can be read without JavaScript", async ({ browser }) => {
-      const context = await browser.newContext({ javaScriptEnabled: false });
-      const page = await context.newPage();
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-      await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
+    test.describe(() => {
+      test.use({ javaScriptEnabled: false });
+      test("can be read without JavaScript", async ({ page }) => {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+        await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
 
-      // The stages are pages, so they work too. So do the questions.
-      await page.goto(`${path}learn/half-finished-process/practice/`);
-      const question = page.getByRole("group").first();
-      await expect(question.locator("p")).toBeHidden();
-      await question.getByRole("radio").first().check();
-      await expect(question.locator("p")).toBeVisible();
+        // The stages are pages, so they work too. So do the questions.
+        await page.goto(`${path}learn/half-finished-process/practice/`);
+        const question = page.getByRole("group").first();
+        await expect(question.locator("p")).toBeHidden();
+        await question.getByRole("radio").first().check();
+        await expect(question.locator("p")).toBeVisible();
 
-      await page.goto(`${path}learn/durable-execution/practice/`);
-      await expect(page.getByRole("row")).toHaveCount(1);
-      await expect(page.getByRole("group").getByText(/await sleep/)).toBeVisible();
-      await context.close();
+        await page.goto(`${path}learn/durable-execution/practice/`);
+        await expect(page.getByRole("row")).toHaveCount(1);
+        await expect(page.getByRole("group").getByText(/await sleep/)).toBeVisible();
+      });
     });
   });
 }
+
+const homeWidths = [320, 390, 640, 700, 768, 1024, 1440];
+
+test("the step the home page names keeps its number, on one line", async ({ page }) => {
+  for (const [lang, step] of [
+    ["es", "paso\u00a03"],
+    ["en", "step\u00a03"],
+  ])
+    for (const width of homeWidths) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/`);
+      const resumes = page.getByRole("main").getByRole("paragraph").filter({ hasText: /^Proce(so|ss) B/ });
+      expect(await resumes.textContent()).toContain(step);
+      // The top of its first character and of its number.
+      const tops = await resumes.evaluate((element, text) => {
+        const node = element.lastChild!;
+        const start = node.textContent!.indexOf(text);
+        return [start, start + text.length - 1].map((index) => {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          return Math.round(range.getClientRects()[0].top);
+        });
+      }, step);
+      expect(tops[0], `${lang} at ${width}px`).toBe(tops[1]);
+    }
+});
+
+test("the two processes of the home page start at the same height and rest on the line", async ({
+  page,
+}) => {
+  const edges = (locator: Locator) =>
+    locator.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, bottom, left, right } = element.getBoundingClientRect();
+        return [top, bottom, left, right].map(Math.round);
+      }),
+    );
+  for (const lang of ["es", "en"])
+    for (const width of homeWidths) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/`);
+      const where = `${lang} at ${width}px`;
+      const main = page.getByRole("main");
+      const [[topA, bottomA, leftA, rightA], [topB, bottomB, leftB]] = await edges(
+        main.getByRole("paragraph").filter({ hasText: /^Proce(so|ss) [AB]/ }),
+      );
+      const [[line]] = await edges(main.getByRole("list").locator(".."));
+      expect([topA, bottomA], where).toEqual([topB, line]);
+      expect(bottomB, where).toBe(line);
+      // Side by side: beside the headline where there is room, else below it.
+      expect(leftB, where).toBeGreaterThan(rightA);
+      const [[, bottomIntro, , rightIntro]] = await edges(main.locator("h1").locator(".."));
+      if (width > 832) expect(leftA, where).toBeGreaterThan(rightIntro);
+      else expect(topA, where).toBeGreaterThanOrEqual(bottomIntro);
+
+      // The saved steps: in one row with one gap where there is room, else one
+      // below the other. No empty column is left for a third.
+      const [first, second] = await edges(main.getByRole("listitem"));
+      if (width > 832) {
+        expect(second[0], where).toBe(first[0]);
+        expect(second[2] - first[3], where).toBe(48);
+      } else {
+        expect(second[2], where).toBe(first[2]);
+        expect(second[0], where).toBeGreaterThan(first[1]);
+      }
+    }
+});
 
 test("switching language keeps the page, the stage and the simulator step", async ({ page }) => {
   await page.goto("/es/learn/durable-execution/practice/?crash=quote&step=4#simulator");
@@ -144,8 +213,6 @@ const unknown = [
   "/xx/",
   "/es/learn/no-existe/",
   "/es/learn/durable-execution/no-existe/",
-  // Only written lessons have stages.
-  "/es/learn/saga/practice/",
 ];
 for (const path of ["/es/no-existe/", "/a/b/c/", ...unknown]) {
   test(`${path} is a bilingual 404`, async ({ page }) => {

@@ -1,0 +1,224 @@
+<Stage name="idea">
+
+<h2 id="two-scans">Two scans of the same label</h2>
+
+At the workshop counter, every device carries a label with a number. Scanning it makes the counter program start the repair. Two employees scan label&nbsp;17 almost at once, or one double-clicks.
+
+These two versions of the program differ only in the `workflowId`, the name of the process:
+
+<Compare>
+  <ExampleCode file="workflow-id/uuid-client.ts" />
+  <ExampleCode file="workflow-id/client.ts" />
+</Compare>
+
+With `uuid-client.ts`, every scan makes up a name, and the service opens two repairs:
+
+```text
+$ temporal workflow list
+  Status                WorkflowId                    Type        StartTime
+  Running  c5533281-e6b8-4e00-a154-2656bcbe147a  repairWorkflow  1 second ago
+  Running  fed29d34-cf56-4722-b158-243b7d4c21da  repairWorkflow  1 second ago
+```
+
+The customer gets two quotes for one device.
+
+With `client.ts`, both scans produce the same name, `repair-17`. The first one starts the repair. The second one ends with this error, and the service creates nothing:
+
+```text
+WorkflowExecutionAlreadyStartedError:
+  Workflow execution already started
+```
+
+**The Workflow Id is the name of the process in your business, and the service accepts only one open execution with each name.** If every attempt builds the Id from data that already exists, like the label, the service rejects the duplicate before creating it. A new UUID on every attempt never repeats: the service has nothing to compare it with.
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="second-start">Several starts with the same Id</h2>
+
+<Question
+  ask="1. No `repair-17` is open. Eight counter programs run `client.ts` at the same instant. How many repairs does the service open?"
+  options={["One; the other seven get the error.", "Between one and eight, depending on arrival order.", "Eight: the rejection needs an execution that is already open."]}
+  right={1}
+>
+  Even when they arrive together, the service accepts only one start with that Id. On this server, one worked and seven got the error.
+</Question>
+
+`repair-17` sent the quote and waits 3 days before reminding the customer. This was its start, with the Run Id the service gives each execution:
+
+```text
+$ node client.ts
+Workflow Id repair-17
+Run Id 01a28664-a7ee-76f1-9a1a-b1678b6a4fc6
+```
+
+Another employee scans label&nbsp;17. What their program gets is chosen with one more line, below `workflowId`: the **Conflict Policy**.
+
+```ts
+  workflowId: 'repair-17',
+  workflowIdConflictPolicy: 'USE_EXISTING',
+  args: ['17'],
+```
+
+<Question
+  ask="2. With `workflowIdConflictPolicy: 'TERMINATE_EXISTING'`, how many quotes does the customer get?"
+  options={["One: the new one goes on where the other was.", "Two: the new one starts from the beginning.", "One: the new one uses the saved result."]}
+  right={2}
+>
+  The new execution starts with an empty history: it runs `repairWorkflow` from the first line, `createQuote` included.
+</Question>
+
+<Options ask="What does the service do with the second start?">
+  <Option name="Without the line">
+
+    The Conflict Policy is `'FAIL'`, the default. The program gets the error, and the repair keeps the Run Id of the first start.
+
+    ```text
+    $ node client.ts
+    WorkflowExecutionAlreadyStartedError:
+      Workflow execution already started
+    ...
+      runId: '01a28664-a7ee-76f1-9a1a-b1678b6a4fc6'
+    $ temporal workflow list
+      Status   WorkflowId       Type        StartTime
+      Running  repair-17   repairWorkflow  1 second ago
+    ```
+
+  </Option>
+  <Option name="`'USE_EXISTING'`">
+
+    The program gets the open execution, with the Run Id of the first start. The Worker sends no other quote.
+
+    ```text
+    $ node client.ts
+    Workflow Id repair-17
+    Run Id 01a28664-a7ee-76f1-9a1a-b1678b6a4fc6
+    $ temporal workflow list
+      Status   WorkflowId       Type         StartTime
+      Running  repair-17   repairWorkflow  7 seconds ago
+    ```
+
+  </Option>
+  <Option name="`'TERMINATE_EXISTING'`">
+
+    The service terminates the open execution and starts another with the same Id and a new Run Id. The Worker sends a second quote.
+
+    ```text
+    $ node client.ts
+    Workflow Id repair-17
+    Run Id 01a28664-cde2-7a6f-8bea-f3583f3897c9
+    $ temporal workflow list
+        Status    WorkflowId       Type         StartTime
+      Running     repair-17   repairWorkflow  now
+      Terminated  repair-17   repairWorkflow  10 seconds ago
+    ```
+
+  </Option>
+</Options>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="closed">Once the previous one closed, the Reuse Policy decides</h2>
+
+The Conflict Policy only applies while an execution with that Id is **open**. Then the **Reuse Policy** decides, `workflowIdReusePolicy`:
+
+<Table>
+  <caption>A new start of `repair-17` after the previous one closed</caption>
+  <thead>
+    <tr>
+      <th scope="col">Reuse Policy</th>
+      <th scope="col">What happens</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">`'ALLOW_DUPLICATE'`, the default</th>
+      <td>Another execution starts.</td>
+    </tr>
+    <tr>
+      <th scope="row">`'ALLOW_DUPLICATE_FAILED_ONLY'`</th>
+      <td>Another one starts only if the previous one did not complete.</td>
+    </tr>
+    <tr>
+      <th scope="row">`'REJECT_DUPLICATE'`</th>
+      <td>It fails with the same error.</td>
+    </tr>
+  </tbody>
+</Table>
+
+By default, `repair-17` can start over as soon as it finishes: the service prevents two open executions at once, not two in total.
+
+<Note>CLI 1.10.2 gives no warning: `temporal workflow start` with an open Id exits without an error and prints the existing Run Id as if it had started it, even with `--id-conflict-policy Fail`. To make it fail, add `--fail-existing`.</Note>
+
+<h2 id="retention">The service compares with what it still keeps</h2>
+
+A closed execution is kept for the **Retention Period** of its Namespace, the space your executions live in (<Lesson to="namespaces-and-task-queues" />): 24 hours on the development server. Then it is deleted, after a random delay of minutes. From then on, `REJECT_DUPLICATE` has nothing to compare with. Record in your database what must never happen twice.
+
+<h2 id="run-id">The Workflow Id names the process, the Run Id one execution</h2>
+
+With `TERMINATE_EXISTING`, `repair-17` ended up with two executions, each with a **Run Id**. The first one:
+
+<EventHistory of="workflow-id/first-run" explained brief caption="repair-17, the terminated execution" />
+
+The second one repeats these Events up to the wait, `createQuote` included: the Id stops duplicate executions, not repeated effects (<Lesson to="idempotency" />). Continue-As-New (<Lesson to="continue-as-new" />) and a Reset (<Lesson to="recover-from-a-bad-deploy" />) also create another execution with the same Id.
+
+So save the Workflow Id in your database, not the Run Id: `getHandle('repair-17')` always reaches the latest execution.
+
+<h2 id="production">In production</h2>
+
+- **Build the Id from the process type and the business key.** `repair-17`, not `17`: the Namespace accepts no two open executions with the same Id, even of different Workflow types.
+- **Keep personal data out of the Id.** It shows in the Web UI, the CLI and the history, and a Payload Codec does not encrypt it (<Lesson to="data-size-and-privacy" />).
+- **Without a natural key, create the Id where the request is born**, before the first attempt, and send the same one with every retry. If whoever receives the retries creates it, each gets another Id.
+- **Decide what your API answers to a duplicate:** a 409, or the existing execution, with `'USE_EXISTING'`, which drops the arguments of the second start. If the first one has closed, another starts: add `'REJECT_DUPLICATE'` and, on the error, answer with `getHandle(id)`.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="Repair 17 finished last week. The customer brings the device back and someone runs `client.ts`. What happens?"
+  options={["It fails, because `repair-17` already existed.", "Another `repair-17` execution starts.", "It returns the execution that finished."]}
+  right={2}
+>
+  With the execution closed, the Reuse Policy decides, and its default lets another start.
+</Question>
+
+<Question
+  ask="The web form has no label and resends the request when it is slow. Your server creates the Id with `crypto.randomUUID()` when it receives it. One request arrives three times. How many repairs open?"
+  options={["Three: each send gets another UUID.", "One: the service sees that the data is the same.", "One: the resends carry the same UUID."]}
+  right={1}
+>
+  The service compares Workflow Ids, not data, and the server makes up one per send. For all of them to carry the same one, the form creates it before the first send.
+</Question>
+
+<Question
+  ask="You saved the Run Id of repair 17, and minutes later someone used `'TERMINATE_EXISTING'`. What do you find with that Run Id?"
+  options={["The new execution, running.", "Nothing: the service deleted it.", "The old execution, terminated."]}
+  right={3}
+>
+  A Run Id points to a single execution. To reach the latest one, use the Workflow Id alone.
+</Question>
+
+<h2 id="run">Try it on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/workflow-id">examples/workflow-id</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, start the Worker with `node worker.ts`.
+3. In a third one, run `node client.ts` twice. The second one ends with `WorkflowExecutionAlreadyStartedError`.
+4. Run `node uuid-client.ts` twice: two different Workflow Ids, and two more quotes in the Worker.
+5. In `client.ts`, below `workflowId`, add `workflowIdConflictPolicy: 'USE_EXISTING',` and run it. It shows the Run Id from step 3.
+6. Change the value to `'TERMINATE_EXISTING'` and run it. It shows a new Run Id, and the Worker sends another quote. `temporal workflow list` shows `repair-17` running and terminated.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. The Workflow Id is the name of the process in your business. Build it from data every attempt knows, like the label.
+2. The service accepts only one open execution with each Id. For a closed one the Reuse Policy decides, while the service keeps it.
+3. Save the Workflow Id, not the Run Id. The Id prevents duplicate executions, not duplicate effects.
+
+</Stage>

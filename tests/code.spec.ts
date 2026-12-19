@@ -1,0 +1,714 @@
+import { readFileSync } from "node:fs";
+import type { Locator, Page } from "@playwright/test";
+import { levels } from "../src/content/lessons";
+import { sampled } from "./sample";
+import { expect, test } from "./test";
+
+const stages = ["", "practice/", "explanation/", "recap/"];
+const lessons = levels.flatMap((level, levelNumber) =>
+  level.lessons.map((lesson, index) => ({ ...lesson, number: `${levelNumber}.${index + 1}` })),
+);
+
+// The line of a block that holds some text.
+const line = (page: Page, text: string) =>
+  page.locator("pre span[style*='--indent']").filter({ hasText: text }).first();
+
+// The lines a line of code takes on the screen, read from where each of its
+// characters is drawn: the text of each, and how far in it starts from where
+// the line starts, in characters.
+const rowsOf = (element: Locator) =>
+  element.evaluate((line) => {
+    const probe = document.createElement("span");
+    probe.textContent = "0".repeat(10);
+    probe.style.whiteSpace = "pre";
+    line.append(probe);
+    const ch = probe.getBoundingClientRect().width / 10;
+    probe.remove();
+    const rows: { text: string; left: number }[] = [];
+    let top = -Infinity;
+    let start = NaN;
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    for (let text = walker.nextNode(); text; text = walker.nextNode())
+      for (let index = 0; index < text.textContent!.length; index++) {
+        const range = document.createRange();
+        range.setStart(text, index);
+        range.setEnd(text, index + 1);
+        const rect = range.getClientRects()[0];
+        if (!rect || text.textContent![index] === "\n") continue;
+        if (Number.isNaN(start)) start = rect.left;
+        if (rect.top - top > 4) rows.push({ text: "", left: (rect.left - start) / ch });
+        top = rect.top;
+        rows[rows.length - 1].text += text.textContent![index];
+      }
+    return rows.map(({ text, left }) => ({ text, left: Math.round(left * 10) / 10 }));
+  });
+const textsOf = async (element: Locator) => (await rowsOf(element)).map(({ text }) => text);
+
+// Every block keeps its code inside it: none scrolls sideways, and the text of
+// no line is drawn past either side of it, over its padding. Each option of
+// every <Options> is chosen in turn, in the page, so that the code of each is
+// in sight once; a question's answer holds no code.
+const cutIn = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const cut = new Set<string>();
+    // The sides of its block that a line is drawn past, over its padding. The
+    // box of a line fills its block, and its text may still be drawn outside
+    // that box: both are measured. A space at the end of a row hangs past it
+    // and draws nothing, so only the text from one glyph to another counts.
+    const sides = (line: Element, block: Element) => {
+      const style = getComputedStyle(block);
+      const box = block.getBoundingClientRect();
+      const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+      const drawn = [...line.getClientRects()];
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        const glyphs = /\S([^]*\S)?/.exec(text.textContent!);
+        if (!glyphs) continue;
+        const range = document.createRange();
+        range.setStart(text, glyphs.index);
+        range.setEnd(text, glyphs.index + glyphs[0].length);
+        drawn.push(...range.getClientRects());
+      }
+      return [
+        ...(drawn.some((rect) => rect.width && rect.left < left - 0.5) ? ["left"] : []),
+        ...(drawn.some((rect) => rect.width && rect.right > right + 0.5) ? ["right"] : []),
+      ];
+    };
+    const look = (chosen: string) => {
+      for (const block of main.querySelectorAll("pre")) {
+        if (!block.getClientRects().length) continue;
+        const start = `${chosen}${block.textContent!.slice(0, 40)}`;
+        if (block.scrollWidth > block.clientWidth) cut.add(`${start} scrolls`);
+        for (const line of block.querySelectorAll("span[style*='--indent']"))
+          for (const side of sides(line, block))
+            cut.add(`${start}: ${line.textContent!.slice(0, 40)} is cut on the ${side}`);
+      }
+    };
+    look("");
+    main.querySelectorAll("fieldset[class*='_options'] input").forEach((radio, index) => {
+      (radio as HTMLInputElement).checked = true;
+      look(`option ${index + 1}: `);
+    });
+    return [...cut];
+  });
+
+// No row of a line below its first starts with a space, drawn before the code
+// of that row: the lines of every option, as above. Only a piece can start a
+// row, and each piece starts a text.
+const spaced = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const found = new Set<string>();
+    const box = (text: Node, index: number) => {
+      const range = document.createRange();
+      range.setStart(text, index);
+      range.setEnd(text, index + 1);
+      return range.getClientRects()[0];
+    };
+    const look = () => {
+      for (const line of main.querySelectorAll("pre span[style*='--indent']")) {
+        let above: DOMRect | undefined;
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          const first = box(text, 0);
+          if (text.textContent![0] === " " && first && above && first.top - above.top > 4)
+            found.add(line.textContent!.slice(0, 40));
+          above = box(text, text.textContent!.length - 1) ?? above;
+        }
+      }
+    };
+    look();
+    main.querySelectorAll("fieldset[class*='_options'] input").forEach((radio) => {
+      (radio as HTMLInputElement).checked = true;
+      look();
+    });
+    return [...found];
+  });
+
+for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
+  test(`${number} shows its code whole at every width, in every stage, language and option`, async ({
+    page,
+  }) => {
+    for (const lang of ["es", "en"])
+      for (const stage of stages) {
+        const path = `/${lang}/learn/${slug}/${stage}`;
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.goto(path);
+        for (const width of [320, 390, 1440]) {
+          await page.setViewportSize({ width, height: 800 });
+          expect(await cutIn(page), `${path} at ${width}px`).toEqual([]);
+          expect(await spaced(page), `${path} at ${width}px`).toEqual([]);
+        }
+      }
+  });
+
+test("a line that does not fit goes on further in, and keeps room for its names", async ({
+  page,
+}) => {
+  await page.goto("/en/learn/durable-execution/");
+  const declaration = line(page, "remindCustomer } = proxyActivities");
+  // On a phone, three characters further in than where it starts.
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await rowsOf(declaration)).toEqual([
+    { text: "const { createQuote, ", left: 0 },
+    { text: "remindCustomer } = ", left: 3 },
+    { text: "proxyActivities<", left: 3 },
+    { text: "typeof activities>({", left: 3 },
+  ]);
+  // On a desktop, four.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  expect(await rowsOf(declaration)).toEqual([
+    { text: "const { createQuote, remindCustomer } = ", left: 0 },
+    { text: "proxyActivities<typeof activities>({", left: 4 },
+  ]);
+  // A line that fits takes one, as it always did.
+  expect(await textsOf(line(page, "import { proxyActivities, sleep }"))).toEqual([
+    "import { proxyActivities, sleep } from '@temporalio/workflow';",
+  ]);
+
+  // Less, when the name that goes down would not fit there whole: never at
+  // the line's own start, nor further out.
+  await page.goto("/en/learn/nexus/");
+  await page.setViewportSize({ width: 320, height: 800 });
+  const [first, ...rest] = await rowsOf(line(page, "scheduleToCloseTimeout"));
+  expect([first.text, ...rest.map(({ text }) => text)]).toEqual([
+    "    { ",
+    "scheduleToCloseTimeout: ",
+    "'1 day' },",
+  ]);
+  for (const { left } of rest) {
+    expect(left).toBeGreaterThan(4);
+    expect(left).toBeLessThan(7);
+  }
+  // A keyword counts with what goes down with it: from and its address.
+  await page.goto("/en/learn/first-workflow/practice/");
+  const [, from] = await rowsOf(line(page, "import { Worker } from '@temporalio/worker'"));
+  expect(from.text).toBe("from '@temporalio/worker';");
+  expect(from.left).toBeGreaterThan(2);
+  expect(from.left).toBeLessThan(3);
+  // What stays on the line where it starts does not count, however long.
+  await page.goto("/en/learn/bottlenecks/practice/");
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await rowsOf(line(page, "maxConcurrentActivityTaskExecutions"))).toEqual([
+    { text: "  maxConcurrentActivityTask", left: 0 },
+    { text: "Executions: slots,", left: 5 },
+  ]);
+});
+
+test("a line breaks at a space, but not after a keyword nor inside a short string", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  // No line ends with await: it goes down with what it waits for.
+  await page.goto("/en/learn/first-workflow/");
+  expect(await textsOf(line(page, "const price = await"))).toEqual([
+    "  const price = ",
+    "await createQuote(",
+    "device);",
+  ]);
+  // Nor inside a call, where the line breaks after the bracket instead.
+  await page.goto("/en/learn/child-workflows/");
+  expect(await textsOf(line(page, "reports.push(await"))).toEqual([
+    "    reports.push(",
+    "await diagnoseDevice(",
+    "laptop));",
+  ]);
+
+  // A number stays with its unit, and a short string stays whole.
+  await page.goto("/en/learn/workflows-and-activities/practice/");
+  expect(await textsOf(line(page, "'10 seconds'"))).toEqual([
+    "    startToCloseTimeout: ",
+    "'10 seconds',",
+  ]);
+  // One in double quotes too.
+  await page.goto("/en/learn/recover-from-a-bad-deploy/explanation/");
+  expect(await textsOf(line(page, '--reason "price in cents" \\'))).toEqual([
+    "  --reason ",
+    '"price in cents" \\',
+  ]);
+  // A longer one breaks at its spaces, and is still one string.
+  await page.goto("/en/learn/saga/");
+  const failed = line(page, "'Compensation failed'");
+  expect(await textsOf(failed)).toEqual([
+    "        log.error(",
+    "'Compensation ",
+    "failed', { ",
+    "failure });",
+  ]);
+  await expect(failed.locator("i")).toHaveText(["'Compensation failed'"]);
+  // A number never leaves its unit, in what a command prints too.
+  await page.goto("/en/learn/retries/explanation/");
+  expect(await textsOf(line(page, "ScheduledTime"))).toEqual([
+    "ScheduledTime       ",
+    "11 seconds from now",
+  ]);
+  await page.goto("/en/learn/find-and-follow/");
+  expect(await textsOf(line(page, "Running    repair-22"))).toEqual([
+    "  Running    repair-22   ",
+    "repairWorkflow  ",
+    "3 seconds ago",
+  ]);
+
+  // A keyword and what follows it that would not fit on a line below either:
+  // the line breaks after the keyword, and the next starts where the others do.
+  await page.goto("/en/learn/test-days-in-seconds/explanation/");
+  expect(await rowsOf(line(page, "env = await TestWorkflowEnvironment"))).toEqual([
+    { text: "  env = await ", left: 0 },
+    { text: "TestWorkflowEnvironment", left: 5 },
+  ]);
+  await page.goto("/en/learn/retries/");
+  expect(await rowsOf(line(page, "    if (status === 200) return"))).toEqual([
+    { text: "    if (status === 200) ", left: 0 },
+    { text: "return ", left: 7 },
+    { text: "`${model} ordered`;", left: 7 },
+  ]);
+  // A name that ends like a keyword is no keyword.
+  await page.goto("/en/learn/volume/recap/");
+  expect(await textsOf(line(page, "--task-queue-type activity"))).toEqual([
+    "  --task-queue-type ",
+    "activity \\",
+  ]);
+
+  // A closing bracket, or the last few characters of a line, never stand
+  // alone, and spaces in a row stay together.
+  await page.goto("/en/learn/first-workflow/practice/");
+  expect(await textsOf(line(page, "import { Client, Connection }"))).toEqual([
+    "import { Client, ",
+    "Connection } ",
+    "from '@temporalio/client';",
+  ]);
+  await page.goto("/en/learn/recover-from-a-bad-deploy/practice/");
+  expect(await textsOf(line(page, "setHandler(partArrived, () => {"))).toEqual([
+    "  setHandler(partArrived, ",
+    "() => {",
+  ]);
+  await page.goto("/en/learn/child-workflows/");
+  expect(await textsOf(line(page, "const reports: string[]"))).toEqual([
+    "  const reports: string[] ",
+    "= [];",
+  ]);
+  await page.goto("/en/learn/continue-as-new/explanation/");
+  expect(await textsOf(line(page, "Status          WorkflowId"))).toEqual([
+    "  Status          ",
+    "WorkflowId  Type",
+  ]);
+
+  // A template of 20 characters is short too, though it has spaces.
+  await page.goto("/en/learn/replay-in-ci/explanation/");
+  expect(await textsOf(line(page, "console.log(`ok"))).toEqual([
+    "    console.log(",
+    "`ok   ${workflowId}`);",
+  ]);
+});
+
+test("a row that starts with what follows a keyword starts where the others do", async ({
+  page,
+}) => {
+  // The space after the keyword is not drawn at the start of the row below:
+  // the name starts that row, as far in as the next.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/en/learn/durable-execution/");
+  const declaration = line(page, "export async function repairWorkflow");
+  expect(await rowsOf(declaration)).toEqual([
+    { text: "export async function", left: 0 },
+    { text: "repairWorkflow(id: ", left: 3 },
+    { text: "string) {", left: 3 },
+  ]);
+  // A keyword after another stays on the first line, and leaves the name the
+  // room of a line below, three characters in.
+  await page.goto("/en/learn/schedules/explanation/");
+  expect(await rowsOf(line(page, "export async function reportWorkflow"))).toEqual([
+    { text: "export async function", left: 0 },
+    { text: "reportWorkflow(): ", left: 3 },
+    { text: "Promise<string> {", left: 3 },
+  ]);
+  await page.goto("/en/learn/cancel-or-terminate/");
+  const scope = line(page, "await CancellationScope");
+  expect(await rowsOf(scope)).toEqual([
+    { text: "      await", left: 0 },
+    { text: "CancellationScope", left: 9 },
+    { text: ".nonCancellable(", left: 9 },
+  ]);
+  // Where the keyword and its name fit on a row, they are a space apart.
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await rowsOf(scope)).toEqual([
+    { text: "      await CancellationScope", left: 0 },
+    { text: ".nonCancellable(", left: 9 },
+  ]);
+  await page.setViewportSize({ width: 430, height: 800 });
+  await page.goto("/en/learn/durable-execution/");
+  expect(await rowsOf(declaration)).toEqual([
+    { text: "export async function repairWorkflow(id: ", left: 0 },
+    { text: "string) {", left: 3 },
+  ]);
+  // Even where the two would not fit on a line below in the narrowest box: a
+  // keyword that follows no space where the line may break stays on its row,
+  // and so does its name, while it fits there. At 430 px this row fits by one
+  // pixel, too little to hold on another system: at 436 it has seven.
+  await page.setViewportSize({ width: 436, height: 800 });
+  await page.goto("/en/learn/continue-as-new/");
+  expect(await textsOf(line(page, "export async function deviceFileWorkflow"))).toEqual([
+    "export async function deviceFileWorkflow(",
+    "file: DeviceFile): Promise<void> {",
+  ]);
+});
+
+test("a run longer than the line breaks before a dot or after a bracket, and inside a name only when it must", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  // Before a dot, as a method call is broken.
+  await page.goto("/en/learn/replay-in-ci/explanation/");
+  expect(await textsOf(line(page, "Worker.runReplayHistories"))).toEqual([
+    "const results = ",
+    "Worker",
+    ".runReplayHistories(",
+  ]);
+  // After an opening bracket.
+  await page.goto("/en/learn/durable-execution/");
+  expect(await textsOf(line(page, "remindCustomer } = proxyActivities"))).toContain(
+    "proxyActivities<",
+  );
+
+  // Not before a capital: a name that fits on the line below goes there whole.
+  await page.goto("/en/learn/continue-as-new/");
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await textsOf(line(page, "continueAsNewSuggested"))).toEqual([
+    "  await condition(() => ",
+    "workflowInfo()",
+    ".continueAsNewSuggested);",
+  ]);
+  // Nor where the row above, which ends with a keyword, has room for the first
+  // part of the name.
+  expect(await textsOf(line(page, "continueAsNew<typeof deviceFileWorkflow>"))).toEqual([
+    "  await continueAsNew<typeof",
+    "deviceFileWorkflow>(file);",
+  ]);
+  // One longer than the line breaks between its parts.
+  await page.goto("/en/learn/bottlenecks/practice/");
+  expect(await textsOf(line(page, "maxConcurrentActivityTaskExecutions"))).toEqual([
+    "  maxConcurrentActivityTask",
+    "Executions: slots,",
+  ]);
+
+  // A keyword and its name too long for a line below: the line breaks after
+  // the keyword, and the name goes down whole while it fits there.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/en/learn/continue-as-new/");
+  expect(await rowsOf(line(page, "continueAsNew<typeof deviceFileWorkflow>"))).toEqual([
+    { text: "  await continueAsNew<typeof", left: 0 },
+    { text: "deviceFileWorkflow>(", left: 5 },
+    { text: "file);", left: 5 },
+  ]);
+  // When it does not, it breaks between its parts, and new stays with it. The
+  // pieces that go down are short: the line goes on as far in as any.
+  await page.goto("/en/learn/test-days-in-seconds/explanation/");
+  expect(await rowsOf(line(page, "new MockActivityEnvironment()"))).toEqual([
+    { text: "  const env = ", left: 0 },
+    { text: "new MockActivity", left: 5 },
+    { text: "Environment();", left: 5 },
+  ]);
+
+  // An address in a command breaks before a slash.
+  await page.goto("/en/learn/first-workflow/practice/");
+  expect(await textsOf(line(page, "npm install @temporalio/workflow"))).toEqual([
+    "npm install ",
+    "@temporalio",
+    "/workflow@1.28.0",
+  ]);
+});
+
+test("a run that would not fit on the line below starts on the line above, and breaks after its bracket", async ({
+  page,
+}) => {
+  // The space before it is no place to break: the line breaks after the
+  // bracket, as a call is broken by hand, not before the run and again in it.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/en/learn/cancel-or-terminate/");
+  expect(await textsOf(line(page, "if (isCancellation(err))"))).toEqual([
+    "    if (isCancellation(",
+    "err)) {",
+  ]);
+  // While the run up to its bracket fits on the first line, to its last
+  // character.
+  await page.goto("/en/learn/data-size-and-privacy/explanation/");
+  expect(await textsOf(line(page, "encoding: Buffer.from("))).toEqual([
+    "      encoding: Buffer.from(",
+    "'binary/encrypted'),",
+  ]);
+  // The run is the rest of the line, spaces and all.
+  await page.goto("/en/learn/test-days-in-seconds/");
+  expect(await textsOf(line(page, "expireQuote: async (quote: Quote)"))).toEqual([
+    "      expireQuote: async (",
+    "quote: Quote) => {",
+  ]);
+  // One that fits on the line below goes down whole.
+  await page.goto("/en/learn/signal-query-update/");
+  expect(await textsOf(line(page, "setHandler(partShipped, (shipment)"))).toEqual([
+    "  setHandler(partShipped, ",
+    "(shipment) => {",
+  ]);
+  // A run with no bracket, or none that fits there, still goes down whole
+  // where it fits, and a keyword with what follows it.
+  await page.goto("/en/learn/test-days-in-seconds/");
+  expect(await textsOf(line(page, "import assert from"))).toEqual([
+    "import assert ",
+    "from 'node:assert/strict';",
+  ]);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/en/learn/patching/practice/");
+  expect(await rowsOf(line(page, "if (patched('safety-inspection'))"))).toEqual([
+    { text: "  if (patched(", left: 0 },
+    { text: "'safety-inspection')) {", left: 5 },
+  ]);
+  // Where the first line cannot hold the run up to its bracket, the run goes
+  // down as it did: the call stays whole, and a name is not broken on the
+  // first line.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/en/learn/data-size-and-privacy/explanation/");
+  expect(await textsOf(line(page, "'encryption-key-id': Buffer.from("))).toEqual([
+    "      'encryption-key-id': ",
+    "Buffer.from(currentKey),",
+  ]);
+  await page.setViewportSize({ width: 412, height: 800 });
+  await page.goto("/en/learn/nexus/explanation/");
+  expect(await textsOf(line(page, "reservePart: new WorkflowRunOperationHandler"))).toEqual([
+    "  reservePart: ",
+    "new WorkflowRunOperationHandler((",
+    "ctx, request) =>",
+  ]);
+});
+
+// What a whole block gives when it is selected and copied.
+const copied = (block: Locator) =>
+  block.evaluate((block) => {
+    const range = document.createRange();
+    range.selectNodeContents(block);
+    getSelection()!.removeAllRanges();
+    getSelection()!.addRange(range);
+    return getSelection()!.toString();
+  });
+
+test("a block copies and reads as the code it shows", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  // A listing: the file as it is.
+  await page.goto("/en/learn/first-workflow/practice/");
+  const worker = page.locator('pre[aria-label="worker.ts"]');
+  const file = readFileSync("examples/first-workflow/worker.ts", "utf8");
+  expect(await worker.textContent()).toBe(file);
+  expect(await copied(worker)).toBe(file.slice(0, -1));
+
+  // A block of Markdown, as written in the lesson: with its empty line, and
+  // without colours.
+  await page.goto("/en/learn/half-finished-process/practice/");
+  const block = page.locator("pre").filter({ hasText: /\n\n/ });
+  const text = (await block.textContent())!;
+  expect(text).toMatch(/\S\n\n\S[^]*\n$/);
+  expect(readFileSync("src/content/lessons/half-finished-process.en.mdx", "utf8")).toContain(
+    `\n\`\`\`ts\n${text}\`\`\`\n`,
+  );
+  await expect(block.locator("b, i")).toHaveCount(0);
+  expect(await copied(block)).toBe(text.slice(0, -1));
+  expect(await block.locator("span[style*='--indent']").allTextContents()).toEqual(
+    text.split(/(?<=\n)/),
+  );
+  // An empty line has nothing that goes down: the longest of it is 0.
+  const empty = await block
+    .locator("span[style*='--indent']")
+    .evaluateAll((lines) =>
+      lines
+        .filter((line) => line.textContent === "\n")
+        .map((line) => (line as HTMLElement).style.getPropertyValue("--longest")),
+    );
+  expect(empty).toEqual(["0", "0"]);
+
+  // A simulator, as before: each line on its own, and nothing added.
+  await page.goto("/es/learn/durable-execution/practice/?crash=quote&step=6");
+  const code = page.getByRole("group", { name: /^Simula/ }).locator("pre");
+  const lines = [
+    "export async function repairWorkflow(id: string) {",
+    "  const quote = await createQuote(id);",
+    "  await sleep('3 days');",
+    "  await remindCustomer(id, quote);",
+    "}",
+  ];
+  expect(await code.textContent()).toBe(lines.join(""));
+  expect(await copied(code)).toBe(`\n${lines.join("\n")}`);
+  // Its first line breaks at the space after function, which is not drawn
+  // there, and is still copied and read aloud.
+  expect(await textsOf(code.locator("span[style*='--indent']").first())).toEqual([
+    "export async function",
+    "repairWorkflow(id: ",
+    "string) {",
+  ]);
+  expect(await code.innerText()).toContain(lines[0]);
+});
+
+test("a block is no Tab stop: its lines fit, so there is nothing to scroll", async ({ page }) => {
+  await page.goto("/en/learn/first-workflow/practice/");
+  await expect(page.locator("pre[tabindex]")).toHaveCount(0);
+  await page.getByRole("link", { name: "Temporal CLI" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "the complete project" })).toBeFocused();
+});
+
+test("two listings side by side start at the same height, each as tall as its code", async ({
+  page,
+}) => {
+  await page.goto("/en/learn/durable-timers/");
+  const figures = page.getByRole("figure").filter({ has: page.locator("pre") });
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The caption names the file and the declaration, and the block the file.
+    await expect(figures.locator("figcaption")).toHaveText([
+      "cron.ts · everyTenMinutes",
+      "workflows.ts · quoteWorkflow",
+    ]);
+    await expect(figures.locator('pre[aria-label="cron.ts"]')).toHaveCount(1);
+    await expect(figures.locator('pre[aria-label="workflows.ts"]')).toHaveCount(1);
+    // Read aloud, the caption says both, without the dot.
+    await expect(page.getByRole("figure", { name: "cron.ts everyTenMinutes" })).toBeVisible();
+    // Each name of the caption stays on one line.
+    for (const name of await figures.locator("figcaption code").all())
+      expect(await name.evaluate((name) => name.getClientRects().length), `at ${width}px`).toBe(1);
+    // Each figure ends where its code ends.
+    for (const figure of await figures.all()) {
+      const box = (await figure.boundingBox())!;
+      const pre = (await figure.locator("pre").boundingBox())!;
+      expect(Math.abs(box.y + box.height - (pre.y + pre.height)), `at ${width}px`).toBeLessThan(2);
+    }
+  }
+  // Side by side, both start at the same height, and the shorter one is shorter.
+  const [left, right] = await figures.locator("pre").evaluateAll((blocks) =>
+    blocks.map((block) => block.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  expect(right.x).toBeGreaterThan(left.x + left.width);
+  expect(right.y).toBe(left.y);
+  expect(right.height).not.toBe(left.height);
+});
+
+test("a caption that does not fit takes the dot down with the declaration", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/en/learn/saga/practice/");
+  const captions = page.locator("figcaption:has(span)");
+  await expect(captions).toHaveCount(2);
+  for (const caption of await captions.all()) {
+    const [file, dot, declaration] = await caption
+      .locator("code, [aria-hidden]")
+      .evaluateAll((parts) =>
+        parts.map((part) => part.getBoundingClientRect().toJSON() as DOMRect),
+      );
+    expect(dot.y).toBeGreaterThan(file.y);
+    expect(dot.y).toBe(declaration.y);
+    // The dot keeps a quarter of a letter of room on each side.
+    const room = await caption.locator("[aria-hidden]").evaluate((dot) => {
+      const glyph = document.createRange();
+      glyph.selectNodeContents(dot);
+      const size = parseFloat(getComputedStyle(dot).fontSize);
+      return (dot.getBoundingClientRect().width - glyph.getBoundingClientRect().width) / size;
+    });
+    expect(room).toBeCloseTo(0.5, 2);
+  }
+});
+
+// The width of a character of a block, and how far in from its edge its lines
+// start.
+const setting = (block: Locator) =>
+  block.evaluate((pre) => {
+    const probe = document.createElement("span");
+    probe.textContent = "0".repeat(10);
+    probe.style.whiteSpace = "pre";
+    pre.querySelector("span[style*='--indent']")!.prepend(probe);
+    const { width, left } = probe.getBoundingClientRect();
+    probe.remove();
+    return { ch: width / 10, inset: left - pre.getBoundingClientRect().left };
+  });
+
+test("on a phone a block is set smaller and nearer its edges, in a page and in an option", async ({
+  page,
+}) => {
+  for (const [path, block] of [
+    ["/en/learn/half-finished-process/practice/", "main pre"],
+    ["/es/learn/child-workflows/practice/", "[class*='_panel'] > pre"],
+  ]) {
+    await page.goto(path);
+    await page.setViewportSize({ width: 1440, height: 800 });
+    const desktop = await setting(page.locator(block).first());
+    await page.setViewportSize({ width: 390, height: 800 });
+    const phone = await setting(page.locator(block).first());
+    // 14px instead of 15, and 12px of padding instead of 20, inside a border.
+    expect(phone.ch / desktop.ch, path).toBeCloseTo(14 / 15, 2);
+    expect([desktop.inset, phone.inset], path).toEqual([21, 13]);
+  }
+});
+
+// A line of a block of Markdown is as far from the next as the size of its
+// block asks, in the page and in an option, whose code is smaller: an empty
+// piece at that size, in the font of the code, holds it open. In a font of the
+// system the line would be as tall as that font makes it, which differs from
+// one system to another.
+test("a line of a block of Markdown is as tall as its block asks, on any system", async ({
+  page,
+}) => {
+  for (const [path, selector, scale] of [
+    ["/en/learn/half-finished-process/practice/", "main pre", 1],
+    ["/es/learn/child-workflows/practice/", "[class*='_panel'] > pre", 0.9375],
+  ] as const)
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      const where = `${path} ${width}`;
+      const block = await page
+        .locator(selector)
+        .first()
+        .evaluate((pre) => {
+          const style = getComputedStyle(pre);
+          const lines = [...pre.querySelectorAll("code > span")];
+          // The rows the text of a line is drawn on.
+          const rows = (line: Element) => {
+            const range = document.createRange();
+            range.selectNodeContents(line);
+            return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+          };
+          const height = (element: Element) => element.getBoundingClientRect().height;
+          return {
+            size: parseFloat(style.fontSize),
+            lineHeight: parseFloat(style.lineHeight),
+            code: parseFloat(getComputedStyle(lines[0]).fontSize),
+            pieces: lines.map((line) => {
+              const piece = getComputedStyle(line, "::before");
+              return {
+                content: piece.content,
+                font: piece.fontFamily === getComputedStyle(line).fontFamily,
+                size: parseFloat(piece.fontSize),
+              };
+            }),
+            oneRow: lines.filter((line) => rows(line) === 1).map(height),
+            // The block less its lines, its padding and its border.
+            rest: ["top", "bottom"].reduce(
+              (rest, side) =>
+                rest -
+                parseFloat(style.getPropertyValue(`padding-${side}`)) -
+                parseFloat(style.getPropertyValue(`border-${side}-width`)),
+              lines.reduce((rest, line) => rest - height(line), height(pre)),
+            ),
+          };
+        });
+      expect(block.code / block.size, where).toBe(scale);
+      // A layout unit of the browser is 1/64 px. Smaller code sits on the
+      // baseline of the piece. The browser rounds the ascent and the descent
+      // of each to whole pixels, and the leading above the baseline down to
+      // one: its line may reach less than half a pixel further.
+      expect(block.oneRow.length, where).toBeGreaterThan(1);
+      for (const height of block.oneRow) {
+        expect(height, where).toBeGreaterThanOrEqual(block.lineHeight - 1 / 64);
+        if (scale === 1) expect(height, where).toBeLessThanOrEqual(block.lineHeight + 1 / 64);
+        else expect(height, where).toBeLessThan(block.lineHeight + 0.5);
+      }
+      expect(Math.abs(block.rest), where).toBeLessThanOrEqual(1 / 64);
+      // The piece is there, in the font of its line, at the size of the block.
+      expect(block.pieces, where).toEqual(
+        block.pieces.map(() => ({ content: '""', font: true, size: block.size })),
+      );
+    }
+});

@@ -2,7 +2,7 @@
 
 Sitio web para aprender [Temporal.io](https://temporal.io) de cero a producción, en español e inglés, con ejemplos en TypeScript.
 
-**Estado:** en construcción. Se puede ver el camino completo, leer siete lecciones y usar dos simuladores, en los dos idiomas. Las otras 28 están en preparación.
+**Estado:** en construcción. Se pueden leer las 35 lecciones del camino y usar tres simuladores, en los dos idiomas. Faltan las cuentas, la referencia y la búsqueda.
 
 - [PRD.md](PRD.md): qué se construye y por qué
 - [PRODUCT.md](PRODUCT.md): resumen del producto para el trabajo de diseño
@@ -31,11 +31,17 @@ Solo hay dos clases de tests: e2e con Playwright, y mutation tests con Stryker, 
 pnpm test:mutation:changed
 ```
 
-Ese comando prueba solo los archivos que cambiaron desde `origin/development` y suele tardar uno o dos minutos. `pnpm test:mutation` prueba todo, en unos 10 minutos. Los dos trabajan sobre una copia, así que puedes seguir editando.
+Ese comando prueba solo las líneas que cambiaron desde `origin/development`. Un archivo nuevo se prueba entero. Un archivo dentro de una carpeta con corchetes, como `src/app/[lang]/`, también: Stryker no acepta un rango de líneas en esas rutas. `pnpm test:mutation` prueba todo: hoy son 1618 mutantes. Los dos trabajan sobre una copia, así que puedes seguir editando. Cada mutante levanta el sitio en su propio puerto, a partir del 20000, y la primera pasada, sin mutante, en el 19999: si dos corridas comparten máquina, dale a una otra base con `MUTANT_PORTS`.
 
-El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre lo que cambió desde la última versión.
+Probar por líneas deja fuera los mutantes que solo en parte caen en ellas, como el que vacía una función entera. No cuentan como detectados: no entran en el puntaje. Para la versión 0.9.0 fueron 36. Lo que sí entra debe llegar al 90 %, igual que antes.
 
-El CI corre en una [PC propia](.github/runner/README.md).
+En una corrida de mutation tests, los tests que se repiten una vez por lección (que la lección es accesible y cabe en la pantalla, que su código se ve entero en cada ancho, que cada pregunta tiene una sola respuesta correcta, que el repaso dice cuándo se revisó) corren sobre una muestra de las lecciones: en el orden del camino, cada una que trae algo que ninguna anterior trae, como un componente, un simulador, código probado o sin probar, o ser la primera o la última. Un mutante cambia el código, y todas las lecciones corren el mismo código. La muestra es parte de la suite completa, con los mismos tests: lo que ella detecta, la suite completa también lo detecta, así que el puntaje puede salir más bajo que con todas las lecciones, nunca más alto. Para probar un mutante contra todas las lecciones, agrega `EVERY_LESSON=1` y elige sus líneas: `EVERY_LESSON=1 pnpm test:mutation --mutate "src/components/question.tsx:12-12"`.
+
+Cuánto tarda depende de cuántos mutantes haya. Antes de probarlos, Stryker hace el build y pasa los e2e una vez, sin mutantes: unos dos minutos y veinte segundos en una Mac. Cada mutante empieza por los tests que mejor conocen su archivo y se detiene en el primero que falla. Las líneas que cambiaron después de la versión 0.9.0, 837 mutantes, tardaron 38 minutos en esa Mac con `--concurrency 5`. Para la versión 0.9.0, probar por líneas deja 508 mutantes en vez de 931.
+
+El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre las líneas que cambiaron desde la última versión. Ese trabajo tiene un límite de dos horas: el de la versión 0.9.0, que todavía probaba archivos enteros (931 mutantes), tardó 59 minutos en la PC del CI.
+
+El CI corre en una [PC propia](.github/runner/README.md). Un test que falla porque la red de esa PC cambió mientras corría (el navegador dice `net::ERR_NETWORK_CHANGED`; pasa, por ejemplo, cuando la PC acaba de prender) se prueba una vez más, después de los demás: si entonces pasa, el trabajo sale en verde, el resumen lo cuenta como flaky y el error del primer intento queda como anotación del trabajo. Ninguna otra falla tiene un segundo intento.
 
 | Qué | Dónde |
 |---|---|
@@ -43,11 +49,28 @@ El CI corre en una [PC propia](.github/runner/README.md).
 | Camino: niveles, lecciones y sus fuentes | `src/content/` |
 | Lecciones | `src/content/lessons/`, un archivo MDX por idioma |
 | Simulador | `src/simulator/` |
-| Código que muestran las lecciones | [`examples/typescript/`](examples/typescript/README.md), [`examples/first-workflow/`](examples/first-workflow/README.md), [`examples/workflows-and-activities/`](examples/workflows-and-activities/README.md), [`examples/read-an-event-history/`](examples/read-an-event-history/README.md) y [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md) |
+| Código que muestran las lecciones | `examples/<slug>/`, una carpeta con su propio README por cada lección que tiene código. La de las lecciones 0.2 y 0.3 es [`examples/typescript/`](examples/typescript/README.md); la 0.1, la 0.4 y la 6.4 no tienen código |
+| Historiales que muestran las lecciones | `src/content/histories/<slug>/` |
 
-Para publicar una lección, escribe sus dos archivos MDX y agrégala en `src/content/bodies.ts`. TypeScript avisa si falta una traducción.
+Para publicar una lección, reemplaza sus dos archivos MDX, uno por idioma, y pon su código en `examples/`. No hace falta tocar nada más. `<ExampleCode file="typescript/src/workflows.ts" only="repairWorkflow" />` muestra un archivo de `examples/`, o solo una de sus declaraciones de primer nivel. Si el archivo o la declaración no existen, el build se detiene y dice cuál falta. La fecha de revisión y si el código está probado van en `src/content/lessons.ts`.
 
-Los historiales del simulador se graban en un servidor real de Temporal. Si cambia el Workflow del ejemplo, hay que [grabarlos de nuevo](examples/typescript/README.md#grabar-los-historiales). Los de las lecciones 1.3 y 2.1 tienen su propio script, en [`examples/read-an-event-history/`](examples/read-an-event-history/README.md) y [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md).
+Los historiales se graban en un servidor real de Temporal, nunca se escriben a mano. Si cambia el Workflow del ejemplo, hay que [grabar de nuevo](examples/typescript/README.md#grabar-los-historiales) los del simulador. Los de los simuladores de las lecciones 2.1 y 2.4 tienen su propio script, en [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md) y [`examples/idempotency/`](examples/idempotency/README.md). Los que una lección muestra en su texto se guardan con `node examples/record-history.ts <workflow-id> <slug>/<nombre>`, que le pide el historial al CLI de Temporal y le quita las horas, los Run Ids, el nombre de la máquina y tu nombre de usuario. La lección lo muestra con `<EventHistory of="<slug>/<nombre>" />`.
+
+### Ejemplos
+
+Cada lección con código tiene su proyecto en `examples/<slug>/`, con un `package.json` de versiones fijas; las lecciones 0.2 y 0.3 comparten `examples/typescript/`. El lector abre solo esa carpeta, corre `npm install` y sigue la lección.
+
+`examples/` es además un proyecto privado que solo sirve para comprobarlos. Tiene todos los paquetes que usa algún ejemplo, con las mismas versiones. Node y TypeScript buscan `node_modules` en las carpetas de arriba, así que con esa instalación puedes comprobar y ejecutar cualquier ejemplo:
+
+```bash
+cd examples
+pnpm install
+pnpm typecheck
+```
+
+`pnpm typecheck` revisa primero que cada ejemplo pida solo paquetes que están en `examples/package.json`, con la misma versión, y que importe solo lo que pide. Después revisa los tipos de todos los ejemplos, en modo estricto. El CI lo corre en cada PR.
+
+Si un ejemplo necesita un paquete nuevo, agrégalo con la misma versión en su `package.json` y en `examples/package.json`, y corre `pnpm install` en `examples/`. `examples/typescript` sigue siendo un proyecto aparte, con su propia instalación.
 
 ## Ramas y versiones
 

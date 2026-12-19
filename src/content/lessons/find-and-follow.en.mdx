@@ -1,0 +1,228 @@
+<Stage name="idea">
+
+<h2 id="three-questions">Three questions, three places</h2>
+
+Monday, at the counter of the Centro branch. A customer calls about her laptop. She does not have the repair number, only her customer number. Soon after, the manager wants to know how many Centro repairs are waiting for a part.
+
+The Worker's logs answer neither question. Each line says what one process did at one moment, not which stage each repair is in today.
+
+<Table>
+  <caption>What each tool answers</caption>
+  <thead>
+    <tr>
+      <th scope="col">Question</th>
+      <th scope="col">Tool</th>
+      <th scope="col">Where it lives</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Which ones?</th>
+      <td>Search Attributes and a query</td>
+      <td>Service index</td>
+    </tr>
+    <tr>
+      <th scope="row">What happened to this one?</th>
+      <td>Its history and its logs</td>
+      <td>History: service. Logs: yours</td>
+    </tr>
+    <tr>
+      <th scope="row">Where did the time go?</th>
+      <td>A trace</td>
+      <td>Your tracing system</td>
+    </tr>
+  </tbody>
+</Table>
+
+A **Search Attribute** is a field with a name and a type that the service indexes, in one row per execution. The Client gives the repair `Branch` and `CustomerId` when it starts it, and the Workflow writes `Stage` and `StageSince` at each change of stage:
+
+<ExampleCode file="find-and-follow/workflows.ts" only="moveTo" />
+
+`stage` and `stageSince` are the keys that `search-attributes.ts` declares, with each attribute's name and type. With that, the counter finds the customer:
+
+```text
+$ temporal workflow list \
+  --query "CustomerId = 'c-2291'"
+   Status    WorkflowId       Type         StartTime
+  Running    repair-22   repairWorkflow  3 seconds ago
+  Completed  repair-21   repairWorkflow  3 seconds ago
+```
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="desk">Three cases at the counter</h2>
+
+The server has these twelve repairs, started by `client.ts`:
+
+<ExampleCode file="find-and-follow/client.ts" only="repairs" />
+
+The tablet supplier is down, and the console's part is no longer made:
+
+<ExampleCode file="find-and-follow/activities.ts" only="orderPart" />
+
+<ExampleCode file="find-and-follow/workflows.ts" only="repairWorkflow" />
+
+<Question
+  ask="1. The manager queries `Branch = 'centro' AND Stage = 'waiting-part'`. How many repairs does it return?"
+  options={["Two.", "Three.", "Four."]}
+  right={3}
+>
+  The laptops 22 and 24, the tablet 23, and also the console 25, which has already failed. Nobody changed its `Stage` after the failure, and the index keeps the last value written.
+</Question>
+
+<Question
+  ask="2. You restart the Worker. An hour later, its log has no line about `repair-24`. What is going on with it?"
+  options={["It is waiting for its part.", "It finished before the restart.", "It was lost in the restart."]}
+  right={1}
+>
+  It is in the 3-day `sleep`. An execution that waits runs no code, so it writes nothing. The index still shows it in `waiting-part`.
+</Question>
+
+<Question
+  ask="3. The tablet supplier has been down for four days. Which query finds those repairs?"
+  options={["The `Failed` ones, by execution status.", "The ones the service flags for failing code.", "The `Running` ones in `waiting-part` over 3 days."]}
+  right={3}
+>
+  `orderPart` is retried with no limit: the execution stays `Running` and the Workflow code does not fail, so the service does not flag it. A laptop waits 3 days in `waiting-part`; longer than that means stuck.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="last-value">The index keeps the last value written</h2>
+
+The real answer to question 1:
+
+```text
+$ temporal workflow list --query \
+  "Branch = 'centro' AND Stage = 'waiting-part'"
+  Status   WorkflowId       Type         StartTime
+  Running  repair-24   repairWorkflow  3 seconds ago
+  Running  repair-23   repairWorkflow  3 seconds ago
+  Running  repair-22   repairWorkflow  3 seconds ago
+  Failed   repair-25   repairWorkflow  3 seconds ago
+```
+
+Each change to a Search Attribute is an Event in the history. The last thing the console wrote was `waiting-part`, and then it failed:
+
+<EventHistory of="find-and-follow/repair-console" explained brief caption="repair-25, the console" />
+
+The index does not interpret the values: it keeps the latest ones of each execution, even after it closes. For "the ones waiting now", add `AND ExecutionStatus = 'Running'`, an attribute the service fills in by itself.
+
+<h2 id="create">An attribute is created before it is used</h2>
+
+Each Search Attribute is created in the Namespace, with a type, such as `Keyword` or `Datetime`. If it is missing, the Client that uses it gets `INVALID_ARGUMENT`, and the Workflow that writes it gets stuck: its Workflow Task fails with `BadSearchAttributes` and the execution stays `Running`. In a test, after several attempts the service marked it with `TemporalReportedProblems`, which flags Workflow code that keeps failing.
+
+The index is updated separately from the history. On the development server, each value showed up at once; in production it can take seconds. **Do not make business decisions with a query:** the state of one execution is read with `temporal workflow describe` or with a Query (<Lesson to="signal-query-update" />).
+
+Search Attributes are not encrypted: store the customer's id, never their name or phone number (<Lesson to="data-size-and-privacy" />).
+
+<h2 id="what-happened">The log records every attempt</h2>
+
+The history keeps the last attempt of each step (<Lesson to="read-an-event-history" />). The log has one line per attempt, and with the SDK's `log` each one carries the Workflow Id and the Run Id. The query gives you the Id; with it you search the logs:
+
+```text
+2026-12-18T00:28:37.933Z [WARN] Activity failed {
+  …
+  attempt: 2,
+  …
+  workflowId: 'repair-23',
+  workflowRunId: '01a2868c-fe53-73a1-8a1a-b144114a87bc',
+  workflowType: 'repairWorkflow',
+  error: Error: Supplier is down
+```
+
+<Note>In TypeScript, a replay does not repeat the Workflow's `log` or `console.log` lines. A Workflow Task that fails and is retried does repeat them.</Note>
+
+<h2 id="trace">A trace joins the processes</h2>
+
+A **trace** puts your API, the Workflow and each attempt of its Activities on one timeline, under one id. This one comes from another test: the API starts a Workflow with no Worker running, and `findPrice` fails twice.
+
+<Timeline title="A trace, from the API to the last attempt" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
+  <Track name="API">
+    <Span from={0} to={0} as="done">`POST /repairs` starts the Workflow</Span>
+  </Track>
+  <Track name="Workflow">
+    <Span from={0} to={7.5} as="wait">gap: in the Task Queue, no Worker</Span>
+    <Span from={7.5} to={12.2} as="done">`RunWorkflow`</Span>
+  </Track>
+  <Track name="findPrice">
+    <Span from={7.6} to={7.6} as="failed">attempt 1</Span>
+    <Span from={8.6} to={8.6} as="failed">attempt 2</Span>
+    <Span from={10.6} to={12.1} as="done">attempt 3</Span>
+  </Track>
+</Timeline>
+
+Out of 12 seconds, `findPrice` worked for 1.5. The trace has no span for the wait in the queue: the drawing marks it as the gap.
+
+A trace is installed with **interceptors** in the Client and in the Worker, which pass its id in the headers of each call. With `@temporalio/interceptors-opentelemetry`, each `log` line also carries `trace_id`. There is an experimental version for OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: an execution started with the original can fail to replay with it.
+
+<h2 id="production">In production</h2>
+
+- **Decide the attributes when you design the Workflow.** With a SQL database, a Namespace allows 3 `Datetime` and 10 `Keyword`, and adding an `upsertSearchAttributes` at a point open executions have already passed breaks replay (in a test, `TMPRL1100`): it takes patching (<Lesson to="patching" />).
+- **Write the stage also when the repair fails or is canceled.** Otherwise the closed ones mix with the open ones.
+- **Do not search by reading histories one by one.** Query the index, but not every second from a dashboard: on Temporal Cloud the whole Namespace shares 30 queries per second.
+- **Give people a readable line.** Set `staticSummary` when you start the repair and call `setCurrentDetails()` as the Workflow advances. The Web UI shows them, but they cannot be searched. The details show only while a Worker runs.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="Today you create the attribute `Priority`, and the Client sets it when it starts each repair. What does `Priority = 'high'` find?"
+  options={["Also the ones open since last week.", "Only the ones started today.", "None until you restart the Worker."]}
+  right={2}
+>
+  A value exists only if someone wrote it. The earlier repairs never got one.
+</Question>
+
+<Question
+  ask="A customer asked for a quote on the web an hour ago. The history says the execution started 10 minutes ago and `createQuote` took 2 seconds. What tells you where the rest went?"
+  options={["The Worker's logs.", "A trace of that request.", "The history of that repair."]}
+  right={2}
+>
+  The Worker's logs and the history begin with the execution. The 50 minutes before were spent in your API, and only the trace joins it to the Workflow.
+</Question>
+
+<h2 id="run">Search them on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/find-and-follow">examples/find-and-follow</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>. Clone the repository, go to that folder, run `npm install` and start the server with the four attributes:
+
+```bash
+temporal server start-dev \
+  --search-attribute Branch=Keyword \
+  --search-attribute CustomerId=Keyword \
+  --search-attribute Stage=Keyword \
+  --search-attribute StageSince=Datetime
+```
+
+1. In another terminal, start the Worker with `node worker.ts`.
+2. In a third one, run `node client.ts`. The Worker begins to warn that `orderPart` fails: once for the console, again and again for the tablets.
+3. Find the customer. `repair-22` is running and `repair-21` completed.
+
+```bash
+temporal workflow list \
+  --query "CustomerId = 'c-2291'"
+```
+
+4. Count Centro's repairs by status. It gives 3 running, 1 completed and 1 failed.
+
+```bash
+temporal workflow count \
+  --query "Branch = 'centro' GROUP BY ExecutionStatus"
+```
+
+5. Stop the Worker and start it again. Its log only names `repair-23` and `repair-28`, the tablets.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. To find executions, query the index. Decide its attributes when you design the Workflow.
+2. The index keeps the last value written, even after closing, and can lag behind: do not decide with it.
+3. For one execution, its history and its logs. For the time across processes, a trace.
+
+</Stage>

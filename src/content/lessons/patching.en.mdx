@@ -1,0 +1,239 @@
+<Stage name="idea">
+
+<h2 id="new-step">A new step, with repairs halfway through</h2>
+
+A tablet's battery swelled during a repair. Now the shop checks the safety of every device before repairing it: a new step, `inspectSafety`, before `repairDevice`.
+
+Some repairs are open. Adding a step at a point an open execution has already passed leaves it stuck (<Lesson to="replay-and-determinism" />). So the shop does not replace the old path: it puts the new one next to it.
+
+<ExampleCode file="patching/workflows.ts" only="repairWorkflow" />
+
+<h2 id="marker">The history remembers the path</h2>
+
+`patched('safety-inspection')` decides when the code reaches that line:
+
+- **If it gets there for the first time, outside replay,** it saves a marker in the history and returns `true`.
+- **If it gets there during replay,** it looks for the marker. If it is there, it returns `true`. If not, it returns `false`: the execution already went past that point with the previous code.
+
+What a new repair left in its history at the `if`:
+
+<Table>
+  <caption>The Events the new path leaves</caption>
+  <thead>
+    <tr>
+      <th scope="col">Event</th>
+      <th scope="col">What it saves</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">`MarkerRecorded`</th>
+      <td>The marker `safety-inspection`</td>
+    </tr>
+    <tr>
+      <th scope="row">`UpsertWorkflowSearchAttributes`</th>
+      <td>`TemporalChangeVersion`, a Search Attribute (<Lesson to="find-and-follow" />) with the same id, to find the execution</td>
+    </tr>
+    <tr>
+      <th scope="row">`ActivityTaskScheduled`</th>
+      <td>The request for `inspectSafety`</td>
+    </tr>
+  </tbody>
+</Table>
+
+The marker is an Event like the others: code without that `patched` call no longer matches a history that has it.
+
+**With `patched`, the old path and the new one live in the same code. Each execution takes one, and its history remembers which.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="three-repairs">Three repairs, one deploy</h2>
+
+The shop replaces the old Worker with one that runs this code:
+
+<ExampleCode file="patching/workflows.ts" only="repairWorkflow" />
+
+At that moment:
+
+- **repair-17** waits for the customer to approve the quote.
+- **repair-18** is already repaired and waits to be picked up.
+- **repair-19** does not exist yet: it starts after the deploy.
+
+<Question
+  ask="1. The customer approves repair 17 after the deploy. Which path does it take?"
+  options={["The old one: it started with the previous code.", "The new one: it reaches the `if` with the new code.", "Neither: it gets stuck during replay."]}
+  right={2}
+>
+  Its history ends at the wait, before the `if`. The code gets to that line outside replay, saves the marker and inspects.
+</Question>
+
+<Question
+  ask="2. The customer picks up repair 18. What happens?"
+  options={["Its safety is checked, then it is charged.", "It is charged, without a safety check.", "It gets stuck at the `if`."]}
+  right={2}
+>
+  Replay goes through the `if` without finding the marker: `patched` returns `false`, and the code asks for `repairDevice`, like the history.
+</Question>
+
+<Question
+  ask="3. All three wait to be picked up. The shop deletes the old path: `inspectSafety` is left without an `if`. Which ones get stuck?"
+  options={["None.", "Only repair 18.", "All three."]}
+  right={3}
+>
+  Repair 18 asks for `inspectSafety` where its history has `repairDevice`. Repairs 17 and 19 have a marker that the code no longer asks for: an Event without its line.
+</Question>
+
+Answer first. This is what each history kept:
+
+<Options ask="Which repair do you want to see?">
+  <Option name="repair-19, new">
+
+    Marker and inspection.
+
+    <EventHistory of="patching/repair-19" brief caption="Repair 19, started after the deploy" />
+
+  </Option>
+  <Option name="repair-17, not approved">
+
+    It started before the deploy: marker and inspection.
+
+    <EventHistory of="patching/repair-17" brief caption="Repair 17, approved after the deploy" />
+
+  </Option>
+  <Option name="repair-18, repaired">
+
+    No marker, no inspection, even with the new code.
+
+    <EventHistory of="patching/repair-18" brief caption="Repair 18, picked up after the deploy" />
+
+  </Option>
+</Options>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="where">Where it was matters, not when it started</h2>
+
+What decides is the history at the `if`, not the start date. Repair 17's history ended before that line, so its code got there for the first time. Repair 18's went on past it, without the marker.
+
+<h2 id="stages">Deleting the old path takes two more deploys</h2>
+
+<Table>
+  <caption>The three deploys of a patch</caption>
+  <thead>
+    <tr>
+      <th scope="col">Code</th>
+      <th scope="col">Deployed when</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1.&nbsp;`if (patched(…))`<br />and both paths</th>
+      <td>Now</td>
+    </tr>
+    <tr>
+      <th scope="row">2.&nbsp;`deprecatePatch(…)`<br />and only the new path</th>
+      <td>No open execution went past the `if` without the marker</td>
+    </tr>
+    <tr>
+      <th scope="row">3. Only the new path</th>
+      <td>No open execution has a stage 1 marker</td>
+    </tr>
+  </tbody>
+</Table>
+
+`deprecatePatch` does not choose a path: it accepts the stage 1 marker and, where it gets there first, saves a deprecated marker, which the final code ignores. Stages 2 and 3 are in <Repository path="examples/patching/versions">examples/patching/versions</Repository>.
+
+<Note>Use each id in one `if` only, and a new one for each change: a history with the deprecated marker failed replay when a later change reused its id.</Note>
+
+Replay of the three, still open, against the final code:
+
+```text
+$ node replay.ts versions/final.ts
+FAIL repair-18
+  ... Activity type of scheduled event
+  'repairDevice' does not match activity
+  type of activity command 'inspectSafety'
+FAIL repair-19
+  ... Non-deprecated patch marker
+  encountered for change
+  safety-inspection, but there is no
+  corresponding change command!
+FAIL repair-17
+  ... Non-deprecated patch marker ...
+```
+
+With `versions/deprecated.ts`, only repair 18 fails.
+
+<h2 id="count">To move to the next stage, count</h2>
+
+This query finds the open ones without this marker that started before the last old Worker stopped:
+
+```bash
+temporal workflow count --query "
+  WorkflowType = 'repairWorkflow'
+  AND (TemporalChangeVersion IS NULL
+    OR TemporalChangeVersion != 'safety-inspection')
+  AND ExecutionStatus = 'Running'
+  AND StartTime < '2026-12-18T01:33:31Z'"
+```
+
+```text
+Total: 1
+```
+
+The query also counts those not yet at the `if`: too many, never too few. At 0, deploy the second stage. For the third, count the ones that have the marker and started before the last stage 1 Worker stopped.
+
+Closed ones matter if you query or reset them: with the final code, a Query to the closed repair 18 failed with the same error.
+
+<h2 id="production">In production</h2>
+
+- **Do not add a patch where none is needed.** The safe changes of <Lesson to="replay-and-determinism" />, and whatever changes inside an Activity, go without an `if`: replay does not run Activities.
+- **Write the date or ticket of its removal next to the `if`.** Each patch is a branch somebody has to delete.
+- **If you roll back, roll back to a version with the `if`.** Without it, repairs 17 and 19 failed replay on their marker.
+- **If you can run two Worker versions at once, start with Worker Versioning** (<Lesson to="worker-versioning" />), which the documentation recommends by default. Executions that cross a deploy and move to the new code still need patches.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="Another change puts an `if (patched('express-check'))` before `createQuote`. A repair has been waiting for approval since yesterday. Which path does it take?"
+  options={["The new one: it is not approved yet.", "The old one: it already went past that `if`.", "Neither: it gets stuck during replay."]}
+  right={2}
+>
+  Replay goes through that `if` without finding the marker. What matters is whether it went past that line, not which wait it is in.
+</Question>
+
+<Question
+  ask="You deployed `deprecatePatch` with the count at 1: a repair from before the first stage is still waiting for approval. What happens when it is approved?"
+  options={["It goes on, with the safety check.", "It gets stuck at the `if`.", "It goes on, without the safety check."]}
+  right={1}
+>
+  It had not gone past that place: the code gets there outside replay, saves a deprecated marker and inspects. The count included it, but there was no need to wait for it.
+</Question>
+
+<h2 id="run">Deploy with repairs open</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/patching">examples/patching</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
+2. In another terminal, start the Worker with the previous code: `node worker.ts versions/before.ts`.
+3. In a third one, run `node client.ts 17` and `node client.ts 18`. Approve repair 18 with `temporal workflow signal --workflow-id repair-18 --name approve`. The Worker shows `repairDevice 18`.
+4. Stop the Worker with Ctrl+C and start it again with the new code: `node worker.ts`.
+5. Approve repair 17 the same way. Then run `node client.ts 19` and approve repair 19. The Worker shows `inspectSafety 17` and `inspectSafety 19`.
+6. Run `temporal workflow list --query "TemporalChangeVersion != 'safety-inspection'"`. Only `repair-18` appears.
+7. Run `node replay.ts versions/deprecated.ts`. Among the SDK's lines, only `repair-18` shows `FAIL`. With `versions/final.ts`, all three fail.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. With `patched`, both paths live in the same code. Each execution takes one, and its history remembers which.
+2. Where the execution was decides, not when it started: an open one that had not reached the `if` takes the new path.
+3. The old path is deleted in two more deploys, when a count says nobody needs it.
+
+</Stage>

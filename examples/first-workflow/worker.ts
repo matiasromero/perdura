@@ -5,6 +5,6 @@ import * as activities from './activities.ts';
 const worker = await Worker.create({
   workflowsPath: fileURLToPath(new URL('./workflows.ts', import.meta.url)),
   activities,
-  taskQueue: 'quotes',
+  taskQueue: 'repairs',
 });
 await worker.run();

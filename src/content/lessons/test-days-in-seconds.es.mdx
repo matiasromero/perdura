@@ -1,0 +1,203 @@
+<Stage name="idea">
+
+<h2 id="never-seen">Nadie vio vencer un presupuesto</h2>
+
+El presupuesto de la reparación 17 espera la respuesta del cliente: al cumplirse un día sale un recordatorio, y a los tres vence. Son las esperas de la <Lesson to="durable-timers" />, con la aprobación como una Signal para que el ejemplo sea corto (en la <Lesson to="signal-query-update" /> es un Update):
+
+<ExampleCode file="test-days-in-seconds/workflows.ts" only="quoteWorkflow" />
+
+Está en producción, y nadie lo vio vencer fuera de ella. Una prueba que espera tres días no entra en ningún CI.
+
+Esta prueba ejecuta el Workflow entero, con Activities falsas: dos de ellas anotan cada llamada. Comprueba que vence y que el recordatorio sale una sola vez:
+
+<ExampleCode file="test-days-in-seconds/expired.test.ts" />
+
+<h2 id="clock">El reloj de la prueba salta</h2>
+
+`createTimeSkipping()` inicia un servidor de pruebas con un reloj propio. Mientras `execute` espera el resultado, ese reloj no avanza segundo a segundo: cuando el Workflow solo espera y no hay ninguna Activity en curso, salta al próximo momento en que algo tiene que pasar.
+
+<Timeline title="`expired.test.ts`: 72 h en el reloj de la prueba" end={72} ticks={["0 h", "24 h", "48 h", "72 h"]} unit="h">
+  <Track name="Worker">
+    <Span from={0} to={0} as="done">`createQuote`</Span>
+    <Span from={24} to={24} as="done">`remindCustomer`</Span>
+    <Span from={72} to={72} as="done">`expireQuote`</Span>
+  </Track>
+  <Track name="Reloj de la prueba" saved>
+    <Span from={0} to={24} as="wait">salta 24 h de golpe</Span>
+    <Span from={24} to={72} as="wait">salta 48 h de golpe</Span>
+  </Track>
+</Timeline>
+
+**El entorno de pruebas tiene su propio reloj. Cuando el Workflow solo espera, salta a lo próximo que tiene que pasar, y 72 horas pasan sin que las esperes.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="which-test">¿Qué prueba lo habría visto?</h2>
+
+Las dos primeras pruebas reemplazan las tres Activities por funciones falsas.
+
+<Table>
+  <caption>Las tres pruebas del proyecto</caption>
+  <thead>
+    <tr>
+      <th scope="col">Prueba</th>
+      <th scope="col">Qué hace</th>
+      <th scope="col">Qué verifica</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">`expired.test.ts`</th>
+      <td>Nadie responde.</td>
+      <td>Un recorda&shy;torio y vence.</td>
+    </tr>
+    <tr>
+      <th scope="row">`approved.test.ts`</th>
+      <td>Adelanta el reloj 2 días y aprueba.</td>
+      <td>Queda aprobado, con un recorda&shy;torio, y no vence.</td>
+    </tr>
+    <tr>
+      <th scope="row">`activities.test.ts`</th>
+      <td>Ejecuta la `remindCustomer` real con un presupuesto sin cliente.</td>
+      <td>El texto sale de todos modos.</td>
+    </tr>
+  </tbody>
+</Table>
+
+Decide qué prueba falla con cada error.
+
+<Question
+  ask="1. Un cambio hace que el Workflow ignore la aprobación si llega después del recordatorio. ¿Qué prueba falla?"
+  options={["`expired.test.ts`.", "`approved.test.ts`.", "`activities.test.ts`.", "Ninguna de las tres."]}
+  right={2}
+>
+  La que aprueba el día 2: espera `approved` y recibe `expired`, sin esperar 3 días. En `expired.test.ts` nadie aprueba, y pasa.
+</Question>
+
+<Question
+  ask="2. Un cambio rompe `remindCustomer`: ahora lanza un error con cualquier presupuesto. ¿Qué prueba falla?"
+  options={["`expired.test.ts`.", "`approved.test.ts`.", "`activities.test.ts`.", "Ninguna de las tres."]}
+  right={3}
+>
+  Solo la que ejecuta la Activity real. Las otras dos también llaman a `remindCustomer`, pero a la falsa: el código roto nunca se ejecuta en ellas.
+</Question>
+
+<Question
+  ask="3. Un cambio hace que el recordatorio salga también cuando el cliente aprueba antes de que pase el primer día. ¿Qué prueba falla?"
+  options={["`expired.test.ts`.", "`approved.test.ts`.", "`activities.test.ts`.", "Ninguna de las tres."]}
+  right={4}
+>
+  Las tres pasan. El error solo se nota si alguien aprueba antes de que pase el primer día, y ninguna prueba lo hace. Saltar el tiempo no escribe por ti los casos que faltan.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="when">El reloj salta solo cuando nada se ejecuta</h2>
+
+El servidor de pruebas adelanta su reloj de dos maneras:
+
+- **Por sí solo, mientras esperas el resultado.** `execute()` y `result()` activan el salto hasta que el Workflow termina. Cuando no queda nada por ejecutar, el reloj va a lo próximo programado: un `sleep`, el plazo de un `condition` o el reintento de una Activity.
+- **A mano, con `env.sleep()`.** Si inicias el Workflow con `start()`, el reloj avanza a velocidad normal hasta que lo adelantas. Así llega `approved.test.ts` al día 2:
+
+<ExampleCode file="test-days-in-seconds/approved.test.ts" />
+
+Lo nuevo está dentro de `runUntil`: `start()`, `env.sleep('2 days')` y la Signal.
+
+**Mientras una Activity se ejecuta, el tiempo es real**, aunque sea falsa. Y el reloj es del entorno, no de cada prueba. Por eso cada archivo crea el suyo, y `node --test` ejecuta cada archivo en un proceso aparte.
+
+<h2 id="levels">Tres niveles, tres preguntas</h2>
+
+<Table>
+  <caption>Qué ejecuta cada nivel de prueba</caption>
+  <thead>
+    <tr>
+      <th scope="col">Nivel</th>
+      <th scope="col">Con qué</th>
+      <th scope="col">Qué responde</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Una Activity sola</th>
+      <td>`MockActivityEnvironment`, sin servidor</td>
+      <td>¿Hace bien su trabajo con estos datos?</td>
+    </tr>
+    <tr>
+      <th scope="row">El Workflow</th>
+      <td>El servidor de pruebas, con Activities falsas</td>
+      <td>¿Decide bien en cada caso y en cada momento?</td>
+    </tr>
+    <tr>
+      <th scope="row">Todo junto</th>
+      <td>`createLocal()`: el servidor completo y el reloj real</td>
+      <td>¿Encajan las piezas?</td>
+    </tr>
+  </tbody>
+</Table>
+
+`MockActivityEnvironment` le da a la Activity el contexto de un Worker. Si la llamas sin él, `remindCustomer` falla con `Activity context not initialized`: su `log` necesita ese contexto.
+
+<ExampleCode file="test-days-in-seconds/activities.test.ts" />
+
+<h2 id="limits">El servidor de pruebas no es el servicio</h2>
+
+`createTimeSkipping()` descarga un programa aparte, `temporal-test-server`, y guarda la copia un día. El SDK advierte que no tiene todas las funciones del servicio y que a veces se comporta distinto: si no necesitas saltar el tiempo, recomienda `createLocal()`.
+
+Estas pruebas empiezan con el historial vacío. No dicen nada de las reparaciones abiertas con el código de ayer: eso es la <Lesson to="replay-in-ci" />.
+
+<h2 id="production">En producción</h2>
+
+- **Prueba las decisiones del negocio, no a Temporal.** Cada final del presupuesto, una Activity que falla para siempre, las compensaciones.
+- **Dale a cada prueba su Task Queue y sus Workflow Ids.** Así varias pueden usar a la vez un servidor de `createLocal()`. Con la misma Task Queue, un Worker puede tomar las tareas de otra; con el mismo `quote-17`, el segundo inicio falla con `WorkflowExecutionAlreadyStartedError`.
+- **Guarda la descarga en el caché de tu CI, con un `ttl`.** Pasa `type: 'cached-download'`, tu `downloadDir` y `ttl: '30 days'` en la opción `executable`. Sin `ttl`, el SDK borra la copia que tiene más de un día y la descarga otra vez.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="La `createQuote` falsa de `expired.test.ts` ahora tarda 4 segundos en responder. ¿Cuánto dura la prueba?"
+  options={["Unos 4 segundos más: durante la Activity, el tiempo es real.", "Lo mismo: el reloj salta también esos 4 segundos.", "72 horas: con una Activity lenta, el reloj ya no salta."]}
+  right={1}
+>
+  Esos 4 segundos no se saltan, pero tampoco detienen el salto: cuando la Activity termina, el Workflow solo espera y el reloj salta otra vez.
+</Question>
+
+<Question
+  ask="Pones las dos pruebas del Workflow en un archivo, con un solo entorno y un Workflow Id distinto cada una, y las ejecutas a la vez. ¿Qué puede pasar?"
+  options={["Nada: cada Workflow tiene su propio reloj.", "Una puede fallar: el reloj que salta es el mismo para las dos.", "El segundo Workflow no inicia: el servidor de pruebas acepta uno a la vez."]}
+  right={2}
+>
+  El reloj es del entorno: mientras una prueba espera su resultado, el salto vale también para la otra. Ejecútalas en serie, o con un entorno cada una.
+</Question>
+
+<h2 id="run">Ejecuta las pruebas en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/test-days-in-seconds">examples/test-days-in-seconds</Repository>. Necesitas Node.js 24 y conexión a internet; no hace falta iniciar un servidor.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`.
+2. Ejecuta `npm test`. Si no hay una copia del servidor de pruebas de menos de un día, la descarga.
+
+Después de los mensajes de los Workers, el resumen final dice `pass 3` y `fail 0`.
+
+<h2 id="extend">Escribe la prueba que faltaba</h2>
+
+1. Copia `approved.test.ts` como `approved-early.test.ts`. En la copia, cambia el nombre de la prueba, `'2 days'` por `'12 hours'`, y `['17']` por `[]` en la línea de `reminded`.
+2. En `workflows.ts`, borra el primer `if (approved) return 'approved';`.
+3. Ejecuta `npm test`.
+
+Falla solo la prueba nueva: recibe `['17']` donde esperaba `[]`.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. El entorno de pruebas tiene su propio reloj: mientras esperas el resultado y el Workflow solo espera, salta a lo próximo que tiene que pasar.
+2. Mientras una Activity se ejecuta, el tiempo es real.
+3. Saltar el tiempo no elige los casos por ti: escribe uno por cada momento que cambia el resultado, y prueba las Activities reales aparte.
+
+</Stage>

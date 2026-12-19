@@ -4,7 +4,7 @@ import { es } from "../src/i18n/es";
 import quote from "../src/simulator/histories/quote.json";
 import reminder from "../src/simulator/histories/reminder.json";
 import wait from "../src/simulator/histories/wait.json";
-import { expect, test } from "./test";
+import { expect, phoneCode, test } from "./test";
 
 const histories = { wait, quote, reminder };
 type Crash = keyof typeof histories;
@@ -491,29 +491,32 @@ test("opening the page does not take the focus", async ({ page }) => {
   await expect(page.locator("body")).toBeFocused();
 });
 
+// One test for each width: every run at five widths takes more time than a
+// mutation run gives one test.
 for (const path of [practice, practice.replace("es", "en")])
-  test(`${path} keeps the saved section still during every run`, async ({ page }) => {
-    const top = () =>
-      page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
-    // "Yes", or the only button that goes on.
-    const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
-    const presses = Object.values(scenarios).flat().length + crashes.length - 1;
+  for (const width of [320, 375, 840, 1280, 1440])
+    test(`${path} keeps the saved section still during every run, at ${width} px`, async ({
+      page,
+    }) => {
+      const top = () =>
+        page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
+      // "Yes", or the only button that goes on.
+      const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
+      const presses = Object.values(scenarios).flat().length + crashes.length - 1;
 
-    // Only where things end up matters here.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const width of [320, 375, 840, 1280, 1440]) {
+      // Only where things end up matters here.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const start = await top();
       for (let press = 0; press < presses; press++) {
         await forward.click();
         // One pixel of tolerance: fonts round differently.
-        expect(Math.abs((await top()) - start), `${width}px, ${page.url()}`).toBeLessThanOrEqual(1);
+        expect(Math.abs((await top()) - start), page.url()).toBeLessThanOrEqual(1);
       }
       // All three runs, to the very end.
       await expect(page).toHaveURL(/crash=reminder&step=11$/);
-    }
-  });
+    });
 
 test("on a phone, the story, the code and the history are seen together", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -669,6 +672,8 @@ test("starting brings the code and the history into view", async ({ page }) => {
 
 test("hides internal Events until asked", async ({ page }) => {
   await page.goto(at("wait", 8));
+  // The step comes from the address once the page runs: the rows are read after that.
+  await expect(page.getByText("Paso 8 de 8")).toBeVisible();
   const ids = () => page.locator("tbody td:first-child").allTextContents();
   expect(await ids()).toEqual(["1", "5", "7", "11", "12", "16", "18", "22"]);
   await expect(page.getByText("Se muestran 8 de 22 Events. Mostrar todos")).toBeVisible();
@@ -741,6 +746,32 @@ test("sets names of code in the code font", async ({ page }) => {
   );
 });
 
+// A number stays with what it counts: a no-break space, as wide as a space.
+test("keeps a wait with its number, in what it says, on its button and in its Events", async ({
+  page,
+}) => {
+  const nbsp = "\u00a0";
+  await page.goto(at("wait", 3));
+  await button(page, "No").click();
+  expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 3${nbsp}días`);
+  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
+    `Tu predicción: no. Los 3${nbsp}días los cuenta el servicio, no el Worker.`,
+  );
+  await page.goto(at("wait", 4));
+  // The step comes from the address once the page runs: it is read after that.
+  await expect(page.getByText("Paso 4 de 8")).toBeVisible();
+  expect(await narration(page).textContent()).toBe(
+    `Pasaron los 3${nbsp}días y el Timer venció, sin ningún Worker encendido.`,
+  );
+  const said = (type: string) =>
+    page.locator("tbody tr", { hasText: type }).locator("div > span").first().textContent();
+  expect(await said("TimerStarted")).toBe(`Empezó la espera de 3${nbsp}días`);
+  expect(await said("TimerFired")).toBe(`Pasaron los 3${nbsp}días`);
+  await page.goto(at("quote", 2));
+  await button(page, "No").click();
+  expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 10${nbsp}segundos`);
+});
+
 test("shows the value each Event keeps, as it was recorded", async ({ page }) => {
   await page.goto(at("wait", 8));
   const kept = histories.wait.filter((event) => "result" in event);
@@ -761,6 +792,8 @@ test("says what each mark next to the code means", async ({ page }) => {
 
 test("gives each state its own icon", async ({ page }) => {
   await page.goto(at("wait", 7));
+  // The step comes from the address once the page runs: the rows are read after that.
+  await expect(page.getByText("Paso 7 de 8")).toBeVisible();
   const icons = await page.locator("tbody svg").evaluateAll((elements) =>
     elements.map((icon) => [
       icon.querySelector("circle")?.getAttribute("fill"),
@@ -789,4 +822,21 @@ test("can be read as text", async ({ page }) => {
   await expect(transcript.getByRole("listitem")).toHaveText(s.stories.wait);
   await moments(page).getByRole("radio", { name: "Durante remindCustomer" }).check();
   await expect(transcript.getByRole("listitem")).toHaveText(s.stories.reminder);
+});
+
+test("on a phone, a line of the Workflow that does not fit goes on below, beside its marks", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(at("quote", 6));
+  // The page is first the one of step 0: its lines are read once it shows the
+  // step asked for. The marks of both Workers are still there.
+  await expect.poll(() => marksOf(page)).toEqual(["murió", "ejecutado"]);
+  const lines = await phoneCode(page);
+  expect(lines.map(({ rows }) => rows.join(""))).toEqual(code);
+  expect(lines[1].rows).toEqual(["  const quote = ", "await createQuote(", "id);"]);
+  for (const line of lines.filter(({ rows }) => rows.length > 1)) expect(line.further).toBe(true);
+  expect(lines.every(({ marks, inside, behind }) => marks && inside && behind)).toBe(true);
+  // And the coloured line.
+  await expect(page.locator("[data-active]")).toHaveCount(1);
 });

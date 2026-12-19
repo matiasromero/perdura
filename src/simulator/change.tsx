@@ -49,6 +49,7 @@ export function ChangeSimulator({
         histories,
         simulate,
         actionFor: (frames, step) => actionFor(t, frames, step),
+        file: "workflows.ts",
         // Always as tall: the line below must not move.
         code: (frame) =>
           Array.from({ length: longest }, (_, index) => (

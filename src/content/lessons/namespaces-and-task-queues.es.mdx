@@ -1,0 +1,199 @@
+<Stage name="idea">
+
+<h2 id="twelve">Doce Namespaces para tres equipos</h2>
+
+El taller creció. Tres equipos, Reparaciones, Repuestos y Cobros, mantienen seis servicios, y hay dos entornos: pruebas y producción. En una reunión, alguien propone un Namespace por servicio y por entorno: doce.
+
+Antes de contarlos, separa dos preguntas:
+
+- **¿Quién puede ver y tocar estas ejecuciones?** Lo responde el **Namespace**. Cada uno tiene sus propios Workflow Ids, su lista de ejecuciones y sus permisos.
+- **¿Qué máquinas ejecutan este trabajo?** Lo responde la **Task Queue**. Cada Worker pregunta en una cola y recibe solo lo que se pidió en ella.
+
+<h2 id="start">Un Namespace por entorno, una cola por tipo de trabajo</h2>
+
+La documentación recomienda empezar con un Namespace por caso de uso y entorno, y dividir por dominio cuando un equipo necesita sus propios permisos. El taller es un caso de uso: dos Namespaces, con una cola por tipo de trabajo en cada uno; aquí, una por equipo. Con doce, serían doce juegos de permisos, alertas y límites.
+
+<Diagram>
+  <Programs>
+    <Program name="Worker de Reparaciones">
+      Ejecuta `repairWorkflow` y `createQuote`.
+      <Call>“¿Hay trabajo en `repairs`?”</Call>
+    </Program>
+    <Program name="Worker de Repuestos">
+      Ejecuta `orderPart`, con la clave del proveedor.
+      <Call>“¿Hay trabajo en `parts`?”</Call>
+    </Program>
+    <Program name="Worker de Cobros">
+      Ejecuta los cobros, con la clave del banco.
+      <Call>“¿Hay trabajo en `billing`?”</Call>
+    </Program>
+  </Programs>
+  <Service>
+    <Piece name="workshop-prd">Producción, con las colas `repairs`, `parts` y `billing`. Los tres Workers se conectan aquí.</Piece>
+    <Piece name="workshop-dev">Pruebas: otras ejecuciones y otras colas con los mismos nombres, que los Workers de producción no ven.</Piece>
+  </Service>
+</Diagram>
+
+Un mismo Workflow usa dos colas: se ejecuta en el Worker de Reparaciones, y `taskQueue` manda `orderPart` al de Repuestos.
+
+<ExampleCode file="namespaces-and-task-queues/workflows.ts" only="orderPart" />
+
+**Un equipo nuevo necesita su cola. Necesita su Namespace cuando los demás no deben ver ni tocar sus ejecuciones.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="decide">Cola, Namespace o ninguno</h2>
+
+Decide cada caso antes de ver la respuesta.
+
+<Question
+  ask="1. El diagnóstico pasa a un servicio nuevo, que solo puede ejecutarse en las computadoras con GPU. ¿Qué es lo mínimo que necesita?"
+  options={["Su propio Namespace.", "Su propia Task Queue.", "Nada nuevo."]}
+  right={2}
+>
+  Un Namespace no elige máquinas: el Temporal Service entrega cada tarea al Worker que pregunta en su cola. Una cola `diagnosis` en la que solo preguntan los Workers con GPU lleva el trabajo ahí.
+</Question>
+
+<Question
+  ask="2. Las pruebas nocturnas usan `workshop-prd` con su propia cola, `repairs-test`. Una inicia `repair-17` mientras la reparación 17 real sigue abierta. ¿Qué pasa?"
+  options={["Se inicia: la prueba usa otra cola.", "Falla: ese Id ya está abierto.", "Toma la real: tienen el mismo Id."]}
+  right={2}
+>
+  El Namespace no acepta dos ejecuciones abiertas con el mismo Id, sin importar la cola: el inicio termina con `WorkflowExecutionAlreadyStartedError`. Con otro Id, la prueba podría, aun así, ver y cancelar las reales.
+</Question>
+
+<Question
+  ask="3. Para que Reparaciones no pueda cancelar sus cobros, Cobros mueve su Worker a un Namespace propio, `workshop-billing-prd`. `repairWorkflow` sigue iniciando el cobro como Child Workflow en la cola `billing`. ¿Qué pasa?"
+  options={["Lo ejecuta el Worker de Cobros, en `workshop-billing-prd`.", "El inicio falla con un error.", "Queda esperando, sin error."]}
+  right={3}
+>
+  El Child Workflow se crea en el Namespace de su padre, en una cola `billing` en la que ya nadie pregunta. Al ejecutar este caso, el cobro `charge-50` quedó `Running` en `workshop-prd`, sin error.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="separates">El Namespace separa quién ve, la cola separa quién ejecuta</h2>
+
+<Table>
+  <caption>Qué queda separado con otro Namespace y con otra Task Queue</caption>
+  <thead>
+    <tr>
+      <th scope="col">Qué</th>
+      <th scope="col">Namespace</th>
+      <th scope="col">Task Queue</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Workflow Ids</th>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Lista de ejecuciones</th>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Permisos</th>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Retention Period</th>
+      <td>Sí</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <th scope="row">Quién ejecuta el trabajo</th>
+      <td>No</td>
+      <td>Sí</td>
+    </tr>
+  </tbody>
+</Table>
+
+Una cola vive dentro de su Namespace: la `billing` de `workshop-prd` y la de `workshop-billing-prd` son dos colas. Por eso el cobro esperó.
+
+Los permisos van por Namespace: en Temporal Cloud, quien puede escribir en uno puede cancelar cualquiera de sus Workflows; en self-hosted decide el Authorizer que configures en el servidor, y sin él todo está permitido. Un Namespace no separa máquinas: en self-hosted, todos comparten servidores y base de datos.
+
+<h2 id="cost">Cada Namespace se paga</h2>
+
+- **Operación.** Cada uno lleva sus permisos, credenciales, alertas y límites.
+- **Llamadas.** En TypeScript, un Workflow inicia Child Workflows y envía Signals solo en su Namespace. Su camino a otro es Nexus (<Lesson to="nexus" />).
+
+Empieza con pocos. Divide un Namespace cuando se da uno de los motivos de la guía oficial: una carga consume el límite de acciones por segundo que comparte con las demás, un equipo necesita otras credenciales o un cliente exige más separación.
+
+<h2 id="queue">Otra cola cuesta poco</h2>
+
+Una Task Queue se crea al usarla, así que un nombre mal escrito no da error: hay espera (<Lesson to="who-does-what" />). Separa el trabajo en otra cola cuando necesita:
+
+- **Otras máquinas, otras credenciales u otro ritmo de despliegue.**
+- **No ocupar a los Workers del resto.** En una prueba con un Worker que toma como máximo 2 Activities a la vez, dos `orderPart` de 10 s atrasaron 10 s un aviso al cliente de la misma cola.
+- **Una máquina concreta,** porque el archivo está en su disco: una cola por Worker, con `scheduleToStartTimeout` corto (<Lesson to="timeouts" />) y fuera de Worker Versioning (<Lesson to="worker-versioning" />).
+
+Con muchos clientes, la guía recomienda una sola cola con Fairness (<Lesson to="volume" />). Un Namespace por cliente, solo para pocos que exigen sus propias credenciales.
+
+<h2 id="production">En producción</h2>
+
+- **Crea los Namespaces con código, con nombres en minúsculas:** `<caso>-<entorno>`, como `workshop-prd`, y `<caso>-<dominio>-<entorno>` al dividir por dominio, como `workshop-billing-prd`. El nombre no se puede cambiar. En Cloud, activa la protección contra borrado en producción.
+- **Anota el responsable de cada cola:** quién despliega sus Workers y quién responde cuando crece su backlog.
+- **En Cloud, conecta cada servicio con su propia Service Account,** nunca como una persona, con su API key en un secreto. Las API keys vencen: comprueba que la nueva conecta antes de retirar la vieja.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Comprueba lo que entendiste</h2>
+
+<Question
+  ask="Un cliente grande, una cadena de tiendas, exige que nadie fuera de su contrato vea sus reparaciones. ¿Qué lo resuelve?"
+  options={["Un Namespace para ese cliente.", "Una cola para ese cliente.", "Un prefijo en sus Workflow Ids."]}
+  right={1}
+>
+  Quién ve las ejecuciones se decide por Namespace. Con una cola o un prefijo, sus reparaciones siguen en la misma lista, con los mismos permisos.
+</Question>
+
+<Question
+  ask="Cobros y Reparaciones comparten la cola `repairs`. Cobros quiere desplegar los viernes y Reparaciones, los lunes. ¿Qué es lo mínimo que necesitan?"
+  options={["Un Namespace para cada equipo.", "Una cola para cada equipo.", "Workers propios, en la misma cola."]}
+  right={2}
+>
+  Una cola no reparte por tipo: un Worker con solo el código de Cobros también recibe tareas de Reparaciones, y fallan. Con una cola por equipo, cada uno despliega sus Workers sin tocar los del otro.
+</Question>
+
+<h2 id="run">Compruébalo en tu máquina</h2>
+
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/namespaces-and-task-queues">examples/namespaces-and-task-queues</Repository>. Trae solo los Workers de Reparaciones y Repuestos. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+
+1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con dos Namespaces:
+
+```bash
+temporal server start-dev \
+  --namespace workshop-prd \
+  --namespace workshop-dev
+```
+
+2. Inicia los dos Workers de `workshop-prd`, cada uno en su terminal: `node worker.ts` y `node parts-worker.ts`.
+3. En otra terminal, ejecuta `node client.ts workshop-prd 17` y `node client.ts workshop-dev 17`. Las dos inician `repair-17`, sin error.
+4. Ejecuta `temporal workflow list --namespace workshop-dev`. Esa `repair-17` sigue `Running`: en ese Namespace, ningún Worker pregunta en `repairs`.
+5. Detén el Worker de Repuestos con Ctrl+C y ejecuta `node client.ts workshop-prd 18`. El comando de abajo muestra `orderPart` en `Pending Activities`.
+
+```bash
+temporal workflow describe \
+  --workflow-id repair-18 \
+  --namespace workshop-prd
+```
+
+6. Inicia otra vez el Worker de Repuestos: muestra `orderPart 18`, y la reparación termina.
+
+<h2 id="takeaway">Para llevar</h2>
+
+1. El Namespace decide quién ve y toca las ejecuciones. La Task Queue decide qué Workers las ejecutan.
+2. Otra cola cuesta poco. Otro Namespace trae sus permisos y alertas, y un Workflow llega a él con Nexus, no con un Child Workflow.
+3. Empieza con un Namespace por caso de uso y entorno, y una cola por tipo de trabajo, con su responsable.
+
+</Stage>

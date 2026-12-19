@@ -1,0 +1,14 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted","value":"17"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskCompleted"},
+  {"id":5,"type":"ActivityTaskScheduled","name":"createQuote","value":"17"},
+  {"id":6,"type":"ActivityTaskStarted","name":"createQuote","attempt":1,"opener":5},
+  {"id":7,"type":"ActivityTaskCompleted","name":"createQuote","value":"quote-17","opener":5},
+  {"id":8,"type":"WorkflowTaskScheduled"},
+  {"id":9,"type":"WorkflowTaskStarted"},
+  {"id":10,"type":"WorkflowTaskCompleted"},
+  {"id":11,"type":"TimerStarted","wait":"3 days"},
+  {"id":12,"type":"WorkflowExecutionTerminated","value":"terminated by new run"}
+]

@@ -1,0 +1,203 @@
+<Stage name="idea">
+
+<h2 id="never-seen">Nobody has seen a quote expire</h2>
+
+The quote for repair 17 waits for the customer's answer: after one day a reminder goes out, and after three the quote expires. These are the waits of <Lesson to="durable-timers" />, with the approval as a Signal to keep the example short (in <Lesson to="signal-query-update" /> it is an Update):
+
+<ExampleCode file="test-days-in-seconds/workflows.ts" only="quoteWorkflow" />
+
+It is in production, and nobody has seen it expire anywhere else. A test that waits three days does not fit in any CI.
+
+This test runs it end to end, with fake Activities; two of them record each call. It checks that the quote expires and that the reminder goes out exactly once:
+
+<ExampleCode file="test-days-in-seconds/expired.test.ts" />
+
+<h2 id="clock">The test clock jumps</h2>
+
+`createTimeSkipping()` starts a test server with a clock of its own. While `execute` waits for the result, that clock does not move second by second: when the Workflow is only waiting and no Activity is running, it jumps to the next moment when something has to happen.
+
+<Timeline title="`expired.test.ts`: 72 h on the test clock" end={72} ticks={["0 h", "24 h", "48 h", "72 h"]} unit="h">
+  <Track name="Worker">
+    <Span from={0} to={0} as="done">`createQuote`</Span>
+    <Span from={24} to={24} as="done">`remindCustomer`</Span>
+    <Span from={72} to={72} as="done">`expireQuote`</Span>
+  </Track>
+  <Track name="Test clock" saved>
+    <Span from={0} to={24} as="wait">jumps 24 h at once</Span>
+    <Span from={24} to={72} as="wait">jumps 48 h at once</Span>
+  </Track>
+</Timeline>
+
+**The test environment has a clock of its own. When the Workflow is only waiting, the clock jumps to the next thing that has to happen, and 72 hours go by without you waiting for them.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="which-test">Which test would have caught it?</h2>
+
+The first two tests replace the three Activities with fake functions.
+
+<Table>
+  <caption>The three tests of the project</caption>
+  <thead>
+    <tr>
+      <th scope="col">Test</th>
+      <th scope="col">What it does</th>
+      <th scope="col">What it checks</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">`expired.test.ts`</th>
+      <td>Nobody answers.</td>
+      <td>It expires, after one reminder.</td>
+    </tr>
+    <tr>
+      <th scope="row">`approved.test.ts`</th>
+      <td>Moves the clock 2 days ahead and approves.</td>
+      <td>It ends approved, after one reminder, and does not expire.</td>
+    </tr>
+    <tr>
+      <th scope="row">`activities.test.ts`</th>
+      <td>Runs the real `remindCustomer` with a quote without a customer.</td>
+      <td>The text still goes out.</td>
+    </tr>
+  </tbody>
+</Table>
+
+Decide which test fails with each bug.
+
+<Question
+  ask="1. A change makes the Workflow ignore the approval when it arrives after the reminder. Which test fails?"
+  options={["`expired.test.ts`.", "`approved.test.ts`.", "`activities.test.ts`.", "None of the three."]}
+  right={2}
+>
+  The one that approves on day 2: it expects `approved` and gets `expired`, without waiting 3 days. Nobody approves in `expired.test.ts`, so it passes.
+</Question>
+
+<Question
+  ask="2. A change breaks `remindCustomer`: it now throws an error for every quote. Which test fails?"
+  options={["`expired.test.ts`.", "`approved.test.ts`.", "`activities.test.ts`.", "None of the three."]}
+  right={3}
+>
+  Only the one that runs the real Activity. The other two also call `remindCustomer`, but the fake one: the broken code never runs in them.
+</Question>
+
+<Question
+  ask="3. A change makes the reminder go out even when the customer approves before the first day is over. Which test fails?"
+  options={["`expired.test.ts`.", "`approved.test.ts`.", "`activities.test.ts`.", "None of the three."]}
+  right={4}
+>
+  All three pass. The bug only shows if someone approves before the first day is over, and no test does. Skipping time does not write the missing cases for you.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="when">The clock jumps only when nothing is running</h2>
+
+The test server moves its clock forward in two ways:
+
+- **On its own, while you wait for the result.** `execute()` and `result()` turn skipping on until the Workflow finishes. When nothing is left to run, the clock goes to the next thing scheduled: a `sleep`, the deadline of a `condition`, or an Activity retry.
+- **By hand, with `env.sleep()`.** If you start the Workflow with `start()`, the clock runs at normal speed until you move it. That is how `approved.test.ts` gets to day 2:
+
+<ExampleCode file="test-days-in-seconds/approved.test.ts" />
+
+What is new is inside `runUntil`: `start()`, `env.sleep('2 days')` and the Signal.
+
+**While an Activity runs, time is real**, even for a fake one. And the clock belongs to the environment, not to each test. That is why each file creates its own, and `node --test` runs each file in a separate process.
+
+<h2 id="levels">Three levels, three questions</h2>
+
+<Table>
+  <caption>What each level of test runs</caption>
+  <thead>
+    <tr>
+      <th scope="col">Level</th>
+      <th scope="col">With</th>
+      <th scope="col">What it answers</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">One Activity alone</th>
+      <td>`MockActivityEnvironment`, no server</td>
+      <td>Does it do its job with this data?</td>
+    </tr>
+    <tr>
+      <th scope="row">The Workflow</th>
+      <td>The test server, with fake Activities</td>
+      <td>Does it decide right in each case and at each moment?</td>
+    </tr>
+    <tr>
+      <th scope="row">Everything together</th>
+      <td>`createLocal()`: the full server and the real clock</td>
+      <td>Do the pieces fit?</td>
+    </tr>
+  </tbody>
+</Table>
+
+`MockActivityEnvironment` gives the Activity a Worker's context. Called without it, `remindCustomer` fails with `Activity context not initialized`: its `log` needs that context.
+
+<ExampleCode file="test-days-in-seconds/activities.test.ts" />
+
+<h2 id="limits">The test server is not the service</h2>
+
+`createTimeSkipping()` downloads a separate program, `temporal-test-server`, and keeps the copy for one day. The SDK warns that it lacks some features of the service and sometimes behaves differently: if you do not need to skip time, it recommends `createLocal()`.
+
+These tests start from an empty history. They say nothing about repairs still open with yesterday's code: that is <Lesson to="replay-in-ci" />.
+
+<h2 id="production">In production</h2>
+
+- **Test the business decisions, not Temporal.** Every ending of the quote, an Activity that fails for good, the compensations.
+- **Give each test its own Task Queue and Workflow Ids.** Then several tests can use one `createLocal()` server at the same time. With the same Task Queue, a Worker can take another test's tasks; with the same `quote-17`, the second start fails with `WorkflowExecutionAlreadyStartedError`.
+- **Keep the download in your CI cache, with a `ttl`.** Pass `type: 'cached-download'`, your `downloadDir` and `ttl: '30 days'` in the `executable` option. Without `ttl`, the SDK deletes a copy older than one day and downloads it again.
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="The fake `createQuote` in `expired.test.ts` now takes 4 seconds to answer. How long does the test take?"
+  options={["About 4 seconds longer: while the Activity runs, time is real.", "The same: the clock skips those 4 seconds too.", "72 hours: with a slow Activity, the clock stops jumping."]}
+  right={1}
+>
+  Those 4 seconds are not skipped, nor do they stop the skipping: when the Activity finishes, the Workflow is only waiting and the clock jumps again.
+</Question>
+
+<Question
+  ask="You put both Workflow tests in one file, with a single environment and a different Workflow Id for each, and run them at the same time. What can happen?"
+  options={["Nothing: each Workflow has its own clock.", "One can fail: the clock that jumps is the same for both.", "The second Workflow does not start: the test server takes one at a time."]}
+  right={2}
+>
+  The clock belongs to the environment: while one test waits for its result, the jump applies to the other one too. Run them one after another, or give each its own environment.
+</Question>
+
+<h2 id="run">Run the tests on your machine</h2>
+
+This is optional, and easier on a computer. The project is <Repository path="examples/test-days-in-seconds">examples/test-days-in-seconds</Repository>. You need Node.js 24 and an internet connection; you do not need to start a server.
+
+1. Clone the repository, go to that folder and run `npm install`.
+2. Run `npm test`. Without a copy of the test server under a day old, it downloads one.
+
+After the Workers' messages, the final summary says `pass 3` and `fail 0`.
+
+<h2 id="extend">Write the missing test</h2>
+
+1. Copy `approved.test.ts` to `approved-early.test.ts`. In the copy, change the name of the test, `'2 days'` to `'12 hours'`, and `['17']` to `[]` on the `reminded` line.
+2. In `workflows.ts`, delete the first `if (approved) return 'approved';`.
+3. Run `npm test`.
+
+Only the new test fails: it gets `['17']` where it expected `[]`.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. The test environment has a clock of its own: while you wait for the result and the Workflow is only waiting, it jumps to the next thing that has to happen.
+2. While an Activity runs, time is real.
+3. Skipping time does not choose the cases for you: write one for each moment that changes the result, and test the real Activities separately.
+
+</Stage>

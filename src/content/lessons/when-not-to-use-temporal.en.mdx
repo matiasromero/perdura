@@ -1,0 +1,160 @@
+<Stage name="idea">
+
+<h2 id="everything">The workshop wants a Workflow for everything</h2>
+
+The workshop's team likes Temporal and wants Workflows for everything: the photos of each repair, closing the till each night, the stock of parts and the whole repair. For almost all of that list, the workshop would pay a Workflow's cost for nothing.
+
+<h2 id="questions">Three questions before you choose</h2>
+
+1. **How many steps have to finish together?** A single one is retried whole. Several in your database, with no wait between them, fit in one transaction; several in other systems do not.
+2. **How long does it wait?** Not at all, a few seconds, until a fixed time, or for days.
+3. **What does it cost to lose the point where it was?** If starting over is enough, there is nothing to keep.
+
+<Table>
+  <caption>Five tools, and what happens if they stop halfway</caption>
+  <thead>
+    <tr>
+      <th scope="col">Tool</th>
+      <th scope="col">What work it is for</th>
+      <th scope="col">If it stops</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Calling a function</th>
+      <td>One step, and someone waits for the answer.</td>
+      <td>Starts over.</td>
+    </tr>
+    <tr>
+      <th scope="row">The queue you already have</th>
+      <td>One step in the background.</td>
+      <td>Starts over.</td>
+    </tr>
+    <tr>
+      <th scope="row">Cron</th>
+      <td>One step at a fixed time.</td>
+      <td>Starts over.</td>
+    </tr>
+    <tr>
+      <th scope="row">Standalone Activity</th>
+      <td>One step in the background, now or days from now, with retries and visible in the service.</td>
+      <td>Starts over.</td>
+    </tr>
+    <tr>
+      <th scope="row">Workflow</th>
+      <td>Several steps across several systems, even with days of waiting.</td>
+      <td>Goes on where it was.</td>
+    </tr>
+  </tbody>
+</Table>
+
+One step is chosen by its wait; several across different systems, costly to lose, go in a Workflow. **The tool follows from the three answers, not from the work being asynchronous.**
+
+</Stage>
+
+<Stage name="practice">
+
+<h2 id="classify">Four jobs in the workshop</h2>
+
+Choose before you look. Each explanation ends with what would change the answer: that is the rule.
+
+<Question
+  ask="1. When a phone comes in, the technician uploads 12 photos of 3 MB, and the workshop shrinks them for the website. If one fails, it is shrunk again."
+  options={["A Workflow that receives the photos.", "One queue job per photo.", "A call inside the upload."]}
+  right={2}
+>
+  Each photo is one step, retried whole, and nobody waits for it. Your queue is enough, or a Standalone Activity if you already run Temporal. **What changes it:** the customer having to approve the photos before the repair goes on. Then they are a step of the repair, and the Workflow gets each photo's address.
+</Question>
+
+<Question
+  ask="2. Every night at 23:00, the workshop adds up the day's charges and saves the total. Running it again gives the same total."
+  options={["A Workflow that waits 24 hours.", "A job in a queue.", "A cron job."]}
+  right={3}
+>
+  One step, at a fixed time, safe to repeat. **What changes it:** sending the total to the accountant and waiting for their approval. Several steps and a wait make a Workflow, started each night by a Temporal Schedule (<Lesson to="schedules" />).
+</Question>
+
+<Question
+  ask="3. When a part is used, the workshop takes it off the stock and records it on the repair. Both tables are in one database."
+  options={["A database transaction.", "A two-step Workflow.", "Two jobs in a queue."]}
+  right={1}
+>
+  The transaction makes both writes or neither; between two steps of a Workflow, another program can see one without the other. **What changes it:** the stock living in the supplier's system. No transaction in your database includes its API, so a Workflow coordinates the two.
+</Question>
+
+<Question
+  ask="4. The repair: diagnose, quote, wait up to 3 days for approval, order the part, repair, charge and notify."
+  options={["One queue job per step.", "A cron job that checks it hourly.", "A Workflow."]}
+  right={3}
+>
+  With a queue, the position and the 3-day wait live between jobs, in a cron job or a column: if they are lost there, a step runs again, and it can be the charge (<Lesson to="half-finished-process" />). **What changes it:** a customer at the counter. A ten-minute fix, paid on the spot, ends there.
+</Question>
+
+</Stage>
+
+<Stage name="explanation">
+
+<h2 id="cost">What a Workflow costs, even when nothing fails</h2>
+
+- **One more service.** You run it or pay for Temporal Cloud.
+- **Workers.** Processes of yours that someone deploys and watches.
+- **Trips and writes.** A Workflow with a single Activity leaves 11 Events: the Worker gets three tasks and the service saves each result. It is not for answering a page in a few milliseconds.
+- **Rules for the code.** The Workflow has to be deterministic (<Lesson to="replay-and-determinism" />).
+
+<h2 id="not-for">What Temporal does not replace</h2>
+
+- **Your database.** Temporal keeps how far each execution got, not your data or your reports.
+- **Your file storage.** If you start a Workflow with a 3 MB argument, the service rejects it: `Blob data size exceeds limit`. The default limit is 2 MB. The photos stay in your storage, and the Workflow gets their addresses.
+- **A stream processor.** For small events that wait for nothing, a trip and a write for each one buy nothing.
+
+<h2 id="signs">The opposite sign: you already built it by hand</h2>
+
+A `status` column, a cron job that looks for stuck rows, retries written by hand, waits of days and "what happened to repair 17?" add up to half a Workflow. There, Temporal replaces code instead of adding it.
+
+An AI agent does not change the test: many steps, model calls that fail and a person who approves call for a Workflow. A single model call is one step: a function if someone waits for it, a queue if not.
+
+<h2 id="production">In production</h2>
+
+- **Start with a process that already hurts,** like the one with the `status` column.
+- **Do not migrate what works.** A cron job that closes the till without failing gains nothing.
+- **Do not decide by volume alone.** One repair a week with a 3-day wait already has the shape of a Workflow; whether to run Temporal for it depends on what losing one costs. A million photos is still a queue.
+- **For a single step inside Temporal, use a Standalone Activity.** A Workflow around it adds trips and, on Temporal Cloud, cost. Wrap it in a Workflow if it repeats at a fixed time, because a Schedule cannot start it yet, or if it must receive messages while it runs (<Lesson to="signal-query-update" />).
+
+</Stage>
+
+<Stage name="recap">
+
+<h2 id="check">Check what you understood</h2>
+
+<Question
+  ask="A customer cancels a repair: refund the charge, release the supplier's reserved part and tell them. What do you use?"
+  options={["A database transaction.", "Three separate queue jobs.", "A Workflow."]}
+  right={3}
+>
+  Three effects in three systems that all have to finish. No transaction spans them, and with three separate jobs the `status` column comes back.
+</Question>
+
+<Question
+  ask="The workshop sends two million promotions a month, one per customer. What do you use?"
+  options={["One queue job per promotion.", "A Workflow per promotion.", "A Workflow per customer."]}
+  right={1}
+>
+  Volume does not change the three answers: one step, no wait, and losing one costs little.
+</Question>
+
+<h2 id="apply">Try the three questions on your system</h2>
+
+Pick one of your processes and answer in four lines:
+
+1. **Steps:** how many have to finish together.
+2. **Waits:** the longest one, and who it waits for.
+3. **Effects outside:** which systems it changes, besides your database.
+4. **If it is lost halfway:** what it costs.
+
+<h2 id="takeaway">Takeaways</h2>
+
+1. The tool follows from three questions: how many steps have to finish together, how long it waits, and what it costs to lose the point where it was.
+2. One step goes in a function, a queue or cron, or in a Standalone Activity if you already run Temporal. Several steps with effects outside go in a Workflow, unless losing them halfway costs little.
+3. Temporal lives alongside what you already have: start with the process that already hurts.
+
+</Stage>

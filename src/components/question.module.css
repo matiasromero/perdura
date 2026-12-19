@@ -4,13 +4,23 @@
   border: 0;
 }
 
+/* No word left alone on the last line. */
 .question legend {
   padding: 0;
   font-weight: 700;
+  text-wrap: pretty;
 }
 
 .question code {
   font-size: 0.9375em;
+}
+
+/* Code in running words sits on a chip, as in a paragraph of the lesson. The
+   box is white in every stage. In a label it is bare. */
+.answer > :is(p, ul, ol) code {
+  padding: 0.1em 0.25em;
+  border-radius: 3px;
+  background: var(--tint);
 }
 
 .question label {
@@ -34,12 +44,49 @@
   transform: translateY(0.125rem);
 }
 
+/* Right and wrong differ in their mark, their words and their stroke: solid
+   for right, dashed for wrong, in the colour of the text. */
 .answer {
   margin-top: 0.5rem;
   padding: 0.875rem 1.125rem 1rem;
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--text);
   border-radius: 4px;
   background: var(--process);
+}
+
+/* What follows the explanation stands apart from it, as in the lesson. */
+.answer > p + * {
+  margin-top: 1.25rem;
+}
+
+.question:has([data-right="false"]:checked) .answer {
+  border-style: dashed;
+}
+
+.answer > strong svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 0.4375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  vertical-align: -0.1875rem;
+}
+
+.answer > strong [data-fill] {
+  fill: currentColor;
+}
+
+.answer > strong [data-cut] {
+  stroke: var(--process);
+}
+
+/* Forced colours paint the disc in the colour of the text but leave the check
+   white: the check takes the colour of the page so that it still shows. */
+@media (forced-colors: active) {
+  .answer > strong [data-cut] {
+    stroke: Canvas;
+  }
 }
 
 .question:not(:has(:checked)) .answer,

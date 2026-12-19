@@ -58,7 +58,7 @@ await db.save(repair, {
 
 <Question
   ask="1. The process dies after `createQuote` and before `db.save`. The queue retries job 1."
-  options={["It goes on with the three-day wait.", "It creates a second quote.", "It does nothing: the quote already exists."]}
+  options={["It goes on with the three-day wait.", "It creates a second quote.", "It does nothing."]}
   right={2}
 >
   The quote exists, but nobody noted it. For the queue, job 1 did not finish, so it runs the whole job again.
@@ -94,7 +94,7 @@ A queue does not solve this. It retries **a job**, from the beginning and withou
 
 Every step has two parts: doing the work and leaving a record. If the process dies between them, the work is done and not noted.
 
-Changing the order does not fix it. If you note first and die afterwards, it is noted and not done, which is often worse: nobody tries again.
+Changing the order does not fix it. If you note first and die afterwards, it is noted and not done, which is often worse: whoever reads the note does not try again.
 
 <h2 id="cost">What it ends up costing</h2>
 
@@ -113,19 +113,19 @@ To cover those gaps you add a `reminding` status, a date for every step, a searc
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="Why can retrying a queue job repeat something that was already done?"
-  options={["Because the queue loses messages.", "Because the queue does not know which part of the job was completed.", "Because the cron adds it again."]}
-  right={2}
+  ask="A queue job texts the customer and then orders the part. The supplier fails twice before it answers, and the queue retries the job each time. How many texts does the customer get?"
+  options={["One.", "Two.", "Three."]}
+  right={3}
 >
-  The queue only knows whether the job finished. If it was cut off halfway, it starts again from the first line.
+  Every retry runs the whole job, from the first line. Three attempts are three texts: the queue does not know the first one already went out.
 </Question>
 
 <Question
-  ask="You note `'reminded'` before sending the reminder, and the process dies before sending it. What does the customer get?"
-  options={["One reminder.", "Two reminders.", "Nothing."]}
-  right={3}
+  ask="To stop double reminders, you change the cron: it notes `'reminded'` and then adds the reminder to the queue. The process dies between the two. How many reminders does the customer get?"
+  options={["No reminder.", "One reminder.", "Two reminders."]}
+  right={1}
 >
-  The table says the customer was reminded, so nobody tries again. The mistake stays hidden.
+  The reminder never reached the queue, and for the cron the repair is no longer `'quoted'`: it never looks for it again. The mistake stays hidden.
 </Question>
 
 <h2 id="apply">Find it in your system</h2>

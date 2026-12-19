@@ -11,8 +11,8 @@ export async function orderPart(device: string): Promise<void> {
 
 export async function textCustomer(device: string): Promise<void> {
   console.log(`textCustomer: ${device}`);
-  // The text service is down for the first two attempts.
-  if (activityInfo().attempt < 3) throw new Error('Text service down');
+  // The texting API is down for the first two attempts.
+  if (activityInfo().attempt < 3) throw new Error('Texting API down');
 }
 
 export async function handleRepair(device: string) {
