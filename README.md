@@ -39,7 +39,7 @@ En una corrida de mutation tests, los tests que se repiten una vez por lección 
 
 Cuánto tarda depende de cuántos mutantes haya. Antes de probarlos, Stryker hace el build y pasa los e2e una vez, sin mutantes: unos dos minutos y veinte segundos en una Mac. Cada mutante empieza por los tests que mejor conocen su archivo y se detiene en el primero que falla. Las líneas que cambiaron después de la versión 0.9.0, 837 mutantes, tardaron 38 minutos en esa Mac con `--concurrency 5`. Para la versión 0.9.0, probar por líneas deja 508 mutantes en vez de 931.
 
-El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre las líneas que cambiaron desde la última versión.
+El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre las líneas que cambiaron desde la última versión. Ese trabajo tiene un límite de dos horas: el de la versión 0.9.0, que todavía probaba archivos enteros (931 mutantes), tardó 59 minutos en la PC del CI.
 
 El CI corre en una [PC propia](.github/runner/README.md). Un test que falla porque la red de esa PC cambió mientras corría (el navegador dice `net::ERR_NETWORK_CHANGED`; pasa, por ejemplo, cuando la PC acaba de prender) se prueba una vez más, después de los demás: si entonces pasa, el trabajo sale en verde, el resumen lo cuenta como flaky y el error del primer intento queda como anotación del trabajo. Ninguna otra falla tiene un segundo intento.
 
