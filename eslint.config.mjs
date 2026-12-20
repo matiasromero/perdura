@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     ".stryker-tmp/**",
     "reports/**",
     "examples/**",
+    "public/pagefind/**",
   ]),
 ]);
 
