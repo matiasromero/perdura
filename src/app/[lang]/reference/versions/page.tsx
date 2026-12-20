@@ -5,10 +5,13 @@ import Es from "@/content/reference/versions.es.mdx";
 import { checked, headings, sections } from "@/content/versions";
 import { dictionaries, type Locale } from "@/i18n";
 import { fillNodes } from "@/i18n/fill";
-import { alternates } from "@/metadata";
+import { alternates, social } from "@/metadata";
 import column from "@/components/column.module.css";
 
 type Props = PageProps<"/[lang]/reference/versions">;
+
+// Its path after the language.
+const page = "reference/versions/";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = (await params).lang as Locale;
@@ -16,7 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${title} · Perdura`,
     description,
-    alternates: alternates(lang, "reference/versions/"),
+    alternates: alternates(lang, page),
+    ...social(lang, page),
   };
 }
 
@@ -45,7 +49,7 @@ export default async function VersionsPage({ params }: Props) {
       </p>
       <Contents label={t.onThisPage} items={sections.map((id) => [id, headings[lang][id]])} />
       <Body components={referenceComponents(lang, headings[lang])} />
-      <Reviewed lang={lang} title={t.versions.title} on={checked} />
+      <Reviewed lang={lang} title={t.versions.title} page={page} on={checked} />
     </main>
   );
 }

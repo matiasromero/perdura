@@ -15,7 +15,7 @@ import {
 import { Option, Options } from "@/components/options";
 import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
-import { Label, ReferenceBlock } from "@/components/reference";
+import { Label, ReferenceBlock, Report } from "@/components/reference";
 import { Step, Steps } from "@/components/steps";
 import { Table } from "@/components/table";
 import { Moment, Span, Timeline, Track } from "@/components/timeline";
@@ -28,7 +28,7 @@ import { pathTexts } from "@/content/texts";
 import { describeVersionChecked, tested as versions } from "@/content/versions";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
-import { alternates } from "@/metadata";
+import { alternates, social } from "@/metadata";
 import { ChangeSimulator } from "@/simulator/change";
 import { CrashSimulator } from "@/simulator/crash";
 import { LostAnswerSimulator } from "@/simulator/lost-answer";
@@ -61,6 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${stage === "idea" ? "" : `${t.stages[stage]}: `}${title} · Perdura`,
     description: summary,
     alternates: alternates(lang, lessonPath(slug, stage)),
+    ...social(lang, lessonPath(slug, stage)),
   };
 }
 
@@ -159,6 +160,14 @@ export default async function LessonPage({ params }: Props) {
   const next = lessons[index + 1];
   // The date stands apart from the words around it, to move to the next line whole.
   const [reviewedBefore, reviewedAfter] = t.lesson.reviewed.split("{date}");
+  // The issue names the lesson and the stage, and holds this page's address.
+  const report = (
+    <Report
+      lang={lang}
+      title={`${number} ${title}, ${t.stages[stage]}`}
+      path={`/${lang}/${lessonPath(slug, stage)}`}
+    />
+  );
 
   return (
     <main
@@ -231,14 +240,16 @@ export default async function LessonPage({ params }: Props) {
                 new Date(reviewed),
               )}
             </span>
-            {reviewedAfter}{" "}
-            <a
-              href={`${repositoryUrl}/issues/new?title=${encodeURIComponent(`${number} (${lang}): `)}`}
-            >
-              {t.lesson.report}
-            </a>
+            {reviewedAfter} {report}
           </p>
         </>
+      )}
+      {/* The other stages have no line of their own about the lesson: the link
+          to report a mistake makes one. */}
+      {stage !== "recap" && (
+        <p className={styles.tested} data-pagefind-ignore="">
+          {report}
+        </p>
       )}
 
       <nav className={styles.following} aria-label={t.lesson.following} data-pagefind-ignore="">

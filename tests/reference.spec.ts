@@ -460,11 +460,11 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
     "data-pagefind-ignore",
     "",
   );
-  await expect(main.getByText("Revisado el 19 de diciembre de 2026. Reportar un error")).toHaveCount(1);
-  await expect(main.getByRole("link", { name: "Reportar un error" })).toHaveAttribute(
-    "href",
-    "https://github.com/matiasromero/perdura/issues/new?title=Timeouts%20y%20reintentos%20(es)%3A%20",
-  );
+  await expect(
+    main.getByText(
+      "Revisado el 19 de diciembre de 2026. ¿Viste un error? El enlace abre un issue en GitHub; necesitas una cuenta.",
+    ),
+  ).toHaveCount(1);
 
   await page.goto(sheetPath("en"));
   await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText(

@@ -10,3 +10,11 @@ export const siteUrl = productionHost
   : "http://localhost:3000";
 
 export const repositoryUrl = "https://github.com/matiasromero/perdura";
+
+// A new issue about a page of the site: its title names the page, and its body
+// holds the page's address, then an empty line where the reader starts to write.
+// `path` starts with the language, as in "/es/learn/retries/".
+export const issueUrl = (title: string, path: string) =>
+  `${repositoryUrl}/issues/new?title=${encodeURIComponent(`${title}: `)}&body=${encodeURIComponent(
+    `${siteUrl}${path}\n\n`,
+  )}`;

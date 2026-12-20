@@ -17,7 +17,7 @@ import { lessonPath } from "@/content/stages";
 import { checked, latest, patches, tested } from "@/content/versions";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
-import { repositoryUrl } from "@/site";
+import { issueUrl } from "@/site";
 import { code } from "./code-block";
 import { ExampleCode } from "./example-code";
 import { withCode } from "./question";
@@ -65,16 +65,36 @@ export function Tested({ lang }: { lang: Locale }) {
   );
 }
 
+// Where to say a page is wrong: a link to a new issue on GitHub about it, and
+// what that asks of the reader. It closes the line that says when the page was
+// checked, or is a line of its own where there is none. `title` names the page
+// in the issue, and `path` is its address after the host.
+export function Report({ lang, title, path }: { lang: Locale; title: string; path: string }) {
+  const { report, reportAccount } = dictionaries[lang].lesson;
+  return (
+    <>
+      <a href={issueUrl(title, path)}>{report}</a> {reportAccount}
+    </>
+  );
+}
+
 // The last line of a reference page: when it was checked, and where to say it
 // is wrong. The sheet and the glossary were read on `reviewed`; the versions
-// page gives the day it read the releases.
-export function Reviewed({ lang, title, on = reviewed }: { lang: Locale; title: string; on?: string }) {
+// page gives the day it read the releases. `page` is its path after the language.
+export function Reviewed({
+  lang,
+  title,
+  page,
+  on = reviewed,
+}: {
+  lang: Locale;
+  title: string;
+  page: string;
+  on?: string;
+}) {
   return (
     <p className={column.tested} data-pagefind-ignore="">
-      {reviewedOn(lang, on)}{" "}
-      <a href={`${repositoryUrl}/issues/new?title=${encodeURIComponent(`${title} (${lang}): `)}`}>
-        {dictionaries[lang].lesson.report}
-      </a>
+      {reviewedOn(lang, on)} <Report lang={lang} title={title} path={`/${lang}/${page}`} />
     </p>
   );
 }

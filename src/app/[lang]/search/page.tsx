@@ -5,7 +5,7 @@ import { SearchForm } from "@/components/search-form";
 import { glossaryEs } from "@/content/glossary.es";
 import { dictionaries, type Locale } from "@/i18n";
 import { fillNodes } from "@/i18n/fill";
-import { alternates } from "@/metadata";
+import { alternates, social } from "@/metadata";
 import column from "@/components/column.module.css";
 import styles from "./page.module.css";
 
@@ -14,7 +14,12 @@ export async function generateMetadata({
 }: PageProps<"/[lang]/search">): Promise<Metadata> {
   const lang = (await params).lang as Locale;
   const { title, description } = dictionaries[lang].searchPage;
-  return { title: `${title} · Perdura`, description, alternates: alternates(lang, "search/") };
+  return {
+    title: `${title} · Perdura`,
+    description,
+    alternates: alternates(lang, "search/"),
+    ...social(lang, "search/"),
+  };
 }
 
 // The names a Spanish speaker gives the terms of the glossary ("reintento" for
