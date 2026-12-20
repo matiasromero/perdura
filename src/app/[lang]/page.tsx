@@ -1,54 +1,157 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ExampleCode, repairWorkflow } from "@/components/example-code";
+import { SearchForm } from "@/components/search-form";
 import { lessons, path } from "@/content/path";
-import { lessonPath } from "@/content/stages";
+import { lessonPath, stages } from "@/content/stages";
+import { pathTexts } from "@/content/texts";
+import { tested } from "@/content/versions";
 import { dictionaries, type Locale } from "@/i18n";
-import { fill } from "@/i18n/fill";
+import { fill, fillNodes } from "@/i18n/fill";
 import { alternates } from "@/metadata";
+import { HomeSimulator } from "@/simulator/crash";
 import styles from "./page.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   return { alternates: alternates((await params).lang as Locale, "") };
 }
 
+// What a first visit needs: what Temporal is, the crash it survives, the code
+// it replaces, the course, and where to start.
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const lang = (await params).lang as Locale;
   const t = dictionaries[lang];
-  const { first, second, saved, savedTitle } = t.drawing;
+  const { home } = t;
+  const texts = pathTexts[lang];
+  const first = lessons[0].slug;
+  const reference = (page: string) => `/${lang}/reference/${page}/`;
+  const start = (className: string) => (
+    <Link className={className} href={`/${lang}/${lessonPath(first)}`}>
+      {fill(home.start, { title: texts.lessons[first].title })}
+    </Link>
+  );
 
   return (
     <main id="content">
-      <div className={styles.top}>
-        <div className={styles.intro}>
-          <h1>
-            {t.headline.map((sentence) => (
-              <span key={sentence}>{sentence} </span>
+      <HomeSimulator
+        t={{
+          ...t.simulator,
+          ...home.simulator,
+          actions: { ...t.simulator.actions, ...home.simulator.actions },
+        }}
+        code={repairWorkflow}
+        explanation={`/${lang}/${lessonPath("durable-execution", "practice")}`}
+        intro={
+          <div className={styles.intro}>
+            <h1>
+              {t.headline.map((sentence) => (
+                <span key={sentence}>{sentence} </span>
+              ))}
+            </h1>
+            <p>{home.lead}</p>
+            <p>{home.site}</p>
+            {/* The simulator's button is the one to press first. */}
+            {start(styles.secondary)}
+          </div>
+        }
+      />
+
+      <section className={styles.compare} aria-labelledby="compare">
+        <h2 id="compare">{home.compare.title}</h2>
+        <p>{home.compare.lead}</p>
+        <div className={styles.usual}>
+          <h3>{home.compare.usual}</h3>
+          {/* Nothing here is dark blue: no service saves it. */}
+          <ol>
+            {home.compare.steps.map(({ by, text, note }) => (
+              <li key={by}>
+                <p>
+                  <strong>{by}</strong> {text}
+                </p>
+                <code>{note}</code>
+              </li>
             ))}
-          </h1>
-          <p>{t.lead}</p>
-          <Link href={`/${lang}/${lessonPath(lessons[0].slug)}`}>
-            {fill(t.start, { number: lessons[0].number })}
-          </Link>
-          <Link href={`/${lang}/${lessonPath("durable-execution", "practice")}`}>{t.try}</Link>
+          </ol>
+          <p>{home.compare.usualDies}</p>
         </div>
-        {[first, second].map(({ name, text }) => (
-          <p key={name} className={styles.process}>
-            <strong>{name}</strong> {text}
-          </p>
-        ))}
-      </div>
-      <div className={styles.saved}>
-        <h2>{savedTitle}</h2>
-        <ol>
-          {saved.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      </div>
-      <p className={styles.path}>
-        {fill(t.pathSummary, { total: lessons.length, levels: path.length })}{" "}
-        <Link href={`/${lang}/path/`}>{t.seePath}</Link>
-      </p>
+        <div className={styles.temporal}>
+          <h3>{home.compare.temporal}</h3>
+          <ExampleCode file="typescript/src/workflows.ts" only="repairWorkflow" />
+          <p>{home.compare.temporalDies}</p>
+        </div>
+        <p className={styles.cost}>
+          {fillNodes(home.compare.cost, {
+            lesson: (
+              <Link href={`/${lang}/${lessonPath("when-not-to-use-temporal")}`}>
+                {texts.lessons["when-not-to-use-temporal"].title}
+              </Link>
+            ),
+          })}
+        </p>
+      </section>
+
+      <section className={styles.course} aria-labelledby="course">
+        <h2 id="course">{home.course.title}</h2>
+        <p>
+          {fill(home.course.facts, {
+            ...tested,
+            count: lessons.filter((lesson) => lesson.tested).length,
+            total: lessons.length,
+          })}
+        </p>
+        <div className={styles.levels}>
+          <h3>{fill(home.course.levels, { count: path.length })}</h3>
+          <ol>
+            {path.map(({ id, number, lessons: inLevel }) => (
+              <li key={id}>
+                <span>{number}</span>
+                <p>
+                  <Link href={`/${lang}/path/#level-${id}`}>{texts.levels[id].name}</Link>{" "}
+                  {texts.levels[id].outcome}
+                </p>
+                <span>{fill(t.levelCount, { total: inLevel.length })}</span>
+              </li>
+            ))}
+          </ol>
+          <Link href={`/${lang}/path/`}>{t.lesson.backToPath}</Link>
+        </div>
+        <div className={styles.stages}>
+          <h3>{fill(home.course.stages, { count: stages.length })}</h3>
+          <ol>
+            {stages.map((stage) => (
+              <li key={stage}>
+                <p>
+                  <strong>{t.stages[stage]}</strong> {home.course.about[stage]}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className={styles.reference}>
+          <h3>
+            <Link href={`/${lang}/reference/`}>{t.referencePage.title}</Link>
+          </h3>
+          <p>{t.referencePage.lead}</p>
+          <ul role="list">
+            <li>
+              <Link href={reference("glossary")}>{t.glossary.title}</Link>
+            </li>
+            <li>
+              <Link href={reference("timeouts-and-retries")}>{t.sheet.title}</Link>
+            </li>
+            <li>
+              <Link href={reference("versions")}>{t.versions.title}</Link>
+            </li>
+          </ul>
+          <SearchForm lang={lang} label={t.searchPage.label} submit={t.searchPage.submit} />
+        </div>
+      </section>
+
+      <section className={styles.begin} aria-labelledby="begin">
+        <h2 id="begin">{home.begin}</h2>
+        <p>{texts.lessons[first].summary}</p>
+        {start(styles.primary)}
+      </section>
     </main>
   );
 }
