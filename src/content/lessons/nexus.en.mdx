@@ -115,7 +115,7 @@ With a plain `Error` from the handler, or with the Parts Worker down, the call i
 
 <h2 id="edges">A handler, not a URL</h2>
 
-Nexus calls a handler in a Worker; an HTTP API is called from an Activity. In Temporal Cloud, only the Namespaces on an Endpoint's list can call it; on a self-hosted service, your Authorizer decides, and without one any Namespace can call it. It also works inside one Namespace: an Endpoint pointing at `workshop-prd` worked the same.
+Nexus calls a handler in a Worker; an HTTP API is called from an Activity. In Temporal Cloud, only the Namespaces on an Endpoint's list can call it; on a self-hosted service, your Authorizer decides, and without one any Namespace can call it. It also works inside one Namespace: in a test, an Endpoint pointing at `workshop-prd` worked the same.
 
 <Note>Nexus is GA. In TypeScript, `service`, `operation` and `serviceHandler` from `nexus-rpc` 0.0.3 are marked experimental; `WorkflowRunOperationHandler` and `startWorkflow` in SDK 1.28 are not.</Note>
 

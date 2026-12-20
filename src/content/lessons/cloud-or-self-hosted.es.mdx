@@ -56,7 +56,7 @@ En producción, el Temporal Service y su base de datos tienen que estar encendid
   </tbody>
 </Table>
 
-**Tu código se ejecuta en tus Workers en los dos casos**, y Cloud nunca lo recibe. Sí guarda tus historiales, con los datos de cada reparación; si los cifras con tus claves, no puede leerlos (<Lesson to="data-size-and-privacy" />). Lo que eliges es quién opera el servicio y la base donde viven tus reparaciones. Con eso eliges a quién despierta cada problema.
+**Tu código se ejecuta en tus Workers en los dos casos**: Cloud no lo ejecuta. Sí guarda tus historiales, con los datos de cada reparación; si los cifras con tus claves, no puede leerlos (<Lesson to="data-size-and-privacy" />). Lo que eliges es quién opera el servicio y la base donde viven tus reparaciones. Con eso eliges a quién despierta cada problema.
 
 </Stage>
 
@@ -140,7 +140,7 @@ Operas el servidor y una base PostgreSQL, MySQL o Cassandra; SQLite, la de `star
 
 <h2 id="cloud">Cloud: pagas por Action</h2>
 
-Una Action es una operación facturable: iniciar un Workflow o un Timer, programar o reintentar una Activity, enviar una Signal. `repair-17` dejó más de 20 Events, pero solo 4 Actions: el inicio, `createQuote`, el Timer y `remindCustomer`.
+Una Action es una operación facturable, como iniciar un Workflow o un Timer, programar o reintentar una Activity, enviar una Signal o responder una Query. `repair-17` dejó más de 20 Events, pero solo 4 Actions: el inicio, `createQuote`, el Timer y `remindCustomer`.
 
 Mil reparaciones por día son 4 × 1.000 × 30 = 120.000 Actions por mes. Con el precio de lista de diciembre de 2026, 50 USD por millón, valen unos 6 USD; los planes más altos ya las incluyen. Los límites van por Namespace: 500 Actions por segundo como mínimo, que suben con el uso.
 

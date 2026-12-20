@@ -37,7 +37,7 @@ type Step = {
 const s = es.simulator;
 const A = "Worker A, ejecutando";
 const B = "Worker B, ejecutando";
-const replaying = "Worker B, releyendo";
+const replaying = "Worker B, en replay";
 
 const ready: Step = {
   status: "Worker A, esperando",

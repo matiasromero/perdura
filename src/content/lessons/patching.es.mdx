@@ -185,7 +185,7 @@ temporal workflow count --query "
 Total: 1
 ```
 
-La consulta también cuenta las que todavía no llegaron al `if`: puede dar de más, nunca de menos. Cuando dé 0, publica la segunda etapa. Para la tercera, cuenta las que tienen la marca y empezaron antes de que se detuviera el último Worker de la etapa 1.
+La consulta también cuenta las que todavía no llegaron al `if`: puede dar de más, nunca de menos. Cuando dé 0, despliega la segunda etapa. Para la tercera, cuenta las que tienen la marca y empezaron antes de que se detuviera el último Worker de la etapa 1.
 
 Las cerradas también importan si les haces Queries o Reset: con el código final, una Query a la 18, ya cerrada, falló con el mismo error.
 

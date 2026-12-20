@@ -105,7 +105,7 @@ El Worker del ejemplo tiene 2 slots de Activity y publica sus métricas en `loca
   options={["Cuando se agotan los reintentos.", "Cuando vuelve el código anterior.", "Cuando el servicio la da por fallida."]}
   right={2}
 >
-  Alguien cambió el orden de dos pasos. Una Workflow Task que falla se reintenta sin límite: la reparación no falla y sigue abierta, como en la <Lesson to="replay-and-determinism" />. Solo la mueve un código que coincida con el historial.
+  Alguien cambió el orden de dos pasos. Una Workflow Task que falla se reintenta sin límite de intentos: la reparación no falla y sigue abierta, como en la <Lesson to="replay-and-determinism" />, salvo que antes la cierre un `workflowExecutionTimeout` o un `workflowRunTimeout`. Solo la mueve un código que coincida con el historial.
 </Question>
 
 <Question

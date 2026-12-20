@@ -193,7 +193,7 @@ Ubica cada pieza de tu sistema: arriba, lo que puede morir; abajo, lo que guarda
   </Programs>
   <Service name="Temporal Service">
     Guarda el <Lesson to="durable-execution">estado</Lesson>, no tu código.
-    <Piece name="Event History">Uno por ejecución, bajo su <Lesson to="workflow-id">Workflow Id</Lesson>. <Lesson to="continue-as-new">Continue-As-New</Lesson> abre otra bajo el mismo; un <Lesson to="child-workflows">Child Workflow</Lesson> tiene el suyo.</Piece>
+    <Piece name="Event History">Uno por ejecución, bajo su <Lesson to="workflow-id">Workflow Id</Lesson>. <Lesson to="continue-as-new">Continue-As-New</Lesson> abre otro bajo el mismo; un <Lesson to="child-workflows">Child Workflow</Lesson> tiene el suyo.</Piece>
     <Piece name="Reloj">Cuenta el tiempo sin un proceso tuyo: <Lesson to="durable-timers">Timers</Lesson>, <Lesson to="schedules">Schedules</Lesson> y <Lesson to="timeouts">timeouts</Lesson>.</Piece>
     <Piece name="Task Queues">Las tareas esperan aquí: sin Workers, o detrás del <Lesson to="bottlenecks">eslabón más angosto</Lesson>. <Lesson to="volume">Fairness</Lesson>, si se activa, reparte turnos.</Piece>
     <Piece name="Namespaces">Deciden quién ve y toca (<Lesson to="namespaces-and-task-queues" />); entre ellos, <Lesson to="nexus">Nexus</Lesson>. Los <Lesson to="find-and-follow">Search Attributes</Lesson> no se cifran.</Piece>

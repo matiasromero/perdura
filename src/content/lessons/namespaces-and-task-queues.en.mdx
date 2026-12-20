@@ -118,14 +118,14 @@ Decide each case before you see the answer.
 
 A queue lives inside its Namespace: the `billing` queue in `workshop-prd` and the one in `workshop-billing-prd` are two queues. That is why the charge waited.
 
-Permissions go by Namespace: in Temporal Cloud, whoever can write to one can cancel any of its Workflows; on self-hosted, the Authorizer you configure on the server decides, and without one everything is allowed. A Namespace does not separate machines: on self-hosted, all of them share servers and a database.
+Permissions go by Namespace: in Temporal Cloud, whoever can write to one can cancel any of its Workflows; on self-hosted, the Authorizer you configure on the server decides, and without one everything is allowed. A Namespace does not separate machines: on self-hosted, all of them share servers and a database, though heavy traffic in one does not slow the others.
 
 <h2 id="cost">Every Namespace has a cost</h2>
 
 - **Operations.** Each one brings its own permissions, credentials, alerts and limits.
 - **Calls.** In TypeScript, a Workflow starts Child Workflows and sends Signals only within its own Namespace. Its way to another one is Nexus (<Lesson to="nexus" />).
 
-Start with few. Split a Namespace when one of the reasons in the official guide applies: one workload uses up the actions-per-second limit it shares with the others, a team needs other credentials, or a customer demands more separation.
+Start with few. Split a Namespace when one of the reasons in the official guide applies: one workload uses up the limit of Actions per second it shares with the others, a team needs other credentials, or a customer demands more separation.
 
 <h2 id="queue">Another queue costs little</h2>
 
