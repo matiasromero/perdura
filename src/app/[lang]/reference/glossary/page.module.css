@@ -74,7 +74,10 @@
 }
 
 @media (min-width: 70rem) {
-  .glossary > .index {
+  /* The row of letters spans the margin like the list under it: the eighteen
+     targets do not fit the text column alone below about 1300 px. */
+  .glossary > .index,
+  .glossary > .letters {
     grid-column: 2 / 4;
   }
 

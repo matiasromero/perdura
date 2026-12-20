@@ -121,7 +121,7 @@ export const terms = [
     id: "current-version",
     name: "Current Version",
     taught: "worker-versioning",
-    code: ["set-current-version"],
+    code: ["temporal worker deployment set-current-version"],
     doc: "worker-versioning#versioning-definitions",
     related: ["ramping-version", "worker-deployment", "auto-upgrade", "pinned"],
   },

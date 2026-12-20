@@ -262,6 +262,19 @@ test("the glossary in English has no Spanish names", async ({ page }) => {
   await expect(main.getByRole("navigation", { name: "Terms" }).getByRole("link")).toHaveCount(terms.length);
 });
 
+// From 70rem the row of letters takes the margin, as the list of terms does:
+// in the text column alone the eighteen wrapped up to about 1300 px. The check
+// is soft so that a failure names every width that wraps.
+test("the letters keep to one row on a wide screen", async ({ page }) => {
+  await page.goto("/es/reference/glossary/");
+  const letters = page.getByRole("main").getByRole("navigation", { name: "Letras" }).getByRole("link");
+  for (const width of [1120, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const tops = await Promise.all((await letters.all()).map(async (letter) => (await letter.boundingBox())!.y));
+    expect.soft(tops, `${width} px`).toEqual(Array(18).fill(tops[0]));
+  }
+});
+
 // Two of the terms the lessons present as new and the first glossary lacked:
 // one said in Spanish and in code, one in code only.
 test("Priority and Signal-With-Start read whole, in both languages", async ({ page }) => {
@@ -273,7 +286,7 @@ test("Priority and Signal-With-Start read whole, in both languages", async ({ pa
   // The last term of P: the way back to the letters follows it.
   await expect(entry(page, "priority")).toHaveText([
     "En español: prioridad. En el código: priorityKey.",
-    "Un número de 1 a 5 (priorityKey) que ordena las tareas de una Task Queue: el 1 sale primero, el 3 si no pones ninguno, y una Activity hereda el de su Workflow. El orden es estricto: mientras esperen tareas más urgentes, las demás no salen.",
+    "Un número de 1 a 5 (priorityKey) que ordena las tareas de una Task Queue: el 1 sale primero, una tarea sin priorityKey tiene 3, y una Activity hereda el de su Workflow. El orden es estricto dentro de cada partición de la cola; entre particiones, solo aproximado.",
     "Se aprende en la lección 6.3. Relacionados: Fairness, Task Queue, Slot. Documentación oficial",
     "Letras",
   ]);
@@ -291,7 +304,7 @@ test("Priority and Signal-With-Start read whole, in both languages", async ({ pa
   await expect(main.locator("h3#signal-with-start")).toHaveText("Signal-With-Start");
   await expect(entry(page, "signal-with-start")).toHaveText([
     "En el código: signalWithStart.",
-    "Una llamada del Client que envía una Signal a la ejecución en curso con un Workflow Id o, si no hay ninguna, inicia una y le envía la Signal (signalWithStart). Es atómica, a diferencia de Update-With-Start.",
+    "Una llamada del Client (signalWithStart) que envía una Signal a la ejecución en curso con el Workflow Id que indicas o, si no hay ninguna, inicia una y le envía la Signal. Es atómica, a diferencia de Update-With-Start.",
     "Se aprende en la lección 3.2. Relacionados: Signal, Update-With-Start, Workflow Id, Workflow Execution. Documentación oficial",
   ]);
   expect(await hrefs(entry(page, "signal-with-start").last())).toEqual([
@@ -307,7 +320,7 @@ test("Priority and Signal-With-Start read whole, in both languages", async ({ pa
   await expect(main.locator("h3#priority")).toHaveText("Priority");
   await expect(entry(page, "priority")).toHaveText([
     "In code: priorityKey.",
-    "A number from 1 to 5 (priorityKey) that orders the tasks of a Task Queue: 1 leaves first, 3 if you set none, and an Activity inherits its Workflow's. The order is strict: while more urgent tasks wait, the rest do not leave.",
+    "A number from 1 to 5 (priorityKey) that orders the tasks of a Task Queue: 1 leaves first, a task without priorityKey gets 3, and an Activity inherits its Workflow's. The order is strict within each partition of the queue; across partitions it is only close.",
     "Taught in lesson 6.3. Related: Fairness, Task Queue, Slot. Official documentation",
     "Letters",
   ]);
@@ -321,7 +334,7 @@ test("Priority and Signal-With-Start read whole, in both languages", async ({ pa
   await expect(main.locator("h3#signal-with-start")).toHaveText("Signal-With-Start");
   await expect(entry(page, "signal-with-start")).toHaveText([
     "In code: signalWithStart.",
-    "A Client call that sends a Signal to the running execution with a Workflow Id or, if there is none, starts one and sends it the Signal (signalWithStart). It is atomic, unlike Update-With-Start.",
+    "A Client call (signalWithStart) that sends a Signal to the running execution with the Workflow Id you give or, if there is none, starts one and sends it the Signal. It is atomic, unlike Update-With-Start.",
     "Taught in lesson 3.2. Related: Signal, Update-With-Start, Workflow Id, Workflow Execution. Official documentation",
   ]);
   expect(await hrefs(entry(page, "signal-with-start").last())).toEqual([
@@ -750,23 +763,46 @@ test("a recap leads to the reference: its new terms, the sheet and what is not s
   ).toHaveAttribute("href", "/en/reference/versions/#tested");
 });
 
-// Lesson 6.3 had no block until the glossary took in Fairness and Priority.
-test("the recap of lesson 6.3 leads to its two terms", async ({ page }) => {
+// The recaps of the five lessons that gained a term when the glossary took in
+// eight: each term is reached from its lesson, by name and by link. Lesson 6.3
+// had no block before.
+test("the recaps that gained a term name each of their terms and lead to it", async ({ page }) => {
   const main = page.getByRole("main");
   const block = main.locator("dl");
+  const recaps = [
+    ["volume", "Fairness, Priority", ["fairness", "priority"]],
+    [
+      "worker-versioning",
+      "Auto-Upgrade, Build ID, Current Version, Pinned, Ramping Version, Worker Deployment, Worker Versioning",
+      ["auto-upgrade", "build-id", "current-version", "pinned", "ramping-version", "worker-deployment", "worker-versioning"],
+    ],
+    [
+      "data-size-and-privacy",
+      "Codec Server, Payload, Payload Codec, Payload size limit",
+      ["codec-server", "payload", "payload-codec", "payload-size-limit"],
+    ],
+    ["nexus", "Nexus, Nexus Endpoint", ["nexus", "nexus-endpoint"]],
+    [
+      "signal-query-update",
+      "Query, Signal, Signal-With-Start, Update, Update-With-Start",
+      ["query", "signal", "signal-with-start", "update", "update-with-start"],
+    ],
+  ] as const;
   for (const [lang, heading, words] of [
     ["es", "En la referencia", "Términos nuevos en esta lección"],
     ["en", "In the reference", "New terms in this lesson"],
   ]) {
-    await page.goto(`/${lang}/learn/volume/recap/`);
-    await expect(main.locator("h2#reference")).toHaveText(heading);
-    await expect(block.locator("dt")).toHaveText([words]);
-    await expect(block.locator("dd")).toHaveText(["Fairness, Priority"]);
-    expect(await hrefs(block)).toEqual([
-      `/${lang}/reference/glossary/#fairness`,
-      `/${lang}/reference/glossary/#priority`,
-    ]);
-    await expect(main.locator("h2#reference + dl + h2")).toHaveId("sources");
+    for (const [slug, names, ids] of recaps) {
+      await page.goto(`/${lang}/learn/${slug}/recap/`);
+      // The terms come first; a block may go on with what is not stable.
+      const named = block.locator("dd").first();
+      await expect(named).toHaveText(names);
+      expect(await hrefs(named)).toEqual(ids.map((id) => `/${lang}/reference/glossary/#${id}`));
+      if (slug !== "volume") continue;
+      await expect(main.locator("h2#reference")).toHaveText(heading);
+      await expect(block.locator("dt")).toHaveText([words]);
+      await expect(main.locator("h2#reference + dl + h2")).toHaveId("sources");
+    }
   }
 });
 

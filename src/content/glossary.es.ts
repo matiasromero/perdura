@@ -50,7 +50,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "codec-server": {
     spanish: [],
     definition:
-      "Un servidor HTTP tuyo que ejecuta tu Payload Codec, para que la Web UI y el CLI puedan decodificar los Payloads que muestran; el Temporal Service nunca recibe las claves. Quien puede llamarlo puede descifrar: debe comprobar quién pide y, con el header `X-Namespace`, para qué Namespace.",
+      "Un servidor HTTP tuyo que ejecuta tu Payload Codec, para que la Web UI y el CLI puedan decodificar los Payloads que muestran; el Temporal Service nunca recibe las claves. Quien puede llamarlo puede descifrar: fuera de localhost, debe comprobar quién pide y, con `X-Namespace`, para qué Namespace.",
   },
   "compensation": {
     spanish: ["compensación", "compensar"],
@@ -65,7 +65,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "current-version": {
     spanish: [],
     definition:
-      "La versión de un Worker Deployment que recibe las ejecuciones nuevas y las Auto-Upgrade, salvo el porcentaje de la Ramping Version. La eliges con el CLI, y volver atrás es elegir otra; sin ella, van a Workers sin versión.",
+      "La versión de un Worker Deployment que recibe las ejecuciones nuevas y las Auto-Upgrade, salvo el porcentaje de la Ramping Version. La eliges con el CLI, y volver atrás es elegir otra; sin ella, esas ejecuciones van a Workers sin versión.",
   },
   "default-retry-policy": {
     spanish: ["política de reintentos por defecto"],
@@ -205,7 +205,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "priority": {
     spanish: ["prioridad"],
     definition:
-      "Un número de 1 a 5 (`priorityKey`) que ordena las tareas de una Task Queue: el 1 sale primero, el 3 si no pones ninguno, y una Activity hereda el de su Workflow. El orden es estricto: mientras esperen tareas más urgentes, las demás no salen.",
+      "Un número de 1 a 5 (`priorityKey`) que ordena las tareas de una Task Queue: el 1 sale primero, una tarea sin `priorityKey` tiene 3, y una Activity hereda el de su Workflow. El orden es estricto dentro de cada partición de la cola; entre particiones, solo aproximado.",
   },
   "query": {
     spanish: ["consulta"],
@@ -215,7 +215,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "ramping-version": {
     spanish: [],
     definition:
-      "Una versión opcional de un Worker Deployment que recibe un porcentaje de las ejecuciones nuevas y de las Auto-Upgrade, elegidas por su Workflow Id; el resto va a la Current Version. Empezar una versión nueva con un porcentaje bajo limita el alcance de un error.",
+      "Una versión opcional de un Worker Deployment que recibe un porcentaje de las ejecuciones nuevas y las Auto-Upgrade, elegidas por su Workflow Id; el resto va a la Current Version. Un porcentaje bajo acota un error; si sus Workers caen, también pueden esperar tareas de la Current Version.",
   },
   "replay": {
     spanish: ["reproducción"],
@@ -285,7 +285,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "signal-with-start": {
     spanish: [],
     definition:
-      "Una llamada del Client que envía una Signal a la ejecución en curso con un Workflow Id o, si no hay ninguna, inicia una y le envía la Signal (`signalWithStart`). Es atómica, a diferencia de Update-With-Start.",
+      "Una llamada del Client (`signalWithStart`) que envía una Signal a la ejecución en curso con el Workflow Id que indicas o, si no hay ninguna, inicia una y le envía la Signal. Es atómica, a diferencia de Update-With-Start.",
   },
   "slot": {
     spanish: [],

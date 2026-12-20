@@ -40,7 +40,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "codec-server": {
     definition:
-      "Your own HTTP server that runs your Payload Codec, so the Web UI and the CLI can decode the Payloads they show; the Temporal Service never gets the keys. Whoever can call it can decrypt: it must check who asks and, with the `X-Namespace` header, for which Namespace.",
+      "Your own HTTP server that runs your Payload Codec, so the Web UI and the CLI can decode the Payloads they show; the Temporal Service never gets the keys. Whoever can call it can decrypt: beyond localhost, it must check who asks and, with `X-Namespace`, for which Namespace.",
   },
   "compensation": {
     definition:
@@ -52,7 +52,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "current-version": {
     definition:
-      "The version of a Worker Deployment that gets new executions and Auto-Upgrade ones, except the share of the Ramping Version. You choose it with the CLI, and going back is choosing another; without one, they go to unversioned Workers.",
+      "The version of a Worker Deployment that gets new executions and Auto-Upgrade ones, except the share of the Ramping Version. You choose it with the CLI, and going back is choosing another; without one, those executions go to unversioned Workers.",
   },
   "default-retry-policy": {
     definition:
@@ -164,7 +164,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "priority": {
     definition:
-      "A number from 1 to 5 (`priorityKey`) that orders the tasks of a Task Queue: 1 leaves first, 3 if you set none, and an Activity inherits its Workflow's. The order is strict: while more urgent tasks wait, the rest do not leave.",
+      "A number from 1 to 5 (`priorityKey`) that orders the tasks of a Task Queue: 1 leaves first, a task without `priorityKey` gets 3, and an Activity inherits its Workflow's. The order is strict within each partition of the queue; across partitions it is only close.",
   },
   "query": {
     definition:
@@ -172,7 +172,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "ramping-version": {
     definition:
-      "An optional version of a Worker Deployment that gets a percentage of new executions and Auto-Upgrade ones, chosen by their Workflow Id; the rest go to the Current Version. Starting a new version at a low percentage limits the reach of a mistake.",
+      "An optional version of a Worker Deployment that gets a percentage of new executions and Auto-Upgrade ones, chosen by their Workflow Id; the rest go to the Current Version. A low percentage limits a bug's reach, but if its Workers go down, Current Version tasks can wait too.",
   },
   "replay": {
     definition:
@@ -228,7 +228,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "signal-with-start": {
     definition:
-      "A Client call that sends a Signal to the running execution with a Workflow Id or, if there is none, starts one and sends it the Signal (`signalWithStart`). It is atomic, unlike Update-With-Start.",
+      "A Client call (`signalWithStart`) that sends a Signal to the running execution with the Workflow Id you give or, if there is none, starts one and sends it the Signal. It is atomic, unlike Update-With-Start.",
   },
   "slot": {
     definition:
