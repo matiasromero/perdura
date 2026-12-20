@@ -122,6 +122,10 @@ export const painted = async (figure: Locator, points: { x: number; y: number }[
   );
 };
 
+// The href of every link a locator holds, in order.
+export const hrefs = (locator: Locator) =>
+  locator.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+
 // Whether each nav, and each element hidden from a screen reader that holds
 // words or numbers, inside what search reads is left out of it.
 export const outOfSearch = (page: Page) =>

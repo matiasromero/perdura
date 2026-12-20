@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, fits, test } from "./test";
+import { expect, fits, hrefs, test } from "./test";
 
 // The search runs in the browser: the status line comes with it, so a test
 // waits for it before it types or reads the results.
@@ -12,8 +12,6 @@ const search = async (page: Page, path: string) => {
   await answered(page);
   return page.getByRole("main");
 };
-const hrefs = (locator: Locator) =>
-  locator.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
 const group = (page: Page, name: string) => page.getByRole("region", { name });
 // A result is its link, the line that says where it is, if any, and its excerpt.
 const where = (region: Locator) => region.locator("li > p:not(:last-child)");

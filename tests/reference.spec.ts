@@ -4,7 +4,7 @@ import { referenceEn } from "../src/content/reference.en";
 import { referenceEs } from "../src/content/reference.es";
 import { rows, sheet } from "../src/content/reference";
 import { headings, sections } from "../src/content/versions";
-import { expect, fits, outOfSearch, test } from "./test";
+import { expect, fits, hrefs, outOfSearch, test } from "./test";
 
 test("the header leads to each section and marks the one you are in", async ({ page }) => {
   const sections = page
@@ -87,9 +87,6 @@ test("with text at 200 % on a phone, no section of the header leaves the screen"
   expect(x + width).toBeLessThanOrEqual(320);
 });
 
-// The href of every link a locator holds, in order.
-const hrefs = (locator: Locator) =>
-  locator.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
 const sheetPath = (lang: string) => `/${lang}/reference/timeouts-and-retries/`;
 
 test("the reference index leads to the sheet's questions, the glossary and the versions", async ({
