@@ -16,7 +16,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "auto-upgrade": {
     definition:
-      "A Worker Versioning behavior: an Auto-Upgrade execution moves to the new version (the Current one, or the Ramping one for its share) on its next task, and the new code replays its history. Changes at points it already passed still need patching.",
+      "A Worker Versioning behavior: an Auto-Upgrade execution moves to the new version (the Current Version, or the Ramping Version for its share) on its next task, and the new code replays its history. Changes at points it already passed still need patching.",
   },
   "backoff": {
     definition:
@@ -24,7 +24,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "build-id": {
     definition:
-      "The name of one build of your Worker code (`buildId`). Together with the deployment name, it identifies one version in Worker Versioning. Use the image tag or commit, never `latest`: two builds with the same Build ID in a deployment are one version.",
+      "The name of one build of your Worker code (`buildId`). Together with the Worker Deployment name, it identifies one version in Worker Versioning. Use the image tag or commit, never `latest`: two builds with the same Build ID in a Worker Deployment are one version.",
   },
   "cancel": {
     definition:
@@ -38,6 +38,10 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
     definition:
       "The SDK object your application uses to talk to the Temporal Service: it starts executions, waits for their result, sends them Signals, Queries and Updates, and lists them. It only needs the service, not a Worker: once the execution is requested, it can leave.",
   },
+  "codec-server": {
+    definition:
+      "Your own HTTP server that runs your Payload Codec, so the Web UI and the CLI can decode the Payloads they show; the Temporal Service never gets the keys. Whoever can call it can decrypt: it must check who asks and, with the `X-Namespace` header, for which Namespace.",
+  },
   "compensation": {
     definition:
       "The opposite action that undoes a step's effect in another system: release a reservation, cancel an appointment, refund a charge. It is another Activity, not a rollback: it leaves its own trace, and it must cope with running again and with finding nothing to undo.",
@@ -45,6 +49,10 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   "continue-as-new": {
     definition:
       "Closes the current run and opens another with the same Workflow Id, a new Run Id and a fresh Event History, which gets the state you hand it as its argument. It is a normal close, for long or endless Workflows, before the history limit.",
+  },
+  "current-version": {
+    definition:
+      "The version of a Worker Deployment that gets new executions and Auto-Upgrade ones, except the share of the Ramping Version. You choose it with the CLI, and going back is choosing another; without one, they go to unversioned Workers.",
   },
   "default-retry-policy": {
     definition:
@@ -78,6 +86,10 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
     definition:
       "The state of a Workflow Execution. Open: Running (and Paused, in Pre-release). Closed: Completed, Failed, Canceled, Terminated, TimedOut or ContinuedAsNew. You filter by it with the `ExecutionStatus` Search Attribute. On a cancellation, your code decides whether it closes as Canceled or Completed, except in Java.",
   },
+  "fairness": {
+    definition:
+      "A way to share a Task Queue: each task carries a `fairnessKey`, such as the customer, and the queue takes turns between keys according to their `fairnessWeight` (1 by default). It is off until you turn it on, and Temporal Cloud charges for it separately.",
+  },
   "heartbeat": {
     definition:
       "A message an Activity sends to the Temporal Service while it works. It says the Worker is alive, which the service checks only with a Heartbeat Timeout, and it can carry details, such as the last block done, that the next attempt reads to resume.",
@@ -104,7 +116,11 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "nexus": {
     definition:
-      "A Temporal feature for calling another team's operations through an Endpoint, with a contract of name, input and output, without knowing which Workflow or Task Queue serves them. It works across Namespaces. A handler in that team's Worker serves them.",
+      "A Temporal feature for calling another team's operations through a Nexus Endpoint, with a contract of name, input and output, without knowing which Workflow or Task Queue serves them. It works across Namespaces. A handler in that team's Worker serves them.",
+  },
+  "nexus-endpoint": {
+    definition:
+      "A reverse proxy, run by the Temporal Service, that takes each Nexus call to a target Namespace and Task Queue, where the other team's Worker asks for work. The caller knows only its name, so that team can change what is behind it.",
   },
   "non-retryable-error": {
     definition:
@@ -146,9 +162,17 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
     definition:
       "How a Worker gets work: it connects to the Temporal Service, asks a Task Queue for tasks and receives one when there is one. That is why the Worker opens no ports and only asks for work when it has capacity.",
   },
+  "priority": {
+    definition:
+      "A number from 1 to 5 (`priorityKey`) that orders the tasks of a Task Queue: 1 leaves first, 3 if you set none, and an Activity inherits its Workflow's. The order is strict: while more urgent tasks wait, the rest do not leave.",
+  },
   "query": {
     definition:
       "A message that reads a Workflow Execution's state without changing it. A Worker answers it from the state in its memory; it writes nothing to the Event History and its handler cannot block. It also works on closed executions, except terminated ones.",
+  },
+  "ramping-version": {
+    definition:
+      "An optional version of a Worker Deployment that gets a percentage of new executions and Auto-Upgrade ones, chosen by their Workflow Id; the rest go to the Current Version. Starting a new version at a low percentage limits the reach of a mistake.",
   },
   "replay": {
     definition:
@@ -201,6 +225,10 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   "signal": {
     definition:
       "An asynchronous message that writes to an open Workflow Execution. The sender gets no answer: the call returns when the Temporal Service saves it in the Event History, even with no Worker running. Sent to a closed execution, it fails.",
+  },
+  "signal-with-start": {
+    definition:
+      "A Client call that sends a Signal to the running execution with a Workflow Id or, if there is none, starts one and sends it the Signal (`signalWithStart`). It is atomic, unlike Update-With-Start.",
   },
   "slot": {
     definition:
@@ -266,9 +294,13 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
     definition:
       "A program of yours that stays on, has your code and runs your Workflows and Activities. It asks a Task Queue for tasks, runs them and returns results to the service. It may die at any moment; another Worker on that queue can go on.",
   },
+  "worker-deployment": {
+    definition:
+      "The group of versions of a service's Workers, under one name, `deploymentName`: each version is that name plus a Build ID. You choose its Current Version and, if you want, a Ramping Version; the Build ID sets of older tutorials are another system.",
+  },
   "worker-versioning": {
     definition:
-      "A way to deploy Workflow changes in which each Worker declares its version (deployment name and Build ID) and the Temporal Service decides which version serves each execution. Pinned executions finish on the version they started on. The documentation recommends it over patching by default.",
+      "A way to deploy Workflow changes in which each Worker declares its version (Worker Deployment name and Build ID) and the Temporal Service decides which version serves each execution. Pinned executions finish on the version they started on. The documentation recommends it over patching by default.",
   },
   "workflow": {
     definition:

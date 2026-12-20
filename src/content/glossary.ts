@@ -1,7 +1,7 @@
 import type { Slug } from "./lessons";
 import type { RowId, SheetId } from "./reference";
 
-export type Term = {
+type Term = {
   id: string;
   // In English in both languages, as the code and the documentation write it.
   name: string;
@@ -50,7 +50,7 @@ export const terms = [
     taught: "worker-versioning",
     code: ["'AUTO_UPGRADE'"],
     doc: "worker-versioning#auto-upgrade",
-    related: ["pinned", "worker-versioning", "patching", "replay"],
+    related: ["pinned", "current-version", "ramping-version", "patching"],
   },
   {
     id: "backoff",
@@ -67,7 +67,7 @@ export const terms = [
     taught: "worker-versioning",
     code: ["buildId"],
     doc: "worker-versioning#deployment-versions",
-    related: ["worker-versioning", "pinned", "auto-upgrade", "patching"],
+    related: ["worker-deployment", "worker-versioning", "pinned", "auto-upgrade"],
   },
   {
     id: "cancel",
@@ -94,6 +94,14 @@ export const terms = [
     related: ["worker", "temporal-service", "workflow-execution", "workflow-id"],
   },
   {
+    id: "codec-server",
+    name: "Codec Server",
+    taught: "data-size-and-privacy",
+    code: [],
+    doc: "codec-server",
+    related: ["payload-codec", "web-ui", "payload", "namespace"],
+  },
+  {
     id: "compensation",
     name: "Compensation",
     taught: "saga",
@@ -108,6 +116,14 @@ export const terms = [
     code: ["continueAsNew"],
     doc: "workflow-execution/continue-as-new",
     related: ["event-history-limit", "run-id", "workflow-id", "child-workflow"],
+  },
+  {
+    id: "current-version",
+    name: "Current Version",
+    taught: "worker-versioning",
+    code: ["set-current-version"],
+    doc: "worker-versioning#versioning-definitions",
+    related: ["ramping-version", "worker-deployment", "auto-upgrade", "pinned"],
   },
   {
     id: "default-retry-policy",
@@ -175,6 +191,14 @@ export const terms = [
     related: ["list-filter", "search-attribute", "cancel", "terminate"],
   },
   {
+    id: "fairness",
+    name: "Fairness",
+    taught: "volume",
+    code: ["fairnessKey", "fairnessWeight", "matching.enableFairness"],
+    doc: "develop/task-queue-priority-fairness#task-queue-fairness",
+    related: ["priority", "task-queue", "slot"],
+  },
+  {
     id: "heartbeat",
     name: "Heartbeat",
     taught: "heartbeat",
@@ -230,7 +254,15 @@ export const terms = [
     taught: "nexus",
     code: ["createNexusServiceClient"],
     doc: "nexus",
-    related: ["namespace", "child-workflow", "task-queue", "worker"],
+    related: ["nexus-endpoint", "namespace", "child-workflow", "task-queue"],
+  },
+  {
+    id: "nexus-endpoint",
+    name: "Nexus Endpoint",
+    taught: "nexus",
+    code: ["temporal operator nexus endpoint create"],
+    doc: "nexus/endpoints",
+    related: ["nexus", "namespace", "task-queue", "worker"],
   },
   {
     id: "non-retryable-error",
@@ -287,7 +319,7 @@ export const terms = [
     taught: "data-size-and-privacy",
     code: ["PayloadCodec"],
     doc: "payload-codec#payload-codec",
-    related: ["payload", "search-attribute", "client", "worker"],
+    related: ["payload", "codec-server", "search-attribute", "client"],
   },
   {
     id: "payload-size-limit",
@@ -303,7 +335,7 @@ export const terms = [
     taught: "worker-versioning",
     code: ["'PINNED'"],
     doc: "worker-versioning#pinned",
-    related: ["auto-upgrade", "worker-versioning", "build-id", "continue-as-new"],
+    related: ["auto-upgrade", "worker-versioning", "worker-deployment", "continue-as-new"],
   },
   {
     id: "polling",
@@ -314,12 +346,28 @@ export const terms = [
     related: ["worker", "task-queue", "slot", "temporal-service"],
   },
   {
+    id: "priority",
+    name: "Priority",
+    taught: "volume",
+    code: ["priorityKey"],
+    doc: "develop/task-queue-priority-fairness#task-queue-priority",
+    related: ["fairness", "task-queue", "slot"],
+  },
+  {
     id: "query",
     name: "Query",
     taught: "signal-query-update",
     code: ["defineQuery"],
     doc: "sending-messages#sending-queries",
     related: ["signal", "update", "worker", "event-history"],
+  },
+  {
+    id: "ramping-version",
+    name: "Ramping Version",
+    taught: "worker-versioning",
+    code: [],
+    doc: "worker-versioning#versioning-definitions",
+    related: ["current-version", "worker-deployment", "auto-upgrade", "workflow-id"],
   },
   {
     id: "replay",
@@ -427,7 +475,15 @@ export const terms = [
     taught: "signal-query-update",
     code: ["defineSignal"],
     doc: "encyclopedia/workflow-message-passing",
-    related: ["query", "update", "update-with-start", "workflow-execution"],
+    related: ["query", "update", "signal-with-start", "update-with-start"],
+  },
+  {
+    id: "signal-with-start",
+    name: "Signal-With-Start",
+    taught: "signal-query-update",
+    code: ["signalWithStart"],
+    doc: "sending-messages#signal-with-start",
+    related: ["signal", "update-with-start", "workflow-id", "workflow-execution"],
   },
   {
     id: "slot",
@@ -435,7 +491,7 @@ export const terms = [
     taught: "bottlenecks",
     code: ["maxConcurrentActivityTaskExecutions"],
     doc: "develop/worker-performance#slots",
-    related: ["worker", "polling", "task-queue", "workflow-task"],
+    related: ["worker", "polling", "task-queue", "priority"],
   },
   {
     id: "standalone-activity",
@@ -460,7 +516,7 @@ export const terms = [
     taught: "who-does-what",
     code: ["taskQueue"],
     doc: "task-queue#task-queue",
-    related: ["worker", "polling", "client", "namespace"],
+    related: ["worker", "polling", "namespace", "fairness"],
   },
   {
     id: "temporal",
@@ -541,7 +597,7 @@ export const terms = [
     taught: "signal-query-update",
     code: ["executeUpdateWithStart", "WithStartWorkflowOperation"],
     doc: "sending-messages#update-with-start",
-    related: ["update", "signal", "workflow-id-conflict-policy", "workflow-id"],
+    related: ["update", "signal-with-start", "workflow-id-conflict-policy", "signal"],
   },
   {
     id: "web-ui",
@@ -560,12 +616,20 @@ export const terms = [
     related: ["task-queue", "polling", "client", "temporal-service"],
   },
   {
+    id: "worker-deployment",
+    name: "Worker Deployment",
+    taught: "worker-versioning",
+    code: ["deploymentName", "temporal worker deployment"],
+    doc: "worker-versioning#deployments",
+    related: ["build-id", "worker-versioning", "current-version", "ramping-version"],
+  },
+  {
     id: "worker-versioning",
     name: "Worker Versioning",
     taught: "worker-versioning",
     code: ["workerDeploymentOptions"],
     doc: "production-deployment/worker-deployments/worker-versioning",
-    related: ["build-id", "pinned", "auto-upgrade", "patching"],
+    related: ["worker-deployment", "pinned", "auto-upgrade", "patching"],
   },
   {
     id: "workflow",

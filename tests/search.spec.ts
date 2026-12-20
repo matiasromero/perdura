@@ -338,6 +338,18 @@ test("a heading that is the query or holds its words comes first", async ({ page
   );
 });
 
+// Two of the terms the glossary took in after the lessons named them.
+test("a term the glossary took in comes first under its own name", async ({ page }) => {
+  await search(page, "/es/search/?q=fairness");
+  await expect(page.getByRole("status")).toHaveText("Resultados para «fairness»: 1 en Glosario, 3 en Lecciones.");
+  expect(await hrefs(group(page, "Glosario"))).toEqual(["/es/reference/glossary/#fairness"]);
+  await expect(group(page, "Glosario").getByRole("link").first()).toHaveText("Fairness");
+  await search(page, "/en/search/?q=codec%20server");
+  await expect(page.getByRole("status")).toHaveText("Results for “codec server”: 1 in Glossary, 1 in Lessons.");
+  expect(await hrefs(group(page, "Glossary"))).toEqual(["/en/reference/glossary/#codec-server"]);
+  await expect(group(page, "Glossary").getByRole("link").first()).toHaveText("Codec Server");
+});
+
 test("a word counts where a mark holds it whole, in a part, or as its plural", async ({ page }) => {
   // A version is one mark, in parts that are not the word.
   await search(page, "/es/search/?q=1.28.0");

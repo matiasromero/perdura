@@ -20,7 +20,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "auto-upgrade": {
     spanish: ["actualización automática"],
     definition:
-      "Un comportamiento de Worker Versioning: una ejecución Auto-Upgrade pasa a la versión nueva (la Current, o la Ramping para su porcentaje) en su próxima tarea, y el código nuevo hace replay de su historial. Los cambios en lugares por donde ya pasó siguen necesitando patching.",
+      "Un comportamiento de Worker Versioning: una ejecución Auto-Upgrade pasa a la versión nueva (la Current Version, o la Ramping Version para su porcentaje) en su próxima tarea, y el código nuevo hace replay de su historial. Los cambios en lugares por donde ya pasó siguen necesitando patching.",
   },
   "backoff": {
     spanish: ["espera entre reintentos"],
@@ -30,7 +30,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "build-id": {
     spanish: [],
     definition:
-      "El nombre de un build del código de tu Worker (`buildId`). Con el nombre del deployment, identifica una versión en Worker Versioning. Usa el tag de imagen o el commit, nunca `latest`: dos builds con el mismo Build ID en un deployment son una versión.",
+      "El nombre de un build del código de tu Worker (`buildId`). Con el nombre del Worker Deployment, identifica una versión en Worker Versioning. Usa el tag de imagen o el commit, nunca `latest`: dos builds con el mismo Build ID en un Worker Deployment son una versión.",
   },
   "cancel": {
     spanish: ["cancelar", "cancelación"],
@@ -47,6 +47,11 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
     definition:
       "El objeto del SDK que tu aplicación usa para hablar con el Temporal Service: inicia ejecuciones, espera su resultado, les envía Signals, Queries y Updates, y las lista. Solo necesita al servicio, no a un Worker: una vez pedida la ejecución, puede irse.",
   },
+  "codec-server": {
+    spanish: [],
+    definition:
+      "Un servidor HTTP tuyo que ejecuta tu Payload Codec, para que la Web UI y el CLI puedan decodificar los Payloads que muestran; el Temporal Service nunca recibe las claves. Quien puede llamarlo puede descifrar: debe comprobar quién pide y, con el header `X-Namespace`, para qué Namespace.",
+  },
   "compensation": {
     spanish: ["compensación", "compensar"],
     definition:
@@ -56,6 +61,11 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
     spanish: [],
     definition:
       "Cierra la ejecución actual y abre otra con el mismo Workflow Id, otro Run Id y un Event History nuevo, que recibe como argumento el estado que le pasas. Es un cierre normal, para Workflows largos o sin fin, antes del límite del historial.",
+  },
+  "current-version": {
+    spanish: [],
+    definition:
+      "La versión de un Worker Deployment que recibe las ejecuciones nuevas y las Auto-Upgrade, salvo el porcentaje de la Ramping Version. La eliges con el CLI, y volver atrás es elegir otra; sin ella, van a Workers sin versión.",
   },
   "default-retry-policy": {
     spanish: ["política de reintentos por defecto"],
@@ -97,6 +107,11 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
     definition:
       "El estado de una Workflow Execution. Abierta: Running (y Paused, en Pre-release). Cerrada: Completed, Failed, Canceled, Terminated, TimedOut o ContinuedAsNew. Se filtra con el Search Attribute `ExecutionStatus`. Con una cancelación, tu código decide si cierra como Canceled o como Completed, salvo en Java.",
   },
+  "fairness": {
+    spanish: [],
+    definition:
+      "Una forma de compartir una Task Queue: cada tarea lleva una `fairnessKey`, como el cliente, y la cola reparte turnos entre claves según su `fairnessWeight` (1 por defecto). Está desactivada hasta que la activas, y Temporal Cloud la cobra aparte.",
+  },
   "heartbeat": {
     spanish: ["latido", "señal de vida", "aviso"],
     definition:
@@ -130,7 +145,12 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "nexus": {
     spanish: [],
     definition:
-      "Una función de Temporal para llamar operaciones de otro equipo por un Endpoint, con un contrato de nombre, entrada y salida, sin saber qué Workflow ni qué Task Queue las atiende. Funciona entre Namespaces. Las atiende un handler en el Worker de ese equipo.",
+      "Una función de Temporal para llamar operaciones de otro equipo por un Nexus Endpoint, con un contrato de nombre, entrada y salida, sin saber qué Workflow ni qué Task Queue las atiende. Funciona entre Namespaces. Las atiende un handler en el Worker de ese equipo.",
+  },
+  "nexus-endpoint": {
+    spanish: [],
+    definition:
+      "Un proxy inverso, a cargo del Temporal Service, que lleva cada llamada de Nexus a un Namespace y una Task Queue de destino, donde el Worker del otro equipo pide trabajo. Quien llama solo conoce su nombre, así que ese equipo puede cambiar lo que hay detrás.",
   },
   "non-retryable-error": {
     spanish: ["error no reintentable", "fallo permanente"],
@@ -182,10 +202,20 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
     definition:
       "La forma en que un Worker recibe trabajo: se conecta al Temporal Service, pregunta por tareas en una Task Queue y recibe una cuando la hay. Por eso el Worker no abre puertos y solo pide trabajo cuando tiene capacidad.",
   },
+  "priority": {
+    spanish: ["prioridad"],
+    definition:
+      "Un número de 1 a 5 (`priorityKey`) que ordena las tareas de una Task Queue: el 1 sale primero, el 3 si no pones ninguno, y una Activity hereda el de su Workflow. El orden es estricto: mientras esperen tareas más urgentes, las demás no salen.",
+  },
   "query": {
     spanish: ["consulta"],
     definition:
       "Un mensaje para leer el estado de una Workflow Execution sin cambiarlo. Lo responde un Worker con el estado que tiene en memoria; no escribe nada en el Event History y su handler no puede esperar. Sirve también con ejecuciones cerradas, salvo las terminadas.",
+  },
+  "ramping-version": {
+    spanish: [],
+    definition:
+      "Una versión opcional de un Worker Deployment que recibe un porcentaje de las ejecuciones nuevas y de las Auto-Upgrade, elegidas por su Workflow Id; el resto va a la Current Version. Empezar una versión nueva con un porcentaje bajo limita el alcance de un error.",
   },
   "replay": {
     spanish: ["reproducción"],
@@ -251,6 +281,11 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
     spanish: ["señal"],
     definition:
       "Un mensaje asíncrono que escribe en una Workflow Execution abierta. Quien lo envía no espera respuesta: la llamada termina cuando el Temporal Service lo guarda en el Event History, aunque no haya Worker. A una ejecución cerrada, falla.",
+  },
+  "signal-with-start": {
+    spanish: [],
+    definition:
+      "Una llamada del Client que envía una Signal a la ejecución en curso con un Workflow Id o, si no hay ninguna, inicia una y le envía la Signal (`signalWithStart`). Es atómica, a diferencia de Update-With-Start.",
   },
   "slot": {
     spanish: [],
@@ -332,10 +367,15 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
     definition:
       "Un programa tuyo que queda encendido, tiene tu código y ejecuta tus Workflows y Activities. Pregunta por tareas en una Task Queue, las ejecuta y devuelve el resultado al servicio. Puede morir en cualquier momento: otro Worker de la misma cola puede seguir.",
   },
+  "worker-deployment": {
+    spanish: [],
+    definition:
+      "El grupo de versiones de los Workers de un servicio, con un nombre, `deploymentName`: cada versión es ese nombre más un Build ID. Eliges su Current Version y, si quieres, una Ramping Version; los Build ID sets de tutoriales viejos son otro sistema.",
+  },
   "worker-versioning": {
     spanish: ["versionado de Workers"],
     definition:
-      "Una forma de desplegar cambios de Workflow: cada Worker declara su versión (nombre del deployment y Build ID) y el Temporal Service decide qué versión atiende cada ejecución. Las Pinned terminan en la versión donde empezaron. La documentación lo recomienda por defecto antes que patching.",
+      "Una forma de desplegar cambios de Workflow: cada Worker declara su versión (nombre del Worker Deployment y Build ID) y el Temporal Service decide qué versión atiende cada ejecución. Las Pinned terminan en la versión donde empezaron. La documentación lo recomienda por defecto antes que patching.",
   },
   "workflow": {
     spanish: ["flujo de trabajo"],

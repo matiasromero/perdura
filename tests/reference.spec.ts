@@ -196,12 +196,12 @@ test("the glossary in Spanish: each term, how it is said and where it is taught"
     terms.map(({ id }) => id),
   );
   const letters = main.getByRole("navigation", { name: "Letras" });
-  await expect(letters.getByRole("link")).toHaveText([..."ABCDEHILNOPQRSTUW"]);
-  expect(await hrefs(letters)).toEqual([..."abcdehilnopqrstuw"].map((letter) => `#letter-${letter}`));
-  await expect(main.getByRole("link", { name: "Letras", exact: true })).toHaveCount(17);
+  await expect(letters.getByRole("link")).toHaveText([..."ABCDEFHILNOPQRSTUW"]);
+  expect(await hrefs(letters)).toEqual([..."abcdefhilnopqrstuw"].map((letter) => `#letter-${letter}`));
+  await expect(main.getByRole("link", { name: "Letras", exact: true })).toHaveCount(18);
   // Each letter's section is where its link leads.
   expect(await main.locator(":scope > section").evaluateAll((all) => all.map((section) => section.id))).toEqual(
-    [..."abcdehilnopqrstuw"].map((letter) => `letter-${letter}`),
+    [..."abcdefhilnopqrstuw"].map((letter) => `letter-${letter}`),
   );
 
   await expect(entry(page, "heartbeat")).toHaveText([
@@ -261,8 +261,93 @@ test("the glossary in English has no Spanish names", async ({ page }) => {
     "Taught in lesson 2.5. In Timeouts and retries: What does a Heartbeat do, and how often is it sent? Related: Heartbeat Timeout, Start-To-Close Timeout, Cancellation, Idempotency. Official documentation",
   ]);
   expect(await hrefs(entry(page, "heartbeat").last())).toContain(`${sheetPath("en")}#heartbeat`);
-  await expect(main.getByRole("navigation", { name: "Letters" }).getByRole("link")).toHaveCount(17);
+  await expect(main.getByRole("navigation", { name: "Letters" }).getByRole("link")).toHaveCount(18);
   await expect(main.getByRole("navigation", { name: "Terms" }).getByRole("link")).toHaveCount(terms.length);
+});
+
+// Two of the terms the lessons present as new and the first glossary lacked:
+// one said in Spanish and in code, one in code only.
+test("Priority and Signal-With-Start read whole, in both languages", async ({ page }) => {
+  const main = page.getByRole("main");
+  const volume = "https://docs.temporal.io/develop/task-queue-priority-fairness#task-queue-priority";
+  const messages = "https://docs.temporal.io/sending-messages#signal-with-start";
+  await page.goto("/es/reference/glossary/");
+  await expect(main.locator("h3#priority")).toHaveText("Priority");
+  // The last term of P: the way back to the letters follows it.
+  await expect(entry(page, "priority")).toHaveText([
+    "En español: prioridad. En el código: priorityKey.",
+    "Un número de 1 a 5 (priorityKey) que ordena las tareas de una Task Queue: el 1 sale primero, el 3 si no pones ninguno, y una Activity hereda el de su Workflow. El orden es estricto: mientras esperen tareas más urgentes, las demás no salen.",
+    "Se aprende en la lección 6.3. Relacionados: Fairness, Task Queue, Slot. Documentación oficial",
+    "Letras",
+  ]);
+  expect(await hrefs(entry(page, "priority").nth(2))).toEqual([
+    "/es/learn/volume/",
+    "#fairness",
+    "#task-queue",
+    "#slot",
+    volume,
+  ]);
+  await expect(main.getByRole("link", { name: "Documentación oficial: Priority", exact: true })).toHaveAttribute(
+    "href",
+    volume,
+  );
+  await expect(main.locator("h3#signal-with-start")).toHaveText("Signal-With-Start");
+  await expect(entry(page, "signal-with-start")).toHaveText([
+    "En el código: signalWithStart.",
+    "Una llamada del Client que envía una Signal a la ejecución en curso con un Workflow Id o, si no hay ninguna, inicia una y le envía la Signal (signalWithStart). Es atómica, a diferencia de Update-With-Start.",
+    "Se aprende en la lección 3.2. Relacionados: Signal, Update-With-Start, Workflow Id, Workflow Execution. Documentación oficial",
+  ]);
+  expect(await hrefs(entry(page, "signal-with-start").last())).toEqual([
+    "/es/learn/signal-query-update/",
+    "#signal",
+    "#update-with-start",
+    "#workflow-id",
+    "#workflow-execution",
+    messages,
+  ]);
+
+  await page.goto("/en/reference/glossary/");
+  await expect(main.locator("h3#priority")).toHaveText("Priority");
+  await expect(entry(page, "priority")).toHaveText([
+    "In code: priorityKey.",
+    "A number from 1 to 5 (priorityKey) that orders the tasks of a Task Queue: 1 leaves first, 3 if you set none, and an Activity inherits its Workflow's. The order is strict: while more urgent tasks wait, the rest do not leave.",
+    "Taught in lesson 6.3. Related: Fairness, Task Queue, Slot. Official documentation",
+    "Letters",
+  ]);
+  expect(await hrefs(entry(page, "priority").nth(2))).toEqual([
+    "/en/learn/volume/",
+    "#fairness",
+    "#task-queue",
+    "#slot",
+    volume,
+  ]);
+  await expect(main.locator("h3#signal-with-start")).toHaveText("Signal-With-Start");
+  await expect(entry(page, "signal-with-start")).toHaveText([
+    "In code: signalWithStart.",
+    "A Client call that sends a Signal to the running execution with a Workflow Id or, if there is none, starts one and sends it the Signal (signalWithStart). It is atomic, unlike Update-With-Start.",
+    "Taught in lesson 3.2. Related: Signal, Update-With-Start, Workflow Id, Workflow Execution. Official documentation",
+  ]);
+  expect(await hrefs(entry(page, "signal-with-start").last())).toEqual([
+    "/en/learn/signal-query-update/",
+    "#signal",
+    "#update-with-start",
+    "#workflow-id",
+    "#workflow-execution",
+    messages,
+  ]);
+});
+
+// A definition that names another term leads to it, and that one leads back.
+test("Auto-Upgrade leads to the Current Version, and the Current Version back", async ({ page }) => {
+  await page.goto("/es/reference/glossary/");
+  const target = page.getByRole("main").locator("h3:target");
+  const about = (id: string) => entry(page, id).filter({ hasText: /^Se aprende/ });
+  await about("auto-upgrade").getByRole("link", { name: "Current Version", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/reference\/glossary\/#current-version$/);
+  await expect(target).toHaveId("current-version");
+  await about("current-version").getByRole("link", { name: "Auto-Upgrade", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/reference\/glossary\/#auto-upgrade$/);
+  await expect(target).toHaveId("auto-upgrade");
 });
 
 test("every sheet target of the glossary and every row of the sheet exists", async ({ page }) => {
@@ -562,11 +647,11 @@ test("search indexes the glossary, the sheet and the versions, not the index nor
   // A term's links and the way back to the letters repeat on every entry.
   const ignored = main.locator("[data-pagefind-ignore]");
   await expect(ignored.filter({ hasText: /^Se aprende en la lección/ })).toHaveCount(terms.length);
-  await expect(ignored.filter({ hasText: /^Letras$/ })).toHaveCount(17);
+  await expect(ignored.filter({ hasText: /^Letras$/ })).toHaveCount(18);
   // A letter's heading would end the excerpt of the term before it.
   expect(
     await main.locator("section > h2").evaluateAll((all) => all.map((h) => h.getAttribute("data-pagefind-ignore"))),
-  ).toEqual(Array(17).fill(""));
+  ).toEqual(Array(18).fill(""));
   // The navs are not content either.
   expect(await outOfSearch(page)).toEqual([true, true]);
   await page.goto(sheetPath("es"));
@@ -666,6 +751,26 @@ test("a recap leads to the reference: its new terms, the sheet and what is not s
   await expect(
     main.getByRole("link", { name: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3." }),
   ).toHaveAttribute("href", "/en/reference/versions/#tested");
+});
+
+// Lesson 6.3 had no block until the glossary took in Fairness and Priority.
+test("the recap of lesson 6.3 leads to its two terms", async ({ page }) => {
+  const main = page.getByRole("main");
+  const block = main.locator("dl");
+  for (const [lang, heading, words] of [
+    ["es", "En la referencia", "Términos nuevos en esta lección"],
+    ["en", "In the reference", "New terms in this lesson"],
+  ]) {
+    await page.goto(`/${lang}/learn/volume/recap/`);
+    await expect(main.locator("h2#reference")).toHaveText(heading);
+    await expect(block.locator("dt")).toHaveText([words]);
+    await expect(block.locator("dd")).toHaveText(["Fairness, Priority"]);
+    expect(await hrefs(block)).toEqual([
+      `/${lang}/reference/glossary/#fairness`,
+      `/${lang}/reference/glossary/#priority`,
+    ]);
+    await expect(main.locator("h2#reference + dl + h2")).toHaveId("sources");
+  }
 });
 
 test("search indexes every stage of a lesson, and leaves out what repeats on each one", async ({
