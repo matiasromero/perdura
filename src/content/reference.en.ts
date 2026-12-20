@@ -13,7 +13,7 @@ export const referenceEn: ReferenceText = {
     "workflow-timeouts": "Do I set a timeout on the Workflow?",
     "activity-operations": "Can I change retries without deploying?",
     "local-activities": "What changes for a Local Activity?",
-    limits: "Which limits touch retries?",
+    limits: "Which limits apply to retries?",
   },
   rows: {
     "start-to-close-timeout": "Start-To-Close Timeout",

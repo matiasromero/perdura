@@ -20,7 +20,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "backoff": {
     definition:
-      "How the wait between retries grows. Each wait is `initialInterval` times `backoffCoefficient` raised to the number of retries, capped at `maximumInterval`. With the defaults (1 s, 2 and 100 s), the waits are 1, 2, 4, 8, 16, 32, 64 and then 100 seconds each.",
+      "How the wait between retries grows. Each wait is `initialInterval` times `backoffCoefficient` raised to the number of retries, capped at `maximumInterval`. With the defaults (1 s, 2 and 100 s), the waits are 1, 2, 4, 8, 16, 32, 64 and then 100 s each.",
   },
   "build-id": {
     definition:
@@ -48,7 +48,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "default-retry-policy": {
     definition:
-      "The Retry Policy an Activity gets when the code sets none: 1 second before the first retry, each wait doubling, capped at 100 times the first (100 s), no attempt limit, no non-retryable error types. A partial policy fills omitted fields this way.",
+      "The Retry Policy an Activity gets when the code sets none: 1 s before the first retry, each wait doubling, capped at 100 times the first (100 s), no attempt limit, no non-retryable error types. A partial policy fills omitted fields this way.",
   },
   "determinism": {
     definition:

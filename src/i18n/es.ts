@@ -72,7 +72,7 @@ export const es = {
     backToPath: "Ver el camino completo",
     // The recap's block of links to the reference.
     inReference: "En la referencia",
-    newTerms: "Palabras nuevas en esta lección",
+    newTerms: "Términos nuevos en esta lección",
     sheet: "Para consultar mientras programas, en {sheet}",
     unstable: "Lo que usa y todavía no es estable",
   },
@@ -85,7 +85,7 @@ export const es = {
     timeouts:
       "Qué timeout poner, qué pasa al vencer y cómo se reintenta una Activity, con el SDK de TypeScript.",
     glossary:
-      "{count} términos de las lecciones, de {first} a {last}, con cómo se dicen en español y la lección que los enseña.",
+      "{count} términos de las lecciones, de {first} a {last}, con la lección que los enseña y, casi siempre, cómo se dicen en español.",
     versions:
       "El código de {count} de las {total} lecciones se probó con el CLI de Temporal {cli} (Server {server}) y el SDK de TypeScript {sdk}. Lo más reciente al {date}: Server {latestServer} y CLI {latestCli}, todavía sin probar aquí.",
     noScript:
@@ -97,14 +97,14 @@ export const es = {
     title: "Glosario",
     description:
       "{count} términos de Temporal, cada uno con la lección que lo enseña y su página oficial.",
-    lead: "{count} términos de las lecciones, de {first} a {last}. El nombre queda en inglés, como en el código y la documentación; debajo, cómo se dice en español y la lección que lo enseña.",
+    lead: "{count} términos de las lecciones, de {first} a {last}. El nombre queda en inglés, como en el código y la documentación. Debajo, cuando hace falta, cómo se dice en español; al final, la lección que lo enseña.",
     letters: "Letras",
     terms: "Términos",
     // The line under each name, then the line after its definition.
     spanish: "En español:",
     code: "En el código:",
     taught: "Se aprende en la lección",
-    sheet: "En la hoja:",
+    sheet: "En Timeouts y reintentos:",
     related: "Relacionados:",
     doc: "Documentación oficial",
     toLetters: "Letras",
@@ -123,6 +123,8 @@ export const es = {
   // footer's link to the code is `source`.
   sourceLine: {
     docs: "Fuente, en docs.temporal.io:",
+    // When the line names more than one page.
+    docsMany: "Fuentes, en docs.temporal.io:",
     lesson: "Lo explica la {lesson}.",
     // The link in it: a lesson's name starts the English sentence.
     link: "lección\u00a0{number}",
@@ -132,7 +134,7 @@ export const es = {
     label: "Versión.",
     other: "¿Usas otra?",
     workerVersioning:
-      "Con el CLI {cli} este comando sigue funcionando, pero está deprecado e imprime un aviso:",
+      "Con el CLI {cli}, {command} sigue funcionando, pero ya no se recomienda e imprime un aviso. Su reemplazo está en {versions}.",
   },
 
   versions: {

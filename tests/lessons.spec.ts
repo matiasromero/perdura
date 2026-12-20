@@ -144,6 +144,7 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
     "Volver a la explicación",
     "Ver el camino completo",
   ]);
+  await expect(following.getByRole("link", { name: "Ver el camino completo" })).toHaveAttribute("href", "/es/path/");
   await following.getByRole("link", { name: "Volver a la explicación" }).click();
   await at(`${lesson}explanation/`, "Explicación");
   await index.getByRole("link", { name: "Repaso" }).click();
@@ -156,6 +157,51 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   await page.getByRole("link", { name: "Resistir" }).click();
   await expect(page).toHaveURL(/\/es\/path\/#level-endure$/);
   await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();
+});
+
+test("a lesson page names its stage for search, and leads to the versions and the labels", async ({ page }) => {
+  const main = page.getByRole("main");
+  await page.goto("/es/learn/heartbeat/practice/");
+  await expect(main).toHaveAttribute("data-pagefind-meta", "lesson:Lección 2.5 · Práctica");
+  // Search leaves out the stages, the ways on, and the legend and the axis of
+  // each of the three timelines, which repeat on every page.
+  expect(
+    await page
+      .locator("[data-pagefind-body] :is(nav, [aria-hidden=true])")
+      .evaluateAll((all) =>
+        all
+          .filter((element) => /[\p{L}\p{N}]/u.test(element.textContent!))
+          .map((element) => element.closest("[data-pagefind-ignore]") !== null),
+      ),
+  ).toEqual(Array(8).fill(true));
+
+  await page.goto("/es/learn/retries/recap/");
+  await expect(
+    main.getByRole("link", { name: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3." }),
+  ).toHaveAttribute("href", "/es/reference/versions/#tested");
+
+  await page.goto("/es/learn/retries/explanation/");
+  const benign = main.getByRole("listitem").filter({ hasText: /^Marca como BENIGN/ });
+  await expect(benign).toHaveText(
+    "Marca como BENIGN los fallos esperados (Experimental), con category en ApplicationFailure.create. Se siguen reintentando, pero el Worker los registra en DEBUG, no los suma a las métricas de fallos y no marca el estado de OpenTelemetry como ERROR.",
+  );
+  await expect(benign.getByRole("link", { name: "Experimental" })).toHaveAttribute(
+    "href",
+    "/es/reference/versions/#experimental",
+  );
+
+  // A deprecated command, after the table of what it shows.
+  for (const [lang, text] of [
+    ["es", "Con el CLI 1.11.0, describe-version sigue funcionando, pero ya no se recomienda e imprime un aviso. Su reemplazo está en Versiones."],
+    ["en", "With CLI 1.11.0, describe-version still works, but it is deprecated and prints a warning. Its replacement is on Versions."],
+  ]) {
+    await page.goto(`/${lang}/learn/worker-versioning/explanation/`);
+    const note = main.getByRole("note").filter({ hasText: /^(Con el|With) CLI/ });
+    await expect(note).toHaveText(text);
+    await expect(note.locator("code")).toHaveText("describe-version");
+    await expect(note.getByRole("link")).toHaveAttribute("href", `/${lang}/reference/versions/#what-changed`);
+    expect(await note.evaluate((note) => note.previousElementSibling!.tagName)).toBe("TABLE");
+  }
 });
 
 test("the way on is a button in even lines, solid unless a simulator leads, and the ways back stay together", async ({

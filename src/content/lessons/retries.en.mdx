@@ -179,7 +179,7 @@ When the service stops retrying, the Workflow gets an `ActivityFailure` with the
 
 <h2 id="production">In production</h2>
 
-- **Mark expected failures as `BENIGN` <Label id="experimental" />,** with `category` in `ApplicationFailure.create`. They are still retried, but the Worker logs them at DEBUG, they stay out of failure metrics and it does not set the OpenTelemetry status to ERROR.
+- **Mark expected failures as `BENIGN`** (<Label id="experimental" />), with `category` in `ApplicationFailure.create`. They are still retried, but the Worker logs them at DEBUG, leaves them out of failure metrics and does not set the OpenTelemetry status to ERROR.
 - **If the supplier says when to come back, use it.** On a 429 with `Retry-After`, throw the failure with `nextRetryDelay`. With `'30 seconds'`, attempt 2 started at 30 s; then the policy took over again.
 - **Alert on the number of attempts,** with a metric when `activityInfo().attempt` goes past 5. With failures marked `BENIGN`, only this alert sees a supplier outage.
 - **If the supplier will be down for hours, pause the Activity** of each repair with `temporal activity pause` (Public Preview, <Lesson to="recover-from-a-bad-deploy" />): it is not retried until `unpause`. If `scheduleToCloseTimeout` runs out during the pause, the Workflow learns nothing until `unpause`, and then the Activity fails.

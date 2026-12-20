@@ -14,7 +14,7 @@ export type Term = {
   // Where the timeouts-and-retries sheet covers it: a section, or one row of a table.
   sheet?: SheetId | RowId;
   // Ids of other terms, four at most.
-  related: readonly string[];
+  related: readonly [string, ...string[]];
 };
 
 // In English alphabetical order: the page shows them as they are here.
@@ -441,7 +441,7 @@ export const terms = [
     id: "standalone-activity",
     name: "Standalone Activity",
     taught: "when-not-to-use-temporal",
-    code: [],
+    code: ["client.activity.start", "client.activity.execute"],
     doc: "standalone-activity",
     related: ["activity", "schedule", "workflow", "retry-policy"],
   },
@@ -539,7 +539,7 @@ export const terms = [
     id: "update-with-start",
     name: "Update-With-Start",
     taught: "signal-query-update",
-    code: [],
+    code: ["executeUpdateWithStart", "WithStartWorkflowOperation"],
     doc: "sending-messages#update-with-start",
     related: ["update", "signal", "workflow-id-conflict-policy", "workflow-id"],
   },

@@ -15,6 +15,11 @@ export const tested = {
 // shows it; it is not a promise of the next review.
 export const checked = "2026-12-19";
 
+// The CLI release on which `describe-version` was last run: it still worked,
+// and printed a warning that it is deprecated. Lesson 4.4 names this release,
+// so a newer `latest.cli` does not change the sentence by itself.
+export const describeVersionChecked = "1.11.0";
+
 type Release = { version: string; date: string; url: string };
 
 // The latest stable release of each component on that day, with the day it
@@ -79,7 +84,7 @@ export const headings: Record<Locale, Record<VersionsSectionId, string>> = {
     "what-changed": "Lo que cambia para estas lecciones",
     "your-versions": "Cómo ver tus versiones",
     compatibility: "Compatibilidad",
-    "then-and-now": "Lo que muchos tutoriales dicen, y hoy",
+    "then-and-now": "Lo que dicen muchos tutoriales y lo que vale hoy",
     "release-stages": "Qué significa cada etiqueta",
     unstable: "Lo que usan las lecciones y todavía no es estable",
     sources: "Notas de versión y fuentes",
@@ -89,7 +94,7 @@ export const headings: Record<Locale, Record<VersionsSectionId, string>> = {
     "what-changed": "What changes for these lessons",
     "your-versions": "How to see your versions",
     compatibility: "Compatibility",
-    "then-and-now": "What many tutorials say, and today",
+    "then-and-now": "What many tutorials say, and what holds today",
     "release-stages": "What each label means",
     unstable: "What the lessons use that is not stable yet",
     sources: "Release notes and sources",

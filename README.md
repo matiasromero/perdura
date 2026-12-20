@@ -2,7 +2,7 @@
 
 Sitio web para aprender [Temporal.io](https://temporal.io) de cero a producción, en español e inglés, con ejemplos en TypeScript.
 
-**Estado:** en construcción. Se pueden leer las 35 lecciones del camino y usar tres simuladores, en los dos idiomas. Faltan las cuentas, la referencia y la búsqueda.
+**Estado:** en construcción. Se pueden leer las 35 lecciones del camino, usar tres simuladores, consultar la referencia y buscar, en los dos idiomas. Faltan las cuentas.
 
 - [PRD.md](PRD.md): qué se construye y por qué
 - [PRODUCT.md](PRODUCT.md): resumen del producto para el trabajo de diseño
@@ -24,6 +24,8 @@ pnpm lint && pnpm typecheck && pnpm build && pnpm test
 ```
 
 `pnpm test` usa el build de producción. Para probar un sitio publicado: `BASE_URL=https://... pnpm test`.
+
+`pnpm build` hace dos builds de Next.js y, entre ellos, arma con [Pagefind](https://pagefind.app) el índice de búsqueda a partir de las páginas ya generadas. El índice queda en `public/pagefind/`, que no se sube a git, y el segundo build lo publica. Si el índice sale vacío o con distinta cantidad de páginas en cada idioma, el build falla. Los tests de búsqueda necesitan ese índice. Con `pnpm dev`, la búsqueda no funciona hasta correr `pnpm build` una vez, y usa el índice de ese build.
 
 Solo hay dos clases de tests: e2e con Playwright, y mutation tests con Stryker, que cambian el código a propósito y comprueban que los e2e lo detecten:
 
@@ -48,6 +50,8 @@ El CI corre en una [PC propia](.github/runner/README.md). Un test que falla porq
 | Textos de la interfaz | `src/i18n/` |
 | Camino: niveles, lecciones y sus fuentes | `src/content/` |
 | Lecciones | `src/content/lessons/`, un archivo MDX por idioma |
+| Referencia: glosario, hoja de timeouts y reintentos, versiones | `src/content/glossary*.ts`, `src/content/reference*.ts`, `src/content/versions.ts` y `src/content/reference/`, un archivo MDX por idioma |
+| Búsqueda | `src/components/search.tsx` y `scripts/search-index.mjs`, que arma el índice |
 | Simulador | `src/simulator/` |
 | Código que muestran las lecciones | `examples/<slug>/`, una carpeta con su propio README por cada lección que tiene código. La de las lecciones 0.2 y 0.3 es [`examples/typescript/`](examples/typescript/README.md); la 0.1, la 0.4 y la 6.4 no tienen código |
 | Historiales que muestran las lecciones | `src/content/histories/<slug>/` |
@@ -99,6 +103,6 @@ La regla de Vercel está en [vercel.json](vercel.json).
 
 - Código y resto del repositorio: [MIT](LICENSE)
 - Tipografías, en `src/fonts/`: SIL Open Font License 1.1, con su texto junto a cada archivo
-- Lecciones, en `src/content/`: [CC BY 4.0](LICENSE-CONTENT)
+- Lecciones y textos de la referencia, en `src/content/`: [CC BY 4.0](LICENSE-CONTENT)
 
 Proyecto independiente. No está afiliado a Temporal Technologies ni cuenta con su respaldo.

@@ -56,8 +56,14 @@ export default async function GlossaryPage({ params }: Props) {
           last: terms[terms.length - 1].name,
         })}
       </p>
-      {/* Back here from every letter: on a phone the page is very long. */}
-      <nav id="letters" className={styles.letters} aria-label={t.glossary.letters}>
+      {/* Back here from every letter: on a phone the page is very long. Pagefind
+          skips a nav by itself; the attribute says so where the page is read. */}
+      <nav
+        id="letters"
+        className={styles.letters}
+        aria-label={t.glossary.letters}
+        data-pagefind-ignore=""
+      >
         <ul>
           {letters.map(([letter]) => (
             <li key={letter}>
@@ -66,7 +72,7 @@ export default async function GlossaryPage({ params }: Props) {
           ))}
         </ul>
       </nav>
-      <nav className={styles.index} aria-label={t.glossary.terms}>
+      <nav className={styles.index} aria-label={t.glossary.terms} data-pagefind-ignore="">
         <ul>
           {terms.map(({ id, name }) => (
             <li key={id}>
@@ -77,7 +83,8 @@ export default async function GlossaryPage({ params }: Props) {
       </nav>
       {letters.map(([letter, group]) => (
         <section key={letter} id={`letter-${letter.toLowerCase()}`} className={styles.letter}>
-          <h2>{letter}</h2>
+          {/* A letter is no part of the term before it, which search would join it to. */}
+          <h2 data-pagefind-ignore="">{letter}</h2>
           {group!.map((term) => {
             const { definition, spanish = [] } = glossary[lang][term.id];
             return (
@@ -105,12 +112,19 @@ export default async function GlossaryPage({ params }: Props) {
                       <a href={`/${lang}/reference/timeouts-and-retries/#${term.sheet}`}>
                         {sheetTitles[term.sheet]}
                       </a>
-                      .{" "}
+                      {/* A question keeps its own mark, with no full stop after it. */}
+                      {sheetTitles[term.sheet].endsWith("?") ? "" : "."}{" "}
                     </>
                   )}
                   {t.glossary.related}{" "}
                   {list(term.related.map((id) => <a key={id} href={`#${id}`}>{names[id]}</a>))}.{" "}
-                  <a href={`https://docs.temporal.io/${term.doc}`}>{t.glossary.doc}</a>
+                  {/* Every term's link says the same: its name tells them apart in a list of links. */}
+                  <a
+                    href={`https://docs.temporal.io/${term.doc}`}
+                    aria-label={`${t.glossary.doc}: ${term.name}`}
+                  >
+                    {t.glossary.doc}
+                  </a>
                 </p>
               </Fragment>
             );

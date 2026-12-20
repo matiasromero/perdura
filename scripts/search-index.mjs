@@ -16,10 +16,19 @@ for (const root of roots)
     if (path) pages.set(`/${path}/`, join(root, file));
   }
 
+// Pagefind joins the text of some neighbours with nothing between them: a term
+// and its definition, the head of a row and its first cell, the caption of a
+// table or of a code block and what follows. The words would read as one
+// ("TimeoutQué mide") and nobody could search for them, so each of those gets a
+// space before it closes. The column heads of a table are left out of the index:
+// they are labels, and every excerpt of a row would start with them.
+const readable = (html) =>
+  html.replace(/<\/(dt|th|caption|figcaption)>/g, " </$1>").replace(/<thead/g, "<thead data-pagefind-ignore");
+
 const { index, errors } = await pagefind.createIndex();
 if (!index) fail(errors);
 for (const [url, file] of [...pages].sort())
-  fail((await index.addHTMLFile({ url, content: await readFile(file, "utf8") })).errors);
+  fail((await index.addHTMLFile({ url, content: readable(await readFile(file, "utf8")) })).errors);
 // Pagefind leaves the files of an earlier index where they are.
 await rm("public/pagefind", { recursive: true, force: true });
 fail((await index.writeFiles({ outputPath: "public/pagefind" })).errors);

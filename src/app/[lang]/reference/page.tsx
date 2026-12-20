@@ -34,13 +34,15 @@ export default async function ReferencePage({ params }: PageProps<"/[lang]/refer
       <noscript>
         <p className={styles.hint}>{fillNodes(t.referencePage.noScript, { path })}</p>
       </noscript>
-      <ul className={styles.rows}>
+      {/* role="list": the CSS takes the bullets away, and Safari then stops
+          saying these are lists. */}
+      <ul className={styles.rows} role="list">
         <li>
           <h2>
             <a href={page("timeouts-and-retries")}>{t.sheet.title}</a>
           </h2>
           <p>{t.referencePage.timeouts}</p>
-          <ul className={styles.inline}>
+          <ul className={styles.inline} role="list">
             {sheet.map(({ id }) => (
               <li key={id}>
                 <a href={`${page("timeouts-and-retries")}#${id}`}>
@@ -76,7 +78,7 @@ export default async function ReferencePage({ params }: PageProps<"/[lang]/refer
               latestCli: latest.cli.version,
             })}
           </p>
-          <ul className={styles.inline}>
+          <ul className={styles.inline} role="list">
             {sections.map((id) => (
               <li key={id}>
                 <a href={`${page("versions")}#${id}`}>{headings[lang][id]}</a>

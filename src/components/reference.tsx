@@ -2,7 +2,15 @@ import { Fragment, type ComponentProps, type ReactNode } from "react";
 import { terms } from "@/content/glossary";
 import type { Slug } from "@/content/lessons";
 import { lessons } from "@/content/path";
-import { releases, sheet, unstable, type ReferenceText, type ReleaseId } from "@/content/reference";
+import {
+  checkedSdk,
+  releases,
+  reviewed,
+  sheet,
+  unstable,
+  type ReferenceText,
+  type ReleaseId,
+} from "@/content/reference";
 import { referenceEn } from "@/content/reference.en";
 import { referenceEs } from "@/content/reference.es";
 import { lessonPath } from "@/content/stages";
@@ -41,9 +49,9 @@ export const list = (items: ReactNode[]) =>
 
 // "Revisado el 19 de diciembre de 2026." The date stands apart, to move to the
 // next line whole.
-const reviewed = (lang: Locale) =>
+const reviewedOn = (lang: Locale, iso: string) =>
   fillNodes(dictionaries[lang].lesson.reviewed, {
-    date: <span>{date(lang, checked, { dateStyle: "long" })}</span>,
+    date: <span>{date(lang, iso, { dateStyle: "long" })}</span>,
   });
 
 // The sheet's line under its lead: what was run, and what was read.
@@ -52,16 +60,18 @@ export function Tested({ lang }: { lang: Locale }) {
   return (
     <p className={column.tested} data-pagefind-ignore="">
       <a href={`/${lang}/reference/versions/#tested`}>{fill(t.sheet.tested, tested)}</a>{" "}
-      {fill(t.sheet.checked, tested)} {reviewed(lang)}
+      {fill(t.sheet.checked, { sdk: checkedSdk })} {reviewedOn(lang, reviewed)}
     </p>
   );
 }
 
-// The last line of a reference page: when it was checked, and where to say it is wrong.
-export function Reviewed({ lang, title }: { lang: Locale; title: string }) {
+// The last line of a reference page: when it was checked, and where to say it
+// is wrong. The sheet and the glossary were read on `reviewed`; the versions
+// page gives the day it read the releases.
+export function Reviewed({ lang, title, on = reviewed }: { lang: Locale; title: string; on?: string }) {
   return (
     <p className={column.tested} data-pagefind-ignore="">
-      {reviewed(lang)}{" "}
+      {reviewedOn(lang, on)}{" "}
       <a href={`${repositoryUrl}/issues/new?title=${encodeURIComponent(`${title} (${lang}): `)}`}>
         {dictionaries[lang].lesson.report}
       </a>
@@ -69,9 +79,9 @@ export function Reviewed({ lang, title }: { lang: Locale; title: string }) {
   );
 }
 
-// The sections of a page, under its lead.
+// The sections of a page, under its lead. Not for search, as every nav.
 export const Contents = ({ label, items }: { label: string; items: [string, string][] }) => (
-  <nav className={styles.toc} aria-label={label}>
+  <nav className={styles.toc} aria-label={label} data-pagefind-ignore="">
     <ol>
       {items.map(([id, title]) => (
         <li key={id}>
@@ -159,7 +169,9 @@ export function ReferenceBlock({ lang, slug }: { lang: Locale; slug: Slug }) {
   );
 }
 
-// A lesson by its number, as a plain link.
+// A lesson by its number, as a plain link. Every link of the reference is a
+// plain <a>, on purpose: most point at an anchor, which a client navigation
+// would not mark as the target, and one kind of link keeps the pages simple.
 const lessonLink = (lang: Locale, slug: Slug, text: ReactNode = lessonNumber[slug]) => (
   <a href={`/${lang}/${lessonPath(slug)}`}>{text}</a>
 );
@@ -210,25 +222,34 @@ export const referenceComponents = (lang: Locale, headings: Record<string, strin
       children?: ReactNode;
     }) => {
       const slug = sheet.find(({ id }) => id === section)?.lesson;
+      // The parts the line has, one space between two of them.
+      const parts = [
+        docs && (
+          <>
+            {docs.length > 1 ? t.sourceLine.docsMany : t.sourceLine.docs}{" "}
+            {docs.map((doc, index) => (
+              <Fragment key={doc}>
+                {index > 0 && " · "}
+                <a href={`https://docs.temporal.io/${doc}`}>{doc.split("#")[0]}</a>
+              </Fragment>
+            ))}
+            .
+          </>
+        ),
+        slug &&
+          fillNodes(t.sourceLine.lesson, {
+            lesson: lessonLink(lang, slug, fill(t.sourceLine.link, { number: lessonNumber[slug] })),
+          }),
+        children,
+      ].filter(Boolean);
       return (
         <p className={column.source} data-pagefind-ignore="">
-          {docs && (
-            <>
-              {t.sourceLine.docs}{" "}
-              {docs.map((doc, index) => (
-                <Fragment key={doc}>
-                  {index > 0 && " · "}
-                  <a href={`https://docs.temporal.io/${doc}`}>{doc.split("#")[0]}</a>
-                </Fragment>
-              ))}
-              .{" "}
-            </>
-          )}
-          {slug &&
-            fillNodes(t.sourceLine.lesson, {
-              lesson: lessonLink(lang, slug, fill(t.sourceLine.link, { number: lessonNumber[slug] })),
-            })}
-          {children}
+          {parts.map((part, index) => (
+            <Fragment key={index}>
+              {index > 0 && " "}
+              {part}
+            </Fragment>
+          ))}
         </p>
       );
     },
@@ -237,11 +258,14 @@ export const referenceComponents = (lang: Locale, headings: Record<string, strin
         {keepUnits(children)}
       </p>
     ),
-    // A fact that holds for one version, and where to see the others.
-    VersionNote: ({ children, ...attributes }: ComponentProps<"p">) => (
-      <p role="note" {...attributes}>
-        <strong>{t.versionNote.label}</strong> {keepUnits(children)} {t.versionNote.other}{" "}
-        {versions}
+    // A fact that holds for one version, and where to see the others. Search
+    // finds the fact, not the words every note repeats around it.
+    VersionNote: ({ children }: { children?: ReactNode }) => (
+      <p role="note">
+        <strong data-pagefind-ignore="">{t.versionNote.label}</strong> {keepUnits(children)}{" "}
+        <span data-pagefind-ignore="">
+          {t.versionNote.other} {versions}
+        </span>
       </p>
     ),
     Label: ({ id }: { id: ReleaseId }) => <Label lang={lang} id={id} />,
@@ -350,7 +374,6 @@ export const referenceComponents = (lang: Locale, headings: Record<string, strin
     p: Paragraph,
     li: ({ children }: { children?: ReactNode }) => <li>{keepUnits(children)}</li>,
     strong: ({ children }: { children?: ReactNode }) => <strong>{keepUnits(children)}</strong>,
-    em: ({ children }: { children?: ReactNode }) => <em>{keepUnits(children)}</em>,
     code,
     Table: ({ wide, children }: { wide?: boolean; children: ReactNode }) => (
       <Table code={code} wide={wide}>

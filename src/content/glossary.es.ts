@@ -1,6 +1,6 @@
 import type { TermId } from "./glossary";
 
-// `spanish`: how the lessons say the term in Spanish. Backticks mark code.
+// `spanish`: words a Spanish-speaking developer may use or search for the term, when there are any. Backticks mark code.
 export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition: string }> = {
   "action": {
     spanish: ["acción"],
@@ -25,7 +25,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "backoff": {
     spanish: ["espera entre reintentos"],
     definition:
-      "Cómo crece la espera entre reintentos. Cada espera es `initialInterval` por `backoffCoefficient` elevado al número de reintentos, con tope en `maximumInterval`. Por defecto (1 s, 2 y 100 s), las esperas son 1, 2, 4, 8, 16, 32, 64 y luego 100 segundos cada una.",
+      "Cómo crece la espera entre reintentos. Cada espera es `initialInterval` por `backoffCoefficient` elevado al número de reintentos, con tope en `maximumInterval`. Por defecto (1 s, 2 y 100 s), las esperas son 1, 2, 4, 8, 16, 32, 64 y luego 100 s cada una.",
   },
   "build-id": {
     spanish: [],
@@ -53,14 +53,14 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
       "La acción contraria que deshace el efecto de un paso en otro sistema: liberar una reserva, cancelar una cita, devolver un cobro. Es otra Activity, no un rollback: deja su propio rastro, debe soportar repetirse y no encontrar nada que deshacer.",
   },
   "continue-as-new": {
-    spanish: ["continuar como nuevo"],
+    spanish: [],
     definition:
       "Cierra la ejecución actual y abre otra con el mismo Workflow Id, otro Run Id y un Event History nuevo, que recibe como argumento el estado que le pasas. Es un cierre normal, para Workflows largos o sin fin, antes del límite del historial.",
   },
   "default-retry-policy": {
     spanish: ["política de reintentos por defecto"],
     definition:
-      "La Retry Policy de una Activity si el código no pone ninguna: 1 segundo antes del primer reintento, cada espera el doble, hasta 100 veces la primera (100 s), sin límite de intentos ni errores no reintentables. Una política parcial completa así lo que omite.",
+      "La Retry Policy de una Activity si el código no pone ninguna: 1 s antes del primer reintento, cada espera el doble, hasta 100 veces la primera (100 s), sin límite de intentos ni errores no reintentables. Una política parcial completa así lo que omite.",
   },
   "determinism": {
     spanish: ["determinismo", "determinista"],
@@ -253,7 +253,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
       "Un mensaje asíncrono que escribe en una Workflow Execution abierta. Quien lo envía no espera respuesta: la llamada termina cuando el Temporal Service lo guarda en el Event History, aunque no haya Worker. A una ejecución cerrada, falla.",
   },
   "slot": {
-    spanish: ["lugar"],
+    spanish: [],
     definition:
       "Una unidad de capacidad de un Worker: cada Task que ejecuta ocupa un slot hasta terminar, y el Worker pide trabajo solo si tiene uno libre. El SDK de TypeScript 1.28 trae por defecto 40 slots para Workflow Tasks y 100 para Activities.",
   },
@@ -283,7 +283,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
       "La herramienta de línea de comandos de Temporal, el programa `temporal`. Sirve para iniciar ejecuciones, ver su estado y su historial (`temporal workflow describe`, `temporal workflow show`) y administrar el servicio. Trae también un servidor de desarrollo, `temporal server start-dev`.",
   },
   "temporal-cloud": {
-    spanish: ["nube"],
+    spanish: [],
     definition:
       "El Temporal Service operado por Temporal en la nube: la empresa se ocupa de la base de datos, los upgrades, la replicación y la disponibilidad, y cobra por Actions y almacenamiento. Tus Workers siguen en tus máquinas y ejecutan tu código.",
   },

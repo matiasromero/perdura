@@ -1,5 +1,11 @@
 import type { Slug } from "./lessons";
 
+// The day the sheet and the glossary were last read against the documentation,
+// and the SDK whose types their facts were checked against. They move only
+// when those pages are read again, not when versions.ts is refreshed.
+export const reviewed = "2026-12-19";
+export const checkedSdk = "1.28.0";
+
 // The sections of the timeouts-and-retries sheet, in the order the page shows
 // them, each with the lesson that explains it, or null when none does. The
 // questions are in reference.{es,en}.ts, the prose in
@@ -65,11 +71,7 @@ export const unstable = [
     release: "public-preview",
     lessons: ["who-does-what", "worker-versioning"],
   },
-  {
-    id: "serverless-workers-agentcore-modal",
-    release: "pre-release",
-    lessons: ["who-does-what", "worker-versioning"],
-  },
+  { id: "serverless-workers-agentcore-modal", release: "pre-release", lessons: ["worker-versioning"] },
   {
     id: "upgrade-on-continue-as-new",
     release: "public-preview",

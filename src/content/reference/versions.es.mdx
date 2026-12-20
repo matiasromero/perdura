@@ -23,7 +23,7 @@
 
 <SheetHeading id="what-changed" />
 
-- **CLI 1.11.0.** `temporal worker deployment describe-version` sigue funcionando, pero está deprecado: `--help` lo marca y cada ejecución imprime un aviso. El reemplazo es `temporal worker deployment version describe` <Label id="experimental" />. La lección&nbsp;[4.4](/es/learn/worker-versioning/) usa el comando viejo.
+- **CLI 1.11.0.** `temporal worker deployment describe-version` sigue funcionando, pero ya no se recomienda: `--help` lo indica y cada ejecución imprime un aviso. El reemplazo es `temporal worker deployment version describe` <Label id="experimental" />. La lección&nbsp;[4.4](/es/learn/worker-versioning/) usa el comando viejo.
 - **Server 1.33.0.** Antes de actualizar, actualiza el esquema de Visibility (v1.15 en MySQL y PostgreSQL). El versionado anterior, con conjuntos de Build ID, sigue disponible con su opción; está previsto quitarlo en 1.34.
 - **Server 1.34, anunciado.** El CLI de la imagen `temporalio/admin-tools` vendrá sin el servidor de desarrollo: ahí `temporal server start-dev` dejará de funcionar.
 - **Web UI 2.61.0.** Con `temporal server start-dev`, la UI responde 403 si el encabezado `Host` no es `localhost`, un nombre `*.localhost` o una IP. Para entrar con otro nombre: `TEMPORAL_UI_ALLOWED_HOSTS=host.docker.internal temporal server start-dev`.
@@ -53,8 +53,8 @@
     </tr>
     <tr>
       <th scope="row">Un Server al que te conectas</th>
-      <td>`temporal operator cluster describe --detail`</td>
-      <td>La versión del Server y de cada servicio</td>
+      <td>`temporal operator cluster system`</td>
+      <td>La versión del Server (`ServerVersion`)</td>
     </tr>
     <tr>
       <th scope="row">Lo mismo, en la Web UI</th>
@@ -120,12 +120,12 @@
     </tr>
     <tr>
       <th scope="row">Signal y Query para pedir y responder</th>
-      <td>Update y Update-with-Start. Update-with-Start no es atómico, a diferencia de Signal-with-Start</td>
-      <td>Update: [Server 1.26.2](https://github.com/temporalio/temporal/releases/tag/v1.26.2). Update-with-Start: [1.28.0](https://github.com/temporalio/temporal/releases/tag/v1.28.0)</td>
+      <td>Update y Update-With-Start. Update-With-Start no es atómico, a diferencia de Signal-With-Start</td>
+      <td>Update: [Server 1.26.2](https://github.com/temporalio/temporal/releases/tag/v1.26.2). Update-With-Start: [1.28.0](https://github.com/temporalio/temporal/releases/tag/v1.28.0)</td>
     </tr>
     <tr>
       <th scope="row">`cronSchedule`</th>
-      <td>Schedules. `cronSchedule` sigue funcionando y no está deprecado en el SDK de TypeScript 1.28.0</td>
+      <td>Schedules. `cronSchedule` sigue funcionando y no está marcado como obsoleto en el SDK de TypeScript 1.28.0</td>
       <td>[Recomendación de la documentación](https://docs.temporal.io/cron-job)</td>
     </tr>
     <tr>
@@ -178,17 +178,21 @@ Temporal define tres etapas: Pre-release, Public Preview y General Availability.
 
 <SheetHeading id="unstable" />
 
-<UnstableTable head={["Qué", "Etiqueta", "Lección"]} />
+<UnstableTable head={["Qué", "Etiqueta", "Lecciones"]} />
 
 <Source
   docs={[
     "activity-operations",
     "encyclopedia/workflow/workflow-pause",
     "serverless-workers",
+    "production-deployment/worker-deployments/worker-versioning/upgrade-on-continue-as-new",
     "external-storage",
+    "production-deployment/temporal-proxy",
+    "cloud/migrate/automated",
     "temporal-service/archival",
+    "self-hosted-guide/multi-cluster-replication",
   ]}
-/>
+>En GitHub: [interceptors-opentelemetry-v2](https://github.com/temporalio/sdk-typescript/tree/v1.28.0/contrib/interceptors-opentelemetry-v2), [nexus-rpc](https://github.com/nexus-rpc/sdk-typescript) y los comandos del CLI 1.10.2.</Source>
 
 <SheetHeading id="sources" />
 

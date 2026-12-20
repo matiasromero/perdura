@@ -45,7 +45,8 @@ for (const [lang, main, languages] of [
   ["en", "Main", "Language"],
 ])
   test(`/${lang}/reference/: on a phone the sections take a row of their own`, async ({ page }) => {
-    await fits(page, `/${lang}/reference/`);
+    // The metadata test below checks that this page fits.
+    await page.goto(`/${lang}/reference/`);
     const header = page.getByRole("banner");
     const wordmark = header.getByRole("link", { name: "Perdura" });
     const sections = header.getByRole("navigation", { name: main }).getByRole("link");
@@ -124,7 +125,7 @@ test("the reference index leads to the sheet's questions, the glossary and the v
     questions.getByRole("link", { name: "La Retry Policy por defecto: ¿qué se reintenta si no configuro nada?" }),
   ).toHaveAttribute("href", `${sheetPath("es")}#retry-policy`);
   await expect(items.nth(1).getByRole("paragraph")).toHaveText(
-    "74 términos de las lecciones, de Action a Workflow Task, con cómo se dicen en español y la lección que los enseña.",
+    `${terms.length} términos de las lecciones, de Action a Workflow Task, con la lección que los enseña y, casi siempre, cómo se dicen en español.`,
   );
   await expect(items.nth(2).getByRole("paragraph")).toHaveText(
     "El código de 31 de las 35 lecciones se probó con el CLI de Temporal 1.10.2 (Server 1.32.3) y el SDK de TypeScript 1.28.0. Lo más reciente al 19 de diciembre de 2026: Server 1.33.0 y CLI 1.11.0, todavía sin probar aquí.",
@@ -137,9 +138,18 @@ test("the reference index leads to the sheet's questions, the glossary and the v
   );
   expect(await hrefs(main.getByRole("paragraph").last())).toEqual(["/es/path/"]);
 
+  // The CSS takes their bullets away: the role keeps them lists in Safari.
+  expect(await main.locator("ul").evaluateAll((lists) => lists.map((list) => list.getAttribute("role")))).toEqual(
+    ["list", "list", "list"],
+  );
+
   await page.goto("/en/reference/");
-  await expect(page.getByRole("main").getByRole("list").first().locator(":scope > li").nth(1).getByRole("paragraph")).toHaveText(
-    "74 terms from the lessons, from Action to Workflow Task, each with the lesson that teaches it.",
+  const english = page.getByRole("main").getByRole("list").first().locator(":scope > li");
+  await expect(english.nth(1).getByRole("paragraph")).toHaveText(
+    `${terms.length} terms from the lessons, from Action to Workflow Task, each with the lesson that teaches it.`,
+  );
+  await expect(english.nth(2).getByRole("paragraph")).toHaveText(
+    "The code of 31 of the 35 lessons was tested with Temporal CLI 1.10.2 (Server 1.32.3) and the TypeScript SDK 1.28.0. As of December 19, 2026, the latest are Server 1.33.0 and CLI 1.11.0, not tested here yet.",
   );
   await expect(page.getByRole("main").getByLabel("Search the reference and the lessons")).toHaveCount(1);
 });
@@ -175,6 +185,9 @@ test("the glossary in Spanish: each term, how it is said and where it is taught"
   await page.goto("/es/reference/glossary/");
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Glosario");
+  await expect(main.locator("p").first()).toHaveText(
+    `${terms.length} términos de las lecciones, de ${terms[0].name} a ${terms.at(-1)!.name}. El nombre queda en inglés, como en el código y la documentación. Debajo, cuando hace falta, cómo se dice en español; al final, la lección que lo enseña.`,
+  );
   // In English alphabetical order.
   const names = await main.locator("h3[id]").allTextContents();
   expect(names).toEqual(terms.map(({ name }) => name));
@@ -186,12 +199,21 @@ test("the glossary in Spanish: each term, how it is said and where it is taught"
   await expect(letters.getByRole("link")).toHaveText([..."ABCDEHILNOPQRSTUW"]);
   expect(await hrefs(letters)).toEqual([..."abcdehilnopqrstuw"].map((letter) => `#letter-${letter}`));
   await expect(main.getByRole("link", { name: "Letras", exact: true })).toHaveCount(17);
+  // Each letter's section is where its link leads.
+  expect(await main.locator(":scope > section").evaluateAll((all) => all.map((section) => section.id))).toEqual(
+    [..."abcdehilnopqrstuw"].map((letter) => `letter-${letter}`),
+  );
 
   await expect(entry(page, "heartbeat")).toHaveText([
     "En español: latido, señal de vida, aviso. En el código: heartbeat(), activityInfo().heartbeatDetails.",
     /^Un aviso que la Activity envía al Temporal Service mientras trabaja\./,
-    "Se aprende en la lección 2.5. En la hoja: ¿Qué hace un Heartbeat y cada cuánto se envía?. Relacionados: Heartbeat Timeout, Start-To-Close Timeout, Cancellation, Idempotency. Documentación oficial",
+    // A question keeps its mark, with no full stop after it.
+    "Se aprende en la lección 2.5. En Timeouts y reintentos: ¿Qué hace un Heartbeat y cada cuánto se envía? Relacionados: Heartbeat Timeout, Start-To-Close Timeout, Cancellation, Idempotency. Documentación oficial",
   ]);
+  // Every term's link to the documentation says the same: its name tells them apart.
+  await expect(
+    entry(page, "heartbeat").last().getByRole("link", { name: "Documentación oficial: Heartbeat", exact: true }),
+  ).toHaveAttribute("href", "https://docs.temporal.io/encyclopedia/detecting-activity-failures#activity-heartbeat");
   expect(await hrefs(entry(page, "heartbeat").last())).toEqual([
     "/es/learn/heartbeat/",
     `${sheetPath("es")}#heartbeat`,
@@ -209,16 +231,19 @@ test("the glossary in Spanish: each term, how it is said and where it is taught"
     "href",
     "/es/learn/patching/",
   );
-  // A term the sheet covers in one row links to that row.
-  await expect(entry(page, "heartbeat-timeout").getByRole("link", { name: "Heartbeat Timeout" })).toHaveAttribute(
+  // A term the sheet covers in one row links to that row, whose title has a full stop after it.
+  await expect(entry(page, "heartbeat-timeout").getByRole("link", { name: "Heartbeat Timeout", exact: true })).toHaveAttribute(
     "href",
     `${sheetPath("es")}#heartbeat-timeout`,
   );
-  await expect(entry(page, "activity").last()).not.toContainText("En la hoja");
+  await expect(entry(page, "heartbeat-timeout").filter({ hasText: /^Se aprende/ })).toHaveText(
+    /^Se aprende en la lección\s2\.5\. En Timeouts y reintentos: Heartbeat Timeout\. Relacionados: /,
+  );
+  await expect(entry(page, "activity").last()).not.toContainText("En Timeouts y reintentos");
 
   // The index of every term only shows on a wide screen.
   const index = main.getByRole("navigation", { name: "Términos" });
-  await expect(index.getByRole("link")).toHaveCount(terms.length);
+  expect(await hrefs(index)).toEqual(terms.map(({ id }) => `#${id}`));
   await expect(index).toBeVisible();
   await page.setViewportSize({ width: 320, height: 800 });
   await expect(index).toBeHidden();
@@ -233,7 +258,7 @@ test("the glossary in English has no Spanish names", async ({ page }) => {
   await expect(entry(page, "heartbeat")).toHaveText([
     "In code: heartbeat(), activityInfo().heartbeatDetails.",
     /^A message an Activity sends to the Temporal Service while it works\./,
-    "Taught in lesson 2.5. On the sheet: What does a Heartbeat do, and how often is it sent?. Related: Heartbeat Timeout, Start-To-Close Timeout, Cancellation, Idempotency. Official documentation",
+    "Taught in lesson 2.5. In Timeouts and retries: What does a Heartbeat do, and how often is it sent? Related: Heartbeat Timeout, Start-To-Close Timeout, Cancellation, Idempotency. Official documentation",
   ]);
   expect(await hrefs(entry(page, "heartbeat").last())).toContain(`${sheetPath("en")}#heartbeat`);
   await expect(main.getByRole("navigation", { name: "Letters" }).getByRole("link")).toHaveCount(17);
@@ -275,17 +300,36 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
     "Si no lo pones",
     "Al vencer",
   ]);
+  // A head cell or a row's name needs no label: it is the label.
+  await expect(main.locator("th[data-label]")).toHaveCount(0);
   await expect(main.locator("#activity-pause")).toHaveAttribute("data-pagefind-title", "Pausar");
-  expect(
-    await main.locator("table").evaluateAll((tables) => tables.map((table) => table.hasAttribute("data-wide"))),
-  ).toEqual([false, false, false, false, true]);
+  // Only the table of the operations takes the margin too.
+  await expect(main.locator("#activity-operations ~ table").first()).toHaveAttribute("data-wide", "");
+  await expect(main.locator("#activity-timeouts ~ table").first()).not.toHaveAttribute("data-wide");
+  // The MDX's lists, bold words and labels are drawn by the reference's own components.
+  await expect(main.locator("li > strong").first()).toHaveText("Siempre Start-To-Close");
+  await expect(main.locator("#activity-operations + p").getByRole("link", { name: "Public Preview" })).toHaveAttribute(
+    "href",
+    "/es/reference/versions/#public-preview",
+  );
 
   const source = (id: string) =>
     main.locator(`p[data-pagefind-ignore]`).filter({ hasText: /^Fuente/ }).filter({
       has: page.locator(`xpath=preceding-sibling::h2[1][@id="${id}"]`),
     });
+  // The exact text: one space between the parts of the line, none around it.
+  const line = (id: string) => source(id).evaluate((p) => p.textContent);
   await expect(source("heartbeat")).toHaveText(
-    "Fuente, en docs.temporal.io: encyclopedia/detecting-activity-failures · develop/typescript/activities/timeouts. Lo explica la lección 2.5.",
+    "Fuentes, en docs.temporal.io: encyclopedia/detecting-activity-failures · develop/typescript/activities/timeouts. Lo explica la lección 2.5.",
+  );
+  expect(await line("still-running")).toBe(
+    "Fuente, en docs.temporal.io: encyclopedia/detecting-activity-failures. Lo explica la lección\u00a02.4.",
+  );
+  expect(await line("workflow-timeouts")).toBe(
+    "Fuentes, en docs.temporal.io: encyclopedia/detecting-workflow-failures · develop/typescript/workflows/timeouts. Lo explica la lección\u00a02.2. El recorte, en el código del servidor: validator.go.",
+  );
+  expect(await hrefs(source("workflow-timeouts"))).toContain(
+    "https://github.com/temporalio/temporal/blob/v1.32.3/chasm/lib/activity/validator.go",
   );
   expect(await hrefs(source("heartbeat"))).toEqual([
     "https://docs.temporal.io/encyclopedia/detecting-activity-failures#activity-heartbeat",
@@ -293,15 +337,23 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
     "/es/learn/heartbeat/",
   ]);
   // No lesson explains the limits.
-  await expect(source("limits")).toHaveText(
-    "Fuente, en docs.temporal.io: workflow-execution/limits · encyclopedia/detecting-activity-failures · encyclopedia/detecting-workflow-failures.",
+  expect(await line("limits")).toBe(
+    "Fuentes, en docs.temporal.io: workflow-execution/limits · encyclopedia/detecting-activity-failures · encyclopedia/detecting-workflow-failures.",
   );
-  const notes = main.getByRole("note");
-  await expect(notes).toHaveCount(4);
-  await expect(notes.nth(1)).toHaveText(
+  const intervals = main.getByRole("note").filter({ hasText: /^Versión\. Los intervalos de 30 y 60/ });
+  await expect(intervals).toHaveText(
     "Versión. Los intervalos de 30 y 60 s son los valores por defecto de las opciones del Worker en el SDK de TypeScript 1.28.0. ¿Usas otra? Versiones",
   );
-  expect(await hrefs(notes.nth(1))).toEqual(["/es/reference/versions/#tested"]);
+  expect(await hrefs(intervals)).toEqual(["/es/reference/versions/#tested"]);
+  // Search finds the fact of a version note, not the words around it.
+  await expect(intervals).not.toHaveAttribute("data-pagefind-ignore");
+  await expect(intervals.locator("strong")).toHaveAttribute("data-pagefind-ignore", "");
+  await expect(intervals.locator("span[data-pagefind-ignore]")).toHaveText("¿Usas otra? Versiones");
+  // The margin note after the timeouts' table is for a reader only.
+  await expect(main.locator("#activity-timeouts ~ table + [role=note]").first()).toHaveAttribute(
+    "data-pagefind-ignore",
+    "",
+  );
   await expect(main.getByText("Revisado el 19 de diciembre de 2026. Reportar un error")).toHaveCount(1);
   await expect(main.getByRole("link", { name: "Reportar un error" })).toHaveAttribute(
     "href",
@@ -313,6 +365,20 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
     sheet.map(({ id }) => referenceEn.sections[id]),
   );
   await expect(page.locator("#start-to-close-timeout td").first()).toHaveAttribute("data-label", "Option");
+
+  // On a phone a row is one block: its name, then its cells under it. On a
+  // wide screen it is one line of five cells.
+  const timeout = page.locator("#start-to-close-timeout");
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect((await timeout.locator("td").first().boundingBox())!.y).toBeGreaterThan(
+    (await timeout.locator("th").boundingBox())!.y,
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const tops = await timeout
+    .locator("th, td")
+    .evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(5);
+  expect(new Set(tops).size).toBe(1);
 });
 
 test("the versions page: what was tested, what is out and what is not stable", async ({ page }) => {
@@ -328,7 +394,7 @@ test("the versions page: what was tested, what is out and what is not stable", a
     "The code of 31 of the 35 lessons was tested with Temporal CLI 1.10.2 and the TypeScript SDK 1.28.0. Lessons 0.1, 0.4, 4.1 and 6.4 have no tested code. Nothing has been tested yet with Server 1.33.0 or CLI 1.11.0, released on December 17, 2026.",
   );
   const table = main.getByRole("table").first();
-  await expect(table.getByRole("caption")).toHaveText("The latest releases, on December 19, 2026.");
+  await expect(table.getByRole("caption")).toHaveText("The latest releases as of December 19, 2026.");
   await expect(table.locator("tbody tr")).toHaveText([
     /^Temporal CLI\s*1\.10\.2\s*1\.11\.0\s*Dec 17, 2026$/,
     /^Temporal Server\s*1\.32\.3, the one CLI 1\.10\.2 ships with\s*1\.33\.0; patches 1\.32\.4 and 1\.31\.7\s*Dec 17, 2026; the patches, Dec 18$/,
@@ -349,6 +415,28 @@ test("the versions page: what was tested, what is out and what is not stable", a
     "public-preview",
     "general-availability",
     "experimental",
+  ]);
+  // A line of sources with no docs and no lesson starts with its own words.
+  expect(
+    await main
+      .locator("p[data-pagefind-ignore]")
+      .filter({ hasText: /^Source: the page of each release/ })
+      .evaluate((p) => p.textContent),
+  ).toBe("Source: the page of each release on github.com/temporalio, and npm view @temporalio/client version time.");
+  await expect(main.getByRole("row", { name: /^A Server you connect to/ })).toHaveText(
+    /^A Server you connect to\s*temporal operator cluster system\s*The Server version \(ServerVersion\)$/,
+  );
+  await expect(main.locator("#then-and-now ~ table").first().locator("tbody tr")).toHaveCount(7);
+  const unstableRows = main.locator("#unstable ~ table").first().locator("tbody tr");
+  await expect(unstableRows).toHaveCount(14);
+  await expect(main.getByRole("row", { name: /^Serverless Workers on Bedrock/ })).toHaveText(
+    /Pre-release\s*4\.4$/,
+  );
+  const unstableSource = main.locator("#unstable ~ p[data-pagefind-ignore]").first();
+  await expect(unstableSource).toHaveText(/ On GitHub: interceptors-opentelemetry-v2, nexus-rpc and the commands of CLI 1\.10\.2\.$/);
+  expect((await hrefs(unstableSource)).slice(-2)).toEqual([
+    "https://github.com/temporalio/sdk-typescript/tree/v1.28.0/contrib/interceptors-opentelemetry-v2",
+    "https://github.com/nexus-rpc/sdk-typescript",
   ]);
   const operations = main.getByRole("row", { name: /^Pause, unpause, reset/ });
   await expect(operations).toHaveText(
@@ -417,6 +505,17 @@ for (const route of routes)
     });
   }
 
+// Whether each nav, and each element hidden from a screen reader that holds
+// words or numbers, inside what search reads is left out of it.
+const outOfSearch = (page: Page) =>
+  page
+    .locator("[data-pagefind-body] :is(nav, [aria-hidden=true])")
+    .evaluateAll((all) =>
+      all
+        .filter((element) => /[\p{L}\p{N}]/u.test(element.textContent!))
+        .map((element) => element.closest("[data-pagefind-ignore]") !== null),
+    );
+
 test("search indexes the glossary, the sheet and the versions, not the index nor what repeats", async ({
   page,
 }) => {
@@ -442,6 +541,12 @@ test("search indexes the glossary, the sheet and the versions, not the index nor
   const ignored = main.locator("[data-pagefind-ignore]");
   await expect(ignored.filter({ hasText: /^Se aprende en la lección/ })).toHaveCount(terms.length);
   await expect(ignored.filter({ hasText: /^Letras$/ })).toHaveCount(17);
+  // A letter's heading would end the excerpt of the term before it.
+  expect(
+    await main.locator("section > h2").evaluateAll((all) => all.map((h) => h.getAttribute("data-pagefind-ignore"))),
+  ).toEqual(Array(17).fill(""));
+  // The navs are not content either.
+  expect(await outOfSearch(page)).toEqual([true, true]);
   await page.goto(sheetPath("es"));
   await expect(main.locator("[data-pagefind-ignore]").filter({ hasText: /^Fuente/ })).toHaveCount(sheet.length);
   await expect(main.locator("[data-pagefind-ignore]").filter({ hasText: /^Los ejemplos se probaron/ })).toHaveCount(1);
@@ -461,7 +566,7 @@ test("a recap leads to the reference: its new words, the sheet and what is not s
   await page.goto("/es/learn/retries/recap/");
   await expect(main.locator("h2#reference")).toHaveText("En la referencia");
   await expect(block.locator("dt")).toHaveText([
-    "Palabras nuevas en esta lección",
+    "Términos nuevos en esta lección",
     "Para consultar mientras programas, en Timeouts y reintentos",
     "Lo que usa y todavía no es estable",
   ]);
@@ -510,10 +615,16 @@ test("a recap leads to the reference: its new words, the sheet and what is not s
 
   // Words only: one list.
   await page.goto("/es/learn/durable-execution/recap/");
-  await expect(block.locator("dt")).toHaveText(["Palabras nuevas en esta lección"]);
+  await expect(block.locator("dt")).toHaveText(["Términos nuevos en esta lección"]);
   expect(await links(0)).toEqual([
     ["Durable Execution", "/es/reference/glossary/#durable-execution"],
     ["Temporal", "/es/reference/glossary/#temporal"],
+  ]);
+
+  // Lesson 0.3 uses Serverless Workers on AWS Lambda and Cloud Run, not the others.
+  await page.goto("/es/learn/who-does-what/recap/");
+  await expect(block.locator("dd").last().getByRole("listitem")).toHaveText([
+    "Serverless Workers en AWS Lambda y Cloud Run: Public Preview",
   ]);
 
   // No word, no section and nothing unstable: no block. No tested code: no link to the versions.
@@ -525,7 +636,7 @@ test("a recap leads to the reference: its new words, the sheet and what is not s
   await page.goto("/en/learn/retries/recap/");
   await expect(main.locator("h2#reference")).toHaveText("In the reference");
   await expect(block.locator("dt")).toHaveText([
-    "New words in this lesson",
+    "New terms in this lesson",
     "To look up while you code, in Timeouts and retries",
     "What it uses that is not stable yet",
   ]);
@@ -533,38 +644,6 @@ test("a recap leads to the reference: its new words, the sheet and what is not s
   await expect(
     main.getByRole("link", { name: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3." }),
   ).toHaveAttribute("href", "/en/reference/versions/#tested");
-});
-
-test("a lesson labels what is not stable and warns of a deprecated command", async ({ page }) => {
-  const main = page.getByRole("main");
-  await page.goto("/es/learn/retries/explanation/");
-  const benign = main.getByRole("listitem").filter({ hasText: /^Marca como BENIGN/ });
-  await expect(benign).toHaveText(
-    "Marca como BENIGN Experimental los fallos esperados, con category en ApplicationFailure.create. Se siguen reintentando, pero el Worker los registra en DEBUG, no suman a las métricas de fallos y no marca el estado de OpenTelemetry como ERROR.",
-  );
-  await expect(benign.getByRole("link", { name: "Experimental" })).toHaveAttribute(
-    "href",
-    "/es/reference/versions/#experimental",
-  );
-  await page.goto("/en/learn/worker-versioning/explanation/");
-  const note = main.getByRole("note").filter({ hasText: /^With CLI/ });
-  await expect(note).toHaveText(
-    "With CLI 1.11.0 this command still works, but it is deprecated and prints a warning: Versions.",
-  );
-  await expect(note.getByRole("link")).toHaveAttribute("href", "/en/reference/versions/#what-changed");
-  await page.goto("/es/learn/worker-versioning/explanation/");
-  const nota = main.getByRole("note").filter({ hasText: /^Con el CLI/ });
-  await expect(nota).toHaveText(
-    "Con el CLI 1.11.0 este comando sigue funcionando, pero está deprecado e imprime un aviso: Versiones.",
-  );
-  await expect(nota.getByRole("link")).toHaveAttribute("href", "/es/reference/versions/#what-changed");
-  // Right after the sentence that names the command, before the table of its states.
-  expect(
-    await nota.evaluate((note) => [
-      note.previousElementSibling!.textContent!.endsWith("describe-version muestra el estado de cada versión:"),
-      note.nextElementSibling!.tagName,
-    ]),
-  ).toEqual([true, "TABLE"]);
 });
 
 test("search indexes every stage of a lesson, and leaves out what repeats on each one", async ({
@@ -593,4 +672,47 @@ test("search indexes every stage of a lesson, and leaves out what repeats on eac
   ).toEqual(["", "", "", ""]);
   await page.goto("/es/learn/durable-execution/practice/");
   await expect(main.locator("[data-scenario]")).toHaveAttribute("data-pagefind-ignore", "");
+});
+
+// From here on, checks of the style sheet only.
+
+// Below 70rem the table of five columns has only the text column, where its
+// cells held a word or two a line: it reads as one block per row until it can
+// take the margin. A table of three columns fits there and stays a table.
+test("the sheet's table of five columns is one block per row until it can take the margin", async ({ page }) => {
+  const main = page.getByRole("main");
+  const five = main.locator("table").filter({ has: page.locator("#heartbeat-timeout") });
+  const three = main.locator("table").filter({ has: page.locator("#activity-pause") });
+  const display = (table: Locator) =>
+    table.locator("tbody tr").first().evaluate((row) => getComputedStyle(row).display);
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto(sheetPath("es"));
+  await expect(five.locator("thead th")).toHaveCount(5);
+  await expect(three.locator("thead th")).toHaveCount(3);
+  expect([await display(five), await display(three)]).toEqual(["block", "table-row"]);
+  await page.setViewportSize({ width: 1120, height: 900 });
+  expect(await display(five)).toBe("table-row");
+});
+
+// A search result can open a row far down the page: the head of its table
+// stays at the top of the window, and the row lands right under it.
+test("a row opened by its link lands under the head of its table, in view", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${sheetPath("es")}#heartbeat-timeout`);
+  const row = (await page.locator("#heartbeat-timeout").boundingBox())!;
+  const head = (await page.locator("table:has(#heartbeat-timeout) thead th").first().boundingBox())!;
+  expect(Math.round(head.y)).toBe(0);
+  // The two meet at a fraction of a pixel.
+  expect(row.y).toBeGreaterThanOrEqual(head.y + head.height - 1);
+  expect(row.y + row.height).toBeLessThanOrEqual(900);
+});
+
+// With forced colours the amber fill is gone: an outline marks the row.
+test("with forced colours, the row opened by its link has an outline", async ({ page }) => {
+  const row = page.locator("#heartbeat-timeout");
+  await page.goto(`${sheetPath("es")}#heartbeat-timeout`);
+  await expect(row).toHaveCSS("outline-style", "none");
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(row).toHaveCSS("outline-style", "solid");
+  await expect(row).toHaveCSS("outline-width", "2px");
 });

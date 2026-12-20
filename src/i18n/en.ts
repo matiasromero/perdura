@@ -74,7 +74,7 @@ export const en: Dictionary = {
     backToPath: "See the full path",
     // The recap's block of links to the reference.
     inReference: "In the reference",
-    newTerms: "New words in this lesson",
+    newTerms: "New terms in this lesson",
     sheet: "To look up while you code, in {sheet}",
     unstable: "What it uses that is not stable yet",
   },
@@ -88,7 +88,7 @@ export const en: Dictionary = {
       "Which timeout to set, what happens when it fires and how an Activity is retried, with the TypeScript SDK.",
     glossary: "{count} terms from the lessons, from {first} to {last}, each with the lesson that teaches it.",
     versions:
-      "The code of {count} of the {total} lessons was tested with Temporal CLI {cli} (Server {server}) and the TypeScript SDK {sdk}. Latest on {date}: Server {latestServer} and CLI {latestCli}, not tested here yet.",
+      "The code of {count} of the {total} lessons was tested with Temporal CLI {cli} (Server {server}) and the TypeScript SDK {sdk}. As of {date}, the latest are Server {latestServer} and CLI {latestCli}, not tested here yet.",
     noScript: "Search needs JavaScript. Without it, you find everything from this page and the {path}.",
     closing: "To learn a topic from the start, follow the {path}.",
   },
@@ -104,7 +104,7 @@ export const en: Dictionary = {
     spanish: "",
     code: "In code:",
     taught: "Taught in lesson",
-    sheet: "On the sheet:",
+    sheet: "In Timeouts and retries:",
     related: "Related:",
     doc: "Official documentation",
     toLetters: "Letters",
@@ -123,6 +123,8 @@ export const en: Dictionary = {
   // footer's link to the code is `source`.
   sourceLine: {
     docs: "Source, on docs.temporal.io:",
+    // When the line names more than one page.
+    docsMany: "Sources, on docs.temporal.io:",
     lesson: "{lesson} explains it.",
     // The link in it: a lesson's name starts the English sentence.
     link: "Lesson\u00a0{number}",
@@ -132,7 +134,7 @@ export const en: Dictionary = {
     label: "Version.",
     other: "Using another one?",
     workerVersioning:
-      "With CLI {cli} this command still works, but it is deprecated and prints a warning:",
+      "With CLI {cli}, {command} still works, but it is deprecated and prints a warning. Its replacement is on {versions}.",
   },
 
   versions: {

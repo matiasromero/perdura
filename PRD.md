@@ -3,7 +3,7 @@
 Sitio web independiente para aprender Temporal.io, de cero a producción, con ejemplos que se pueden romper.
 
 - **Estado:** en construcción. Las 35 lecciones, la referencia y la búsqueda están hechas; faltan las cuentas y el lanzamiento (sección 12)
-- **Fecha:** 2026-12-18
+- **Fecha:** 2026-12-20
 - **Detalle y fuentes:** [docs/research/](docs/research/). Si un informe contradice este documento, vale este documento. En particular, el informe de UX recomendaba Astro y rechazaba las cuentas; las dos cosas cambiaron después.
 
 ## 1. Resumen
@@ -308,7 +308,7 @@ docs/research/           informes que respaldan este PRD
 
 ## 9. Versiones de Temporal
 
-Referencia al 2026-12-16: Server 1.32.3, CLI 1.10.2, UI 2.60.1 y SDK de TypeScript 1.28.0.
+Referencia al 2026-12-19: Server 1.33.0, CLI 1.11.0, UI 2.61.0 y SDK de TypeScript 1.28.0. Los ejemplos se probaron con CLI 1.10.2, Server 1.32.3 y el SDK 1.28.0; el detalle está en la página de versiones.
 
 | Muchos tutoriales dicen | Hoy |
 |---|---|

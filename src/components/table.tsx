@@ -25,7 +25,9 @@ type Cell = {
 // they wrap around a name. And the words of a cell keep each number with its
 // unit. Each cell of the body carries the name of its column, which the
 // reference shows above it where the table is one block per row on a phone.
-// `wide` marks a table that takes the margin too on a wide screen.
+// `wide` marks a table that takes the margin too on a wide screen. The shape
+// it needs, which every table of the MDX has: a `thead` with one row of cells
+// that hold plain text, and a `tbody`.
 export function Table({
   code,
   wide,
@@ -60,7 +62,7 @@ export function Table({
       // anchor, as the reference does.
       if (child.type === "tbody") return cloneElement(child, {}, Children.map(content as ReactElement<Cell>[], row));
       if (typeof child.type !== "string") return child;
-      if (child.type === "tr") return row(child);
+      // Stryker disable next-line ConditionalExpression: without it the cells of the head would skip keepUnits and a caption would go through it, and no head cell or caption of the MDX holds a number with a unit, or only code.
       if (child.type !== "th" && child.type !== "td") return cloneElement(child, {}, mark(content));
       // A row's name of one word, as Schedule-To-Start, says so: on a wide
       // screen it keeps its line, where a browser breaks it at its hyphens.

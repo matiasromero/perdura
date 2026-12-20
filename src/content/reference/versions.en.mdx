@@ -1,7 +1,7 @@
 <SheetHeading id="tested" />
 
 <TestedTable
-  caption="The latest releases, on {checked}."
+  caption="The latest releases as of {checked}."
   head={["Component", "Tested with", "Latest release", "Released on"]}
   rows={[
     ["Temporal CLI", "{cli}", "{latestCli}", "{cliDate}"],
@@ -53,8 +53,8 @@
     </tr>
     <tr>
       <th scope="row">A Server you connect to</th>
-      <td>`temporal operator cluster describe --detail`</td>
-      <td>The version of the Server and of each service</td>
+      <td>`temporal operator cluster system`</td>
+      <td>The Server version (`ServerVersion`)</td>
     </tr>
     <tr>
       <th scope="row">The same, in the Web UI</th>
@@ -69,7 +69,7 @@
     <tr>
       <th scope="row">The latest SDK released</th>
       <td>`npm view @temporalio/client version`</td>
-      <td>1.28.0 on December 19, 2026</td>
+      <td>1.28.0 as of December 19, 2026</td>
     </tr>
     <tr>
       <th scope="row">Node.js</th>
@@ -120,8 +120,8 @@
     </tr>
     <tr>
       <th scope="row">Signal and Query to ask and answer</th>
-      <td>Update and Update-with-Start. Update-with-Start is not atomic, unlike Signal-with-Start</td>
-      <td>Update: [Server 1.26.2](https://github.com/temporalio/temporal/releases/tag/v1.26.2). Update-with-Start: [1.28.0](https://github.com/temporalio/temporal/releases/tag/v1.28.0)</td>
+      <td>Update and Update-With-Start. Update-With-Start is not atomic, unlike Signal-With-Start</td>
+      <td>Update: [Server 1.26.2](https://github.com/temporalio/temporal/releases/tag/v1.26.2). Update-With-Start: [1.28.0](https://github.com/temporalio/temporal/releases/tag/v1.28.0)</td>
     </tr>
     <tr>
       <th scope="row">`cronSchedule`</th>
@@ -178,17 +178,21 @@ Temporal defines three stages: Pre-release, Public Preview and General Availabil
 
 <SheetHeading id="unstable" />
 
-<UnstableTable head={["What", "Label", "Lesson"]} />
+<UnstableTable head={["What", "Label", "Lessons"]} />
 
 <Source
   docs={[
     "activity-operations",
     "encyclopedia/workflow/workflow-pause",
     "serverless-workers",
+    "production-deployment/worker-deployments/worker-versioning/upgrade-on-continue-as-new",
     "external-storage",
+    "production-deployment/temporal-proxy",
+    "cloud/migrate/automated",
     "temporal-service/archival",
+    "self-hosted-guide/multi-cluster-replication",
   ]}
-/>
+>On GitHub: [interceptors-opentelemetry-v2](https://github.com/temporalio/sdk-typescript/tree/v1.28.0/contrib/interceptors-opentelemetry-v2), [nexus-rpc](https://github.com/nexus-rpc/sdk-typescript) and the commands of CLI 1.10.2.</Source>
 
 <SheetHeading id="sources" />
 

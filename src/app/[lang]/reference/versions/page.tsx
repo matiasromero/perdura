@@ -45,7 +45,7 @@ export default async function VersionsPage({ params }: Props) {
       </p>
       <Contents label={t.onThisPage} items={sections.map((id) => [id, headings[lang][id]])} />
       <Body components={referenceComponents(lang, headings[lang])} />
-      <Reviewed lang={lang} title={t.versions.title} />
+      <Reviewed lang={lang} title={t.versions.title} on={checked} />
     </main>
   );
 }

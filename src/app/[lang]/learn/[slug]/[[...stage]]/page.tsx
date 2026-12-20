@@ -25,15 +25,17 @@ import { lessons } from "@/content/path";
 import type { ReleaseId } from "@/content/reference";
 import { lessonPath, stages, type Stage } from "@/content/stages";
 import { pathTexts } from "@/content/texts";
-import { latest, tested as versions } from "@/content/versions";
+import { describeVersionChecked, tested as versions } from "@/content/versions";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n";
-import { fill } from "@/i18n/fill";
+import { fill, fillNodes } from "@/i18n/fill";
 import { alternates } from "@/metadata";
 import { ChangeSimulator } from "@/simulator/change";
 import { CrashSimulator } from "@/simulator/crash";
 import { LostAnswerSimulator } from "@/simulator/lost-answer";
 import { repositoryUrl } from "@/site";
 // Before the lesson's own rules, which win where both set the same thing.
+// components/reference loads it first, so the CSS of the steps and of the
+// simulators comes after it and wins a tie too.
 import column from "@/components/column.module.css";
 import styles from "./page.module.css";
 
@@ -112,11 +114,14 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   Note: ({ children }: { children: ReactNode }) => <div role="note">{keepUnits(children)}</div>,
   // A release stage, as a link to what it means.
   Label: ({ id }: { id: ReleaseId }) => <Label lang={lang} id={id} />,
-  // `describe-version` still works with the latest CLI, but it is deprecated.
+  // `describe-version` still worked, deprecated, with the CLI it was last run on.
   DeprecatedNote: () => (
     <div role="note">
-      {fill(t.versionNote.workerVersioning, { cli: latest.cli.version })}{" "}
-      <a href={`/${lang}/reference/versions/#what-changed`}>{t.versions.title}</a>.
+      {fillNodes(t.versionNote.workerVersioning, {
+        cli: describeVersionChecked,
+        command: code({ children: "describe-version" }),
+        versions: <a href={`/${lang}/reference/versions/#what-changed`}>{t.versions.title}</a>,
+      })}
     </div>
   ),
   // Another lesson, by its number: a link, so it cannot point at the wrong one.
@@ -178,7 +183,9 @@ export default async function LessonPage({ params }: Props) {
         </>
       )}
 
-      <nav className={styles.stages} aria-label={t.stagesNav}>
+      {/* The stages and the ways on repeat on every page: search leaves them
+          out. Pagefind skips a nav by itself; the attribute says so here. */}
+      <nav className={styles.stages} aria-label={t.stagesNav} data-pagefind-ignore="">
         <ol>
           {stages.map((name) => (
             <li key={name}>
@@ -234,7 +241,7 @@ export default async function LessonPage({ params }: Props) {
         </>
       )}
 
-      <nav className={styles.following} aria-label={t.lesson.following}>
+      <nav className={styles.following} aria-label={t.lesson.following} data-pagefind-ignore="">
         {nextStage && (
           <Link className={styles.forward} href={`/${lang}/${lessonPath(slug, nextStage)}`}>
             {t.goTo[position]}
