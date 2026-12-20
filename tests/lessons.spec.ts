@@ -152,8 +152,10 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   await following.getByRole("link", { name: "Siguiente lección" }).click();
   await at("/es/learn/durable-execution/", "Idea");
 
-  // A lesson leads to its level in the path.
+  // A lesson leads to its level in the path. Its number and its level are two
+  // words, for search and for a copy too.
   await page.goto("/es/learn/saga/");
+  await expect(main.locator("h1 + p")).toHaveText("Lección 2.6 Resistir");
   await page.getByRole("link", { name: "Resistir" }).click();
   await expect(page).toHaveURL(/\/es\/path\/#level-endure$/);
   await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();

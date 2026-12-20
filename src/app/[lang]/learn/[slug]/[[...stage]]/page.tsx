@@ -176,7 +176,7 @@ export default async function LessonPage({ params }: Props) {
       {stage === "idea" && (
         <>
           <p className={styles.location}>
-            <span>{fill(t.lesson.number, { number })}</span>
+            <span>{fill(t.lesson.number, { number })}</span>{" "}
             <Link href={`/${lang}/path/#level-${levelId}`}>{texts.levels[levelId].name}</Link>
           </p>
           <p className={styles.outcome}>{fill(t.lesson.outcome, { outcome })}</p>

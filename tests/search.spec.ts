@@ -136,7 +136,8 @@ test("results come in three groups, each with its cap", async ({ page }) => {
   await expect(where(glossary)).toHaveCount(0);
 
   // One row a lesson, named by its title, its number and its stage, and the
-  // section the words are under.
+  // section the words are under. Lesson 2.5's title holds the word, and so does
+  // the heading of a section: the section goes before the top of the page.
   const lessons = group(page, "Lecciones");
   const links = await hrefs(lessons);
   expect(links).toHaveLength(6);
@@ -189,7 +190,7 @@ test("Enter leaves the cursor in the field, and Back shows the search before", a
   await expect(group(page, "Glosario").getByRole("link").first()).toHaveText("Heartbeat");
 });
 
-test("a section is a row when it marks the most words of four letters or more", async ({ page }) => {
+test("a section is a row when it marks the most words of the search", async ({ page }) => {
   // "s" is short and everywhere: only the sections that mark both words are rows.
   await search(page, "/es/search/?q=100%20s");
   await expect(page.getByRole("status")).toHaveText(
@@ -200,8 +201,7 @@ test("a section is a row when it marks the most words of four letters or more", 
     "/es/reference/glossary/#backoff",
     "/es/reference/glossary/#default-retry-policy",
   ]);
-  // "to" is a word of "Schedule-To-Close" and of "scheduleToCloseTimeout", not
-  // the start of "todo"; the sections that mark only "schedule" are left out.
+  // "to" is not searched; the sections that mark only "schedule" are left out.
   await search(page, "/es/search/?q=schedule%20to%20close");
   expect(await hrefs(group(page, "Glosario"))).toEqual([
     "/es/reference/glossary/#schedule-to-close-timeout",
@@ -211,8 +211,8 @@ test("a section is a row when it marks the most words of four letters or more", 
     "/es/learn/timeouts/practice/#longer",
     "/es/learn/saga/explanation/#durable",
     "/es/learn/retries/explanation/#stop",
-    "/es/learn/idempotency/explanation/#production",
     "/es/learn/nexus/recap/#check",
+    "/es/learn/idempotency/explanation/#production",
   ]);
   // "heartbeatTimeout" holds both words. In a lesson, the section that marks
   // both is its row, before one that holds a word in its heading.
@@ -234,23 +234,8 @@ test("a section is a row when it marks the most words of four letters or more", 
     "/es/learn/cancel-or-terminate/recap/#check",
     "/es/learn/production-workers/recap/#check",
   ]);
-  // A question in plain words still finds what is about its one long word, and
-  // its short words order the rows: Heartbeat's entry marks one more of them.
-  await search(page, "/es/search/?q=que%20es%20un%20heartbeat");
-  await expect(page.getByRole("status")).toHaveText(
-    "Resultados para «que es un heartbeat»: 5 en Referencia, 4 en Glosario, 3 en Lecciones.",
-  );
-  expect(await hrefs(group(page, "Glosario"))).toEqual([
-    "/es/reference/glossary/#heartbeat",
-    "/es/reference/glossary/#heartbeat-timeout",
-    "/es/reference/glossary/#action",
-    "/es/reference/glossary/#timeout",
-  ]);
-  await expect(where(group(page, "Lecciones")).last()).toHaveText(
-    "Lección 2.2 · Explicación · Cada timeout corta algo distinto",
-  );
-  // A word of four letters decides, and it only has to start a piece: the
-  // lessons mark "slots".
+  // A word of four letters only has to start a piece: the lessons mark
+  // "slots". Lesson 6.3's row is the section with the most hits.
   await search(page, "/es/search/?q=que%20es%20un%20slot");
   await expect(page.getByRole("status")).toHaveText(
     "Resultados para «que es un slot»: 1 en Referencia, 1 en Glosario, 3 en Lecciones.",
@@ -259,7 +244,20 @@ test("a section is a row when it marks the most words of four letters or more", 
   expect(await hrefs(group(page, "Lecciones"))).toEqual([
     "/es/learn/bottlenecks/explanation/#retries",
     "/es/learn/first-five-alerts/practice/#diagnose",
-    "/es/learn/volume/practice/#experiment",
+    "/es/learn/volume/explanation/#rate",
+  ]);
+  // "id" is short, and it decides too: the glossary lists the entries that
+  // mark both words, not every one about Workflow.
+  await search(page, "/es/search/?q=workflow%20id");
+  await expect(page.getByRole("status")).toHaveText(
+    "Resultados para «workflow id»: 1 en Referencia, 5 en Glosario, 8 en Lecciones.",
+  );
+  expect(await hrefs(group(page, "Glosario"))).toEqual([
+    "/es/reference/glossary/#workflow-id",
+    "/es/reference/glossary/#workflow-id-conflict-policy",
+    "/es/reference/glossary/#workflow-id-reuse-policy",
+    "/es/reference/glossary/#run-id",
+    "/es/reference/glossary/#workflow-execution",
   ]);
   // In English too: no Overlap Policy for "retry policy".
   await search(page, "/en/search/?q=retry%20policy");
@@ -275,7 +273,8 @@ test("a section is a row when it marks the most words of four letters or more", 
 test("a heading that is the query or holds its words comes first", async ({ page }) => {
   const first = (name: string) => group(page, name).getByRole("link").first();
   // The glossary's Spanish names line marks "reintento": Retry and Retry Policy
-  // are among the first five. The questions that hold the word come first.
+  // are among the first five. Every question holds the word, "reintenta" too:
+  // the ones with more hits come first, then the order of the page.
   await search(page, "/es/search/?q=reintentos");
   expect(await hrefs(group(page, "Glosario"))).toEqual([
     "/es/reference/glossary/#backoff",
@@ -285,11 +284,11 @@ test("a heading that is the query or holds its words comes first", async ({ page
     "/es/reference/glossary/#retry-policy",
   ]);
   expect(await hrefs(group(page, "Referencia"))).toEqual([
+    "/es/reference/timeouts-and-retries/#retry-policy",
     "/es/reference/timeouts-and-retries/#non-retryable",
     "/es/reference/timeouts-and-retries/#limits",
     "/es/reference/timeouts-and-retries/#where-retries-show",
     "/es/reference/timeouts-and-retries/#activity-operations",
-    "/es/reference/timeouts-and-retries/#retry-policy",
   ]);
   await expect(where(group(page, "Lecciones")).nth(1)).toHaveText(
     "Lección 2.4 · Explicación · Sin reintentos, el cobro puede no ocurrir",
@@ -305,6 +304,10 @@ test("a heading that is the query or holds its words comes first", async ({ page
     "href",
     "/es/reference/timeouts-and-retries/#schedule-to-close-timeout",
   );
+  // A row of the reference is a section under a heading, never the top of a
+  // page, even one whose title is the search.
+  await search(page, "/es/search/?q=versiones");
+  await expect(first("Referencia")).toHaveAttribute("href", "/es/reference/versions/#your-versions");
   await search(page, "/es/search/?q=busqueda");
   await expect(first("Glosario")).toHaveAttribute("href", "/es/reference/glossary/#search-attribute");
   await search(page, "/es/search/?q=latido");
@@ -313,6 +316,26 @@ test("a heading that is the query or holds its words comes first", async ({ page
   await expect(first("Glossary")).toHaveAttribute("href", "/en/reference/glossary/#retry");
   await search(page, "/en/search/?q=workflow%20id");
   await expect(first("Glossary")).toHaveAttribute("href", "/en/reference/glossary/#workflow-id");
+  // A heading holds "id" as a word, as a mark does: in "Run Id", not in
+  // "Idempotency".
+  await search(page, "/en/search/?q=activity%20id");
+  expect(await hrefs(group(page, "Glossary"))).toEqual([
+    "/en/reference/glossary/#run-id",
+    "/en/reference/glossary/#standalone-activity",
+    "/en/reference/glossary/#build-id",
+    "/en/reference/glossary/#workflow-id",
+    "/en/reference/glossary/#workflow-id-conflict-policy",
+  ]);
+  // A word left out still counts as a piece of a mark: the section that names
+  // Update-With-Start goes before one with "Update" and "Started" apart.
+  await search(page, "/en/search/?q=update%20with%20start");
+  await expect(page.getByRole("status")).toHaveText(
+    "Results for “update with start”: 1 in Reference, 3 in Glossary, 6 in Lessons.",
+  );
+  await expect(first("Lessons")).toHaveAttribute("href", "/en/learn/signal-query-update/explanation/#anytime");
+  await expect(where(group(page, "Lessons")).first()).toHaveText(
+    "Lesson 3.2 · Explanation · Messages arrive at any moment",
+  );
 });
 
 test("a word counts where a mark holds it whole, in a part, or as its plural", async ({ page }) => {
@@ -341,18 +364,94 @@ test("a word counts where a mark holds it whole, in a part, or as its plural", a
 });
 
 test("a lesson is one row, and one found by its title opens at its start", async ({ page }) => {
+  const lessons = group(page, "Lecciones");
   await search(page, "/es/search/?q=rendirse");
   await expect(page.getByRole("status")).toHaveText("Resultados para «rendirse»: 1 en Lecciones.");
-  const lessons = group(page, "Lecciones");
   expect(await hrefs(lessons)).toEqual(["/es/learn/retries/"]);
   await expect(lessons.getByRole("link")).toHaveText("Reintentar o rendirse");
   await expect(where(lessons)).toHaveText("Lección 2.3");
-  // A section under a heading goes before the top of a page.
+  // The four pages start with the title: the row's excerpt is that of the first
+  // page Pagefind gives.
+  await expect(excerpts(lessons)).toHaveText(["Reintentar o rendirse."]);
+  // The title holds the word and no heading of a section does: the lesson opens
+  // at its start, not at a section that only marks the word.
   await search(page, "/es/search/?q=replay");
-  await expect(group(page, "Lecciones").getByRole("link").first()).toHaveAttribute(
-    "href",
-    "/es/learn/replay-and-determinism/recap/#run",
+  expect((await hrefs(lessons)).slice(0, 2)).toEqual([
+    "/es/learn/replay-and-determinism/",
+    "/es/learn/replay-in-ci/explanation/#limits",
+  ]);
+  await expect(where(lessons).first()).toHaveText("Lección 2.1");
+  await search(page, "/es/search/?q=que%20es%20un%20workflow");
+  expect((await hrefs(lessons)).slice(0, 3)).toEqual([
+    "/es/learn/first-workflow/",
+    "/es/learn/child-workflows/",
+    "/es/learn/workflows-and-activities/explanation/#isolated",
+  ]);
+  await expect(where(lessons)).toHaveText([
+    "Lección 1.1",
+    "Lección 3.5",
+    "Lección 1.2 · Explicación · Por qué el Workflow corre aislado",
+    /^Lección/,
+    /^Lección/,
+    /^Lección/,
+    /^Lección/,
+    /^Lección/,
+  ]);
+  // The top of a lesson's first page reads its number and its level as words.
+  await expect(excerpts(lessons).first()).toHaveText(
+    "Tu primer Workflow. Lección 1.1 Construir. Al terminar podrás ejecutar un Workflow en tu máquina.",
   );
+});
+
+test("words that say nothing are left out of the search, and never named", async ({ page }) => {
+  const main = page.getByRole("main");
+  await search(page, "/es/search/?q=heartbeat");
+  const rows = await hrefs(main.getByRole("region"));
+  // A question in plain words finds what its one word that matters finds, and
+  // the glossary's entry named by it comes first.
+  await search(page, "/es/search/?q=que%20es%20un%20heartbeat");
+  await expect(page.getByRole("status")).toHaveText(
+    "Resultados para «que es un heartbeat»: 5 en Referencia, 4 en Glosario, 6 en Lecciones.",
+  );
+  expect(await hrefs(main.getByRole("region"))).toEqual(rows);
+  await expect(group(page, "Glosario").getByRole("link")).toHaveText([
+    "Heartbeat",
+    "Heartbeat Timeout",
+    "Action",
+    "Timeout",
+  ]);
+  await search(page, "/en/search/?q=heartbeat");
+  const english = await hrefs(main.getByRole("region"));
+  await search(page, "/en/search/?q=what%20is%20a%20heartbeat");
+  await expect(page.getByRole("status")).toHaveText(
+    "Results for “what is a heartbeat”: 5 in Reference, 4 in Glossary, 6 in Lessons.",
+  );
+  expect(await hrefs(main.getByRole("region"))).toEqual(english);
+  await expect(group(page, "Glossary").getByRole("link").first()).toHaveText("Heartbeat");
+  // The words of a heading of lesson 6.4, with "la" and "y" between them.
+  await search(page, "/es/search/?q=la%20propuesta%20y%20la%20revisi%C3%B3n");
+  await expect(page.getByRole("status")).toHaveText(
+    "Resultados para «la propuesta y la revisión»: 1 en Lecciones.",
+  );
+  expect(await hrefs(main.getByRole("region"))).toEqual(["/es/learn/architecture-review/#proposal"]);
+  // Nothing left to search: no results, and no word named as left out.
+  await search(page, "/es/search/?q=que%20es");
+  await expect(page.getByRole("status")).toHaveText("No hay resultados para «que es».");
+  await expect(main.getByRole("region")).toHaveCount(0);
+});
+
+test("a word on most pages loads the fragments of the first 32 pages of each search", async ({ page }) => {
+  const fragments = new Set<string>();
+  page.on("request", (request) => {
+    if (request.url().includes("/pagefind/fragment/")) fragments.add(request.url());
+  });
+  // "workflow" is on 122 of the 143 pages. Four searches run, the word alone
+  // and one for each group, and each loads at most 32 pages.
+  await search(page, "/es/search/?q=workflow");
+  await expect(page.getByRole("status")).toHaveText(
+    "Resultados para «workflow»: 5 en Referencia, 5 en Glosario, 8 en Lecciones.",
+  );
+  expect(fragments.size).toBeLessThan(70);
 });
 
 test("a search that finds nothing, and words the site does not have", async ({ page }) => {

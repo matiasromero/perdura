@@ -22,7 +22,6 @@ export default async function SearchPage({ params }: PageProps<"/[lang]/search">
   const lang = (await params).lang as Locale;
   const t = dictionaries[lang];
   // The island gets only the texts it shows: the description is for the metadata.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { noScript, title, description, ...texts } = t.searchPage;
   return (
     <main id="content" className={`${column.column} ${styles.search}`}>

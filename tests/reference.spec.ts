@@ -755,11 +755,12 @@ test("going back with the keyboard, the focus is never behind the stuck head of 
   await page.goto("/es/reference/versions/");
   const main = page.getByRole("main");
   // From the sources of what is not stable, back over its table, the sources
-  // of the stages and the table of what changed, to its first link.
+  // of the stages and the table of what changed, to its first link, however
+  // many links the content has on the way.
   await main.locator("#unstable ~ p a").first().focus();
   const first = main.locator("#then-and-now ~ table a").first();
   const behind: string[] = [];
-  for (let stop = 0; stop < 41; stop++) {
+  for (let stop = 0; stop < 80; stop++) {
     await page.keyboard.press("Shift+Tab");
     const focus = await page.evaluate(() => {
       const focused = document.activeElement!;
@@ -774,9 +775,11 @@ test("going back with the keyboard, the focus is never behind the stuck head of 
           head.left < box.right
         );
       });
-      return { text: focused.textContent!, hidden };
+      const last = focused === document.querySelector("main #then-and-now ~ table a");
+      return { text: focused.textContent!, hidden, last };
     });
     if (focus.hidden) behind.push(focus.text);
+    if (focus.last) break;
   }
   await expect(first).toBeFocused();
   await expect(first).toHaveText("Server 1.31.0");
