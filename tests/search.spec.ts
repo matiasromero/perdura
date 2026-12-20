@@ -186,6 +186,48 @@ test("Enter leaves the cursor in the field, and Back shows the search before", a
   await expect(field).toHaveValue("heartbeat");
   await expect(page.getByRole("status")).toHaveText(heartbeat);
   await expect(group(page, "Glosario").getByRole("link").first()).toHaveText("Heartbeat");
+  // A phone's keyboard leaves a space after a word it completes: the field
+  // keeps it, and Back still shows the search before.
+  await field.fill("saga ");
+  await field.press("Enter");
+  await expect(page).toHaveURL("/es/search/?q=saga+");
+  await expect(page.getByRole("status")).toHaveText("Resultados para «saga»: 1 en Glosario, 2 en Lecciones.");
+  await expect(field).toHaveValue("saga ");
+  await page.goBack();
+  await expect(page).toHaveURL("/es/search/?q=heartbeat");
+  await expect(page.getByRole("status")).toHaveText(heartbeat);
+  await expect(field).toHaveValue("heartbeat");
+});
+
+// A search lands a moment after Enter: the router asks the server for the page
+// first. What the reader types meanwhile is theirs to send.
+test("words typed while a search loads stay in the field, and Enter sends them", async ({ page }) => {
+  await search(page, "/es/search/?q=heartbeat");
+  // Once the page is open, a request for it with the new words is the router's.
+  const asked: string[] = [];
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    (url) => url.pathname === "/es/search/" && url.searchParams.get("q") === "saga",
+    async (route) => {
+      asked.push(route.request().url());
+      await held;
+      await route.continue();
+    },
+  );
+  const field = page.getByRole("searchbox");
+  await field.fill("saga");
+  await field.press("Enter");
+  await expect.poll(() => asked.length).toBe(1);
+  await field.fill("tctl");
+  release();
+  await expect(page).toHaveURL("/es/search/?q=saga");
+  await expect(page.getByRole("status")).toHaveText("Resultados para «saga»: 1 en Glosario, 2 en Lecciones.");
+  await expect(field).toHaveValue("tctl");
+  await field.press("Enter");
+  await expect(page).toHaveURL("/es/search/?q=tctl");
+  await expect(page.getByRole("status")).toHaveText("Resultados para «tctl»: 1 en Referencia.");
+  await expect(field).toHaveValue("tctl");
 });
 
 test("a section is a row when it marks the most words of the search", async ({ page }) => {
@@ -360,7 +402,7 @@ test("a term of the glossary comes first under its Spanish name", async ({ page 
   await expect(first()).toHaveAttribute("href", "/es/reference/glossary/#retry-policy");
 });
 
-// The names come from the server; one Enter still runs one search.
+// One Enter runs one search: nothing searches again after its answer.
 test("one Enter searches once", async ({ page }) => {
   await search(page, "/es/search/?q=heartbeat");
   await page.getByRole("status").evaluate((status) => {
@@ -701,7 +743,7 @@ test("a word the site has is never left out because of another word", async ({ p
   await expect(page.getByRole("status")).toHaveText("Results for “tctl temporal”: 1 in Reference.");
   await expect(page.getByRole("main").getByRole("region")).toHaveCount(1);
   expect(await hrefs(group(page, "Reference"))).toEqual(["/en/reference/versions/#then-and-now"]);
-  // The verifier saw «parent» left out, three times out of three.
+  // "parent" and "close" are on the same pages: searched at once, "parent" was named as not on the site.
   await search(page, "/es/search/?q=parent%20close%20policy");
   await expect(page.getByRole("status")).toHaveText("Resultados para «parent close policy»: 1 en Glosario, 2 en Lecciones.");
   expect(await hrefs(page.getByRole("main").getByRole("region"))).toEqual([
@@ -709,7 +751,7 @@ test("a word the site has is never left out because of another word", async ({ p
     "/es/learn/continue-as-new/explanation/#argument",
     "/es/learn/child-workflows/explanation/#parent-close",
   ]);
-  // The glossary's reviewer saw «ramping» left out.
+  // So was "ramping", next to "version", in both languages.
   for (const [path, status, name, lang] of [
     ["/es/search/?q=ramping%20version", "Resultados para «ramping version»: 4 en Glosario, 1 en Lecciones.", "Glosario", "es"],
     ["/en/search/?q=ramping%20version", "Results for “ramping version”: 4 in Glossary, 1 in Lessons.", "Glossary", "en"],

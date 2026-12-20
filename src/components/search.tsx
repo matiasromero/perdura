@@ -138,7 +138,8 @@ const search = async (lang: Locale, q: string, stopWords: string, names: string)
     // A compound the site writes apart ("at-least-once") is searched by its
     // words, the parts between signs, when the site has every one of them.
     // Otherwise it is left out as typed: some of its parts would find
-    // something else. A word without signs is its only part.
+    // something else. A word without signs is its only part. It is searched
+    // twice, and the second time from pages the browser already has.
     const parts = [...word.matchAll(/[\p{L}\p{N}]+/gu)].map(([part]) => part).filter(said);
     let all = parts.length > 0;
     for (const part of parts) all &&= await has(part);
@@ -267,8 +268,8 @@ export function Search({
 }: {
   lang: Locale;
   t: Omit<Dictionary["searchPage"], "noScript" | "title" | "description">;
-  // A string, the same from one render to the next: the search runs once for
-  // each query.
+  // A string, the same from one render to the next: a new render does not
+  // start the search again.
   names: string;
 }) {
   const params = useSearchParams();
@@ -284,11 +285,17 @@ export function Search({
     queueMicrotask(() => answer("loading"));
     find(lang, q, t.stopWords, names).then(answer, () => answer("failed"));
   }, [lang, q, t.stopWords, names]);
-  // The field shows what the address holds, after a search and after the
-  // browser's Back. It stays the same field, so the focus stays in it.
+  // The field follows the address, after the browser's Back or a link to
+  // another search, only while it still shows the last search. A search lands
+  // a moment after Enter, and what the reader types meanwhile is theirs to
+  // send: it is never written over. A phone's keyboard may leave a space after
+  // the last word, and the query has none, so the field is compared without
+  // it. It stays the same field, so the focus stays in it.
   const field = useRef<HTMLInputElement>(null);
+  const shown = useRef(q);
   useEffect(() => {
-    field.current!.value = q;
+    if (field.current!.value.trim() === shown.current) field.current!.value = q;
+    shown.current = q;
   }, [q]);
 
   const answer = answers[q];
