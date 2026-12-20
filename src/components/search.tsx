@@ -55,7 +55,6 @@ const load = async (lang: Locale) => {
 
 // Accents, case, hyphens and dots do not matter: "búsqueda" and "busqueda"
 // are the same key.
-// Stryker disable next-line MethodExpression: both sides go through this function, so upper case works too.
 const key = (text: string) => text.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
 // What Pagefind marked in an excerpt, mark by mark.
@@ -67,7 +66,8 @@ const marked = (excerpt: string) => [...excerpt.matchAll(/<mark>(.*?)<\/mark>/g)
 // A short word must be a piece: "to" is in "Schedule-To-Close", not in "todo",
 // and "id" in "Workflow Id", not in "Idempotencia". A longer one only has to
 // start like one, as Pagefind finds "reintenta" for "reintentos". A final "s"
-// may be a plural: "apis" is marked by "API".
+// may be a plural of a piece of two letters or more: "apis" is marked by
+// "API", but "es" is not by "E".
 const holds = (tokens: string[], word: string) => {
   const w = key(word);
   return tokens
@@ -76,12 +76,32 @@ const holds = (tokens: string[], word: string) => {
       return [token, ...parts, ...parts.flatMap((part) => part.split(/(?<=\p{Ll})(?=\p{Lu})/u))];
     })
     .map(key)
-    .filter(Boolean)
-    .some((piece) => (w.length < 4 ? piece === w : piece.startsWith(w.slice(0, 4))) || `${piece}s` === w);
+    .some(
+      (piece) =>
+        (w.length < 4 ? piece === w : piece.startsWith(w.slice(0, 4))) ||
+        (piece.length > 1 && `${piece}s` === w),
+    );
+};
+
+// Pagefind keeps one object for each page and every search writes its marks on
+// it, so two searches at once read each other's. A search starts when the one
+// before it has ended, whatever its end.
+let line: Promise<unknown> = Promise.resolve();
+const find = (...args: Parameters<typeof search>) => {
+  const answer = line.then(() => search(...args)).catch((error: unknown) => {
+    // The next search starts Pagefind again: the network may be back, or the
+    // index new.
+    started = undefined;
+    throw error;
+  });
+  line = answer.catch(() => {});
+  return answer;
 };
 
 // The answer to a query: its rows, and the words of it the site does not have.
-const find = async (lang: Locale, q: string, stopWords: string) => {
+// `names` holds, as JSON, the Spanish names of each term of the glossary by the
+// address of its entry.
+const search = async (lang: Locale, q: string, stopWords: string, names: string) => {
   const { pagefind, hash } = await start(lang);
   const pages = async (query: string, filters: { kind?: Kind }) => {
     const { results } = await pagefind.search(query, { filters });
@@ -89,76 +109,130 @@ const find = async (lang: Locale, q: string, stopWords: string) => {
     // four pages, so 32 pages hold at least the eight lessons a group shows.
     return Promise.all(results.slice(0, 32).map((result) => result.data()));
   };
-  // The words between white space, each once. A lone sign is not a word.
-  const typed = [...new Set(q.split(/\s/).filter(key))];
+  // The words between white space, each once whatever its case: "Kafka" and
+  // "kafka" are one word, the first one typed. A lone sign is not a word.
+  const typed = q
+    .split(/\s/)
+    .filter((word, index, all) => key(word) && all.findIndex((other) => key(other) === key(word)) === index);
   // Pagefind requires every word and ranks by all of them, so a word that says
   // nothing ("que", "the") would push out what the others find. It is left out
   // of the search without a word about it.
-  const words = typed.filter((word) => !stopWords.split(" ").includes(key(word)));
+  const said = (word: string) => !stopWords.split(" ").includes(key(word));
+  const words = typed.filter(said);
   // Pagefind does not drop a word it does not know: it shortens it until
   // something starts like it ("airflow" becomes "ai") and requires that too.
   // So each word is first searched alone, and the site has it when a section
-  // marks it.
-  const on = await Promise.all(
-    words.map(async (word) =>
-      (await pages(word, {})).some(({ sub_results }) =>
-        sub_results.some(({ excerpt }) => holds(marked(excerpt), word)),
-      ),
-    ),
-  );
-  const kept = words.filter((_, index) => on[index]);
+  // marks it. One word after another: their searches share pages, and each
+  // must read its own marks.
+  const has = async (word: string) =>
+    (await pages(word, {})).some(({ sub_results }) =>
+      sub_results.some(({ excerpt }) => holds(marked(excerpt), word)),
+    );
+  const kept: string[] = [];
+  const dropped: string[] = [];
+  for (const word of words) {
+    if (await has(word)) {
+      kept.push(word);
+      continue;
+    }
+    // A compound the site writes apart ("at-least-once") is searched by its
+    // words, the parts between signs, when the site has every one of them.
+    // Otherwise it is left out as typed: some of its parts would find
+    // something else. A word without signs is its only part.
+    const parts = [...word.matchAll(/[\p{L}\p{N}]+/gu)].map(([part]) => part).filter(said);
+    let all = parts.length > 0;
+    for (const part of parts) all &&= await has(part);
+    if (all) kept.push(...parts);
+    else dropped.push(word);
+  }
+  // A search made only of words that say nothing can only mean a heading
+  // that is that search ("Who does what"): its words are searched, and only
+  // such a heading is a row.
+  const only = !words.length;
+  const sent = only ? typed : kept;
   // Three searches, one for each group, so each group is ranked on its own.
+  // They may run together: each asks for one kind, and a page has one kind,
+  // so they never share a page.
   const groups = group(
     typed,
-    kept,
-    await Promise.all(kinds.map((kind) => (kept.length ? pages(kept.join(" "), { kind }) : []))),
+    sent,
+    only,
+    JSON.parse(names),
+    await Promise.all(kinds.map((kind) => (sent.length ? pages(sent.join(" "), { kind }) : []))),
   );
   // A tab left open across a release searches an index that is gone, and
   // finds nothing: that is not an answer.
   if (!Object.values(groups).flat().length && (await published(lang)) !== hash)
     throw new Error();
-  return { groups, dropped: words.filter((_, index) => !on[index]) };
+  return { groups, dropped };
 };
+
+// The address of a lesson's first page, from the address of any of its pages.
+const firstPage = (url: string) => `${url.split("/").slice(0, 4).join("/")}/`;
 
 // The rows of each group, from the pages Pagefind found for each kind, for
 // the words searched and all the words typed.
-const group = (typed: string[], words: string[], [reference, glossary, lesson]: Page[][]): Groups => {
+const group = (
+  typed: string[],
+  words: string[],
+  only: boolean,
+  names: Record<string, string[]>,
+  [reference, glossary, lesson]: Page[][],
+): Groups => {
   // A section's score: how many of the words its excerpt marks.
   const score = (section: Section, list = words) =>
     list.filter((word) => holds(marked(section.excerpt), word)).length;
-  const query = (section: Section) => Number(key(section.title) === key(words.join("")));
+  // A section is named by its heading, and a term of the glossary by its
+  // Spanish names too.
+  const named = (section: Section, text: string) =>
+    key(section.title) === key(text) || names[section.url]?.some((name) => key(name) === key(text));
+  // The search names a section by the words searched or by all the words
+  // typed: "política de reintentos" holds a word that says nothing.
+  const query = (section: Section) => Number([words, typed].some((list) => named(section, list.join(""))));
   const heading = (section: Section) =>
     words.filter((word) => holds(section.title.split(/\s/), word)).length;
-  // The section whose heading is the search comes first; then the heading that
-  // holds more of its words, and a section under a heading before the top of a
-  // page. Then the section that marks more of the words typed: a word left out
-  // is still a piece of a mark, as "with" of "Update-With-Start". Then the one
-  // with more hits. Pagefind gives the sections of a page in page order, which
-  // stays last.
+  // The section the search names comes first; then the heading that holds
+  // more of its words, a section under a heading before the top of a page,
+  // and the top of a lesson's first page, where its row opens, before the top
+  // of another of its pages. Then the section that marks more of the words
+  // typed: a word left out is still a piece of a mark, as "with" of
+  // "Update-With-Start". Then the one with more hits. Pagefind gives the
+  // sections of a page in page order, which stays last.
+  const opens = (section: Section) => Number(section.url === firstPage(section.url));
   const order = (a: Section, b: Section) =>
     query(b) - query(a) ||
     heading(b) - heading(a) ||
     Number(!!b.anchor) - Number(!!a.anchor) ||
+    opens(b) - opens(a) ||
     score(b, typed) - score(a, typed) ||
     b.locations.length - a.locations.length;
-  // The rows of a group: its sections that mark the most words.
-  const best = <S extends Section>(sections: S[]) => {
+  // The rows of a group: its sections that mark the most words, and those
+  // `also` takes. In a search of words that say nothing, the sections it names.
+  const best = <S extends Section>(sections: S[], also?: (section: S) => boolean) => {
     const top = Math.max(1, ...sections.map((section) => score(section)));
-    return sections.filter((section) => score(section) === top);
+    return sections.filter((section) => (only ? query(section) : score(section) === top || also?.(section)));
   };
-  // The sections of the reference and the glossary, each one a row.
-  const sections = (pages: Page[], where?: (page: Page) => string) =>
-    best(
-      pages.flatMap((page) =>
-        page.sub_results
-          .filter((section) => section.anchor)
-          .map((section) => ({ ...section, where: where?.(page) })),
-      ),
-    ).sort(order);
+  // The sections of the reference and the glossary, each one a row. When no
+  // heading holds every word searched, the search may name two things
+  // ("signal query"): a section whose heading is one of the words is a row too.
+  const sections = (pages: Page[], where?: (page: Page) => string) => {
+    const all = pages.flatMap((page) =>
+      page.sub_results
+        .filter((section) => section.anchor)
+        .map((section) => ({ ...section, where: where?.(page) })),
+    );
+    const several = !all.some((section) => heading(section) === words.length);
+    return best(all, (section) => several && words.some((word) => key(section.title) === key(word))).sort(
+      order,
+    );
+  };
   // A lesson is four pages with one title: one row for it, its best section.
   // The top of a page has the lesson's title for heading, and on the first
   // page its number: a lesson whose title names the search opens at its start,
-  // and the row names only its number. The lessons keep Pagefind's order.
+  // and the row names only its number. The lesson whose row the search names
+  // comes first, then the one whose row marks more of the words typed (the
+  // one that writes "Start-To-Close" before one that holds "start" and "close"
+  // apart); between equals, Pagefind's order stays.
   const lessons = best(
     [...new Set(lesson.map(({ meta }) => meta.title))].map(
       (title) =>
@@ -167,12 +241,14 @@ const group = (typed: string[], words: string[], [reference, glossary, lesson]: 
           .flatMap(({ meta, sub_results }) => sub_results.map((section) => ({ ...section, meta })))
           .sort((a, b) => score(b) - score(a) || order(a, b))[0],
     ),
-  ).map(({ url, title, anchor, excerpt, meta }) => ({
-    url: anchor ? url : `${url.split("/").slice(0, 4).join("/")}/`,
-    title: meta.title,
-    where: anchor ? `${meta.lesson} · ${title}` : meta.lesson.split(" · ")[0],
-    excerpt,
-  }));
+  )
+    .sort((a, b) => query(b) - query(a) || score(b, typed) - score(a, typed))
+    .map(({ url, title, anchor, excerpt, meta }) => ({
+      url: anchor ? url : firstPage(url),
+      title: meta.title,
+      where: anchor ? `${meta.lesson} · ${title}` : meta.lesson.split(" · ")[0],
+      excerpt,
+    }));
   return {
     reference: sections(reference, (page) => page.meta.title),
     glossary: sections(glossary),
@@ -187,9 +263,13 @@ type Answer = Awaited<ReturnType<typeof find>> | "loading" | "failed";
 export function Search({
   lang,
   t,
+  names,
 }: {
   lang: Locale;
   t: Omit<Dictionary["searchPage"], "noScript" | "title" | "description">;
+  // A string, the same from one render to the next: the search runs once for
+  // each query.
+  names: string;
 }) {
   const params = useSearchParams();
   const q = (params.get("q") ?? "").trim();
@@ -202,12 +282,8 @@ export function Search({
     // that is in the page empty and then changes is announced, one that comes
     // with its text often is not.
     queueMicrotask(() => answer("loading"));
-    find(lang, q, t.stopWords).then(answer, () => {
-      // The next query starts again: the network may be back, or the index new.
-      started = undefined;
-      answer("failed");
-    });
-  }, [lang, q, t.stopWords]);
+    find(lang, q, t.stopWords, names).then(answer, () => answer("failed"));
+  }, [lang, q, t.stopWords, names]);
   // The field shows what the address holds, after a search and after the
   // browser's Back. It stays the same field, so the focus stays in it.
   const field = useRef<HTMLInputElement>(null);

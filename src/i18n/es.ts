@@ -181,7 +181,7 @@ export const es = {
     // Words that say nothing in a search, left out of it: Spanish, and English,
     // which readers mix with it. Each one is written as a key, without accents.
     stopWords:
-      "a al algo ante antes cada como con cual cuales cuando cuanto cuantos de del desde donde durante e el en entre es esa ese eso esta este esto hay la las le les lo los mas me mi muy no o para pero por porque que quien se si sin sobre son su sus un una uno unos unas y ya about am an and are as at be been but by can could did do does for from had has have how i if in into is it its my not of on or our should so than that the their them then there these they this to us was we what when where which who why will with would you your",
+      "a al algo ante antes cada como con cual cuales cuando cuanto cuantos de del desde diferencia diferencias donde durante e el en entre es esa ese eso esta este esto hace hacer hay la las le les lo los mas me mi muy no o para pero por porque que quien se si sin sirve sobre son su sus un una uno unos unas usa uso y ya about am an and are as at be been between but by can could did difference differences do does for from had has have how i if in into is it its my not of on or our should so than that the their them then there these they this to us versus vs was we what when where which who why will with would you your",
     noScript:
       "La búsqueda necesita JavaScript. Sin él, encuentras todo desde la {reference} y el {path}.",
   },

@@ -179,7 +179,7 @@ export const en: Dictionary = {
     // Words that say nothing in a search, left out of it. Each one is written
     // as a key: lower case, without accents.
     stopWords:
-      "a about am an and are as at be been but by can could did do does for from had has have how i if in into is it its me my not of on or our should so than that the their them then there these they this to us was we what when where which who why will with would you your",
+      "a about am an and are as at be been between but by can could did difference differences do does for from had has have how i if in into is it its me my not of on or our should so than that the their them then there these they this to us versus vs was we what when where which who why will with would you your",
     noScript:
       "Search needs JavaScript. Without it, you find everything from the {reference} and the {path}.",
   },
