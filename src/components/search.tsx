@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "@/app/[lang]/search/page.module.css";
 import type { Dictionary, Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { SearchForm } from "./search-form";
 
 // What this code reads of Pagefind's browser module and of its results.
-type Section = { title: string; url: string; excerpt: string; anchor?: object };
+type Section = { title: string; url: string; excerpt: string; anchor?: object; locations: number[] };
 type Page = { meta: Record<string, string>; sub_results: Section[] };
 type Pagefind = {
   options: (options: { excerptEllipsis: string }) => Promise<void>;
@@ -17,7 +17,7 @@ type Pagefind = {
   destroy: () => Promise<void>;
   search: (
     query: string,
-    options: { filters: { kind: Kind } },
+    options: { filters: { kind?: Kind } },
   ) => Promise<{ results: { data: () => Promise<Page> }[] }>;
 };
 
@@ -29,16 +29,19 @@ const caps = { reference: 5, glossary: 5, lesson: 8 };
 type Row = { url: string; title: string; where?: string; excerpt: string };
 type Groups = Record<Kind, Row[]>;
 
+// The index the site publishes now, named by the hash of its language.
+const published = async (lang: Locale): Promise<string> =>
+  (await (await fetch("/pagefind/pagefind-entry.json")).json()).languages[lang].hash;
+
 // Pagefind picks the index of <html lang> when it starts, and the language
 // switch changes it without a reload: in another language it starts again.
-let started: { lang: Locale; pagefind: Promise<Pagefind> } | undefined;
+let started: { lang: Locale; ready: ReturnType<typeof load> } | undefined;
 const start = (lang: Locale) => {
-  if (started?.lang !== lang) started = { lang, pagefind: load() };
-  return started.pagefind;
+  if (started?.lang !== lang) started = { lang, ready: load(lang) };
+  return started.ready;
 };
-const load = async () => {
+const load = async (lang: Locale) => {
   const pagefind: Pagefind = await import(
-    // Stryker disable next-line all: the bundle is written after the build; the URL is not code.
     /* webpackIgnore: true */ "/pagefind/pagefind.js" as string
   );
   // Forgets the language and the options of an earlier start.
@@ -46,82 +49,134 @@ const load = async () => {
   // A cut excerpt says it is cut.
   await pagefind.options({ excerptEllipsis: "…" });
   await pagefind.init();
-  return pagefind;
+  // The index it started with, to tell later that a release replaced it.
+  return { pagefind, hash: await published(lang) };
 };
 
-// Three searches, one for each group, so each group is ranked on its own.
-const find = async (lang: Locale, q: string) => {
-  const pagefind = await start(lang);
-  return Promise.all(
-    kinds.map(async (kind) => {
-      const { results } = await pagefind.search(q, { filters: { kind } });
-      // Stryker disable next-line MethodExpression: the cap only limits how many fragments load; the rows shown are the same without it.
-      return Promise.all(results.slice(0, 32).map((result) => result.data()));
-    }),
-  );
-};
-
-// Accents, case, hyphens and dots do not matter: "Schedule-To-Close",
-// "schedule to close" and "scheduletoclose" are the same key, as "búsqueda"
-// and "busqueda".
+// Accents, case, hyphens and dots do not matter: "búsqueda" and "busqueda"
+// are the same key.
 // Stryker disable next-line MethodExpression: both sides go through this function, so upper case works too.
 const key = (text: string) => text.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
-// The rows of each group, from the pages Pagefind found for each kind.
-const group = (q: string, pages: Page[][]) => {
-  const [reference, glossary, lesson] = pages;
-  const words = q.split(/\s+/);
-  const marks = (excerpt: string) =>
-    [...excerpt.matchAll(/<mark>(.*?)<\/mark>/g)].map(([, mark]) => key(mark));
-  // Pagefind falls back to a prefix for an unknown word ("airflow" marks "a").
-  // A row stays when one of its marks starts like a word of the query.
-  const found = (word: string, excerpt: string) =>
-    marks(excerpt).some((mark) => mark.startsWith(key(word).slice(0, 4)));
-  const matches = (section: Section) => words.some((word) => found(word, section.excerpt));
-  // The words no section has: Pagefind left them out because they are nowhere on the site.
-  const dropped = words.filter(
-    (word) =>
-      !pages.flat().some((page) => page.sub_results.some(({ excerpt }) => found(word, excerpt))),
+// The pieces of what Pagefind marked in an excerpt: each mark whole, its parts
+// between signs, and those parts cut where a small letter meets a capital.
+// "ApplicationFailure.nonRetryable(" gives "nonRetryable" and "Retryable",
+// "1.28.0" gives "1280", each as a key.
+const pieces = (excerpt: string) =>
+  [...excerpt.matchAll(/<mark>(.*?)<\/mark>/g)].flatMap(([, mark]) => {
+    const parts = mark.split(/[^\p{L}\p{N}]/u);
+    return [mark, ...parts, ...parts.flatMap((part) => part.split(/(?<=\p{Ll})(?=\p{Lu})/u))]
+      .map(key)
+      .filter(Boolean);
+  });
+// Whether an excerpt marks a word. A short word must be a piece: "to" is in
+// "Schedule-To-Close", not in "todo". A longer one only has to start like one,
+// as Pagefind finds "reintenta" for "reintentos". A final "s" may be a plural:
+// "apis" is marked by "API".
+const marks = (excerpt: string, word: string) => {
+  const w = key(word);
+  return pieces(excerpt).some(
+    (piece) => (w.length < 4 ? piece === w : piece.startsWith(w.slice(0, 4))) || `${piece}s` === w,
   );
-  // A heading that holds every word the site has comes first; otherwise
-  // Pagefind's order, most hits first, stays.
-  const named = (title: string) =>
-    words.every((word) => dropped.includes(word) || key(title).includes(key(word)));
-  const order = (a: Section, b: Section) => Number(named(b.title)) - Number(named(a.title));
+};
+
+// The answer to a query: its rows, and the words of it the site does not have.
+const find = async (lang: Locale, q: string) => {
+  const { pagefind, hash } = await start(lang);
+  const pages = async (query: string, filters: { kind?: Kind }) => {
+    const { results } = await pagefind.search(query, { filters });
+    // Stryker disable next-line MethodExpression: the cap only limits how many fragments load; the rows shown are the same without it.
+    return Promise.all(results.slice(0, 32).map((result) => result.data()));
+  };
+  // The words between white space, each once. A lone sign is not a word.
+  const words = [...new Set(q.split(/\s/).filter(key))];
+  // Pagefind does not drop a word it does not know: it shortens it until
+  // something starts like it ("airflow" becomes "ai") and requires that too.
+  // So each word is first searched alone, and the site has it when a section
+  // marks it.
+  const on = await Promise.all(
+    words.map(async (word) =>
+      (await pages(word, {})).some(({ sub_results }) =>
+        sub_results.some(({ excerpt }) => marks(excerpt, word)),
+      ),
+    ),
+  );
+  const kept = words.filter((_, index) => on[index]);
+  // Three searches, one for each group, so each group is ranked on its own.
+  const groups = group(
+    kept,
+    await Promise.all(kinds.map((kind) => (kept.length ? pages(kept.join(" "), { kind }) : []))),
+  );
+  // A tab left open across a release searches an index that is gone, and
+  // finds nothing: that is not an answer.
+  if (!Object.values(groups).flat().length && (await published(lang)) !== hash)
+    throw new Error();
+  return { groups, dropped: words.filter((_, index) => !on[index]) };
+};
+
+// The rows of each group, from the pages Pagefind found for each kind.
+const group = (words: string[], [reference, glossary, lesson]: Page[][]): Groups => {
+  // The words that decide which sections are rows: those of four letters or
+  // more, as a short word is everywhere, or all of them when none is that long.
+  const long = words.filter((word) => key(word).length >= 4);
+  const deciding = long.length ? long : words;
+  const marked = (section: Section, list = deciding) =>
+    list.filter((word) => marks(section.excerpt, word)).length;
+  const query = (section: Section) => Number(key(section.title) === key(words.join("")));
+  const heading = (section: Section) =>
+    deciding.filter((word) => key(section.title).includes(key(word))).length;
+  // The section whose heading is the query comes first; then the heading that
+  // holds more deciding words, the section that marks more words of the query,
+  // and the one with more hits. Pagefind gives the sections of a page in page
+  // order, which stays last.
+  const order = (a: Section, b: Section) =>
+    query(b) - query(a) ||
+    heading(b) - heading(a) ||
+    marked(b, words) - marked(a, words) ||
+    b.locations.length - a.locations.length;
+  // The rows of a group: its sections that mark the most deciding words.
+  const best = <S extends Section>(sections: S[]) => {
+    const top = Math.max(1, ...sections.map((section) => marked(section)));
+    return sections.filter((section) => marked(section) === top);
+  };
   // The sections of the reference and the glossary, each one a row.
   const sections = (pages: Page[], where?: (page: Page) => string) =>
-    pages
-      .flatMap((page) =>
+    best(
+      pages.flatMap((page) =>
         page.sub_results
-          .filter((section) => section.anchor && matches(section))
+          .filter((section) => section.anchor)
           .map((section) => ({ ...section, where: where?.(page) })),
-      )
-      .sort(order);
-  // A lesson is four pages: one row for it, from the first page with a section
-  // that matches, and its best section.
-  const lessons = lesson
-    .flatMap(({ meta, sub_results }) =>
-      sub_results
-        .filter(matches)
-        .sort(order)
-        .slice(0, 1)
-        .map((section) => ({
-          url: section.url,
-          title: meta.title,
-          where: [meta.lesson, ...(section.anchor ? [section.title] : [])].join(" · "),
-          excerpt: section.excerpt,
-        })),
-    )
-    .filter((row, index, rows) => rows.findIndex(({ title }) => title === row.title) === index);
-  const groups: Groups = {
+      ),
+    ).sort(order);
+  // A lesson is four pages with one title: one row for it, its best section.
+  // One under a heading goes before the top of a page, which holds only the
+  // title, and on the first page the number: that row opens the lesson at its
+  // start and names only its number. The lessons keep Pagefind's order.
+  const lessons = best(
+    [...new Set(lesson.map(({ meta }) => meta.title))].map(
+      (title) =>
+        lesson
+          .filter(({ meta }) => meta.title === title)
+          .flatMap(({ meta, sub_results }) => sub_results.map((section) => ({ ...section, meta })))
+          .sort(
+            (a, b) =>
+              marked(b) - marked(a) || Number(!!b.anchor) - Number(!!a.anchor) || order(a, b),
+          )[0],
+    ),
+  ).map(({ url, title, anchor, excerpt, meta }) => ({
+    url: anchor ? url : `${url.split("/").slice(0, 4).join("/")}/`,
+    title: meta.title,
+    where: anchor ? `${meta.lesson} · ${title}` : meta.lesson.split(" · ")[0],
+    excerpt,
+  }));
+  return {
     reference: sections(reference, (page) => page.meta.title),
     glossary: sections(glossary),
     lesson: lessons,
   };
-  return { groups, dropped };
 };
 
-type Answer = ReturnType<typeof group> | "loading" | "failed";
+type Answer = Awaited<ReturnType<typeof find>> | "loading" | "failed";
 
 // The search page's results, below its form. It searches what ?q= holds, in
 // the browser: the page itself is the same for every query.
@@ -130,7 +185,7 @@ export function Search({
   t,
 }: {
   lang: Locale;
-  t: Omit<Dictionary["searchPage"], "noScript">;
+  t: Omit<Dictionary["searchPage"], "noScript" | "title" | "description">;
 }) {
   const params = useSearchParams();
   const q = (params.get("q") ?? "").trim();
@@ -143,11 +198,18 @@ export function Search({
     // that is in the page empty and then changes is announced, one that comes
     // with its text often is not.
     queueMicrotask(() => answer("loading"));
-    find(lang, q).then(
-      (pages) => answer(group(q, pages)),
-      () => answer("failed"),
-    );
+    find(lang, q).then(answer, () => {
+      // The next query starts again: the network may be back, or the index new.
+      started = undefined;
+      answer("failed");
+    });
   }, [lang, q]);
+  // The field shows what the address holds, after a search and after the
+  // browser's Back. It stays the same field, so the focus stays in it.
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    field.current!.value = q;
+  }, [q]);
 
   const answer = answers[q];
   const found = typeof answer === "object" && answer;
@@ -173,14 +235,14 @@ export function Search({
                   : []),
               ].join(" ");
   const [first, second, third] = t.examples.map((example) => (
-    <Link key={example} href={`/${lang}/search/?q=${example}`}>
+    <Link key={example} href={`/${lang}/search/?q=${encodeURIComponent(example)}`}>
       {example}
     </Link>
   ));
 
   return (
     <>
-      <SearchForm lang={lang} label={t.label} submit={t.submit} query={q} focus={!q} />
+      <SearchForm lang={lang} label={t.label} submit={t.submit} query={q} focus={!q} field={field} />
       <p role="status" className={styles.status}>
         {status}
       </p>
@@ -213,7 +275,7 @@ export function Search({
             n > 0 && (
               <section key={kind} aria-labelledby={`group-${kind}`}>
                 <h2 id={`group-${kind}`}>{t.groups[kind]}</h2>
-                <ol className={styles.results}>
+                <ol className={styles.results} role="list">
                   {found.groups[kind].slice(0, n).map(({ url, title, where, excerpt }) => (
                     <li key={url}>
                       <a href={url}>{title}</a>

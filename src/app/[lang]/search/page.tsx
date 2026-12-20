@@ -21,10 +21,12 @@ export async function generateMetadata({
 export default async function SearchPage({ params }: PageProps<"/[lang]/search">) {
   const lang = (await params).lang as Locale;
   const t = dictionaries[lang];
-  const { noScript, ...texts } = t.searchPage;
+  // The island gets only the texts it shows: the description is for the metadata.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { noScript, title, description, ...texts } = t.searchPage;
   return (
     <main id="content" className={`${column.column} ${styles.search}`}>
-      <h1>{texts.title}</h1>
+      <h1>{title}</h1>
       <Suspense fallback={<SearchForm lang={lang} label={texts.label} submit={texts.submit} />}>
         <Search lang={lang} t={texts} />
       </Suspense>
