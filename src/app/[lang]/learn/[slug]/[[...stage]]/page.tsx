@@ -183,8 +183,8 @@ export default async function LessonPage({ params }: Props) {
         </>
       )}
 
-      {/* The stages and the ways on repeat on every page: search leaves them
-          out. Pagefind skips a nav by itself; the attribute says so here. */}
+      {/* The stages and the ways on are the same on every page: search leaves
+          them out. Pagefind skips a nav by itself; the attribute says so here. */}
       <nav className={styles.stages} aria-label={t.stagesNav} data-pagefind-ignore="">
         <ol>
           {stages.map((name) => (

@@ -19,7 +19,7 @@
 
 <Note>El CLI 1.11.0 trae Server 1.33.0 y Web UI 2.61.0: si lo instalas hoy, `temporal server start-dev` ejecuta esas versiones, no las probadas.</Note>
 
-<Source>Fuente: la página de cada versión en github.com/temporalio, y `npm view @temporalio/client version time`.</Source>
+<Source>Fuentes: la página de cada versión en github.com/temporalio, y `npm view @temporalio/client version time`.</Source>
 
 <SheetHeading id="what-changed" />
 
@@ -28,7 +28,7 @@
 - **Server 1.34, anunciado.** El CLI de la imagen `temporalio/admin-tools` vendrá sin el servidor de desarrollo: ahí `temporal server start-dev` dejará de funcionar.
 - **Web UI 2.61.0.** Con `temporal server start-dev`, la UI responde 403 si el encabezado `Host` no es `localhost`, un nombre `*.localhost` o una IP. Para entrar con otro nombre: `TEMPORAL_UI_ALLOWED_HOSTS=host.docker.internal temporal server start-dev`.
 
-<Source>Fuente: [CLI v1.11.0](https://github.com/temporalio/cli/releases/tag/v1.11.0) · [Server v1.33.0](https://github.com/temporalio/temporal/releases/tag/v1.33.0) · [UI v2.61.0](https://github.com/temporalio/ui/releases/tag/v2.61.0).</Source>
+<Source>Fuentes: [CLI v1.11.0](https://github.com/temporalio/cli/releases/tag/v1.11.0) · [Server v1.33.0](https://github.com/temporalio/temporal/releases/tag/v1.33.0) · [UI v2.61.0](https://github.com/temporalio/ui/releases/tag/v2.61.0).</Source>
 
 <SheetHeading id="your-versions" />
 
@@ -192,7 +192,7 @@ Temporal define tres etapas: Pre-release, Public Preview y General Availability.
     "temporal-service/archival",
     "self-hosted-guide/multi-cluster-replication",
   ]}
->En GitHub: [interceptors-opentelemetry-v2](https://github.com/temporalio/sdk-typescript/tree/v1.28.0/contrib/interceptors-opentelemetry-v2), [nexus-rpc](https://github.com/nexus-rpc/sdk-typescript) y los comandos del CLI 1.10.2.</Source>
+>En GitHub: [interceptors-opentelemetry-v2](https://github.com/temporalio/sdk-typescript/tree/v1.28.0/contrib/interceptors-opentelemetry-v2), [ApplicationFailureCategory](https://github.com/temporalio/sdk-typescript/blob/v1.28.0/packages/common/src/failure.ts), [nexus-rpc 0.0.3](https://github.com/nexus-rpc/sdk-typescript/tree/v0.0.3) y [los comandos del CLI 1.10.2](https://github.com/temporalio/cli/blob/v1.10.2/internal/temporalcli/commands.yaml).</Source>
 
 <SheetHeading id="sources" />
 

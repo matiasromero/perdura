@@ -122,6 +122,17 @@ export const painted = async (figure: Locator, points: { x: number; y: number }[
   );
 };
 
+// Whether each nav, and each element hidden from a screen reader that holds
+// words or numbers, inside what search reads is left out of it.
+export const outOfSearch = (page: Page) =>
+  page
+    .locator("[data-pagefind-body] :is(nav, [aria-hidden=true])")
+    .evaluateAll((all) =>
+      all
+        .filter((element) => /[\p{L}\p{N}]/u.test(element.textContent!))
+        .map((element) => element.closest("[data-pagefind-ignore]") !== null),
+    );
+
 // The parts of a page laid out on a grid that are wider than their columns. A
 // table that cannot shrink any more spills past the text without widening the
 // page, so the page's own width does not show it.

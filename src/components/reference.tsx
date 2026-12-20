@@ -79,7 +79,7 @@ export function Reviewed({ lang, title, on = reviewed }: { lang: Locale; title: 
   );
 }
 
-// The sections of a page, under its lead. Not for search, as every nav.
+// The sections of a page, under its lead. Like every nav, not for search.
 export const Contents = ({ label, items }: { label: string; items: [string, string][] }) => (
   <nav className={styles.toc} aria-label={label} data-pagefind-ignore="">
     <ol>

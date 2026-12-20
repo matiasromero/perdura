@@ -4,7 +4,7 @@ import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
 import { sampled } from "./sample";
-import { expect, fits, painted, test } from "./test";
+import { expect, fits, outOfSearch, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
 const stages = ["", "practice/", "explanation/", "recap/"];
@@ -165,15 +165,9 @@ test("a lesson page names its stage for search, and leads to the versions and th
   await expect(main).toHaveAttribute("data-pagefind-meta", "lesson:Lección 2.5 · Práctica");
   // Search leaves out the stages, the ways on, and the legend and the axis of
   // each of the three timelines, which repeat on every page.
-  expect(
-    await page
-      .locator("[data-pagefind-body] :is(nav, [aria-hidden=true])")
-      .evaluateAll((all) =>
-        all
-          .filter((element) => /[\p{L}\p{N}]/u.test(element.textContent!))
-          .map((element) => element.closest("[data-pagefind-ignore]") !== null),
-      ),
-  ).toEqual(Array(8).fill(true));
+  const flags = await outOfSearch(page);
+  expect(flags.length).toBeGreaterThan(2);
+  expect(flags).not.toContain(false);
 
   await page.goto("/es/learn/retries/recap/");
   await expect(

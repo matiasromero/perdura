@@ -4,7 +4,7 @@ import { referenceEn } from "../src/content/reference.en";
 import { referenceEs } from "../src/content/reference.es";
 import { rows, sheet } from "../src/content/reference";
 import { headings, sections } from "../src/content/versions";
-import { expect, fits, test } from "./test";
+import { expect, fits, outOfSearch, test } from "./test";
 
 test("the header leads to each section and marks the one you are in", async ({ page }) => {
   const sections = page
@@ -314,7 +314,7 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
   );
 
   const source = (id: string) =>
-    main.locator(`p[data-pagefind-ignore]`).filter({ hasText: /^Fuente/ }).filter({
+    main.locator(`p[data-pagefind-ignore]`).filter({ hasText: /^(Fuente|Source)/ }).filter({
       has: page.locator(`xpath=preceding-sibling::h2[1][@id="${id}"]`),
     });
   // The exact text: one space between the parts of the line, none around it.
@@ -340,6 +340,17 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
   expect(await line("limits")).toBe(
     "Fuentes, en docs.temporal.io: workflow-execution/limits · encyclopedia/detecting-activity-failures · encyclopedia/detecting-workflow-failures.",
   );
+  // The Experimental label of BENIGN comes from the SDK.
+  expect(await line("non-retryable")).toBe(
+    "Fuentes, en docs.temporal.io: encyclopedia/retry-policies · encyclopedia/application-failures · develop/typescript/activities/benign-exceptions. Lo explica la lección\u00a02.3. La etiqueta Experimental, en el SDK: failure.ts.",
+  );
+  expect(await hrefs(source("non-retryable"))).toEqual([
+    "https://docs.temporal.io/encyclopedia/retry-policies#non-retryable-errors",
+    "https://docs.temporal.io/encyclopedia/application-failures#outermost-error-type",
+    "https://docs.temporal.io/develop/typescript/activities/benign-exceptions",
+    "/es/learn/retries/",
+    "https://github.com/temporalio/sdk-typescript/blob/v1.28.0/packages/common/src/failure.ts",
+  ]);
   const intervals = main.getByRole("note").filter({ hasText: /^Versión\. Los intervalos de 30 y 60/ });
   await expect(intervals).toHaveText(
     "Versión. Los intervalos de 30 y 60 s son los valores por defecto de las opciones del Worker en el SDK de TypeScript 1.28.0. ¿Usas otra? Versiones",
@@ -365,6 +376,9 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
     sheet.map(({ id }) => referenceEn.sections[id]),
   );
   await expect(page.locator("#start-to-close-timeout td").first()).toHaveAttribute("data-label", "Option");
+  expect(await line("non-retryable")).toBe(
+    "Sources, on docs.temporal.io: encyclopedia/retry-policies · encyclopedia/application-failures · develop/typescript/activities/benign-exceptions. Lesson\u00a02.3 explains it. The Experimental label, in the SDK: failure.ts.",
+  );
 
   // On a phone a row is one block: its name, then its cells under it. On a
   // wide screen it is one line of five cells.
@@ -420,9 +434,9 @@ test("the versions page: what was tested, what is out and what is not stable", a
   expect(
     await main
       .locator("p[data-pagefind-ignore]")
-      .filter({ hasText: /^Source: the page of each release/ })
+      .filter({ hasText: /^Sources: the page of each release/ })
       .evaluate((p) => p.textContent),
-  ).toBe("Source: the page of each release on github.com/temporalio, and npm view @temporalio/client version time.");
+  ).toBe("Sources: the page of each release on github.com/temporalio, and npm view @temporalio/client version time.");
   await expect(main.getByRole("row", { name: /^A Server you connect to/ })).toHaveText(
     /^A Server you connect to\s*temporal operator cluster system\s*The Server version \(ServerVersion\)$/,
   );
@@ -433,10 +447,26 @@ test("the versions page: what was tested, what is out and what is not stable", a
     /Pre-release\s*4\.4$/,
   );
   const unstableSource = main.locator("#unstable ~ p[data-pagefind-ignore]").first();
-  await expect(unstableSource).toHaveText(/ On GitHub: interceptors-opentelemetry-v2, nexus-rpc and the commands of CLI 1\.10\.2\.$/);
-  expect((await hrefs(unstableSource)).slice(-2)).toEqual([
+  const unstableDocs = [
+    "activity-operations",
+    "encyclopedia/workflow/workflow-pause",
+    "serverless-workers",
+    "production-deployment/worker-deployments/worker-versioning/upgrade-on-continue-as-new",
+    "external-storage",
+    "production-deployment/temporal-proxy",
+    "cloud/migrate/automated",
+    "temporal-service/archival",
+    "self-hosted-guide/multi-cluster-replication",
+  ];
+  expect(await unstableSource.evaluate((p) => p.textContent)).toBe(
+    `Sources, on docs.temporal.io: ${unstableDocs.join(" · ")}. On GitHub: interceptors-opentelemetry-v2, ApplicationFailureCategory, nexus-rpc 0.0.3 and the commands of CLI 1.10.2.`,
+  );
+  expect(await hrefs(unstableSource)).toEqual([
+    ...unstableDocs.map((doc) => `https://docs.temporal.io/${doc}`),
     "https://github.com/temporalio/sdk-typescript/tree/v1.28.0/contrib/interceptors-opentelemetry-v2",
-    "https://github.com/nexus-rpc/sdk-typescript",
+    "https://github.com/temporalio/sdk-typescript/blob/v1.28.0/packages/common/src/failure.ts",
+    "https://github.com/nexus-rpc/sdk-typescript/tree/v0.0.3",
+    "https://github.com/temporalio/cli/blob/v1.10.2/internal/temporalcli/commands.yaml",
   ]);
   const operations = main.getByRole("row", { name: /^Pause, unpause, reset/ });
   await expect(operations).toHaveText(
@@ -455,6 +485,9 @@ test("the versions page: what was tested, what is out and what is not stable", a
   await expect(page.getByRole("main").getByRole("table").first().locator("tbody tr").first()).toContainText(
     "17 dic 2026",
   );
+  expect(await page.locator("main #unstable ~ p[data-pagefind-ignore]").first().evaluate((p) => p.textContent)).toBe(
+    `Fuentes, en docs.temporal.io: ${unstableDocs.join(" · ")}. En GitHub: interceptors-opentelemetry-v2, ApplicationFailureCategory, nexus-rpc 0.0.3 y los comandos del CLI 1.10.2.`,
+  );
 });
 
 const routes = [
@@ -465,8 +498,8 @@ const routes = [
   },
   {
     path: "reference/glossary/",
-    es: ["Glosario", "74 términos de Temporal, cada uno con la lección que lo enseña y su página oficial."],
-    en: ["Glossary", "74 Temporal terms, each with the lesson that teaches it and its official page."],
+    es: ["Glosario", `${terms.length} términos de Temporal, cada uno con la lección que lo enseña y su página oficial.`],
+    en: ["Glossary", `${terms.length} Temporal terms, each with the lesson that teaches it and its official page.`],
   },
   {
     path: "reference/timeouts-and-retries/",
@@ -505,17 +538,6 @@ for (const route of routes)
     });
   }
 
-// Whether each nav, and each element hidden from a screen reader that holds
-// words or numbers, inside what search reads is left out of it.
-const outOfSearch = (page: Page) =>
-  page
-    .locator("[data-pagefind-body] :is(nav, [aria-hidden=true])")
-    .evaluateAll((all) =>
-      all
-        .filter((element) => /[\p{L}\p{N}]/u.test(element.textContent!))
-        .map((element) => element.closest("[data-pagefind-ignore]") !== null),
-    );
-
 test("search indexes the glossary, the sheet and the versions, not the index nor what repeats", async ({
   page,
 }) => {
@@ -552,7 +574,7 @@ test("search indexes the glossary, the sheet and the versions, not the index nor
   await expect(main.locator("[data-pagefind-ignore]").filter({ hasText: /^Los ejemplos se probaron/ })).toHaveCount(1);
 });
 
-test("a recap leads to the reference: its new words, the sheet and what is not stable", async ({
+test("a recap leads to the reference: its new terms, the sheet and what is not stable", async ({
   page,
 }) => {
   const main = page.getByRole("main");
@@ -570,7 +592,7 @@ test("a recap leads to the reference: its new words, the sheet and what is not s
     "Para consultar mientras programas, en Timeouts y reintentos",
     "Lo que usa y todavía no es estable",
   ]);
-  // The words the lesson teaches, in the order of the glossary.
+  // The terms the lesson teaches, in the order of the glossary.
   expect(await links(0)).toEqual(
     [
       ["Attempt", "attempt"],
@@ -595,16 +617,16 @@ test("a recap leads to the reference: its new words, the sheet and what is not s
   // Each feature leads to the table of what is not stable, and its label to what it means.
   await expect(block.locator("dd").nth(2).getByRole("listitem")).toHaveText([
     "Pausar, reanudar, reiniciar y cambiar opciones de una Activity: Public Preview",
-    "category: BENIGN en un ApplicationFailure: Experimental",
+    "category: ApplicationFailureCategory.BENIGN en un ApplicationFailure: Experimental",
   ]);
   expect(await links(2)).toEqual([
     ["Pausar, reanudar, reiniciar y cambiar opciones de una Activity", "/es/reference/versions/#unstable"],
     ["Public Preview", "/es/reference/versions/#public-preview"],
-    ["category: BENIGN en un ApplicationFailure", "/es/reference/versions/#unstable"],
+    ["category: ApplicationFailureCategory.BENIGN en un ApplicationFailure", "/es/reference/versions/#unstable"],
     ["Experimental", "/es/reference/versions/#experimental"],
   ]);
   await expect(block.locator("dd").nth(2).locator("code")).toHaveText([
-    "category: BENIGN",
+    "category: ApplicationFailureCategory.BENIGN",
     "ApplicationFailure",
   ]);
   // The block comes after the takeaways and before the sources.
@@ -613,7 +635,7 @@ test("a recap leads to the reference: its new words, the sheet and what is not s
     main.getByRole("link", { name: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3." }),
   ).toHaveAttribute("href", "/es/reference/versions/#tested");
 
-  // Words only: one list.
+  // Terms only: one list.
   await page.goto("/es/learn/durable-execution/recap/");
   await expect(block.locator("dt")).toHaveText(["Términos nuevos en esta lección"]);
   expect(await links(0)).toEqual([
@@ -692,6 +714,14 @@ test("the sheet's table of five columns is one block per row until it can take t
   expect([await display(five), await display(three)]).toEqual(["block", "table-row"]);
   await page.setViewportSize({ width: 1120, height: 900 });
   expect(await display(five)).toBe("table-row");
+  // Opened by its link, a row of one block keeps a little fill on both sides,
+  // in the table of five columns and, on a phone, in every table.
+  const fill = "rgb(251, 201, 82) -4px 0px 0px 0px, rgb(251, 201, 82) 4px 0px 0px 0px";
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto(`${sheetPath("es")}#heartbeat-timeout`);
+  await expect(page.locator("#heartbeat-timeout")).toHaveCSS("box-shadow", fill);
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect(page.locator("#heartbeat-timeout")).toHaveCSS("box-shadow", fill);
 });
 
 // A search result can open a row far down the page: the head of its table
@@ -715,4 +745,53 @@ test("with forced colours, the row opened by its link has an outline", async ({ 
   await page.emulateMedia({ forcedColors: "active" });
   await expect(row).toHaveCSS("outline-style", "solid");
   await expect(row).toHaveCSS("outline-width", "2px");
+});
+
+// Going back with the keyboard, the browser does not scroll to a link that is
+// already in the window, even one under the stuck head of a table: the window
+// keeps the head's height free, so the focus is never hidden behind it.
+test("going back with the keyboard, the focus is never behind the stuck head of a table", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/es/reference/versions/");
+  const main = page.getByRole("main");
+  // From the sources of what is not stable, back over its table, the sources
+  // of the stages and the table of what changed, to its first link.
+  await main.locator("#unstable ~ p a").first().focus();
+  const first = main.locator("#then-and-now ~ table a").first();
+  const behind: string[] = [];
+  for (let stop = 0; stop < 41; stop++) {
+    await page.keyboard.press("Shift+Tab");
+    const focus = await page.evaluate(() => {
+      const focused = document.activeElement!;
+      const box = focused.getBoundingClientRect();
+      const hidden = [...document.querySelectorAll("thead th")].some((th) => {
+        const head = th.getBoundingClientRect();
+        return (
+          Math.round(head.top) === 0 &&
+          head.bottom > box.top &&
+          head.top < box.bottom &&
+          head.right > box.left &&
+          head.left < box.right
+        );
+      });
+      return { text: focused.textContent!, hidden };
+    });
+    if (focus.hidden) behind.push(focus.text);
+  }
+  await expect(first).toBeFocused();
+  await expect(first).toHaveText("Server 1.31.0");
+  expect(behind).toEqual([]);
+});
+
+// Chrome repeats the head of a table on each printed page and pushes the rows
+// past the table's end, over the text after it: on paper the head prints once,
+// on the page of the first row.
+test("on paper the head of a table is printed once, above its rows", async ({ page }) => {
+  await page.goto(sheetPath("es"));
+  const head = page.getByRole("main").locator("table thead").first();
+  await expect(head).toHaveCSS("display", "table-header-group");
+  await expect(head).toHaveCSS("break-after", "auto");
+  await page.emulateMedia({ media: "print" });
+  await expect(head).toHaveCSS("display", "table-row-group");
+  await expect(head).toHaveCSS("break-after", "avoid");
 });

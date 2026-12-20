@@ -298,6 +298,12 @@
     color: var(--text-secondary);
     font-size: 0.875rem;
   }
+
+  /* As one block, the row keeps a little fill on its right too: a wrapped
+     line can reach the row's edge. */
+  .stacked > table tr[id]:target {
+    box-shadow: -0.25rem 0 0 var(--amber), 0.25rem 0 0 var(--amber);
+  }
 }
 
 /* The table of five columns takes the margin only from 70rem: below, in the
@@ -346,12 +352,25 @@
   .stacked > table:has(thead th:nth-child(5)) tr[id] {
     scroll-margin-top: 1rem;
   }
+
+  .stacked > table:has(thead th:nth-child(5)) tr[id]:target {
+    box-shadow: -0.25rem 0 0 var(--amber), 0.25rem 0 0 var(--amber);
+  }
 }
 
 /* A printed row is not cut by the end of a page. */
 @media print {
   .column > table tr {
     break-inside: avoid;
+  }
+
+  /* Chrome repeats the head on each page and pushes the rows past the
+     table's end: on paper it prints once. A head left alone at the foot of a
+     page, its first row moved to the next, pushes them the same way: it goes
+     with that row. */
+  .column > table thead {
+    display: table-row-group;
+    break-after: avoid;
   }
 }
 
@@ -364,13 +383,11 @@
 
 /* A search result can open a row of the reference far down its table: the
    head of the table stays at the top of the window while the table is on
-   screen, so each cell keeps the name of its column, and a row reached by its
-   link lands just under the head, which is one line of text and the padding
-   of its cells, and hides the rule of the row before it. A collapsed border
-   stays where the table drew it, and a shadow below a cell is drawn under the
-   rows, so the rule under the head is drawn inside its cells, in place of
-   their border. Where the table is stacked the head is hidden, and the row
-   keeps the margin of a heading. On paper the head stays as it was. */
+   screen, so each cell keeps the name of its column. A collapsed border stays
+   where the table drew it, and a shadow below a cell is drawn under the rows,
+   so the rule under the head is drawn inside its cells, in place of their
+   border. Where the table is stacked the head is hidden, and a row keeps the
+   margin of a heading. On paper the head prints once, above its rows. */
 @media screen {
   .stacked > table thead th {
     position: sticky;
@@ -381,16 +398,31 @@
   }
 }
 
-@media (min-width: 48rem) {
+/* On a page with such a table, the top of the window, as tall as the head, is
+   kept free: a row opened by its link stops just under the head and hides
+   the rule of the row before it, and a link that takes the focus under the
+   head is brought out from under it. A browser does not scroll to a focused
+   link that is already in the window, and a margin on the link does not
+   change that. A heading opened by its link stops lower by as much. The
+   height is the head's own: one line of its text (the line-height 1.4 of
+   `.column > table`, at the body's 1.125rem in globals.css), the padding
+   of its cells (0.625rem above and below, `.column > table :is(th, td)`) and
+   its rule of 1px. A change to any of them changes this too. */
+@media screen and (min-width: 48rem) {
+  :root:has(.stacked > table) {
+    scroll-padding-top: calc(1.4 * 1.125rem + 1.25rem + 1px);
+  }
+
   .stacked > table tr[id] {
-    scroll-margin-top: calc(1lh + 1.25rem);
+    scroll-margin-top: 0;
   }
 }
 
-/* In the text column, the heads of a table of four columns take two lines. */
-@media (48rem <= width < 70rem) {
-  .stacked > table:has(thead th:nth-child(4):last-child) tr[id] {
-    scroll-margin-top: calc(2lh + 1.25rem);
+/* In the text column, the heads of a table of four columns take two lines,
+   and the window keeps two. */
+@media screen and (48rem <= width < 70rem) {
+  :root:has(.stacked > table) {
+    scroll-padding-top: calc(2 * 1.4 * 1.125rem + 1.25rem + 1px);
   }
 }
 

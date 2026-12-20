@@ -47,7 +47,7 @@ export const referenceEs: ReferenceText = {
     archival: { name: "Archival en tu propio servidor" },
     "multi-cluster-replication": { name: "Multi-Cluster Replication en tu propio servidor" },
     "list-matching-times": { name: "`temporal schedule list-matching-times`" },
-    benign: { name: "`category: BENIGN` en un `ApplicationFailure`" },
+    benign: { name: "`category: ApplicationFailureCategory.BENIGN` en un `ApplicationFailure`" },
     "nexus-rpc": { name: "`service`, `operation` y `serviceHandler` de `nexus-rpc` 0.0.3" },
   },
 };
