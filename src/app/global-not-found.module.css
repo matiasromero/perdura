@@ -17,3 +17,19 @@
 .main p {
   margin: 0.75rem 0 1rem;
 }
+
+/* The ways on from here, one a line: each link is a target as tall as its
+   line, with a gap to the next. Without bullets Safari stops announcing a
+   list, so the markup says it is one. */
+.ways {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ways a {
+  display: inline-block;
+}

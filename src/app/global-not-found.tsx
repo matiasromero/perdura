@@ -16,12 +16,32 @@ export default function GlobalNotFound() {
           <section>
             <h1>Esta página no existe</h1>
             <p>La dirección puede haber cambiado o tener un error.</p>
-            <Link href="/es/">Ir al inicio en español</Link>
+            <ul className={styles.ways} role="list">
+              <li>
+                <Link href="/es/">Ir al inicio en español</Link>
+              </li>
+              <li>
+                <Link href="/es/reference/">Ver la referencia</Link>
+              </li>
+              <li>
+                <Link href="/es/search/">Buscar en el sitio</Link>
+              </li>
+            </ul>
           </section>
           <section lang="en">
             <h2>This page does not exist</h2>
             <p>The address may have changed or contain a mistake.</p>
-            <Link href="/en/">Go to the English home page</Link>
+            <ul className={styles.ways} role="list">
+              <li>
+                <Link href="/en/">Go to the English home page</Link>
+              </li>
+              <li>
+                <Link href="/en/reference/">See the reference</Link>
+              </li>
+              <li>
+                <Link href="/en/search/">Search the site</Link>
+              </li>
+            </ul>
           </section>
         </main>
       </body>

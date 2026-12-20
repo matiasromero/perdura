@@ -75,7 +75,7 @@ export const sections = [
   "sources",
 ] as const;
 
-export type VersionsSectionId = (typeof sections)[number];
+type VersionsSectionId = (typeof sections)[number];
 
 // The heading of each section, in each language.
 export const headings: Record<Locale, Record<VersionsSectionId, string>> = {

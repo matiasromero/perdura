@@ -108,8 +108,9 @@
 }
 
 /* A row is one block of amber, also when its cells are stacked, and its text
-   keeps a little fill on its left as a heading does. The row draws that edge
-   when it is a block; as a table row, its first cell does. */
+   keeps a little fill on both sides, as a heading does. The row draws those
+   edges when it is a block; as a table row, its first and last cells do: the
+   last cell has no padding on its right. */
 .column tr[id]:target,
 .column tr[id]:target > * {
   background: var(--amber);
@@ -118,6 +119,10 @@
 .column tr[id]:target,
 .column tr[id]:target > :first-child {
   box-shadow: -0.25rem 0 0 var(--amber);
+}
+
+.column tr[id]:target > :last-child:not(:first-child) {
+  box-shadow: 0.25rem 0 0 var(--amber);
 }
 
 /* With forced colours the fill is gone: an outline in the system's colour
@@ -260,8 +265,11 @@
 
 /* Every table of the sheet and the versions page (main.stacked) is one block
    per row below 48rem: the row's name in bold, then each cell under the name
-   of its column, read once. The head stays for screen readers. */
-@media (width < 48rem) {
+   of its column, read once. The head stays for screen readers. On paper too,
+   at any width: Chrome pushes the rows of a table it breaks across pages past
+   the table's end, over the text after it, and a row of blocks is not a table
+   it can break that way. */
+@media (width < 48rem), print {
   .stacked > table thead {
     position: absolute;
     overflow: hidden;
@@ -310,8 +318,9 @@
    42rem column, its cells hold a word or two a line and the table spills past
    the column. So it stays one block per row until then, by the same rules as
    above. A media query cannot apply to one table at one width and to every
-   table at another, so the rules are written for it once more. */
-@media (48rem <= width < 70rem) {
+   table at another, so the rules are written for it once more. On paper every
+   table is one block per row already. */
+@media screen and (48rem <= width < 70rem) {
   .stacked > table:has(thead th:nth-child(5)) thead {
     position: absolute;
     overflow: hidden;
@@ -364,10 +373,10 @@
     break-inside: avoid;
   }
 
-  /* Chrome repeats the head on each page and pushes the rows past the
-     table's end: on paper it prints once. A head left alone at the foot of a
-     page, its first row moved to the next, pushes them the same way: it goes
-     with that row. */
+  /* A lesson's table stays a table on paper. Chrome repeats the head on each
+     page and pushes the rows past the table's end: on paper it prints once. A
+     head left alone at the foot of a page, its first row moved to the next,
+     pushes them the same way: it goes with that row. */
   .column > table thead {
     display: table-row-group;
     break-after: avoid;
@@ -387,7 +396,7 @@
    where the table drew it, and a shadow below a cell is drawn under the rows,
    so the rule under the head is drawn inside its cells, in place of their
    border. Where the table is stacked the head is hidden, and a row keeps the
-   margin of a heading. On paper the head prints once, above its rows. */
+   margin of a heading. On paper the table is stacked. */
 @media screen {
   .stacked > table thead th {
     position: sticky;
@@ -407,22 +416,35 @@
    height is the head's own: one line of its text (the line-height 1.4 of
    `.column > table`, at the body's 1.125rem in globals.css), the padding
    of its cells (0.625rem above and below, `.column > table :is(th, td)`) and
-   its rule of 1px. A change to any of them changes this too. */
+   its rule of 1px. A change to any of them changes this too. The 6px more
+   are the focus ring of globals.css (an outline of 3px, 3px out), which is
+   kept out from under the head too; a row opened by its link takes them back,
+   so it still lands right under the head. */
 @media screen and (min-width: 48rem) {
   :root:has(.stacked > table) {
-    scroll-padding-top: calc(1.4 * 1.125rem + 1.25rem + 1px);
+    scroll-padding-top: calc(1.4 * 1.125rem + 1.25rem + 1px + 6px);
   }
 
+  .stacked > table tr[id] {
+    scroll-margin-top: -6px;
+  }
+}
+
+/* With forced colours a row opened by its link is marked by an outline drawn
+   4px out of it (above), which the head would cover: the row keeps the 6px. */
+@media (forced-colors: active) {
   .stacked > table tr[id] {
     scroll-margin-top: 0;
   }
 }
 
-/* In the text column, the heads of a table of four columns take two lines,
-   and the window keeps two. */
+/* In the text column some heads take two lines (the sheet's table of the
+   Workflow's timeouts, and on the versions page the table of how to see your
+   versions and, in Spanish, the one of what many tutorials say): the window
+   keeps two, for every table of the page. */
 @media screen and (48rem <= width < 70rem) {
   :root:has(.stacked > table) {
-    scroll-padding-top: calc(2 * 1.4 * 1.125rem + 1.25rem + 1px);
+    scroll-padding-top: calc(2 * 1.4 * 1.125rem + 1.25rem + 1px + 6px);
   }
 }
 

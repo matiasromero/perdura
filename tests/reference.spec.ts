@@ -532,12 +532,21 @@ test("the versions page: what was tested, what is out and what is not stable", a
       .filter({ hasText: /^Sources: the page of each release/ })
       .evaluate((p) => p.textContent),
   ).toBe("Sources: the page of each release on github.com/temporalio, and npm view @temporalio/client version time.");
+  const sourceLine = (start: RegExp) =>
+    page
+      .locator("main p[data-pagefind-ignore]")
+      .filter({ hasText: start })
+      .evaluate((p) => p.textContent);
+  expect(await sourceLine(/^Sources: CLI/)).toBe("Sources: CLI v1.11.0 · Server v1.33.0 · UI v2.61.0.");
   await expect(main.getByRole("row", { name: /^A Server you connect to/ })).toHaveText(
     /^A Server you connect to\s*temporal operator cluster system\s*The Server version \(ServerVersion\)$/,
   );
   await expect(main.locator("#then-and-now ~ table").first().locator("tbody tr")).toHaveCount(7);
   const unstableRows = main.locator("#unstable ~ table").first().locator("tbody tr");
   await expect(unstableRows).toHaveCount(14);
+  await expect(unstableRows.filter({ hasText: /^category:/ }).locator("th")).toHaveText(
+    "category: ApplicationFailureCategory.BENIGN on an ApplicationFailure",
+  );
   await expect(main.getByRole("row", { name: /^Serverless Workers on Bedrock/ })).toHaveText(
     /Pre-release\s*4\.4$/,
   );
@@ -580,6 +589,10 @@ test("the versions page: what was tested, what is out and what is not stable", a
   await expect(page.getByRole("main").getByRole("table").first().locator("tbody tr").first()).toContainText(
     "17 dic 2026",
   );
+  expect(await sourceLine(/^Fuentes: la página/)).toBe(
+    "Fuentes: la página de cada versión en github.com/temporalio, y npm view @temporalio/client version time.",
+  );
+  expect(await sourceLine(/^Fuentes: CLI/)).toBe("Fuentes: CLI v1.11.0 · Server v1.33.0 · UI v2.61.0.");
   expect(await page.locator("main #unstable ~ p[data-pagefind-ignore]").first().evaluate((p) => p.textContent)).toBe(
     `Fuentes, en docs.temporal.io: ${unstableDocs.join(" · ")}. En GitHub: interceptors-opentelemetry-v2, ApplicationFailureCategory, nexus-rpc 0.0.3 y los comandos del CLI 1.10.2.`,
   );
@@ -860,6 +873,14 @@ test("the sheet's table of five columns is one block per row until it can take t
   await expect(page.locator("#heartbeat-timeout")).toHaveCSS("box-shadow", fill);
   await page.setViewportSize({ width: 320, height: 900 });
   await expect(page.locator("#heartbeat-timeout")).toHaveCSS("box-shadow", fill);
+  // Where the row is a table row, its first and last cells draw that fill:
+  // the last cell has no padding on its right.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${sheetPath("es")}#activity-update-options`);
+  await expect(page.locator("#activity-update-options > :last-child")).toHaveCSS(
+    "box-shadow",
+    "rgb(251, 201, 82) 4px 0px 0px 0px",
+  );
 });
 
 // A search result can open a row far down the page: the head of its table
@@ -872,10 +893,38 @@ test("a row opened by its link lands under the head of its table, in view", asyn
   expect(Math.round(head.y)).toBe(0);
   // The two meet at a fraction of a pixel.
   expect(row.y).toBeGreaterThanOrEqual(head.y + head.height - 1);
+  expect(row.y).toBeLessThanOrEqual(head.y + head.height + 1);
   expect(row.y + row.height).toBeLessThanOrEqual(900);
 });
 
-// With forced colours the amber fill is gone: an outline marks the row.
+// The window keeps the top free for the head of a table and the focus ring
+// (an outline of 3px, 3px out, in globals.css), so a link that takes the focus
+// is brought out from under the head whole. In the text column, below 70rem,
+// some heads take two lines. Measured on the page, whatever the heads say:
+// the space kept is at least each stuck head and the ring.
+test("the window keeps free the height of every stuck head of a table and of the focus ring", async ({
+  page,
+}) => {
+  // Which heads take two lines depends on the language.
+  for (const path of ["es", "en"].flatMap((lang) => [sheetPath(lang), `/${lang}/reference/versions/`]))
+    for (const width of [1280, 900]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const { pad, heads } = await page.evaluate(() => ({
+        pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+        heads: [...document.querySelectorAll("main table thead")]
+          .filter((thead) => getComputedStyle(thead).position !== "absolute")
+          .flatMap((thead) => [...thead.querySelectorAll("th")])
+          .map((th) => th.getBoundingClientRect().height),
+      }));
+      expect(heads.length, `${path} at ${width}`).toBeGreaterThan(0);
+      expect(pad, `${path} at ${width}`).toBeGreaterThanOrEqual(Math.max(...heads) + 6);
+    }
+});
+
+// With forced colours the amber fill is gone: an outline marks the row. It is
+// drawn 4px out of the row, so a row opened then lands lower than right under
+// the head of its table, which would cover the outline's top edge.
 test("with forced colours, the row opened by its link has an outline", async ({ page }) => {
   const row = page.locator("#heartbeat-timeout");
   await page.goto(`${sheetPath("es")}#heartbeat-timeout`);
@@ -883,6 +932,10 @@ test("with forced colours, the row opened by its link has an outline", async ({ 
   await page.emulateMedia({ forcedColors: "active" });
   await expect(row).toHaveCSS("outline-style", "solid");
   await expect(row).toHaveCSS("outline-width", "2px");
+  await page.goto(sheetPath("es"));
+  await page.goto(`${sheetPath("es")}#heartbeat-timeout`);
+  const head = (await page.locator("table:has(#heartbeat-timeout) thead th").first().boundingBox())!;
+  expect((await row.boundingBox())!.y - 4).toBeGreaterThanOrEqual(head.y + head.height);
 });
 
 // Going back with the keyboard, the browser does not scroll to a link that is
@@ -925,14 +978,20 @@ test("going back with the keyboard, the focus is never behind the stuck head of 
 });
 
 // Chrome repeats the head of a table on each printed page and pushes the rows
-// past the table's end, over the text after it: on paper the head prints once,
-// on the page of the first row.
+// past the table's end, over the text after it: on paper a lesson's table
+// prints its head once, on the page of the first row. The tables of the
+// reference print one block per row at any width, which Chrome does not push.
 test("on paper the head of a table is printed once, above its rows", async ({ page }) => {
-  await page.goto(sheetPath("es"));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/es/learn/timeouts/explanation/");
   const head = page.getByRole("main").locator("table thead").first();
   await expect(head).toHaveCSS("display", "table-header-group");
   await expect(head).toHaveCSS("break-after", "auto");
   await page.emulateMedia({ media: "print" });
   await expect(head).toHaveCSS("display", "table-row-group");
   await expect(head).toHaveCSS("break-after", "avoid");
+  await page.goto(sheetPath("es"));
+  await expect(page.locator("#heartbeat-timeout")).toHaveCSS("display", "block");
+  await page.goto("/es/reference/versions/");
+  await expect(page.locator("main #unstable ~ table tbody tr").first()).toHaveCSS("display", "block");
 });

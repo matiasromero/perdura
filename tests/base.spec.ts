@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator } from "@playwright/test";
-import { expect, test } from "./test";
+import { expect, hrefs, test } from "./test";
 import { version } from "../package.json";
 
 const repository = "https://github.com/matiasromero/perdura";
@@ -174,6 +174,26 @@ test("switching language keeps the page, the stage and the simulator step", asyn
   );
 });
 
+// Only a page loaded in full marks the section its address points at: with a
+// section, the switch loads the page; without one, it stays a navigation in
+// the page, as the value left on window shows.
+test("switching language keeps the section of the address, marked", async ({ page }) => {
+  await page.goto("/es/reference/glossary/#heartbeat");
+  await page.getByRole("link", { name: "EN, English" }).click();
+  await expect(page).toHaveURL(/\/en\/reference\/glossary\/#heartbeat$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("#heartbeat:target")).toBeVisible();
+});
+
+test("switching language without a section does not load the page again", async ({ page }) => {
+  await page.goto("/es/reference/glossary/");
+  await page.evaluate(() => Object.assign(window, { stayed: true }));
+  await page.getByRole("link", { name: "EN, English" }).click();
+  await expect(page).toHaveURL(/\/en\/reference\/glossary\/$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect(await page.evaluate(() => "stayed" in window)).toBe(true);
+});
+
 test("the header leads to the content, the home page and the path", async ({ page }) => {
   await page.goto("/es/learn/saga/");
   const skip = page.getByRole("link", { name: "Ir al contenido" });
@@ -224,7 +244,47 @@ for (const path of ["/es/no-existe/", "/a/b/c/", ...unknown]) {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Esta página no existe" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+    // Besides the home page, the ways on: the reference and the search.
+    const [es, en] = await page.getByRole("main").getByRole("list").all();
+    await expect(es.getByRole("link")).toHaveText([
+      "Ir al inicio en español",
+      "Ver la referencia",
+      "Buscar en el sitio",
+    ]);
+    expect(await hrefs(es)).toEqual(["/es/", "/es/reference/", "/es/search/"]);
+    await expect(en.getByRole("link")).toHaveText([
+      "Go to the English home page",
+      "See the reference",
+      "Search the site",
+    ]);
+    expect(await hrefs(en)).toEqual(["/en/", "/en/reference/", "/en/search/"]);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations).toEqual([]);
   });
 }
+
+// Pagefind names the chunks of its index, its fragments, its filters and the
+// index's own file by a hash of their content, so a new index has new names
+// and a browser may keep each file for a year (next.config.ts). The entry
+// file says which index is current, and it, Pagefind's code and its wasm keep
+// their names from one release to the next: the browser asks for them again.
+test("search lets the browser keep the files named by their content, and not the entry file", async ({
+  page,
+}) => {
+  const caching: [string, string][] = [];
+  page.on("response", (response) => {
+    const { pathname } = new URL(response.url());
+    if (pathname.startsWith("/pagefind/")) caching.push([pathname, response.headers()["cache-control"] ?? ""]);
+  });
+  await page.goto("/es/search/?q=heartbeat");
+  await expect(page.getByRole("status")).toContainText("Resultados");
+  const of = (named: RegExp) => caching.filter(([path]) => named.test(path)).map(([, value]) => value);
+  for (const named of [/^\/pagefind\/fragment\//, /^\/pagefind\/index\//, /^\/pagefind\/filter\//, /\.pf_meta$/]) {
+    expect(of(named).length, `${named}`).toBeGreaterThan(0);
+    expect(new Set(of(named)), `${named}`).toEqual(new Set(["public, max-age=31536000, immutable"]));
+  }
+  for (const named of [/\/pagefind-entry\.json$/, /\/pagefind\.js$/, /\/pagefind-worker\.js$/, /\.pagefind$/]) {
+    expect(of(named).length, `${named}`).toBeGreaterThan(0);
+    for (const value of of(named)) expect(value, `${named}`).not.toContain("immutable");
+  }
+});

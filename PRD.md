@@ -315,10 +315,10 @@ Referencia al 2026-12-19: Server 1.33.0, CLI 1.11.0, UI 2.61.0 y SDK de TypeScri
 | Versionar con conjuntos de Build ID | Worker Deployments. Lo anterior sigue en Server 1.33 detrás de una opción; su eliminación está prevista para 1.34 |
 | Patching es la única forma de cambiar un Workflow | Worker Versioning es la opción recomendada por defecto |
 | Toda Activity necesita un Workflow | Existen las Standalone Activities |
-| Signal más Query para pedir y responder | Update y Update-with-Start |
+| Signal más Query para pedir y responder | Update y Update-With-Start |
 | `cronSchedule` | Schedules |
 | Docker `auto-setup` y `tctl` | `temporal server start-dev` y `temporal` |
-| Elasticsearch para buscar ejecuciones | Alcanza con MySQL o PostgreSQL |
+| Elasticsearch para buscar ejecuciones | Alcanza con MySQL, PostgreSQL o SQLite |
 
 - Cada lección muestra la versión probada y la fecha de revisión.
 - Todo lo que no es estable lleva una etiqueta: Public Preview, Pre-release o Experimental.

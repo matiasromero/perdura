@@ -97,7 +97,7 @@ Al llegar a `main`, Vercel publica el sitio y GitHub crea el tag y el release `v
 
 **Urgencia en producción:** rama `fix/…` desde `main`, con `patch`, y PR a `main`. Después, un PR de `main` a `development`.
 
-La regla de Vercel está en [vercel.json](vercel.json).
+La regla de Vercel y el comando con el que construye el sitio están en [vercel.json](vercel.json).
 
 ## Licencias
 

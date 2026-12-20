@@ -58,9 +58,14 @@ export function Header({
               aria-current={locale === lang ? "true" : undefined}
               onNavigate={(event) => {
                 // Keeps the section and the simulator step when changing language.
+                // An address with a section loads the page in full: only then
+                // does the browser mark the section it points at. The lint rule
+                // asks for the router, whose navigation is what loses the mark.
                 event.preventDefault();
                 const { search, hash } = window.location;
-                router.push(`${href}${search}${hash}`);
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                if (hash) window.location.assign(`${href}${search}${hash}`);
+                else router.push(`${href}${search}`);
               }}
             >
               {locale.toUpperCase()}

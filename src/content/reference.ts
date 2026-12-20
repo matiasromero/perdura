@@ -27,21 +27,22 @@ export const sheet = [
 
 export type SheetId = (typeof sheet)[number]["id"];
 
-// The table rows of the sheet that have an anchor, with their section. A row
-// is a search result of its own, and the glossary can point at one.
+// The table rows of the sheet that have an anchor. Each language names every
+// one (ReferenceText below), a glossary entry can point at one, and search
+// shows each as a result of its own.
 export const rows = [
-  { id: "start-to-close-timeout", section: "activity-timeouts" },
-  { id: "schedule-to-close-timeout", section: "activity-timeouts" },
-  { id: "schedule-to-start-timeout", section: "activity-timeouts" },
-  { id: "heartbeat-timeout", section: "activity-timeouts" },
-  { id: "workflow-execution-timeout", section: "workflow-timeouts" },
-  { id: "workflow-run-timeout", section: "workflow-timeouts" },
-  { id: "workflow-task-timeout", section: "workflow-timeouts" },
-  { id: "activity-pause", section: "activity-operations" },
-  { id: "activity-unpause", section: "activity-operations" },
-  { id: "activity-reset", section: "activity-operations" },
-  { id: "activity-update-options", section: "activity-operations" },
-] as const satisfies readonly { id: string; section: SheetId }[];
+  { id: "start-to-close-timeout" },
+  { id: "schedule-to-close-timeout" },
+  { id: "schedule-to-start-timeout" },
+  { id: "heartbeat-timeout" },
+  { id: "workflow-execution-timeout" },
+  { id: "workflow-run-timeout" },
+  { id: "workflow-task-timeout" },
+  { id: "activity-pause" },
+  { id: "activity-unpause" },
+  { id: "activity-reset" },
+  { id: "activity-update-options" },
+] as const satisfies readonly { id: string }[];
 
 export type RowId = (typeof rows)[number]["id"];
 
@@ -88,7 +89,7 @@ export const unstable = [
   { id: "nexus-rpc", release: "experimental", lessons: ["nexus"] },
 ] as const satisfies readonly { id: string; release: ReleaseId; lessons: readonly Slug[] }[];
 
-export type UnstableId = (typeof unstable)[number]["id"];
+type UnstableId = (typeof unstable)[number]["id"];
 
 // The texts of one language. Code is written between backticks.
 export type ReferenceText = {

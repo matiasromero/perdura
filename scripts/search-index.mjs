@@ -15,6 +15,7 @@ for (const root of roots)
     const [, path] = /^((?:es|en)(?:\/.*)?)\.html$/.exec(file.split(sep).join("/")) ?? [];
     if (path) pages.set(`/${path}/`, join(root, file));
   }
+if (!pages.size) fail([`no prerendered page under ${roots.join(", ")}`]);
 
 // Pagefind joins the text of some neighbours with nothing between them: a term
 // and its definition, the head of a row and its first cell, the caption of a
