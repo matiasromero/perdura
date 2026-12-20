@@ -1,11 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
-import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
 import { sampled } from "./sample";
-import { expect, painted, test } from "./test";
+import { expect, fits, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
 const stages = ["", "practice/", "explanation/", "recap/"];
@@ -318,6 +317,7 @@ const durable = {
         "Comprueba lo que entendiste",
         "Ejecútalo en tu máquina",
         "Para llevar",
+        "En la referencia",
         "Fuentes oficiales",
       ],
     ],
@@ -333,7 +333,13 @@ const durable = {
       ["The same workshop, in one function", "The pieces"],
       ["Kill the Worker"],
       ["Why the work goes on", "In production"],
-      ["Check what you understood", "Run it on your machine", "Takeaways", "Official sources"],
+      [
+        "Check what you understood",
+        "Run it on your machine",
+        "Takeaways",
+        "In the reference",
+        "Official sources",
+      ],
     ],
     outcome: /^After this lesson you can explain/,
     tested:
@@ -2793,54 +2799,6 @@ test("a sentence that leads into a question sits with it, and a figure has room 
     expect(afterFigure.above, `at ${width}px`).toBeGreaterThan(afterParagraph.above);
   }
 });
-
-// The parts of a page laid out on a grid that are wider than their columns. A
-// table that cannot shrink any more spills past the text without widening the
-// page, so the page's own width does not show it.
-const outsideColumns = (page: Page) =>
-  page.getByRole("main").evaluate((main) => {
-    const style = getComputedStyle(main);
-    if (style.display !== "grid") return [];
-    const tracks = style.gridTemplateColumns.split(" ").map(parseFloat);
-    const gap = parseFloat(style.columnGap) || 0;
-    const origin = main.getBoundingClientRect().left + parseFloat(style.paddingLeft);
-    const edge = (line: number) =>
-      origin + tracks.slice(0, line - 1).reduce((sum, track) => sum + track + gap, 0);
-    return [...main.children].flatMap((part) => {
-      const box = part.getBoundingClientRect();
-      if (!box.width) return [];
-      const { gridColumnStart, gridColumnEnd } = getComputedStyle(part);
-      const start = Number(gridColumnStart);
-      // A part that spans to the last line, or only one column.
-      const end = gridColumnEnd === "-1" ? tracks.length + 1 : Number(gridColumnEnd) || start + 1;
-      const outside = box.left < edge(start) - 1 || box.right > edge(end) - gap + 1;
-      return outside ? [`${part.tagName} ${Math.round(box.right - edge(end) + gap)}px`] : [];
-    });
-  });
-
-// Each page loads once at the width of a phone, and is measured again after a
-// resize to a desktop. Axe takes most of the time, and half of it goes to the
-// blank page it opens to merge the results of cross-origin frames. The site has
-// none, so legacy mode runs the same rules without that page. It goes away in
-// @axe-core/playwright 5: then, drop it.
-async function fits(page: Page, path: string) {
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto(path);
-  for (const width of [320, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
-    // On a phone, the text uses the whole width.
-    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-    if (width === 320) expect(title?.width, path).toBe(280);
-    // And nothing of a lesson, a table neither, is wider than its column.
-    if (width === 320) expect(await outsideColumns(page), path).toEqual([]);
-    const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
-    expect(violations, `${path} at ${width}px`).toEqual([]);
-  }
-}
 
 for (const path of ["/es/path/", "/en/path/"])
   test(`${path} is accessible and fits on a phone and a desktop`, ({ page }) => fits(page, path));

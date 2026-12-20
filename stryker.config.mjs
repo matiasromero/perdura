@@ -41,6 +41,8 @@ const config = {
     "!src/fonts/**",
     "!src/i18n/{es,en}.ts",
     "!src/content/{lessons,path.es,path.en}.ts",
+    "!src/content/{glossary,reference}*.ts",
+    "!src/content/versions.ts",
   ],
   // Works on a copy, so the code can be edited meanwhile.
   symlinkNodeModules: false,

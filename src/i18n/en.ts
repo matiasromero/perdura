@@ -22,6 +22,10 @@ export const en: Dictionary = {
     "There are {total} lessons in {levels} levels. Each one has four stages: idea, practice, explanation and recap.",
   seePath: "See the path",
   path: "Path",
+  // The other sections of the header, after the path.
+  nav: { reference: "Reference", search: "Search" },
+  // A page's name inside a sentence, where it is a link.
+  inSentence: { path: "path", reference: "reference" },
   pathTitle: "The path, from zero to production",
   pathCount: "{total} lessons in {levels} levels.",
   level: "Level {number}",
@@ -60,7 +64,7 @@ export const en: Dictionary = {
     // A no-break space: the number never starts a line by itself.
     reference: "lesson\u00a0{number}",
     outcome: "After this lesson you can {outcome}",
-    tested: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3.",
+    tested: "Tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
     reviewed: "Reviewed on {date}.",
     sources: "Official sources",
     report: "Report a mistake",
@@ -68,6 +72,110 @@ export const en: Dictionary = {
     next: "Next lesson: {number}, {title}",
     last: "This was the last lesson of the path.",
     backToPath: "See the full path",
+    // The recap's block of links to the reference.
+    inReference: "In the reference",
+    newTerms: "New words in this lesson",
+    sheet: "To look up while you code, in {sheet}",
+    unstable: "What it uses that is not stable yet",
+  },
+
+  referencePage: {
+    title: "Reference",
+    description:
+      "The glossary, timeouts and retries, and Temporal versions: to come back to a fact without redoing the lesson.",
+    lead: "To come back to a fact without redoing the lesson: the vocabulary, the defaults and the versions. Every fact links to the official documentation.",
+    timeouts:
+      "Which timeout to set, what happens when it fires and how an Activity is retried, with the TypeScript SDK.",
+    glossary: "{count} terms from the lessons, from {first} to {last}, each with the lesson that teaches it.",
+    versions:
+      "The code of {count} of the {total} lessons was tested with Temporal CLI {cli} (Server {server}) and the TypeScript SDK {sdk}. Latest on {date}: Server {latestServer} and CLI {latestCli}, not tested here yet.",
+    noScript: "Search needs JavaScript. Without it, you find everything from this page and the {path}.",
+    closing: "To learn a topic from the start, follow the {path}.",
+  },
+
+  glossary: {
+    title: "Glossary",
+    description: "{count} Temporal terms, each with the lesson that teaches it and its official page.",
+    lead: "{count} terms from the lessons, from {first} to {last}. Each one says which lesson teaches it and links to the official documentation.",
+    letters: "Letters",
+    terms: "Terms",
+    // The line under each name, then the line after its definition.
+    // The English page has no Spanish words.
+    spanish: "",
+    code: "In code:",
+    taught: "Taught in lesson",
+    sheet: "On the sheet:",
+    related: "Related:",
+    doc: "Official documentation",
+    toLetters: "Letters",
+  },
+
+  sheet: {
+    title: "Timeouts and retries",
+    description:
+      "Which timeout to set, what happens when it fires, the default Retry Policy and Heartbeats, with the TypeScript SDK.",
+    lead: "Which timeout to set, what happens when it fires and how an Activity is retried, with the TypeScript SDK. Every fact links to its source.",
+    tested: "The examples were tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
+    checked: "The other facts were checked against the documentation and the types of SDK {sdk}.",
+  },
+  onThisPage: "On this page",
+  // The last line of each section of the sheet and the versions page. The
+  // footer's link to the code is `source`.
+  sourceLine: {
+    docs: "Source, on docs.temporal.io:",
+    lesson: "{lesson} explains it.",
+    // The link in it: a lesson's name starts the English sentence.
+    link: "Lesson\u00a0{number}",
+  },
+  // A note in the margin, where a fact holds for one version.
+  versionNote: {
+    label: "Version.",
+    other: "Using another one?",
+    workerVersioning:
+      "With CLI {cli} this command still works, but it is deprecated and prints a warning:",
+  },
+
+  versions: {
+    title: "Versions",
+    description:
+      "Which versions the lessons were tested with, which are out today and what is not stable yet.",
+    lead: "Does a Perdura example hold for your version? What the lessons were tested with, what came out since and how to see what you use.",
+    reviewed:
+      "Reviewed on {date}. This page has no fixed review date: for the latest, see the {notes}.",
+    notes: "release notes",
+    testedCode:
+      "The code of {count} of the {total} lessons was tested with Temporal CLI {cli} and the TypeScript SDK {sdk}.",
+    untested: "Lessons {list} have no tested code.",
+    notYet:
+      "Nothing has been tested yet with Server {latestServer} or CLI {latestCli}, released on {date}.",
+  },
+
+  searchPage: {
+    title: "Search",
+    description: "Search the reference, the glossary and the lessons.",
+    label: "Search the reference and the lessons",
+    submit: "Search",
+    hint: "Search the reference, the glossary and the lessons. Try {examples}.",
+    // Three, so that every language has three.
+    examples: ["heartbeat", "retries", "Schedule-To-Close"],
+    or: "or",
+    loading: "Searching for “{q}”…",
+    results: "Results for “{q}”: {parts}.",
+    part: "{n} in {group}",
+    more: "Only the first {n}. Add a word to narrow it down.",
+    dropped: "Words not on the site, left out of the search: {words}.",
+    word: "“{word}”",
+    groups: { reference: "Reference", glossary: "Glossary", lesson: "Lessons" },
+    none: "No results for “{q}”.",
+    noneHelp: "Try fewer words, or Temporal's own name for it: the site uses Temporal's terms.",
+    glossaryLink: "See the glossary",
+    docs: "Search the Temporal documentation",
+    unavailable: "Search is not available.",
+    unavailableHelp: "The search index could not be loaded.",
+    retry: "Try again",
+    toReference: "Go to the reference",
+    noScript:
+      "Search needs JavaScript. Without it, you find everything from the {reference} and the {path}.",
   },
 
   history: {

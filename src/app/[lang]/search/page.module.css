@@ -1,0 +1,95 @@
+/* The selectors name the page, so they win over the lists and headings of the
+   column. */
+
+/* What the search found, or why it found nothing, said first. The element in
+   the selector wins over the margin the column gives a paragraph. */
+.search > p.status {
+  margin-top: 1.5rem;
+  font-weight: 600;
+}
+
+/* Empty, the status takes no room but stays in the page, so its first text is
+   a change a screen reader announces. */
+.search > p.status:empty {
+  margin: 0;
+}
+
+.search > .status + p {
+  margin-top: 0.5rem;
+}
+
+.search > .status:empty + p,
+.search > noscript > .hint {
+  margin-top: 1rem;
+}
+
+.search .hint {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+.search .hint a {
+  white-space: nowrap;
+}
+
+.search .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+}
+
+.search section > h2 {
+  margin-top: 2.5rem;
+  font-size: 1.375rem;
+}
+
+/* One result a row, between hairlines. */
+.search ol.results {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search .results > li {
+  margin: 0;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.search .results > li:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.search .results a {
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.search .where {
+  margin-top: 0.125rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.search .excerpt {
+  margin-top: 0.25rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* An identifier in an excerpt can be longer than a phone is wide. */
+.search .results :is(a, .where, .excerpt) {
+  overflow-wrap: anywhere;
+}
+
+.search mark {
+  background: var(--amber);
+  color: var(--text);
+}
+
+.search .more {
+  margin-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+}

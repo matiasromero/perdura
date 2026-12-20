@@ -185,8 +185,10 @@ test("the header leads to the content, the home page and the path", async ({ pag
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Perdura" })).toHaveAttribute("href", "/es/");
   await expect(header.getByRole("navigation", { name: "Idioma" }).getByRole("link")).toHaveCount(2);
-  const path = header.getByRole("navigation", { name: "Principal" }).getByRole("link");
-  await expect(path).not.toHaveAttribute("aria-current");
+  const path = header
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("link", { name: "Camino" });
+  await expect(path).toHaveAttribute("aria-current", "true");
   await path.click();
   await expect(page).toHaveURL(/\/es\/path\/$/);
   await expect(path).toHaveAttribute("aria-current", "page");

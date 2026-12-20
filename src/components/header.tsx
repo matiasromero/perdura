@@ -12,7 +12,7 @@ export function Header({
   languages,
 }: {
   lang: Locale;
-  t: Pick<Dictionary, "skip" | "mainNav" | "path" | "languageNav">;
+  t: Pick<Dictionary, "skip" | "mainNav" | "path" | "nav" | "languageNav">;
   languages: { locale: Locale; name: string }[];
 }) {
   const pathname = usePathname();
@@ -26,13 +26,24 @@ export function Header({
       <Link className={styles.wordmark} href={`/${lang}/`}>
         Perdura
       </Link>
-      <nav aria-label={t.mainNav}>
-        <Link
-          href={`/${lang}/path/`}
-          aria-current={pathname.endsWith("/path/") ? "page" : undefined}
-        >
-          {t.path}
-        </Link>
+      <nav aria-label={t.mainNav} className={styles.main}>
+        {/* The page of a section is the current page; any page under it, the
+            current section. A lesson is part of the path. */}
+        {[
+          { href: `/${lang}/path/`, under: `/${lang}/learn/`, text: t.path },
+          { href: `/${lang}/reference/`, under: `/${lang}/reference/`, text: t.nav.reference },
+          { href: `/${lang}/search/`, under: `/${lang}/search/`, text: t.nav.search },
+        ].map(({ href, under, text }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={
+              pathname === href ? "page" : pathname.startsWith(under) ? "true" : undefined
+            }
+          >
+            {text}
+          </Link>
+        ))}
       </nav>
       <nav aria-label={t.languageNav} className={styles.languages}>
         {languages.map(({ locale, name }) => {

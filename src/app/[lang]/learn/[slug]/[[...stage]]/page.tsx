@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { breakable } from "@/components/code";
-import { lines } from "@/components/code-block";
+import { code } from "@/components/code-block";
 import { EventHistory } from "@/components/event-history";
 import {
   chargeVersions,
@@ -15,14 +15,17 @@ import {
 import { Option, Options } from "@/components/options";
 import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
+import { Label, ReferenceBlock } from "@/components/reference";
 import { Step, Steps } from "@/components/steps";
 import { Table } from "@/components/table";
 import { Moment, Span, Timeline, Track } from "@/components/timeline";
 import { keepUnits, Paragraph } from "@/components/units";
 import type { Slug } from "@/content/lessons";
 import { lessons } from "@/content/path";
+import type { ReleaseId } from "@/content/reference";
 import { lessonPath, stages, type Stage } from "@/content/stages";
 import { pathTexts } from "@/content/texts";
+import { latest, tested as versions } from "@/content/versions";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
 import { alternates } from "@/metadata";
@@ -30,6 +33,8 @@ import { ChangeSimulator } from "@/simulator/change";
 import { CrashSimulator } from "@/simulator/crash";
 import { LostAnswerSimulator } from "@/simulator/lost-answer";
 import { repositoryUrl } from "@/site";
+// Before the lesson's own rules, which win where both set the same thing.
+import column from "@/components/column.module.css";
 import styles from "./page.module.css";
 
 type Props = PageProps<"/[lang]/learn/[slug]/[[...stage]]">;
@@ -56,11 +61,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: alternates(lang, lessonPath(slug, stage)),
   };
 }
-
-// A block has a language, and each of its lines is its own.
-const code = ({ className, children }: { className?: string; children: string }) => (
-  <code className={className}>{className ? lines(children) : breakable(children)}</code>
-);
 
 // What a lesson can use in its MDX, besides plain Markdown.
 const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanation: string) => ({
@@ -110,6 +110,15 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
     <Question t={t.question} {...props} />
   ),
   Note: ({ children }: { children: ReactNode }) => <div role="note">{keepUnits(children)}</div>,
+  // A release stage, as a link to what it means.
+  Label: ({ id }: { id: ReleaseId }) => <Label lang={lang} id={id} />,
+  // `describe-version` still works with the latest CLI, but it is deprecated.
+  DeprecatedNote: () => (
+    <div role="note">
+      {fill(t.versionNote.workerVersioning, { cli: latest.cli.version })}{" "}
+      <a href={`/${lang}/reference/versions/#what-changed`}>{t.versions.title}</a>.
+    </div>
+  ),
   // Another lesson, by its number: a link, so it cannot point at the wrong one.
   Lesson: ({ to, children }: { to: Slug; children?: ReactNode }) => (
     <Link href={`/${lang}/${lessonPath(to)}`}>
@@ -147,7 +156,17 @@ export default async function LessonPage({ params }: Props) {
   const [reviewedBefore, reviewedAfter] = t.lesson.reviewed.split("{date}");
 
   return (
-    <main id="content" className={styles.lesson} data-stage={stage}>
+    <main
+      id="content"
+      className={`${column.column} ${styles.lesson}`}
+      data-stage={stage}
+      // Search finds every stage, and tells them apart by the lesson's number
+      // and the stage: the four share their title. One key, because Pagefind
+      // reads everything after the first colon as its value.
+      data-pagefind-body=""
+      data-pagefind-filter="kind:lesson"
+      data-pagefind-meta={`lesson:${fill(t.lesson.number, { number })} · ${t.stages[stage]}`}
+    >
       <h1>{title}</h1>
       {stage === "idea" && (
         <>
@@ -179,8 +198,12 @@ export default async function LessonPage({ params }: Props) {
 
       {stage === "recap" && (
         <>
-          <h2 id="sources">{t.lesson.sources}</h2>
-          <ul>
+          <ReferenceBlock lang={lang} slug={slug} />
+          {/* Names and addresses that every recap repeats: search leaves them out. */}
+          <h2 id="sources" data-pagefind-ignore="">
+            {t.lesson.sources}
+          </h2>
+          <ul data-pagefind-ignore="">
             {sources.map((source) => (
               <li key={source}>
                 <a href={`https://docs.temporal.io/${source}`}>
@@ -189,8 +212,12 @@ export default async function LessonPage({ params }: Props) {
               </li>
             ))}
           </ul>
-          <p className={styles.tested}>
-            {tested && `${t.lesson.tested} `}
+          <p className={styles.tested} data-pagefind-ignore="">
+            {tested && (
+              <>
+                <a href={`/${lang}/reference/versions/#tested`}>{fill(t.lesson.tested, versions)}</a>{" "}
+              </>
+            )}
             {reviewedBefore}
             <span>
               {new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(

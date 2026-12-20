@@ -1,0 +1,322 @@
+/* The column of text of a lesson and of every reference page. Below 70rem one
+   42rem column; from 70rem the text lines up with the header, and a 33rem
+   margin column holds notes and the right half of wide tables. */
+.column {
+  display: grid;
+  grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, 42rem) minmax(var(--gutter), 1fr);
+  padding-block: 2.5rem 3rem;
+  /* A word longer than the line breaks only when text is very large. */
+  overflow-wrap: break-word;
+}
+
+.column > * {
+  grid-column: 2;
+}
+
+.column h1 {
+  color: var(--navy);
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+.column h2 {
+  margin-top: 3.5rem;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+  font-weight: 800;
+  line-height: 1.2;
+  scroll-margin-top: 1rem;
+}
+
+.column h3 {
+  font-family: var(--font-heading), sans-serif;
+}
+
+.column > :is(p, ul, ol, figure, pre, table, dl, [role="note"]) {
+  margin-top: 1.25rem;
+}
+
+.column :is(ul, ol) {
+  margin-bottom: 0;
+  padding-left: 1.5rem;
+}
+
+.column li + li {
+  margin-top: 0.625rem;
+}
+
+/* Code in a sentence. A glossary entry is a section, and a table of the
+   reference has code in sentences too; a lesson's table has its own rules. */
+.column > :is(p, ul, ol:not([data-wide]), [role="note"]) code,
+.column > section > :is(p, ul) code,
+.stacked > table :is(th, td, caption) code {
+  padding: 0.1em 0.25em;
+  border-radius: 3px;
+  background: var(--tint);
+  font-size: 0.9375em;
+  overflow-wrap: anywhere;
+}
+
+.column > .lead {
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.column > :is(.tested, .source, [role="note"]) {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.column > .tested {
+  margin-top: 0.75rem;
+}
+
+.column > .tested:last-child {
+  margin-top: 3rem;
+}
+
+/* The date and the link move to the next line whole, where the line is long. */
+@media (min-width: 48rem) {
+  .column > .tested > :is(span, a:last-child:not(:first-child)) {
+    white-space: nowrap;
+  }
+}
+
+.column > [role="note"] strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* A source line holds paths, which break anywhere rather than widen the page. */
+.column > .source {
+  margin-top: 1rem;
+}
+
+.column > .source a,
+.stacked > ul a[href^="https://docs"] {
+  overflow-wrap: anywhere;
+}
+
+/* A section or a row reached by its link shows where it is. */
+.column :is(h2, h3)[id]:target {
+  width: fit-content;
+  margin-inline: -0.25rem;
+  padding-inline: 0.25rem;
+  background: var(--amber);
+}
+
+.column tr[id]:target > * {
+  background: var(--amber);
+}
+
+.column > pre {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--process);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+}
+
+/* On a phone every character of a line counts. */
+@media (max-width: 52rem) {
+  .column > pre {
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
+.column > table {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.4;
+}
+
+.column > table caption {
+  padding-bottom: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  text-align: left;
+}
+
+.column > table :is(th, td) {
+  padding: 0.625rem 0.75rem 0.625rem 0;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: inherit;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.column > table tbody :is(th, td) {
+  vertical-align: baseline;
+}
+
+.column > table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.column > table thead th {
+  border-color: var(--control-border);
+  font-weight: 600;
+}
+
+/* A cell does not end in a line of one word, where it can take as many lines
+   without it. */
+.column > table :is(th, td) {
+  text-wrap: pretty;
+}
+
+.column > table tr[id] {
+  scroll-margin-top: 1rem;
+}
+
+/* A name that is all its cell says is kept whole, cut it reads as two: from
+   30rem, one of 20 characters or fewer. On a phone, only one its column has
+   room for: in a table of two columns, 16 characters or fewer below 22.5rem
+   and 20 from there; in one of three, 12 or fewer from 22.5rem, and none
+   below, where a name of 12 pushed a table past its place. A name in a
+   sentence breaks as it does anywhere, and leaves its column to the words. */
+@media (min-width: 30rem) {
+  .column > table [data-only] code > span {
+    overflow-wrap: normal;
+  }
+}
+
+@media (width < 30rem) {
+  .column > table:not(:has(td + td)) [data-only~="16"] code > span {
+    overflow-wrap: normal;
+  }
+}
+
+@media (22.5rem <= width < 30rem) {
+  .column > table [data-only~="12"] code > span,
+  .column > table:not(:has(td + td)) [data-only] code > span {
+    overflow-wrap: normal;
+  }
+}
+
+@media (min-width: 48rem) {
+  /* A row's name longer than 30em wraps anyway: the table counts it as no
+     longer, so the short phrases beside it keep their words. */
+  .column > table tbody th {
+    max-width: 30em;
+  }
+
+  /* With two columns, the other one wraps at 28em: what is left keeps a short
+     row name on one line, and a name in code stays whole. With three, no
+     floor: one as wide as Schedule-To-Close takes words from the prose beside
+     names as short as Stuck. */
+  .column > table:not(:has(td + td)) td {
+    max-width: 28em;
+  }
+
+  .column > table:not(:has(td + td)) tbody th code > span {
+    overflow-wrap: normal;
+  }
+
+  /* A row's name of one word is not broken at its hyphens: Schedule-To-Start.
+     A phone needs the room. */
+  .column > table tbody th[data-word] {
+    white-space: nowrap;
+  }
+}
+
+/* On a phone a table's columns hold a few words each: smaller type and
+   narrower gaps fit it in the column, with as many words a line as they can. */
+@media (max-width: 30rem) {
+  .column > table {
+    font-size: 1rem;
+  }
+
+  .column > table :is(th, td) {
+    padding-right: 0.5rem;
+  }
+
+  .column > table code {
+    font-size: 0.875rem;
+  }
+}
+
+/* Every table of the sheet and the versions page (main.stacked) is one block
+   per row below 48rem: the row's name in bold, then each cell under the name
+   of its column, read once. The head stays for screen readers. */
+@media (width < 48rem) {
+  .stacked > table thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .stacked > table :is(tbody, tr, th, td) {
+    display: block;
+  }
+
+  .stacked > table tr {
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .stacked > table tbody :is(th, td) {
+    padding: 0.125rem 0;
+    border: 0;
+  }
+
+  .stacked > table tbody td {
+    margin-top: 0.375rem;
+  }
+
+  .stacked > table tbody th {
+    font-weight: 700;
+  }
+
+  .stacked > table td::before {
+    content: attr(data-label) / "";
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+  }
+}
+
+/* From 48rem a code value in a cell of the reference never breaks inside a name. */
+@media (min-width: 48rem) {
+  .stacked > table td code {
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 70rem) {
+  /* Room for notes, so the text lines up with the header and the simulator. */
+  .column {
+    grid-template-columns:
+      minmax(var(--gutter), 1fr) minmax(0, 42rem) minmax(0, 33rem)
+      minmax(var(--gutter), 1fr);
+  }
+
+  .column h1 {
+    grid-column: 2 / 4;
+  }
+
+  /* Wide enough for the longest line of code. */
+  .column > :is(figure, pre) {
+    margin-right: -5.5rem;
+  }
+
+  /* Notes sit in the margin and take no room in the text column. */
+  .column > [role="note"] {
+    grid-column: 3;
+    position: relative;
+    top: 1.25rem;
+    height: 0;
+    margin: 0 0 0 7rem;
+  }
+
+  /* A table of four columns or more, or one marked data-wide because a
+     command in it is long, takes the margin too. */
+  .stacked > table:is([data-wide], :has(thead th:nth-child(4))) {
+    grid-column: 2 / 4;
+  }
+}

@@ -179,7 +179,7 @@ Cuando el servicio deja de reintentar, el Workflow recibe un `ActivityFailure` c
 
 <h2 id="production">En producción</h2>
 
-- **Marca como `BENIGN` los fallos esperados,** con `category` en `ApplicationFailure.create`. Se siguen reintentando, pero el Worker los registra en DEBUG y no suman a las métricas de fallos.
+- **Marca como `BENIGN` <Label id="experimental" /> los fallos esperados,** con `category` en `ApplicationFailure.create`. Se siguen reintentando, pero el Worker los registra en DEBUG, no suman a las métricas de fallos y no marca el estado de OpenTelemetry como ERROR.
 - **Si el proveedor dice cuándo volver, úsalo.** Ante un 429 con `Retry-After`, lanza el fallo con `nextRetryDelay`. Con `'30 seconds'`, el intento 2 empezó a los 30 s; después siguió la política.
 - **Alerta por número de intentos,** con una métrica cuando `activityInfo().attempt` pasa de 5. Con los fallos `BENIGN`, solo esta alerta ve un proveedor caído.
 - **Si el proveedor va a estar caído horas, pausa la Activity** de cada reparación con `temporal activity pause` (Public Preview, <Lesson to="recover-from-a-bad-deploy" />): no se reintenta hasta `unpause`. Si `scheduleToCloseTimeout` vence durante la pausa, el Workflow solo se entera con `unpause`, cuando la Activity falla.

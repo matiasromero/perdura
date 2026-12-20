@@ -350,6 +350,8 @@ export function Simulator<Choice extends string, F extends Frame>({
     <div
       className={styles.simulator}
       data-wide=""
+      // Its texts are steps and buttons, not what the lesson says: search leaves them out.
+      data-pagefind-ignore=""
       ref={root}
       data-kind={kind}
       data-scenario={scenario.param}
