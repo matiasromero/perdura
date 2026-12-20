@@ -1,0 +1,68 @@
+/* The selectors name the page, so they win over the lists of the column. */
+.reference > noscript > .hint {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+/* One row per page of the reference, between hairlines. */
+.reference > ul.rows {
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reference .rows > li {
+  margin: 0;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.reference .rows > li:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.reference .rows h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+.reference .rows p {
+  margin-top: 0.375rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* What was tested is a fact to read, not a description. */
+.reference .rows p.facts {
+  color: var(--text);
+}
+
+/* The sections of a page, as links that wrap one after the other. */
+.reference ul.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.625rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.reference .inline > li {
+  margin: 0;
+}
+
+.reference .inline a {
+  display: inline-block;
+  padding-block: 0.125rem;
+}
+
+.reference > .closing {
+  margin-top: 2rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+}

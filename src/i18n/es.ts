@@ -20,6 +20,10 @@ export const es = {
     "Son {total} lecciones en {levels} niveles. Cada una tiene cuatro etapas: idea, práctica, explicación y repaso.",
   seePath: "Ver el camino",
   path: "Camino",
+  // The other sections of the header, after the path.
+  nav: { reference: "Referencia", search: "Buscar" },
+  // A page's name inside a sentence, where it is a link.
+  inSentence: { path: "camino", reference: "referencia" },
   pathTitle: "El camino, de cero a producción",
   pathCount: "{total} lecciones en {levels} niveles.",
   level: "Nivel {number}",
@@ -58,7 +62,7 @@ export const es = {
     // A no-break space: the number never starts a line by itself.
     reference: "lección\u00a0{number}",
     outcome: "Al terminar podrás {outcome}",
-    tested: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3.",
+    tested: "Probado con el SDK de TypeScript {sdk} y Temporal Server {server}.",
     reviewed: "Revisado el {date}.",
     sources: "Fuentes oficiales",
     report: "Reportar un error",
@@ -66,6 +70,120 @@ export const es = {
     next: "Siguiente lección: {number}, {title}",
     last: "Esta fue la última lección del camino.",
     backToPath: "Ver el camino completo",
+    // The recap's block of links to the reference.
+    inReference: "En la referencia",
+    newTerms: "Términos nuevos en esta lección",
+    sheet: "Para consultar mientras programas, en {sheet}",
+    unstable: "Lo que usa y todavía no es estable",
+  },
+
+  referencePage: {
+    title: "Referencia",
+    description:
+      "El glosario, los timeouts y reintentos, y las versiones de Temporal: para volver a un dato sin repetir la lección.",
+    lead: "Para volver a un dato sin repetir la lección: el vocabulario, los valores por defecto y las versiones. Cada dato enlaza a la documentación oficial.",
+    timeouts:
+      "Qué timeout poner, qué pasa al vencer y cómo se reintenta una Activity, con el SDK de TypeScript.",
+    glossary:
+      "{count} términos de las lecciones, de {first} a {last}, con la lección que los enseña y, casi siempre, cómo se dicen en español.",
+    versions:
+      "El código de {count} de las {total} lecciones se probó con el CLI de Temporal {cli} (Server {server}) y el SDK de TypeScript {sdk}. Lo más reciente al {date}: Server {latestServer} y CLI {latestCli}, todavía sin probar aquí.",
+    noScript:
+      "La búsqueda necesita JavaScript. Sin él, encuentras todo desde esta página y el {path}.",
+    closing: "Para aprender un tema desde el principio, sigue el {path}.",
+  },
+
+  glossary: {
+    title: "Glosario",
+    description:
+      "{count} términos de Temporal, cada uno con la lección que lo enseña y su página oficial.",
+    lead: "{count} términos de las lecciones, de {first} a {last}. El nombre queda en inglés, como en el código y la documentación. Debajo, cuando hace falta, cómo se dice en español; al final, la lección que lo enseña.",
+    letters: "Letras",
+    terms: "Términos",
+    // The line under each name, then the line after its definition.
+    spanish: "En español:",
+    code: "En el código:",
+    taught: "Se aprende en la lección",
+    sheet: "En Timeouts y reintentos:",
+    related: "Relacionados:",
+    doc: "Documentación oficial",
+    toLetters: "Letras",
+  },
+
+  sheet: {
+    title: "Timeouts y reintentos",
+    description:
+      "Qué timeout poner, qué pasa al vencer, la Retry Policy por defecto y los Heartbeats, con el SDK de TypeScript.",
+    lead: "Qué timeout poner, qué pasa al vencer y cómo se reintenta una Activity, con el SDK de TypeScript. Cada dato enlaza a su fuente.",
+    tested: "Los ejemplos se probaron con el SDK de TypeScript {sdk} y Temporal Server {server}.",
+    checked: "Los demás datos se comprobaron en la documentación y en los tipos del SDK {sdk}.",
+  },
+  onThisPage: "En esta página",
+  // The last line of each section of the sheet and the versions page. The
+  // footer's link to the code is `source`.
+  sourceLine: {
+    docs: "Fuente, en docs.temporal.io:",
+    // When the line names more than one page.
+    docsMany: "Fuentes, en docs.temporal.io:",
+    lesson: "Lo explica la {lesson}.",
+    // The link in it: a lesson's name starts the English sentence.
+    link: "lección\u00a0{number}",
+  },
+  // A note in the margin, where a fact holds for one version.
+  versionNote: {
+    label: "Versión.",
+    other: "¿Usas otra?",
+    workerVersioning:
+      "Con el CLI {cli}, {command} sigue funcionando, pero ya no se recomienda e imprime un aviso. Su reemplazo está en {versions}.",
+  },
+
+  versions: {
+    title: "Versiones",
+    description:
+      "Con qué versiones se probaron las lecciones, cuáles hay hoy y qué todavía no es estable.",
+    lead: "¿Un ejemplo de Perdura vale para tu versión? Con qué se probaron las lecciones, qué salió después y cómo ver lo que usas tú.",
+    reviewed:
+      "Revisado el {date}. Esta página no tiene fecha fija de revisión: para lo más reciente, mira las {notes}.",
+    notes: "notas de versión",
+    testedCode:
+      "El código de {count} de las {total} lecciones se probó con el CLI de Temporal {cli} y el SDK de TypeScript {sdk}.",
+    untested: "Las lecciones {list} no tienen código probado.",
+    notYet:
+      "Nada se probó todavía con Server {latestServer} ni con CLI {latestCli}, publicados el {date}.",
+  },
+
+  searchPage: {
+    title: "Buscar",
+    description: "Busca en la referencia, el glosario y las lecciones.",
+    label: "Buscar en la referencia y las lecciones",
+    submit: "Buscar",
+    hint: "Busca en la referencia, el glosario y las lecciones. Prueba con {examples}.",
+    // Three, so that every language has three.
+    examples: ["heartbeat", "reintentos", "Schedule-To-Close"] as [string, string, string],
+    or: "o",
+    loading: "Buscando «{q}»…",
+    results: "Resultados para «{q}»: {parts}.",
+    part: "{n} en {group}",
+    more: "Solo los {n} primeros. Agrega una palabra para acotar.",
+    dropped: "Palabras que no están en el sitio y se dejaron fuera: {words}.",
+    // Each word left out, between the quotes of the language.
+    word: "«{word}»",
+    groups: { reference: "Referencia", glossary: "Glosario", lesson: "Lecciones" },
+    none: "No hay resultados para «{q}».",
+    noneHelp:
+      "Prueba con menos palabras o con el nombre en inglés: el sitio usa los términos de Temporal.",
+    glossaryLink: "Ver el glosario",
+    docs: "Buscar en la documentación de Temporal",
+    unavailable: "La búsqueda no está disponible.",
+    unavailableHelp: "No se pudo cargar el índice de búsqueda.",
+    retry: "Reintentar",
+    toReference: "Ir a la referencia",
+    // Words that say nothing in a search, left out of it: Spanish, and English,
+    // which readers mix with it. Each one is written as a key, without accents.
+    stopWords:
+      "a al algo ante antes cada como con cual cuales cuando cuanto cuantos de del desde diferencia diferencias donde durante e el en entre es esa ese eso esta este esto hace hacer hay la las le les lo los mas me mi muy no o para pero por porque que quien se si sin sirve sobre son su sus un una uno unos unas usa uso y ya about am an and are as at be been between but by can could did difference differences do does for from had has have how i if in into is it its my not of on or our should so than that the their them then there these they this to us versus vs was we what when where which who why will with would you your",
+    noScript:
+      "La búsqueda necesita JavaScript. Sin él, encuentras todo desde la {reference} y el {path}.",
   },
 
   history: {

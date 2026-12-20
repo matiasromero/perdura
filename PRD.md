@@ -2,8 +2,8 @@
 
 Sitio web independiente para aprender Temporal.io, de cero a producción, con ejemplos que se pueden romper.
 
-- **Estado:** en construcción. Las 35 lecciones están escritas; faltan la referencia, la búsqueda, las cuentas y el lanzamiento (sección 12)
-- **Fecha:** 2026-12-18
+- **Estado:** en construcción. Las 35 lecciones, la referencia y la búsqueda están hechas; faltan las cuentas y el lanzamiento (sección 12)
+- **Fecha:** 2026-12-20
 - **Detalle y fuentes:** [docs/research/](docs/research/). Si un informe contradice este documento, vale este documento. En particular, el informe de UX recomendaba Astro y rechazaba las cuentas; las dos cosas cambiaron después.
 
 ## 1. Resumen
@@ -108,12 +108,12 @@ Se siguen en orden: ninguna depende de una lección posterior. "Qué muestra" no
 
 | Tema | Dónde |
 |---|---|
-| Conceptos | Niveles 0 y 1, y el nivel 3 para esperas y mensajes. El glosario está pendiente |
+| Conceptos | Niveles 0 y 1, y el nivel 3 para esperas y mensajes. El glosario está en la referencia |
 | Separación de responsabilidades | 0.3 y 1.2; 5.1 y 5.2 (aplicación y plataforma); 6.1 y 6.2 (equipos) |
 | Resiliencia | Nivel 2 completo y 4.5 |
 | Telemetría | 5.3 (alertas), 5.4 (logs, trazas, búsqueda) y 5.5 (cuellos de botella) |
 | Producción | Bloque "En producción" de cada lección donde aplique, y los niveles 4 y 5 |
-| Diferencias entre versiones | 4.4 (Worker Versioning) y la sección 9. La página de versiones está pendiente |
+| Diferencias entre versiones | 4.4 (Worker Versioning), la sección 9 y la página de versiones de la referencia |
 
 ### Caminos por rol
 
@@ -149,7 +149,7 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 | **Ejemplos ejecutables** en el mismo repositorio | Pasar de leer a programar |
 | **Reportar un error**, con un issue prellenado | Corregir contenido |
 
-**Hecho hasta hoy:** el camino, las 35 lecciones, el simulador con sus tres escenarios, las preguntas y los ejemplos. Lo demás está pendiente (sección 12).
+**Hecho hasta hoy:** el camino, las 35 lecciones, el simulador con sus tres escenarios, las preguntas, los ejemplos, el glosario, la búsqueda, la hoja de timeouts y retries y la página de versiones. Lo demás está pendiente (sección 12).
 
 ### Simulador
 
@@ -212,13 +212,14 @@ Hoy no hay ninguna: las 35 están escritas. Una lección nueva se publica comple
 /{lang}/reference/glossary/
 /{lang}/reference/timeouts-and-retries/
 /{lang}/reference/versions/
+/{lang}/search/                        búsqueda en la referencia y las lecciones
 /{lang}/account/                       progreso, cerrar sesión, borrar cuenta
 /{lang}/about/                         autoría, independencia y mantenimiento
 /{lang}/privacy/
 ```
 
-- **Hoy existen** la portada, el camino y las lecciones. La referencia, la cuenta, la página de autoría y la de privacidad llegan con sus fases.
-- **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar. Hoy, Camino y ES / EN.
+- **Hoy existen** la portada, el camino, las lecciones, la referencia y la búsqueda. La cuenta, la página de autoría y la de privacidad llegan con sus fases.
+- **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar. Hoy, todo menos Entrar.
 - **Idiomas:** el slug es el mismo en inglés para los dos. Cambiar de idioma conserva la lección, la etapa y el paso del simulador. Solo `/` redirige. Cada página declara su par con `hreflang`.
 - **Traducciones:** una lección lista existe en los dos idiomas o el build falla.
 
@@ -281,7 +282,7 @@ Hoy no hay ninguna: las 35 están escritas. Una lección nueva se publica comple
 | Login | Better Auth, solo con Google | Usuarios y progreso quedan en nuestra base, sin otro proveedor |
 | Base de datos | Neon Postgres, desde Vercel Marketplace | Postgres administrado y conectado a Vercel |
 | Acceso a datos | Drizzle | Esquema y migraciones en TypeScript |
-| Búsqueda | Pagefind | Índice estático por idioma. Hay que validar temprano su integración con Next.js |
+| Búsqueda | Pagefind | Índice estático por idioma. Cada build lo arma con las páginas que acaba de generar |
 | Hosting | Vercel | Solo `main` publica. Las demás ramas no generan builds |
 
 - **Las lecciones se generan como páginas estáticas.** Solo el login y el progreso usan servidor. El estado de la cuenta se carga aparte y no demora la lectura.
@@ -296,7 +297,7 @@ Hoy no hay ninguna: las 35 están escritas. Una lección nueva se publica comple
 ```
 app/[lang]/              páginas
 app/api/auth/            login
-src/content/             camino, lecciones en MDX y, más adelante, glosario
+src/content/             camino, lecciones en MDX, glosario y datos de la referencia
 src/content/histories/   historiales grabados que muestran las lecciones
 src/simulator/           modelo puro, textos por idioma, historiales grabados
 src/db/                  esquema y migraciones
@@ -307,17 +308,17 @@ docs/research/           informes que respaldan este PRD
 
 ## 9. Versiones de Temporal
 
-Referencia al 2026-12-16: Server 1.32.3, CLI 1.10.2, UI 2.60.1 y SDK de TypeScript 1.28.0.
+Referencia al 2026-12-19: Server 1.33.0, CLI 1.11.0, UI 2.61.0 y SDK de TypeScript 1.28.0. Los ejemplos se probaron con CLI 1.10.2, Server 1.32.3 y el SDK 1.28.0; el detalle está en la página de versiones.
 
 | Muchos tutoriales dicen | Hoy |
 |---|---|
-| Versionar con conjuntos de Build ID | Worker Deployments. Lo anterior se elimina en Server 1.33 |
+| Versionar con conjuntos de Build ID | Worker Deployments. Lo anterior sigue en Server 1.33 detrás de una opción; su eliminación está prevista para 1.34 |
 | Patching es la única forma de cambiar un Workflow | Worker Versioning es la opción recomendada por defecto |
 | Toda Activity necesita un Workflow | Existen las Standalone Activities |
-| Signal más Query para pedir y responder | Update y Update-with-Start |
+| Signal más Query para pedir y responder | Update y Update-With-Start |
 | `cronSchedule` | Schedules |
 | Docker `auto-setup` y `tctl` | `temporal server start-dev` y `temporal` |
-| Elasticsearch para buscar ejecuciones | Alcanza con MySQL o PostgreSQL |
+| Elasticsearch para buscar ejecuciones | Alcanza con MySQL, PostgreSQL o SQLite |
 
 - Cada lección muestra la versión probada y la fecha de revisión.
 - Todo lo que no es estable lleva una etiqueta: Public Preview, Pre-release o Experimental.
@@ -365,9 +366,9 @@ Se usa Vercel Web Analytics, sin cookies de terceros. El plan gratuito no mide e
 
 La fase 2 va antes que las cuentas y el contenido porque valida lo más incierto: si el simulador enseña.
 
-**Al 2026-12-18:** están hechas las fases 1 y 2 y, de la 4, las 35 lecciones con sus ejemplos y los simuladores C y D: el contenido se adelantó a las cuentas. Faltan la referencia y la búsqueda (fase 4), la fase 3 y la fase 5.
+**Al 2026-12-20:** están hechas las fases 1 y 2 y la 4 entera: las 35 lecciones con sus ejemplos, los simuladores C y D, la referencia y la búsqueda. El contenido se adelantó a las cuentas. Faltan la fase 3 y la fase 5.
 
-**Siguientes entregas:** referencia y búsqueda → cuentas → revisión con cinco personas y lanzamiento.
+**Siguientes entregas:** cuentas → revisión con cinco personas y lanzamiento.
 
 ## 13. Riesgos
 

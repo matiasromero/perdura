@@ -28,6 +28,20 @@ const nextConfig: NextConfig = {
       { source: "/", destination: "/en/", permanent: false },
     ];
   },
+  // Pagefind names these files by a hash of their content: a new index has new
+  // names, so a browser can keep each one for a year. pagefind-entry.json,
+  // pagefind.js, its worker and the wasm files keep their names from one
+  // release to the next, and keep the default of public/: asked again each time.
+  async headers() {
+    const immutable = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
+    return [
+      ...["index", "fragment", "filter"].map((kind) => ({
+        source: `/pagefind/${kind}/:file([a-z]+_[0-9a-f]+\\.pf_${kind})`,
+        headers: immutable,
+      })),
+      { source: "/pagefind/:file(pagefind\\.[a-z]+_[0-9a-f]+\\.pf_meta)", headers: immutable },
+    ];
+  },
 };
 
 export default createMDX()(nextConfig);

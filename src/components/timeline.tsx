@@ -75,8 +75,9 @@ export function Timeline({
       style={{ "--end": end, "--unit": JSON.stringify(unit) } as CSSProperties}
     >
       <figcaption>{withCode(title)}</figcaption>
-      {/* Each span says its kind to a screen reader by itself. */}
-      <ul className={styles.legend} aria-hidden="true">
+      {/* Each span says its kind to a screen reader by itself. Search skips
+          the legend and the axis too: they repeat on every timeline. */}
+      <ul className={styles.legend} aria-hidden="true" data-pagefind-ignore="">
         {kinds.map((kind) => (
           <li key={kind} data-as={kind}>
             <Icon kind={kind} />
@@ -88,6 +89,7 @@ export function Timeline({
         <div
           className={styles.axis}
           aria-hidden="true"
+          data-pagefind-ignore=""
           style={{ "--ticks": ticks.length } as CSSProperties}
         >
           {ticks.map((tick, index) => (

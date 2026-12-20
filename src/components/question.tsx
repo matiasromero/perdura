@@ -43,14 +43,15 @@ export function Question({
       <div aria-live="polite">
         <div className={styles.answer}>
           {/* The marks of the timeline for finished and failed. The words
-              already say it to a screen reader. */}
-          <strong className={styles.right}>
+              already say it to a screen reader. Search leaves the verdicts
+              out: every question has both. */}
+          <strong className={styles.right} data-pagefind-ignore="">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               {shapes.done}
             </svg>
             {t.right}
           </strong>
-          <strong className={styles.wrong}>
+          <strong className={styles.wrong} data-pagefind-ignore="">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               {shapes.failed}
             </svg>

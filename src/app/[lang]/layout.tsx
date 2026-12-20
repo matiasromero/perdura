@@ -32,13 +32,13 @@ export default async function RootLayout({
   params,
 }: LayoutProps<"/[lang]">) {
   const lang = (await params).lang as Locale;
-  const { skip, mainNav, path, languageNav } = dictionaries[lang];
+  const { skip, mainNav, path, nav, languageNav } = dictionaries[lang];
   return (
     <html lang={lang} className={fontVariables}>
       <body>
         <Header
           lang={lang}
-          t={{ skip, mainNav, path, languageNav }}
+          t={{ skip, mainNav, path, nav, languageNav }}
           languages={locales.map((locale) => ({
             locale,
             name: dictionaries[locale].languageName,

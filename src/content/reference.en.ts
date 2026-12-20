@@ -1,0 +1,53 @@
+import type { ReferenceText } from "./reference";
+
+export const referenceEn: ReferenceText = {
+  sections: {
+    "which-timeout": "Which timeout do I set on an Activity?",
+    "activity-timeouts": "The four Activity timeouts",
+    "retry-policy": "The default Retry Policy: what is retried if I set nothing?",
+    "non-retryable": "How do I stop retries?",
+    heartbeat: "What does a Heartbeat do, and how often is it sent?",
+    "workflow-gets": "What does the Workflow get when an Activity fails?",
+    "still-running": "Does a timeout stop my function?",
+    "where-retries-show": "Where do I see the retries?",
+    "workflow-timeouts": "Do I set a timeout on the Workflow?",
+    "activity-operations": "Can I change retries without deploying?",
+    "local-activities": "What changes for a Local Activity?",
+    limits: "Which limits apply to retries?",
+  },
+  rows: {
+    "start-to-close-timeout": "Start-To-Close Timeout",
+    "schedule-to-close-timeout": "Schedule-To-Close Timeout",
+    "schedule-to-start-timeout": "Schedule-To-Start Timeout",
+    "heartbeat-timeout": "Heartbeat Timeout",
+    "workflow-execution-timeout": "Workflow Execution Timeout",
+    "workflow-run-timeout": "Workflow Run Timeout",
+    "workflow-task-timeout": "Workflow Task Timeout",
+    "activity-pause": "Pause",
+    "activity-unpause": "Unpause",
+    "activity-reset": "Reset",
+    "activity-update-options": "Update options",
+  },
+  unstable: {
+    "activity-operations": {
+      name: "Pause, unpause, reset and update the options of an Activity",
+      note: "the CLI marks it Experimental",
+    },
+    "workflow-pause": { name: "Pause an execution (Workflow Pause)" },
+    "serverless-workers": { name: "Serverless Workers on AWS Lambda and Cloud Run" },
+    "serverless-workers-agentcore-modal": { name: "Serverless Workers on Bedrock AgentCore and Modal" },
+    "upgrade-on-continue-as-new": { name: "Upgrade on Continue-As-New" },
+    "external-storage": { name: "External Storage" },
+    "temporal-proxy": { name: "Temporal Proxy" },
+    "cloud-migration": { name: "Automatic migration to Temporal Cloud" },
+    "opentelemetry-v2": {
+      name: "`@temporalio/interceptors-opentelemetry-v2`",
+      note: "its histories are not compatible with v1 ones",
+    },
+    archival: { name: "Archival on your own server" },
+    "multi-cluster-replication": { name: "Multi-Cluster Replication on your own server" },
+    "list-matching-times": { name: "`temporal schedule list-matching-times`" },
+    benign: { name: "`category: ApplicationFailureCategory.BENIGN` on an `ApplicationFailure`" },
+    "nexus-rpc": { name: "`service`, `operation` and `serviceHandler` of `nexus-rpc` 0.0.3" },
+  },
+};
