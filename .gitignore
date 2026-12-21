@@ -1,5 +1,7 @@
 node_modules/
 .next/
+# The search index, made by each build.
+public/pagefind/
 .vercel/
 .env*
 !.env.example

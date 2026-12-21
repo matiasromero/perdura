@@ -1,0 +1,53 @@
+import type { ReferenceText } from "./reference";
+
+export const referenceEs: ReferenceText = {
+  sections: {
+    "which-timeout": "¿Qué timeout le pongo a una Activity?",
+    "activity-timeouts": "Los cuatro timeouts de una Activity",
+    "retry-policy": "La Retry Policy por defecto: ¿qué se reintenta si no configuro nada?",
+    "non-retryable": "¿Cómo corto los reintentos?",
+    heartbeat: "¿Qué hace un Heartbeat y cada cuánto se envía?",
+    "workflow-gets": "¿Qué recibe el Workflow cuando una Activity falla?",
+    "still-running": "¿Un timeout detiene mi función?",
+    "where-retries-show": "¿Dónde veo los reintentos?",
+    "workflow-timeouts": "¿Le pongo un timeout al Workflow?",
+    "activity-operations": "¿Puedo cambiar los reintentos sin desplegar?",
+    "local-activities": "¿Qué cambia en una Local Activity?",
+    limits: "¿Qué límites afectan a los reintentos?",
+  },
+  rows: {
+    "start-to-close-timeout": "Start-To-Close Timeout",
+    "schedule-to-close-timeout": "Schedule-To-Close Timeout",
+    "schedule-to-start-timeout": "Schedule-To-Start Timeout",
+    "heartbeat-timeout": "Heartbeat Timeout",
+    "workflow-execution-timeout": "Workflow Execution Timeout",
+    "workflow-run-timeout": "Workflow Run Timeout",
+    "workflow-task-timeout": "Workflow Task Timeout",
+    "activity-pause": "Pausar",
+    "activity-unpause": "Reanudar",
+    "activity-reset": "Reiniciar",
+    "activity-update-options": "Cambiar opciones",
+  },
+  unstable: {
+    "activity-operations": {
+      name: "Pausar, reanudar, reiniciar y cambiar opciones de una Activity",
+      note: "el CLI lo marca Experimental",
+    },
+    "workflow-pause": { name: "Pausar una ejecución (Workflow Pause)" },
+    "serverless-workers": { name: "Serverless Workers en AWS Lambda y Cloud Run" },
+    "serverless-workers-agentcore-modal": { name: "Serverless Workers en Bedrock AgentCore y Modal" },
+    "upgrade-on-continue-as-new": { name: "Upgrade on Continue-As-New" },
+    "external-storage": { name: "External Storage" },
+    "temporal-proxy": { name: "Temporal Proxy" },
+    "cloud-migration": { name: "Migración automática a Temporal Cloud" },
+    "opentelemetry-v2": {
+      name: "`@temporalio/interceptors-opentelemetry-v2`",
+      note: "sus historiales no son compatibles con los de v1",
+    },
+    archival: { name: "Archival en tu propio servidor" },
+    "multi-cluster-replication": { name: "Multi-Cluster Replication en tu propio servidor" },
+    "list-matching-times": { name: "`temporal schedule list-matching-times`" },
+    benign: { name: "`category: ApplicationFailureCategory.BENIGN` en un `ApplicationFailure`" },
+    "nexus-rpc": { name: "`service`, `operation` y `serviceHandler` de `nexus-rpc` 0.0.3" },
+  },
+};

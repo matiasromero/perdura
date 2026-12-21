@@ -1,42 +1,15 @@
-/* One column of text. The simulator crosses the whole page. */
-.lesson {
-  display: grid;
-  grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, 42rem) minmax(var(--gutter), 1fr);
-  padding-block: 2.5rem 3rem;
-}
+/* The column, its text and its tables are in column.module.css, which the
+   reference pages share. These rules are a lesson's own. */
 
 /* This colour means "your turn". */
 .lesson[data-stage="practice"] {
   background: var(--tint);
 }
 
-.lesson > * {
-  grid-column: 2;
-}
-
+/* The simulator crosses the whole page. */
 .lesson > :global([data-wide]) {
   grid-column: 1 / -1;
   margin-top: 1.75rem;
-}
-
-.lesson h1 {
-  color: var(--navy);
-  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
-}
-
-.lesson h2 {
-  margin-top: 3.5rem;
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
-  font-weight: 800;
-  line-height: 1.2;
-  scroll-margin-top: 1rem;
-}
-
-.lesson > :is(p, ul, ol, figure, pre, table, [role="note"]) {
-  margin-top: 1.25rem;
 }
 
 /* A question belongs to what is above it. */
@@ -60,23 +33,6 @@
   margin-bottom: 0.75rem;
 }
 
-.lesson :is(ul, ol) {
-  margin-bottom: 0;
-  padding-left: 1.5rem;
-}
-
-.lesson li + li {
-  margin-top: 0.625rem;
-}
-
-.lesson > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
-  padding: 0.1em 0.25em;
-  border-radius: 3px;
-  background: var(--tint);
-  font-size: 0.9375em;
-  overflow-wrap: anywhere;
-}
-
 .lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
   background: var(--process);
 }
@@ -93,69 +49,6 @@
 .lesson > .outcome {
   font-size: 1.25rem;
   line-height: 1.5;
-}
-
-.lesson > [role="note"] {
-  color: var(--text-secondary);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.lesson > pre {
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
-  background: var(--process);
-  font-size: 0.9375rem;
-  line-height: 1.75;
-}
-
-/* On a phone every character of a line counts. */
-@media (max-width: 52rem) {
-  .lesson > pre {
-    padding-inline: 0.75rem;
-    font-size: 0.875rem;
-  }
-}
-
-.lesson > table {
-  width: 100%;
-  border-collapse: collapse;
-  line-height: 1.4;
-}
-
-.lesson > table caption {
-  padding-bottom: 0.5rem;
-  color: var(--text-secondary);
-  font-size: 1rem;
-  text-align: left;
-}
-
-.lesson > table :is(th, td) {
-  padding: 0.625rem 0.75rem 0.625rem 0;
-  border-bottom: 1px solid var(--hairline);
-  font-weight: inherit;
-  text-align: left;
-  vertical-align: bottom;
-}
-
-.lesson > table tbody :is(th, td) {
-  vertical-align: baseline;
-}
-
-.lesson > table :is(th, td):last-child {
-  padding-right: 0;
-}
-
-.lesson > table thead th {
-  border-color: var(--control-border);
-  font-weight: 600;
-}
-
-/* A cell does not end in a line of one word, where it can take as many lines
-   without it. */
-.lesson > table :is(th, td) {
-  text-wrap: pretty;
 }
 
 /* Once inside the lesson, its title only says where you are. */
@@ -217,8 +110,9 @@
   font-size: 1rem;
 }
 
-/* The date and the link move to the next line whole. */
-.lesson > .tested > :is(span, a) {
+/* The date and the link to report a mistake move to the next line whole. The
+   sentence of the versions is a link too, and wraps as words do. */
+.lesson > .tested > :is(span, a:last-child) {
   white-space: nowrap;
 }
 
@@ -246,6 +140,9 @@
   line-height: 1.4;
   text-decoration: none;
   text-wrap: balance;
+  /* With very large text a long title breaks, and the button stays on the page. */
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .following .forward:hover {
@@ -275,72 +172,7 @@
   }
 }
 
-/* A name that is all its cell says is kept whole, cut it reads as two: from
-   30rem, one of 20 characters or fewer. On a phone, only one its column has
-   room for: in a table of two columns, 16 characters or fewer below 22.5rem
-   and 20 from there; in one of three, 12 or fewer from 22.5rem, and none
-   below, where a name of 12 pushed a table past its place. A name in a
-   sentence breaks as it does anywhere, and leaves its column to the words. */
-@media (min-width: 30rem) {
-  .lesson > table [data-only] code > span {
-    overflow-wrap: normal;
-  }
-}
-
-@media (width < 30rem) {
-  .lesson > table:not(:has(td + td)) [data-only~="16"] code > span {
-    overflow-wrap: normal;
-  }
-}
-
-@media (22.5rem <= width < 30rem) {
-  .lesson > table [data-only~="12"] code > span,
-  .lesson > table:not(:has(td + td)) [data-only] code > span {
-    overflow-wrap: normal;
-  }
-}
-
-@media (min-width: 48rem) {
-  /* A row's name longer than 30em wraps anyway: the table counts it as no
-     longer, so the short phrases beside it keep their words. */
-  .lesson > table tbody th {
-    max-width: 30em;
-  }
-
-  /* With two columns, the other one wraps at 28em: what is left keeps a short
-     row name on one line, and a name in code stays whole. With three, no
-     floor: one as wide as Schedule-To-Close takes words from the prose beside
-     names as short as Stuck. */
-  .lesson > table:not(:has(td + td)) td {
-    max-width: 28em;
-  }
-
-  .lesson > table:not(:has(td + td)) tbody th code > span {
-    overflow-wrap: normal;
-  }
-
-  /* A row's name of one word is not broken at its hyphens: Schedule-To-Start.
-     A phone needs the room. */
-  .lesson > table tbody th[data-word] {
-    white-space: nowrap;
-  }
-}
-
-/* On a phone a table's columns hold a few words each: smaller type and
-   narrower gaps fit it in the column, with as many words a line as they can. */
 @media (max-width: 30rem) {
-  .lesson > table {
-    font-size: 1rem;
-  }
-
-  .lesson > table :is(th, td) {
-    padding-right: 0.5rem;
-  }
-
-  .lesson > table code {
-    font-size: 0.875rem;
-  }
-
   /* The two ways back of a recap, side by side where both fit. */
   .lesson[data-stage="recap"] .following .back {
     column-gap: 1.25rem;
@@ -351,32 +183,5 @@
 @media (max-width: 24rem) {
   .stages ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 70rem) {
-  /* Room for notes, so the text lines up with the header and the simulator. */
-  .lesson {
-    grid-template-columns:
-      minmax(var(--gutter), 1fr) minmax(0, 42rem) minmax(0, 33rem)
-      minmax(var(--gutter), 1fr);
-  }
-
-  .lesson h1 {
-    grid-column: 2 / 4;
-  }
-
-  /* Wide enough for the longest line of code. */
-  .lesson > :is(figure, pre) {
-    margin-right: -5.5rem;
-  }
-
-  /* Notes sit in the margin and take no room in the text column. */
-  .lesson > [role="note"] {
-    grid-column: 3;
-    position: relative;
-    top: 1.25rem;
-    height: 0;
-    margin: 0 0 0 7rem;
   }
 }

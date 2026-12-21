@@ -1218,7 +1218,8 @@ test.describe(() => {
     }
 
     // Each of the five options shows its own code, and from the radios Tab goes
-    // past it: its lines fit, so it is no Tab stop. Query, chosen at first, goes
+    // past it: its lines fit, so it is no Tab stop. The next one is the link to
+    // report a mistake, at the end of the stage. Query, chosen at first, goes
     // last so that it is clicked too.
     await page.goto("/es/learn/signal-query-update/practice/");
     const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
@@ -1232,7 +1233,7 @@ test.describe(() => {
       await messages.getByRole("radio", { name, exact: true }).check();
       await expect(messages.locator("pre:visible")).toHaveText(code);
       await page.keyboard.press("Tab");
-      await expect(page.getByRole("link", { name: "Leer la explicación" })).toBeFocused();
+      await expect(page.getByRole("link", { name: "¿Viste un error?" })).toBeFocused();
     }
 
     // Choosing moves nothing. A name is wider in bold, and in the second lesson

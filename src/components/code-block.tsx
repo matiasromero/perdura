@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { fits, part, units } from "./code";
+import { breakable, fits, part, units } from "./code";
 import styles from "./code-block.module.css";
 
 // What a listing colours: some keywords, and strings in single quotes.
@@ -208,3 +208,9 @@ export const lines = (code: string) =>
         {"\n"}
       </CodeLine>
     ));
+
+// Code in the Markdown of a lesson or a reference page. A block has a
+// language, and each of its lines is its own.
+export const code = ({ className, children }: { className?: string; children: string }) => (
+  <code className={className}>{className ? lines(children) : breakable(children)}</code>
+);

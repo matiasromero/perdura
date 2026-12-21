@@ -41,13 +41,21 @@ const config = {
     "!src/fonts/**",
     "!src/i18n/{es,en}.ts",
     "!src/content/{lessons,path.es,path.en}.ts",
+    "!src/content/{glossary,reference}*.ts",
+    "!src/content/versions.ts",
+    // The tables as Drizzle reads them, which the migrations repeat, and the
+    // stand-ins the e2e suite runs on: none of it runs on the site.
+    "!src/db/schema.ts",
+    "!src/db/memory.ts",
+    "!src/auth/testing.ts",
   ],
   // Works on a copy, so the code can be edited meanwhile.
   symlinkNodeModules: false,
-  ignorePatterns: [".next", "playwright-report", "reports", "test-results"],
+  ignorePatterns: [".next", "playwright-report", "reports", "test-results", "public/pagefind"],
   // One build has every mutant. Each run turns on one of them, and pages render
-  // on request: prerendered ones would already be fixed.
-  buildCommand: "next build --experimental-build-mode compile",
+  // on request: prerendered ones would already be fixed. The search index is
+  // made first, from prerendered pages with no mutant on. See the script.
+  buildCommand: "node scripts/mutation-build.mjs",
   testRunner: "command",
   // The CI runner has 8 GB of memory, and each copy needs about one.
   concurrency: process.env.CI ? 6 : undefined,

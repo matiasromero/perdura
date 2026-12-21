@@ -19,6 +19,15 @@
   white-space: nowrap;
 }
 
+/* With very large text on a phone, a name breaks where it must. Its dot still
+   goes down with it. */
+@media (width < 24rem) {
+  .figure figcaption code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .figure figcaption span code {
   color: var(--text);
 }

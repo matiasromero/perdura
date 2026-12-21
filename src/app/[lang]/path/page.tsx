@@ -5,7 +5,8 @@ import { lessonPath } from "@/content/stages";
 import { pathTexts } from "@/content/texts";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { alternates } from "@/metadata";
+import { alternates, social } from "@/metadata";
+import { LessonState, PathSummary } from "@/progress/path";
 import styles from "./page.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/path">): Promise<Metadata> {
@@ -13,6 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/path">): P
   return {
     title: `${dictionaries[lang].pathTitle} · Perdura`,
     alternates: alternates(lang, "path/"),
+    ...social(lang, "path/"),
   };
 }
 
@@ -25,6 +27,7 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
     <main id="content" className={styles.path}>
       <h1>{t.pathTitle}</h1>
       <p>{fill(t.pathCount, { total: lessons.length, levels: path.length })}</p>
+      <PathSummary total={lessons.length} t={t.progress} />
 
       {path.map((level) => (
         <section key={level.id} className={styles.level} aria-labelledby={`level-${level.id}`}>
@@ -44,6 +47,7 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
                 <div>
                   <Link href={`/${lang}/${lessonPath(slug)}`}>{texts.lessons[slug].title}</Link>
                   <p>{texts.lessons[slug].summary}</p>
+                  <LessonState id={slug} t={t.progress} />
                 </div>
               </li>
             ))}

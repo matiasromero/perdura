@@ -2,7 +2,7 @@
 
 Sitio web para aprender [Temporal.io](https://temporal.io) de cero a producción, en español e inglés, con ejemplos en TypeScript.
 
-**Estado:** en construcción. Se pueden leer las 35 lecciones del camino y usar tres simuladores, en los dos idiomas. Faltan las cuentas, la referencia y la búsqueda.
+**Estado:** en construcción. Se pueden leer las 35 lecciones del camino, usar tres simuladores, consultar la referencia y buscar, en los dos idiomas, y marcar las lecciones completadas: en el navegador o, entrando con Google, en una cuenta.
 
 - [PRD.md](PRD.md): qué se construye y por qué
 - [PRODUCT.md](PRODUCT.md): resumen del producto para el trabajo de diseño
@@ -25,19 +25,33 @@ pnpm lint && pnpm typecheck && pnpm build && pnpm test
 
 `pnpm test` usa el build de producción. Para probar un sitio publicado: `BASE_URL=https://... pnpm test`.
 
+`pnpm build` hace dos builds de Next.js y, entre ellos, arma con [Pagefind](https://pagefind.app) el índice de búsqueda a partir de las páginas ya generadas. El índice queda en `public/pagefind/`, que no se sube a git, y el segundo build lo publica. Si el índice sale vacío o con distinta cantidad de páginas en cada idioma, el build falla. Los tests de búsqueda necesitan ese índice. Con `pnpm dev`, la búsqueda no funciona hasta correr `pnpm build` una vez, y usa el índice de ese build.
+
+### Cuentas y progreso
+
+El progreso sin cuenta vive en el `localStorage` del navegador. Con cuenta, en una base Postgres de Neon, a través de [Better Auth](https://www.better-auth.com) (solo Google) y [Drizzle](https://orm.drizzle.team). Las lecciones siguen siendo páginas estáticas: el progreso se pide aparte, desde el navegador.
+
+Las variables viven solo en Vercel y no se copian a ninguna máquina: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` y `DATABASE_URL`, que pone la integración de Neon. Google tiene registrada la dirección `/api/auth/callback/google`, sin barra final: `next.config.ts` deja las direcciones de `/api/` sin la redirección que agrega la barra.
+
+Sin variables, `pnpm dev` sirve todo el sitio y guarda el progreso en el navegador; entrar con Google no funciona y `/api/progress` responde 503. Para probar las cuentas en tu máquina, `PERDURA_E2E=1 pnpm dev`: el servidor guarda los datos en memoria con [PGlite](https://pglite.dev) y acepta una entrada de prueba en `POST /api/auth/test/sign-in` con `{ "name", "email" }`, la misma que usan los tests. Esa entrada solo existe con `PERDURA_E2E=1`, sin `DATABASE_URL` y fuera de Vercel.
+
+Las tablas están en `src/db/schema.ts`. Si cambian, `pnpm db:generate --name <qué cambia>` escribe la migración en `src/db/migrations/`, que se sube a git. Vercel la aplica al final de cada build de `main` (`scripts/migrate.mjs`, desde `vercel.json`), con la `DATABASE_URL` de ese build. Una migración ya aplicada no se repite, y cada una corre en una transacción. Sin `DATABASE_URL`, el script no hace nada.
+
+Los tests levantan el sitio con valores falsos (`tests/servers.ts`) y la base en memoria: no necesitan red ni secretos. `tests/guard.spec.ts` levanta además, sobre el mismo build, un servidor sin `PERDURA_E2E`, otro con `VERCEL=1` y otro con una `DATABASE_URL` que no responde.
+
 Solo hay dos clases de tests: e2e con Playwright, y mutation tests con Stryker, que cambian el código a propósito y comprueban que los e2e lo detecten:
 
 ```bash
 pnpm test:mutation:changed
 ```
 
-Ese comando prueba solo las líneas que cambiaron desde `origin/development`. Un archivo nuevo se prueba entero. Un archivo dentro de una carpeta con corchetes, como `src/app/[lang]/`, también: Stryker no acepta un rango de líneas en esas rutas. `pnpm test:mutation` prueba todo: hoy son 1618 mutantes. Los dos trabajan sobre una copia, así que puedes seguir editando. Cada mutante levanta el sitio en su propio puerto, a partir del 20000, y la primera pasada, sin mutante, en el 19999: si dos corridas comparten máquina, dale a una otra base con `MUTANT_PORTS`.
+Ese comando prueba solo las líneas que cambiaron desde `origin/development`. Un archivo nuevo se prueba entero. Un archivo dentro de una carpeta con corchetes, como `src/app/[lang]/`, también: Stryker no acepta un rango de líneas en esas rutas. `pnpm test:mutation` prueba todo: hoy son 2286 mutantes. Los dos trabajan sobre una copia, así que puedes seguir editando. Cada mutante levanta el sitio en su propio puerto, a partir del 20000, y la primera pasada, sin mutante, en el 19999: si dos corridas comparten máquina, dale a una otra base con `MUTANT_PORTS`.
 
 Probar por líneas deja fuera los mutantes que solo en parte caen en ellas, como el que vacía una función entera. No cuentan como detectados: no entran en el puntaje. Para la versión 0.9.0 fueron 36. Lo que sí entra debe llegar al 90 %, igual que antes.
 
 En una corrida de mutation tests, los tests que se repiten una vez por lección (que la lección es accesible y cabe en la pantalla, que su código se ve entero en cada ancho, que cada pregunta tiene una sola respuesta correcta, que el repaso dice cuándo se revisó) corren sobre una muestra de las lecciones: en el orden del camino, cada una que trae algo que ninguna anterior trae, como un componente, un simulador, código probado o sin probar, o ser la primera o la última. Un mutante cambia el código, y todas las lecciones corren el mismo código. La muestra es parte de la suite completa, con los mismos tests: lo que ella detecta, la suite completa también lo detecta, así que el puntaje puede salir más bajo que con todas las lecciones, nunca más alto. Para probar un mutante contra todas las lecciones, agrega `EVERY_LESSON=1` y elige sus líneas: `EVERY_LESSON=1 pnpm test:mutation --mutate "src/components/question.tsx:12-12"`.
 
-Cuánto tarda depende de cuántos mutantes haya. Antes de probarlos, Stryker hace el build y pasa los e2e una vez, sin mutantes: unos dos minutos y veinte segundos en una Mac. Cada mutante empieza por los tests que mejor conocen su archivo y se detiene en el primero que falla. Las líneas que cambiaron después de la versión 0.9.0, 837 mutantes, tardaron 38 minutos en esa Mac con `--concurrency 5`. Para la versión 0.9.0, probar por líneas deja 508 mutantes en vez de 931.
+Cuánto tarda depende de cuántos mutantes haya. Antes de probarlos, Stryker hace el build y pasa los e2e una vez, sin mutantes: unos dos minutos y veinte segundos en una Mac. Cada mutante empieza por los tests que mejor conocen su archivo y se detiene en el primero que falla. Las líneas que cambiaron después de la versión 0.9.0, 837 mutantes, tardaron 38 minutos en esa Mac con `--concurrency 5`. Las de la referencia y la búsqueda, 862 mutantes, tardaron 31 minutos en esa Mac, con la concurrencia por defecto. Para la versión 0.9.0, probar por líneas deja 508 mutantes en vez de 931.
 
 El CI corre los e2e en cada PR. Los mutation tests corren solo en los PR a `main`, sobre las líneas que cambiaron desde la última versión. Ese trabajo tiene un límite de dos horas: el de la versión 0.9.0, que todavía probaba archivos enteros (931 mutantes), tardó 59 minutos en la PC del CI.
 
@@ -48,7 +62,10 @@ El CI corre en una [PC propia](.github/runner/README.md). Un test que falla porq
 | Textos de la interfaz | `src/i18n/` |
 | Camino: niveles, lecciones y sus fuentes | `src/content/` |
 | Lecciones | `src/content/lessons/`, un archivo MDX por idioma |
+| Referencia: glosario, hoja de timeouts y reintentos, versiones | `src/content/glossary*.ts`, `src/content/reference*.ts`, `src/content/versions.ts` y `src/content/reference/`, un archivo MDX por idioma |
+| Búsqueda | `src/components/search.tsx` y `scripts/search-index.mjs`, que arma el índice |
 | Simulador | `src/simulator/` |
+| Progreso y cuentas | `src/progress/` en el navegador; `src/app/api/`, `src/auth/` y `src/db/` en el servidor |
 | Código que muestran las lecciones | `examples/<slug>/`, una carpeta con su propio README por cada lección que tiene código. La de las lecciones 0.2 y 0.3 es [`examples/typescript/`](examples/typescript/README.md); la 0.1, la 0.4 y la 6.4 no tienen código |
 | Historiales que muestran las lecciones | `src/content/histories/<slug>/` |
 
@@ -93,12 +110,12 @@ Al llegar a `main`, Vercel publica el sitio y GitHub crea el tag y el release `v
 
 **Urgencia en producción:** rama `fix/…` desde `main`, con `patch`, y PR a `main`. Después, un PR de `main` a `development`.
 
-La regla de Vercel está en [vercel.json](vercel.json).
+La regla de Vercel y el comando con el que construye el sitio están en [vercel.json](vercel.json).
 
 ## Licencias
 
 - Código y resto del repositorio: [MIT](LICENSE)
 - Tipografías, en `src/fonts/`: SIL Open Font License 1.1, con su texto junto a cada archivo
-- Lecciones, en `src/content/`: [CC BY 4.0](LICENSE-CONTENT)
+- Lecciones y textos de la referencia, en `src/content/`: [CC BY 4.0](LICENSE-CONTENT)
 
 Proyecto independiente. No está afiliado a Temporal Technologies ni cuenta con su respaldo.

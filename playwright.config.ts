@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { testServer } from "./tests/servers";
 
 // Mutation tests run several copies of this suite at once, one per mutant, each
 // with its own server and one browser. Stryker gives the number of the mutant.
@@ -17,23 +18,46 @@ const port = mutation
 const specs = [
   ["simulator/change", "change.spec.ts"],
   ["simulator/lost-answer", "idempotency.spec.ts"],
-  // The other two simulators are built on these files.
-  ["simulator/", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],
+  // The home page's simulator and the other two are built on these files. The
+  // home page's tests are the quickest.
+  ["simulator/", "home.spec.ts", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],
   ["components/timeline", "visuals.spec.ts"],
   ["components/pieces", "visuals.spec.ts"],
   ["components/options", "visuals.spec.ts"],
-  ["components/header", "base.spec.ts"],
-  ["components/footer", "base.spec.ts"],
-  ["app/[lang]/layout", "base.spec.ts"],
+  ["components/header", "base.spec.ts", "account.spec.ts", "reference.spec.ts"],
+  // What a link shows where it is shared, the sitemap and robots.txt.
+  ["app/[lang]/share.png", "share.spec.ts"],
+  ["app/sitemap", "share.spec.ts"],
+  ["app/robots", "share.spec.ts"],
+  ["components/footer", "base.spec.ts", "account.spec.ts"],
+  // Progress, the account and what keeps them.
+  ["db/", "guard.spec.ts", "account.spec.ts"],
+  ["auth/", "account.spec.ts", "guard.spec.ts"],
+  ["app/api/", "account.spec.ts", "guard.spec.ts"],
+  ["progress/", "account.spec.ts", "progress.spec.ts"],
+  ["app/[lang]/account", "account.spec.ts", "share.spec.ts"],
+  ["app/[lang]/privacy", "account.spec.ts", "share.spec.ts"],
+  ["app/[lang]/layout", "base.spec.ts", "share.spec.ts", "account.spec.ts"],
   ["app/global-not-found", "base.spec.ts"],
-  ["metadata", "base.spec.ts"],
-  ["site", "base.spec.ts"],
+  ["metadata", "share.spec.ts", "base.spec.ts"],
+  ["site", "share.spec.ts", "base.spec.ts"],
+  ["i18n/fill", "reference.spec.ts", "base.spec.ts"],
   ["i18n/", "base.spec.ts"],
-  ["app/[lang]/page", "base.spec.ts"],
+  ["app/[lang]/page", "home.spec.ts", "progress.spec.ts", "base.spec.ts"],
+  ["components/reference", "reference.spec.ts", "share.spec.ts"],
+  ["components/search-form", "search.spec.ts", "reference.spec.ts"],
+  ["components/search", "search.spec.ts"],
+  ["components/table", "reference.spec.ts", "lessons.spec.ts"],
+  ["app/[lang]/reference", "reference.spec.ts", "share.spec.ts"],
+  ["app/[lang]/search", "search.spec.ts", "share.spec.ts"],
   ["components/code-block", "code.spec.ts", "lessons.spec.ts"],
   ["components/example-code", "code.spec.ts", "lessons.spec.ts"],
   ["components/", "lessons.spec.ts"],
   ["content/", "lessons.spec.ts"],
+  // A lesson page also holds its way into the reference, what search reads of
+  // it, and the button that completes it.
+  ["app/[lang]/learn", "lessons.spec.ts", "progress.spec.ts", "reference.spec.ts", "share.spec.ts"],
+  ["app/[lang]/path", "progress.spec.ts", "share.spec.ts", "lessons.spec.ts"],
   ["app/", "lessons.spec.ts"],
 ];
 // After those specs, the others: the quick ones that look at many pages first,
@@ -43,9 +67,17 @@ const rest = [
   "code.spec.ts",
   "lessons.spec.ts",
   "base.spec.ts",
+  "home.spec.ts",
+  "share.spec.ts",
+  "reference.spec.ts",
+  "search.spec.ts",
   "simulator.spec.ts",
   "change.spec.ts",
   "idempotency.spec.ts",
+  "progress.spec.ts",
+  "account.spec.ts",
+  // Starts servers of its own: last.
+  "guard.spec.ts",
 ];
 // The tests that repeat once per lesson take most of the time: always last.
 const perLesson =
@@ -109,6 +141,8 @@ export default defineConfig({
     : {
         command: `next start --port ${port}`,
         port,
+        // tests/servers.ts starts others, each without one of these.
+        env: testServer(port),
         // Never test a stale server.
         reuseExistingServer: false,
       },

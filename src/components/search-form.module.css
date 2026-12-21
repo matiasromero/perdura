@@ -1,0 +1,39 @@
+.form label {
+  display: block;
+  margin-top: 1.75rem;
+  font-weight: 600;
+}
+
+/* The field takes the room the button leaves. */
+.field {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--process);
+  color: var(--text);
+  font: inherit;
+}
+
+/* The page's one filled control. */
+.field button {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid var(--navy);
+  border-radius: 4px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.field button:hover {
+  border-color: var(--link);
+  background: var(--link);
+}

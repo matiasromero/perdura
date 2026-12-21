@@ -118,14 +118,14 @@ Decide cada caso antes de ver la respuesta.
 
 Una cola vive dentro de su Namespace: la `billing` de `workshop-prd` y la de `workshop-billing-prd` son dos colas. Por eso el cobro esperó.
 
-Los permisos van por Namespace: en Temporal Cloud, quien puede escribir en uno puede cancelar cualquiera de sus Workflows; en self-hosted decide el Authorizer que configures en el servidor, y sin él todo está permitido. Un Namespace no separa máquinas: en self-hosted, todos comparten servidores y base de datos.
+Los permisos van por Namespace: en Temporal Cloud, quien puede escribir en uno puede cancelar cualquiera de sus Workflows; en self-hosted decide el Authorizer que configures en el servidor, y sin él todo está permitido. Un Namespace no separa máquinas: en self-hosted, todos comparten servidores y base de datos, aunque el tráfico pesado de uno no frena a los demás.
 
 <h2 id="cost">Cada Namespace se paga</h2>
 
 - **Operación.** Cada uno lleva sus permisos, credenciales, alertas y límites.
 - **Llamadas.** En TypeScript, un Workflow inicia Child Workflows y envía Signals solo en su Namespace. Su camino a otro es Nexus (<Lesson to="nexus" />).
 
-Empieza con pocos. Divide un Namespace cuando se da uno de los motivos de la guía oficial: una carga consume el límite de acciones por segundo que comparte con las demás, un equipo necesita otras credenciales o un cliente exige más separación.
+Empieza con pocos. Divide un Namespace cuando se da uno de los motivos de la guía oficial: una carga consume el límite de Actions por segundo que comparte con las demás, un equipo necesita otras credenciales o un cliente exige más separación.
 
 <h2 id="queue">Otra cola cuesta poco</h2>
 

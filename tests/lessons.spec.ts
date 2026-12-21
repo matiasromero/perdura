@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
-import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
 import { sampled } from "./sample";
-import { expect, painted, test } from "./test";
+import { expect, fits, outOfSearch, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
+// The address the pages give themselves: the deployment's, or the one of a build on this machine.
+const site = (baseURL?: string) => (process.env.BASE_URL ? baseURL : "http://localhost:3000");
 const stages = ["", "practice/", "explanation/", "recap/"];
 // Every lesson of the path, in order, with its number.
 const lessons = levels.flatMap((level, levelNumber) =>
@@ -16,32 +17,9 @@ const lessons = levels.flatMap((level, levelNumber) =>
 
 test("the home page says what this is and leads to the first lesson", async ({ page }) => {
   await page.goto("/es/");
-  await expect(page.getByText(/^Temporal recuerda por dónde iba tu código/)).toBeVisible();
-  await expect(page.getByRole("paragraph").filter({ hasText: /^Proceso/ })).toHaveText([
-    "Proceso A Murió durante la espera. Perdió su memoria.",
-    "Proceso B Retoma en el paso 3. No repite los anteriores.",
-  ]);
-  // What was saved sits below the line, on its own colour.
-  const saved = page.getByRole("main").getByRole("list");
-  await expect(saved.getByRole("listitem")).toHaveText([
-    "Presupuesto creado",
-    "Espera de 3 días cumplida",
-  ]);
-  await expect(saved.locator("..")).toHaveCSS("background-color", "rgb(4, 41, 92)");
-  await expect(saved).toBeInViewport();
-
-  await expect(page.getByText(/^Son 35 lecciones/)).toHaveText(
-    "Son 35 lecciones en 7 niveles. Cada una tiene cuatro etapas: idea, práctica, explicación y repaso. Ver el camino",
-  );
-  await expect(page.getByRole("link", { name: "Ver el camino" })).toHaveAttribute(
-    "href",
-    "/es/path/",
-  );
-  await expect(page.getByRole("link", { name: "Matar un proceso ahora" })).toHaveAttribute(
-    "href",
-    "/es/learn/durable-execution/practice/",
-  );
-  await page.getByRole("link", { name: "Empezar la lección 0.1" }).click();
+  await expect(page.getByText(/^Temporal \(temporal\.io\) es una plataforma open source/)).toBeVisible();
+  await expect(page.getByText(/^Aquí lo aprendes de cero a producción: gratis/)).toBeVisible();
+  await page.getByRole("link", { name: "Empezar: El proceso que se cae a la mitad" }).first().click();
   await expect(page).toHaveURL(/\/es\/learn\/half-finished-process\/$/);
 });
 
@@ -75,14 +53,17 @@ test("the path lists every lesson with its summary", async ({ page }) => {
     "Nivel 6 · 4 lecciones",
   ]);
 
-  // Every lesson can be read, so none says it: its number, its title and its idea.
+  // Every lesson can be read, none is locked: its number, its title, its idea
+  // and whether it is completed.
   await expect(path.getByRole("listitem")).toHaveText(
-    lessons.map(({ slug, number }) => `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}`),
+    lessons.map(
+      ({ slug, number }) => `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}Sin completar`,
+    ),
   );
   await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
   // Without a column of states, the summary reaches the end of the list.
   const item = path.getByRole("listitem").first();
-  const summary = (await item.getByRole("paragraph").boundingBox())!;
+  const summary = (await item.getByRole("paragraph").first().boundingBox())!;
   const list = (await item.locator("..").boundingBox())!;
   expect(Math.round(summary.x + summary.width)).toBe(Math.round(list.x + list.width));
 
@@ -145,6 +126,7 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
     "Volver a la explicación",
     "Ver el camino completo",
   ]);
+  await expect(following.getByRole("link", { name: "Ver el camino completo" })).toHaveAttribute("href", "/es/path/");
   await following.getByRole("link", { name: "Volver a la explicación" }).click();
   await at(`${lesson}explanation/`, "Explicación");
   await index.getByRole("link", { name: "Repaso" }).click();
@@ -152,11 +134,52 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   await following.getByRole("link", { name: "Siguiente lección" }).click();
   await at("/es/learn/durable-execution/", "Idea");
 
-  // A lesson leads to its level in the path.
+  // A lesson leads to its level in the path. Its number and its level are two
+  // words, for search and for a copy too.
   await page.goto("/es/learn/saga/");
+  await expect(main.locator("h1 + p")).toHaveText("Lección 2.6 Resistir");
   await page.getByRole("link", { name: "Resistir" }).click();
   await expect(page).toHaveURL(/\/es\/path\/#level-endure$/);
   await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();
+});
+
+test("a lesson page names its stage for search, and leads to the versions and the labels", async ({ page }) => {
+  const main = page.getByRole("main");
+  await page.goto("/es/learn/heartbeat/practice/");
+  await expect(main).toHaveAttribute("data-pagefind-meta", "lesson:Lección 2.5 · Práctica");
+  // Search leaves out the stages, the ways on, and the legend and the axis of
+  // each of the three timelines, which repeat on every page.
+  const flags = await outOfSearch(page);
+  expect(flags.length).toBeGreaterThan(2);
+  expect(flags).not.toContain(false);
+
+  await page.goto("/es/learn/retries/recap/");
+  await expect(
+    main.getByRole("link", { name: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3." }),
+  ).toHaveAttribute("href", "/es/reference/versions/#tested");
+
+  await page.goto("/es/learn/retries/explanation/");
+  const benign = main.getByRole("listitem").filter({ hasText: /^Marca como BENIGN/ });
+  await expect(benign).toHaveText(
+    "Marca como BENIGN los fallos esperados (Experimental), con category en ApplicationFailure.create. Se siguen reintentando, pero el Worker los registra en DEBUG, no los suma a las métricas de fallos y no marca el estado de OpenTelemetry como ERROR.",
+  );
+  await expect(benign.getByRole("link", { name: "Experimental" })).toHaveAttribute(
+    "href",
+    "/es/reference/versions/#experimental",
+  );
+
+  // A deprecated command, after the table of what it shows.
+  for (const [lang, text] of [
+    ["es", "Con el CLI 1.11.0, describe-version sigue funcionando, pero ya no se recomienda e imprime un aviso. Su reemplazo está en Versiones."],
+    ["en", "With CLI 1.11.0, describe-version still works, but it is deprecated and prints a warning. Its replacement is on Versions."],
+  ]) {
+    await page.goto(`/${lang}/learn/worker-versioning/explanation/`);
+    const note = main.getByRole("note").filter({ hasText: /^(Con el|With) CLI/ });
+    await expect(note).toHaveText(text);
+    await expect(note.locator("code")).toHaveText("describe-version");
+    await expect(note.getByRole("link")).toHaveAttribute("href", `/${lang}/reference/versions/#what-changed`);
+    expect(await note.evaluate((note) => note.previousElementSibling!.tagName)).toBe("TABLE");
+  }
 });
 
 test("the way on is a button in even lines, solid unless a simulator leads, and the ways back stay together", async ({
@@ -217,7 +240,8 @@ const recap = {
     texts: pathEs,
     tested: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3. ",
     reviewed: "Revisado el",
-    report: "Reportar un error",
+    report: "¿Viste un error?",
+    account: "El enlace abre un issue en GitHub; necesitas una cuenta.",
     following: "Continuar",
     next: "Siguiente lección",
     last: "Esta fue la última lección del camino.",
@@ -227,7 +251,8 @@ const recap = {
     texts: pathEn,
     tested: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3. ",
     reviewed: "Reviewed on",
-    report: "Report a mistake",
+    report: "Found a mistake?",
+    account: "The link opens an issue on GitHub; you need an account.",
     following: "Continue",
     next: "Next lesson",
     last: "This was the last lesson of the path.",
@@ -246,7 +271,9 @@ for (const [index, { slug, number, reviewed, tested }] of lessons.entries()) {
       const date = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" });
       await expect(
         page.getByRole("paragraph").filter({ has: page.getByRole("link", { name: t.report }) }),
-      ).toHaveText(`${tested ? t.tested : ""}${t.reviewed} ${date.format(new Date(reviewed))}. ${t.report}`);
+      ).toHaveText(
+        `${tested ? t.tested : ""}${t.reviewed} ${date.format(new Date(reviewed))}. ${t.report} ${t.account}`,
+      );
 
       const following = page.getByRole("main").getByRole("navigation", { name: t.following });
       if (next) {
@@ -298,7 +325,7 @@ test("the line on a recap's review moves its date and its link to the next line 
         );
         // What a reader and a screen reader get, character for character.
         expect(await line.evaluate((element) => element.textContent)).toBe(
-          `${tested ? t.tested : ""}${t.reviewed} ${date}. ${t.report}`,
+          `${tested ? t.tested : ""}${t.reviewed} ${date}. ${t.report} ${t.account}`,
         );
         const where = `${slug} in ${lang} at ${width}px`;
         expect(await lines(line, date), where).toBe(1);
@@ -318,13 +345,15 @@ const durable = {
         "Comprueba lo que entendiste",
         "Ejecútalo en tu máquina",
         "Para llevar",
+        "En la referencia",
         "Fuentes oficiales",
       ],
     ],
     outcome: /^Al terminar podrás explicar/,
     tested:
-      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. Reportar un error$/,
-    report: "Reportar un error",
+      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. ¿Viste un error\? El enlace abre un issue en GitHub; necesitas una cuenta\.$/,
+    report: "¿Viste un error?",
+    stage: "Repaso",
   },
   en: {
     title: "Durable Execution on one screen",
@@ -333,12 +362,19 @@ const durable = {
       ["The same workshop, in one function", "The pieces"],
       ["Kill the Worker"],
       ["Why the work goes on", "In production"],
-      ["Check what you understood", "Run it on your machine", "Takeaways", "Official sources"],
+      [
+        "Check what you understood",
+        "Run it on your machine",
+        "Takeaways",
+        "In the reference",
+        "Official sources",
+      ],
     ],
     outcome: /^After this lesson you can explain/,
     tested:
-      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 18, 2026\. Report a mistake$/,
-    report: "Report a mistake",
+      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 18, 2026\. Found a mistake\? The link opens an issue on GitHub; you need an account\.$/,
+    report: "Found a mistake?",
+    stage: "Recap",
   },
 };
 
@@ -375,7 +411,7 @@ for (const [lang, texts] of Object.entries(durable)) {
     }
   });
 
-  test(`${path} shows the code that runs and cites its sources`, async ({ page }) => {
+  test(`${path} shows the code that runs and cites its sources`, async ({ page, baseURL }) => {
     await page.goto(path);
     const source = readFileSync("examples/typescript/src/workflows.ts", "utf8");
     const listing = page.getByRole("figure").locator("pre");
@@ -396,7 +432,7 @@ for (const [lang, texts] of Object.entries(durable)) {
     ).toHaveAttribute("href", "https://docs.temporal.io/workflow-execution");
     await expect(page.getByRole("link", { name: texts.report })).toHaveAttribute(
       "href",
-      `${repository}/issues/new?title=0.2%20(${lang})%3A%20`,
+      `${repository}/issues/new?title=${encodeURIComponent(`0.2 ${texts.title}, ${texts.stage}: `)}&body=${encodeURIComponent(`${site(baseURL)}${path}recap/\n\n`)}`,
     );
     await expect(page.getByRole("link", { name: "examples/typescript" })).toHaveAttribute(
       "href",
@@ -2780,7 +2816,7 @@ test("a sentence that leads into a question sits with it, and a figure has room 
     for (const [path, text] of [
       ["/es/learn/patching/practice/", "Responde antes de mirar. Esto quedó en cada historial:"],
       ["/en/learn/bottlenecks/practice/", "Answer before you open each case:"],
-      ["/es/learn/replay-in-ci/practice/", "Esto mostraron las dos pruebas con cada cambio:"],
+      ["/es/learn/replay-in-ci/practice/", "Esto mostraron los dos tests con cada cambio:"],
     ]) {
       await page.goto(path);
       const { above, below } = await space(text);
@@ -2793,54 +2829,6 @@ test("a sentence that leads into a question sits with it, and a figure has room 
     expect(afterFigure.above, `at ${width}px`).toBeGreaterThan(afterParagraph.above);
   }
 });
-
-// The parts of a page laid out on a grid that are wider than their columns. A
-// table that cannot shrink any more spills past the text without widening the
-// page, so the page's own width does not show it.
-const outsideColumns = (page: Page) =>
-  page.getByRole("main").evaluate((main) => {
-    const style = getComputedStyle(main);
-    if (style.display !== "grid") return [];
-    const tracks = style.gridTemplateColumns.split(" ").map(parseFloat);
-    const gap = parseFloat(style.columnGap) || 0;
-    const origin = main.getBoundingClientRect().left + parseFloat(style.paddingLeft);
-    const edge = (line: number) =>
-      origin + tracks.slice(0, line - 1).reduce((sum, track) => sum + track + gap, 0);
-    return [...main.children].flatMap((part) => {
-      const box = part.getBoundingClientRect();
-      if (!box.width) return [];
-      const { gridColumnStart, gridColumnEnd } = getComputedStyle(part);
-      const start = Number(gridColumnStart);
-      // A part that spans to the last line, or only one column.
-      const end = gridColumnEnd === "-1" ? tracks.length + 1 : Number(gridColumnEnd) || start + 1;
-      const outside = box.left < edge(start) - 1 || box.right > edge(end) - gap + 1;
-      return outside ? [`${part.tagName} ${Math.round(box.right - edge(end) + gap)}px`] : [];
-    });
-  });
-
-// Each page loads once at the width of a phone, and is measured again after a
-// resize to a desktop. Axe takes most of the time, and half of it goes to the
-// blank page it opens to merge the results of cross-origin frames. The site has
-// none, so legacy mode runs the same rules without that page. It goes away in
-// @axe-core/playwright 5: then, drop it.
-async function fits(page: Page, path: string) {
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto(path);
-  for (const width of [320, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
-    // On a phone, the text uses the whole width.
-    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-    if (width === 320) expect(title?.width, path).toBe(280);
-    // And nothing of a lesson, a table neither, is wider than its column.
-    if (width === 320) expect(await outsideColumns(page), path).toEqual([]);
-    const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
-    expect(violations, `${path} at ${width}px`).toEqual([]);
-  }
-}
 
 for (const path of ["/es/path/", "/en/path/"])
   test(`${path} is accessible and fits on a phone and a desktop`, ({ page }) => fits(page, path));

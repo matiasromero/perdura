@@ -9,19 +9,72 @@ export const en: Dictionary = {
   description:
     "An independent site for learning Temporal.io in English and Spanish, with TypeScript examples you can break.",
   headline: ["The process dies.", "The work goes on."],
-  lead: "Temporal remembers how far your code got, so another process can pick it up. Learn it from zero to production, with examples you can break.",
-  start: "Start lesson {number}",
-  try: "Kill a process now",
-  drawing: {
-    first: { name: "Process A", text: "It died during the wait. Its memory is gone." },
-    second: { name: "Process B", text: "Picks up at step\u00a03. It does not repeat the others." },
-    savedTitle: "What stayed saved",
-    saved: ["Quote created", "3-day wait finished"],
+  home: {
+    lead: "Temporal (temporal.io) is an open-source platform that saves each step of your code outside the process. If the process dies, another one carries on from the last saved step.",
+    site: "Learn it here from zero to production: free, in English and Spanish, with examples you can break.",
+    start: "Start: {title}",
+    simulator: {
+      question: "If you kill the process now, will the quote be created again?",
+      actions: {
+        kill: { label: "Kill the process", hint: "It will stop running the code and lose its memory." },
+        start: { label: "Start another process", hint: "It will ask Temporal for the pending work." },
+        explain: {
+          label: "See the whole simulator",
+          hint: "Kill it at another moment: sometimes a step does run again.",
+        },
+      },
+      stories: {
+        home: [
+          "A workshop creates a quote, waits 3 days and reminds the customer. The process has created the quote and is in the wait.",
+          "You killed the process during the wait. Its memory is gone; the history did not change.",
+          "The 3 days went by. Another process, Worker B, starts from the first line: it does not run createQuote, it takes the result from Event\u00a07.",
+          "The wait does not repeat either: Event\u00a012 says it is over.",
+          "Worker B runs remindCustomer for the first time. Nothing ran twice: the quote was already saved when the process died.",
+        ],
+      },
+      historyTitle: "History: the steps Temporal saved",
+      note: "Temporal keeps this history outside your process, which it calls a Worker. It was recorded on a real server, with time compressed.",
+    },
+    compare: {
+      title: "Your queue and a cron job, or three lines",
+      lead: "The same repair, written both ways.",
+      usual: "With a queue and a cron job",
+      steps: [
+        { by: "Queue job", text: "Creates the quote.", note: "status = 'quoted'" },
+        {
+          by: "Cron job, every hour",
+          text: "Looks for quotes that are already three days old.",
+          note: "reads status and quotedAt",
+        },
+        { by: "Another queue job", text: "Reminds the customer.", note: "status = 'reminded'" },
+      ],
+      usualDies:
+        "If the process dies between creating the quote and noting it, the queue retries the whole job and creates a second quote.",
+      temporal: "With Temporal",
+      temporalDies:
+        "If the process dies, another Worker carries on from the last saved step. A step that is already in the history does not run again.",
+      cost: "In exchange, Temporal needs its own service, which you run or pay for in Temporal Cloud, and Workers that someone deploys and watches. It is not always worth it: {lesson}.",
+    },
+    course: {
+      title: "One path, from zero to production",
+      facts:
+        "Free, with no account, in English and Spanish. The histories you see were recorded on a real Temporal server, and the code of {count} of the {total} lessons was tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
+      levels: "{count} levels, in order",
+      stages: "{count} stages in each lesson",
+      about: {
+        idea: "The problem, before the tool.",
+        practice: "You predict what happens, then check it.",
+        explanation: "Why it happened, and what to watch in production.",
+        recap: "Questions to check yourself, and what to take away.",
+      },
+    },
+    begin: "Start with what you already know",
   },
-  pathSummary:
-    "There are {total} lessons in {levels} levels. Each one has four stages: idea, practice, explanation and recap.",
-  seePath: "See the path",
   path: "Path",
+  // The other sections of the header, after the path.
+  nav: { reference: "Reference", search: "Search" },
+  // A page's name inside a sentence, where it is a link.
+  inSentence: { path: "path", reference: "reference" },
   pathTitle: "The path, from zero to production",
   pathCount: "{total} lessons in {levels} levels.",
   level: "Level {number}",
@@ -60,14 +113,125 @@ export const en: Dictionary = {
     // A no-break space: the number never starts a line by itself.
     reference: "lesson\u00a0{number}",
     outcome: "After this lesson you can {outcome}",
-    tested: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3.",
+    tested: "Tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
     reviewed: "Reviewed on {date}.",
     sources: "Official sources",
-    report: "Report a mistake",
+    report: "Found a mistake?",
+    reportAccount: "The link opens an issue on GitHub; you need an account.",
     following: "Continue",
     next: "Next lesson: {number}, {title}",
     last: "This was the last lesson of the path.",
     backToPath: "See the full path",
+    // The recap's block of links to the reference.
+    inReference: "In the reference",
+    newTerms: "New terms in this lesson",
+    sheet: "To look up while you code, in {sheet}",
+    unstable: "What it uses that is not stable yet",
+  },
+
+  referencePage: {
+    title: "Reference",
+    description:
+      "The glossary, timeouts and retries, and Temporal versions: to come back to a fact without redoing the lesson.",
+    lead: "To come back to a fact without redoing the lesson: the vocabulary, the defaults and the versions. Every fact links to the official documentation.",
+    timeouts:
+      "Which timeout to set, what happens when it fires and how an Activity is retried, with the TypeScript SDK.",
+    glossary: "{count} terms from the lessons, from {first} to {last}, each with the lesson that teaches it.",
+    versions:
+      "The code of {count} of the {total} lessons was tested with Temporal CLI {cli} (Server {server}) and the TypeScript SDK {sdk}. As of {date}, the latest are Server {latestServer} and CLI {latestCli}, not tested here yet.",
+    noScript: "Search needs JavaScript. Without it, you find everything from this page and the {path}.",
+    closing: "To learn a topic from the start, follow the {path}.",
+  },
+
+  glossary: {
+    title: "Glossary",
+    description: "{count} Temporal terms, each with the lesson that teaches it and its official page.",
+    lead: "{count} terms from the lessons, from {first} to {last}. Each one says which lesson teaches it and links to the official documentation.",
+    letters: "Letters",
+    terms: "Terms",
+    // The line under each name, then the line after its definition.
+    // The English page has no Spanish words.
+    spanish: "",
+    code: "In code:",
+    taught: "Taught in lesson",
+    sheet: "In Timeouts and retries:",
+    related: "Related:",
+    doc: "Official documentation",
+    toLetters: "Letters",
+  },
+
+  sheet: {
+    title: "Timeouts and retries",
+    description:
+      "Which timeout to set, what happens when it fires, the default Retry Policy and Heartbeats, with the TypeScript SDK.",
+    lead: "Which timeout to set, what happens when it fires and how an Activity is retried, with the TypeScript SDK. Every fact links to its source.",
+    tested: "The examples were tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
+    checked: "The other facts were checked against the documentation and the types of SDK {sdk}.",
+  },
+  onThisPage: "On this page",
+  // The last line of each section of the sheet and the versions page. The
+  // footer's link to the code is `source`.
+  sourceLine: {
+    docs: "Source, on docs.temporal.io:",
+    // When the line names more than one page.
+    docsMany: "Sources, on docs.temporal.io:",
+    lesson: "{lesson} explains it.",
+    // The link in it: a lesson's name starts the English sentence.
+    link: "Lesson\u00a0{number}",
+  },
+  // A note in the margin, where a fact holds for one version.
+  versionNote: {
+    label: "Version.",
+    other: "Using another one?",
+    workerVersioning:
+      "With CLI {cli}, {command} still works, but it is deprecated and prints a warning. Its replacement is on {versions}.",
+  },
+
+  versions: {
+    title: "Versions",
+    description:
+      "Which versions the lessons were tested with, which are out today and what is not stable yet.",
+    lead: "Does a Perdura example hold for your version? What the lessons were tested with, what came out since and how to see what you use.",
+    reviewed:
+      "Reviewed on {date}. This page has no fixed review date: for the latest, see the {notes}.",
+    notes: "release notes",
+    testedCode:
+      "The code of {count} of the {total} lessons was tested with Temporal CLI {cli} and the TypeScript SDK {sdk}.",
+    untested: "Lessons {list} have no tested code.",
+    notYet:
+      "Nothing has been tested yet with Server {latestServer} or CLI {latestCli}, released on {date}.",
+  },
+
+  searchPage: {
+    title: "Search",
+    description: "Search the reference, the glossary and the lessons.",
+    label: "Search the reference and the lessons",
+    submit: "Search",
+    hint: "Search the reference, the glossary and the lessons. Try {examples}.",
+    // Three, so that every language has three.
+    examples: ["heartbeat", "retries", "Schedule-To-Close"],
+    or: "or",
+    loading: "Searching for “{q}”…",
+    results: "Results for “{q}”: {parts}.",
+    part: "{n} in {group}",
+    more: "Only the first {n}. Add a word to narrow it down.",
+    dropped: "Words not on the site, left out of the search: {words}.",
+    word: "“{word}”",
+    groups: { reference: "Reference", glossary: "Glossary", lesson: "Lessons" },
+    none: "No results for “{q}”.",
+    noneHelp: "Try fewer words, or Temporal's own name for it: the site uses Temporal's terms.",
+    glossaryLink: "See the glossary",
+    docs: "Search the Temporal documentation",
+    unavailable: "Search is not available.",
+    unavailableHelp: "The search index could not be loaded.",
+    retry: "Try again",
+    toReference: "Go to the reference",
+    // Words that say nothing in a search, left out of it. Each one is written
+    // as a key: lower case, without accents.
+    stopWords:
+      "a about am an and are as at be been between but by can could did difference differences do does for from had has have how i if in into is it its me my not of on or our should so than that the their them then there these they this to us versus vs was we what when where which who why will with would you your",
+    noScript:
+      "Search needs JavaScript. Without it, you find everything from the {reference} and the {path}.",
   },
 
   history: {
@@ -106,14 +270,14 @@ export const en: Dictionary = {
       TimerStarted: "A wait of\u00a0{wait} started",
       TimerFired: "The wait of\u00a0{wait} is over",
       TimerCanceled: "The wait of\u00a0{wait} was canceled",
-      StartChildWorkflowExecutionInitiated: "The child Workflow {name} was requested",
-      StartChildWorkflowExecutionFailed: "The child Workflow {name} could not start",
-      ChildWorkflowExecutionStarted: "The child Workflow {name} started",
-      ChildWorkflowExecutionCompleted: "The child Workflow {name} finished[ and returned\u00a0{value}]",
-      ChildWorkflowExecutionFailed: "The child Workflow {name} failed[: {failure}]",
-      ChildWorkflowExecutionCanceled: "The child Workflow {name} was canceled",
-      ChildWorkflowExecutionTimedOut: "The child Workflow {name} ran out of time",
-      ChildWorkflowExecutionTerminated: "The child Workflow {name} was ended by force",
+      StartChildWorkflowExecutionInitiated: "The Child Workflow {name} was requested",
+      StartChildWorkflowExecutionFailed: "The Child Workflow {name} could not start",
+      ChildWorkflowExecutionStarted: "The Child Workflow {name} started",
+      ChildWorkflowExecutionCompleted: "The Child Workflow {name} finished[ and returned\u00a0{value}]",
+      ChildWorkflowExecutionFailed: "The Child Workflow {name} failed[: {failure}]",
+      ChildWorkflowExecutionCanceled: "The Child Workflow {name} was canceled",
+      ChildWorkflowExecutionTimedOut: "The Child Workflow {name} ran out of time",
+      ChildWorkflowExecutionTerminated: "The Child Workflow {name} was ended by force",
       SignalExternalWorkflowExecutionInitiated:
         "The Workflow asked to send the Signal {name}[: {value}]",
       SignalExternalWorkflowExecutionFailed: "The Signal {name} could not be sent",
@@ -296,8 +460,8 @@ export const en: Dictionary = {
     status: {
       ready: "Worker {worker}, waiting",
       deployed: "Worker {worker}, new code",
-      replay: "Worker {worker}, rereading",
-      mismatch: "Worker {worker}, rereading",
+      replay: "Worker {worker}, replaying",
+      mismatch: "Worker {worker}, replaying",
       failed: "Worker {worker}, with an error",
       running: "Worker {worker}, running",
       done: "Finished",
@@ -469,5 +633,91 @@ export const en: Dictionary = {
         "Finished, with one charge. Because of the key, the second attempt did not charge again.",
       ],
     },
+  },
+  progress: {
+    browser: "Saved in this browser",
+    account: "Saved in your account",
+    waiting: "Saved in this browser until it can be saved in your account",
+    summary: "{done} of {total} lessons completed",
+    done: "Completed",
+    notDone: "Not completed",
+    complete: "Mark the lesson as completed",
+    completed: "You completed this lesson.",
+    continue: "Continue: {title}",
+    invite: "Do you study on more than one device? Sign in with Google and your progress stays in your account.",
+    dismiss: "No, thanks",
+    invitePrivacy: "What is kept: {privacy}.",
+  },
+  account: {
+    signIn: "Sign in",
+    yours: "Account",
+    title: "Your account",
+    description: "Sign in with Google to save your progress and continue on another device.",
+    signedOut:
+      "Without an account, your progress is saved only in this browser. Sign in with Google to save it in your account and continue on another device.",
+    google: "Sign in with Google",
+    privacy: "What is kept and how to delete it: {privacy}.",
+    privacyLink: "privacy",
+    noScript: "Your account needs JavaScript.",
+    loading: "Looking for your account…",
+    failed: "Signing in with Google did not work. Try again.",
+    unreachable: "Google could not be reached. Try again in a moment.",
+    unavailable: "Your account could not be loaded. Your progress is still saved in this browser.",
+    retry: "Try again",
+    name: "Name",
+    email: "Email",
+    progress: "Progress",
+    none: "You have not completed a lesson yet. You mark one at the end of its recap.",
+    signOut: "Sign out",
+    signOutHelp: "Signing out deletes the copy of your progress in this browser.",
+    signOutFailed: "Signing out did not work. Try again.",
+    delete: "Delete my account",
+    deleteTitle: "Delete your account",
+    deleteWhat:
+      "This deletes your name, your email, the address of your photo, your Google id, your sessions and your progress. It cannot be undone.",
+    deleteYes: "Yes, delete my account",
+    deleteNo: "Cancel",
+    deleted: "Your account was deleted, with all its data.",
+    deleteFailed: "Your account could not be deleted. Try again.",
+  },
+  privacyLink: "Privacy",
+  privacyPage: {
+    title: "Privacy",
+    description: "What Perdura keeps, where and what for, and how to delete it.",
+    lead: "Perdura can be read in full without an account. If you sign in with Google, it keeps only what it needs to remember which lessons you completed.",
+    without: "Without an account",
+    withoutText:
+      "The lessons you mark as completed are saved in this browser, in its local storage, and never leave your device. The site sets no cookies.",
+    with: "With an account",
+    asked: "Google is asked only for the scopes {scopes}: who you are, your email, your name and your photo.",
+    stored: "The site keeps:",
+    items: [
+      "your name and your email, and whether Google verified that email",
+      "the address of your photo at Google",
+      "your Google id",
+      "your sessions: a code for each one, when it started and when it expires",
+      "the lessons you completed, with their date",
+    ],
+    cookies:
+      "A cookie keeps you signed in: it expires after 7 days and is renewed while you use the site. While you sign in, another cookie, encrypted, keeps for 10 minutes what is needed to receive Google's answer.",
+    photo: "Your account page shows your photo: your browser asks Google for it directly.",
+    purpose: "All of it serves one purpose: your progress follows you to another device.",
+    not: "What is not kept",
+    notItems: [
+      "your IP address or your browser",
+      "Google's tokens: the site never acts at Google on your behalf",
+      "anything for advertising: the site has no ads and no analytics",
+    ],
+    where: "Where",
+    whereText: "In a Neon Postgres database, connected to the site through Vercel, which publishes it.",
+    delete: "How to delete it",
+    deleteText:
+      "In {account}, “Delete my account” deletes at once your user, your sessions, your link to Google and your progress. It cannot be undone. Signing out deletes the copy of your progress in this browser. Without an account, you delete it by clearing the site's data in your browser.",
+    accountLink: "your account",
+    who: "Who runs it",
+    whoText:
+      "Perdura is an independent, open source project: it is not a company and it is not affiliated with Temporal Technologies. For any question about your data, open an issue in {repository}.",
+    repository: "its GitHub repository",
+    reviewed: "Reviewed on {date}.",
   },
 };

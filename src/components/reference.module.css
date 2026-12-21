@@ -1,0 +1,81 @@
+/* The sections of the sheet and the versions page, under the lead: one under
+   the other on a phone, in two columns from 48rem. The element names make
+   these rules win over the lists of the column. */
+nav.toc > ol {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+}
+
+nav.toc ol > li {
+  margin: 0;
+  border-bottom: 1px solid var(--hairline);
+  line-height: 1.4;
+}
+
+.toc a {
+  display: block;
+  padding-block: 0.5rem;
+}
+
+@media (min-width: 48rem) {
+  nav.toc > ol {
+    columns: 2;
+    column-gap: 2rem;
+    border-top: 0;
+  }
+
+  nav.toc ol > li {
+    break-inside: avoid;
+  }
+}
+
+/* A release stage is a plain name: no box, no colour of its own, only a link
+   to what it means. On a phone with very large text it may wrap. */
+a.release {
+  color: var(--text);
+  font-weight: 600;
+}
+
+a.release:hover {
+  color: var(--link);
+}
+
+@media (min-width: 30rem) {
+  a.release {
+    white-space: nowrap;
+  }
+}
+
+/* The recap's links to the reference: each list under its name. */
+.refs dt {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+.refs dt:first-child {
+  margin-top: 0;
+}
+
+.refs dd {
+  margin: 0.25rem 0 0;
+}
+
+.refs dd ul {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.refs dd li + li {
+  margin-top: 0.25rem;
+}
+
+/* Code in a name, as in a sentence of the lesson. */
+.refs code {
+  padding: 0.1em 0.25em;
+  border-radius: 3px;
+  background: var(--tint);
+  font-size: 0.9375em;
+  overflow-wrap: anywhere;
+}

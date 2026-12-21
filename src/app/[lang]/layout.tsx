@@ -3,6 +3,8 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { fontVariables } from "@/fonts";
 import { dictionaries, locales, type Locale } from "@/i18n";
+import { social } from "@/metadata";
+import { key } from "@/progress/store";
 import { siteUrl } from "@/site";
 import "../globals.css";
 
@@ -22,7 +24,9 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title,
     description,
-    // Remove at launch.
+    // The home page's: every other page sets its own.
+    ...social(lang, ""),
+    // Remove at launch. robots.txt lets crawlers in, so that they read this.
     robots: { index: false },
   };
 }
@@ -32,20 +36,28 @@ export default async function RootLayout({
   params,
 }: LayoutProps<"/[lang]">) {
   const lang = (await params).lang as Locale;
-  const { skip, mainNav, path, languageNav } = dictionaries[lang];
+  const { skip, mainNav, path, nav, languageNav, account } = dictionaries[lang];
   return (
-    <html lang={lang} className={fontVariables}>
+    // The first script marks <html> before React reads it.
+    <html lang={lang} className={fontVariables} suppressHydrationWarning>
       <body>
+        {/* Before anything is drawn, whether this browser is signed in: the
+            header's link says so without changing once the page is shown. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(JSON.parse(localStorage.getItem(${JSON.stringify(key)})).owner)document.documentElement.dataset.account="in"}catch(e){}`,
+          }}
+        />
         <Header
           lang={lang}
-          t={{ skip, mainNav, path, languageNav }}
+          t={{ skip, mainNav, path, nav, languageNav, account: { signIn: account.signIn, yours: account.yours } }}
           languages={locales.map((locale) => ({
             locale,
             name: dictionaries[locale].languageName,
           }))}
         />
         {children}
-        <Footer t={dictionaries[lang]} />
+        <Footer lang={lang} t={dictionaries[lang]} />
       </body>
     </html>
   );

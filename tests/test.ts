@@ -1,6 +1,7 @@
-import { test as base, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test as base, type Locator, type Page } from "@playwright/test";
 
-export { expect } from "@playwright/test";
+export { expect };
 
 // Stryker chooses the mutant with an environment variable, which only the
 // server can read. Without this, mutants in browser code would never run.
@@ -120,3 +121,68 @@ export const painted = async (figure: Locator, points: { x: number; y: number }[
     ] as const,
   );
 };
+
+// The href of every link a locator holds, in order.
+export const hrefs = (locator: Locator) =>
+  locator.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+
+// Whether each nav, and each element hidden from a screen reader that holds
+// words or numbers, inside what search reads is left out of it.
+export const outOfSearch = (page: Page) =>
+  page
+    .locator("[data-pagefind-body] :is(nav, [aria-hidden=true])")
+    .evaluateAll((all) =>
+      all
+        .filter((element) => /[\p{L}\p{N}]/u.test(element.textContent!))
+        .map((element) => element.closest("[data-pagefind-ignore]") !== null),
+    );
+
+// The parts of a page laid out on a grid that are wider than their columns. A
+// table that cannot shrink any more spills past the text without widening the
+// page, so the page's own width does not show it.
+const outsideColumns = (page: Page) =>
+  page.getByRole("main").evaluate((main) => {
+    const style = getComputedStyle(main);
+    if (style.display !== "grid") return [];
+    const tracks = style.gridTemplateColumns.split(" ").map(parseFloat);
+    const gap = parseFloat(style.columnGap) || 0;
+    const origin = main.getBoundingClientRect().left + parseFloat(style.paddingLeft);
+    const edge = (line: number) =>
+      origin + tracks.slice(0, line - 1).reduce((sum, track) => sum + track + gap, 0);
+    return [...main.children].flatMap((part) => {
+      const box = part.getBoundingClientRect();
+      if (!box.width) return [];
+      const { gridColumnStart, gridColumnEnd } = getComputedStyle(part);
+      const start = Number(gridColumnStart);
+      // A part that spans to the last line, or only one column.
+      const end = gridColumnEnd === "-1" ? tracks.length + 1 : Number(gridColumnEnd) || start + 1;
+      const outside = box.left < edge(start) - 1 || box.right > edge(end) - gap + 1;
+      return outside ? [`${part.tagName} ${Math.round(box.right - edge(end) + gap)}px`] : [];
+    });
+  });
+
+// Each page loads once at the width of a phone, and is measured again after a
+// resize to a desktop. Axe takes most of the time, and half of it goes to the
+// blank page it opens to merge the results of cross-origin frames. The site has
+// none, so legacy mode runs the same rules without that page. It goes away in
+// @axe-core/playwright 5: then, drop it. A page that fills itself in after it
+// loads, as search does, is measured once `ready` says it is done.
+export async function fits(page: Page, path: string, ready?: (page: Page) => Promise<unknown>) {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(path);
+  await ready?.(page);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, `${path} at ${width}px`).toBeLessThanOrEqual(0);
+    // On a phone, the text uses the whole width.
+    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+    if (width === 320) expect(title?.width, path).toBe(280);
+    // And nothing of a lesson, a table neither, is wider than its column.
+    if (width === 320) expect(await outsideColumns(page), path).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+    expect(violations, `${path} at ${width}px`).toEqual([]);
+  }
+}

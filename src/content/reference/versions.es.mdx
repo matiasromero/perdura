@@ -1,0 +1,204 @@
+<SheetHeading id="tested" />
+
+<TestedTable
+  caption="Lo más reciente, al {checked}."
+  head={["Componente", "Probado con", "Último publicado", "Publicado el"]}
+  rows={[
+    ["CLI de Temporal", "{cli}", "{latestCli}", "{cliDate}"],
+    [
+      "Temporal Server",
+      "{server}, el que trae el CLI {cli}",
+      "{latestServer}; parches {patches}",
+      "{serverDate}; los parches, {patchDate}",
+    ],
+    ["Web UI", "{ui}, la que trae el CLI {cli}", "{latestUi}", "{uiDate}"],
+    ["SDK de TypeScript", "{sdk}", "{latestSdk}", "{sdkDate}"],
+    ["Node.js", "{node}", "–", "–"],
+  ]}
+/>
+
+<Note>El CLI 1.11.0 trae Server 1.33.0 y Web UI 2.61.0: si lo instalas hoy, `temporal server start-dev` ejecuta esas versiones, no las probadas.</Note>
+
+<Source>Fuentes: la página de cada versión en github.com/temporalio, y `npm view @temporalio/client version time`.</Source>
+
+<SheetHeading id="what-changed" />
+
+- **CLI 1.11.0.** `temporal worker deployment describe-version` sigue funcionando, pero ya no se recomienda: `--help` lo indica y cada ejecución imprime un aviso. El reemplazo es `temporal worker deployment version describe` <Label id="experimental" />. La lección&nbsp;[4.4](/es/learn/worker-versioning/) usa el comando viejo.
+- **Server 1.33.0.** Antes de actualizar, actualiza el esquema de Visibility (v1.15 en MySQL y PostgreSQL). El versionado anterior, con conjuntos de Build ID, sigue disponible con su opción; está previsto quitarlo en 1.34.
+- **Server 1.34, anunciado.** El CLI de la imagen `temporalio/admin-tools` vendrá sin el servidor de desarrollo: ahí `temporal server start-dev` dejará de funcionar.
+- **Web UI 2.61.0.** Con `temporal server start-dev`, la UI responde 403 si el encabezado `Host` no es `localhost`, un nombre `*.localhost` o una IP. Para entrar con otro nombre: `TEMPORAL_UI_ALLOWED_HOSTS=host.docker.internal temporal server start-dev`.
+
+<Source>Fuentes: [CLI v1.11.0](https://github.com/temporalio/cli/releases/tag/v1.11.0) · [Server v1.33.0](https://github.com/temporalio/temporal/releases/tag/v1.33.0) · [UI v2.61.0](https://github.com/temporalio/ui/releases/tag/v2.61.0).</Source>
+
+<SheetHeading id="your-versions" />
+
+<Table wide>
+  <thead>
+    <tr>
+      <th scope="col">Qué quieres saber</th>
+      <th scope="col">Comando o lugar</th>
+      <th scope="col">Qué muestra</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">El CLI, y el Server y la UI que trae</th>
+      <td>`temporal --version`</td>
+      <td>La versión del CLI, con la del Server y la UI</td>
+    </tr>
+    <tr>
+      <th scope="row">Lo que ejecuta tu servidor de desarrollo</th>
+      <td>La primera línea de `temporal server start-dev`</td>
+      <td>Las mismas tres versiones</td>
+    </tr>
+    <tr>
+      <th scope="row">Un Server al que te conectas</th>
+      <td>`temporal operator cluster system`</td>
+      <td>La versión del Server (`ServerVersion`)</td>
+    </tr>
+    <tr>
+      <th scope="row">Lo mismo, en la Web UI</th>
+      <td>La página de un Namespace</td>
+      <td>«Temporal Server Version» y «Temporal UI Version»</td>
+    </tr>
+    <tr>
+      <th scope="row">El SDK de tu proyecto</th>
+      <td>`npm ls @temporalio/client`</td>
+      <td>Una versión, la de todos los paquetes `@temporalio/*`</td>
+    </tr>
+    <tr>
+      <th scope="row">El último SDK publicado</th>
+      <td>`npm view @temporalio/client version`</td>
+      <td>1.28.0 al 19 de diciembre de 2026</td>
+    </tr>
+    <tr>
+      <th scope="row">Node.js</th>
+      <td>`node --version`</td>
+      <td>Por ejemplo `v24.15.0`</td>
+    </tr>
+  </tbody>
+</Table>
+
+<Note>`temporal --version` muestra el Server que trae el CLI, el que ejecuta `start-dev`, no el de un servidor remoto.</Note>
+
+<Source docs={["cli/command-reference/operator", "self-hosted-guide/upgrade-server"]} />
+
+<SheetHeading id="compatibility" />
+
+- «All SDK versions support all server versions», dice la documentación. Una función nueva sí necesita un Server que la tenga.
+- Todos los paquetes `@temporalio/*` de un proyecto tienen que tener la misma versión.
+- Temporal mantiene las tres últimas versiones menores del Server: hoy 1.31, 1.32 y 1.33. Se actualiza de una menor a la siguiente, con el esquema primero.
+- El SDK de TypeScript 1.28.0 funciona oficialmente con Node.js 20, 22 y 24. Los ejemplos usan Node.js 24.
+
+<Source docs={["temporal-service/temporal-server#versions-and-support", "self-hosted-guide/upgrade-server"]}>En GitHub: [README del SDK 1.28.0](https://github.com/temporalio/sdk-typescript/blob/v1.28.0/README.md).</Source>
+
+<SheetHeading id="then-and-now" />
+
+<Table wide>
+  <thead>
+    <tr>
+      <th scope="col">Muchos tutoriales dicen</th>
+      <th scope="col">Hoy</th>
+      <th scope="col">Desde</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Versionar con conjuntos de Build ID</th>
+      <td>Worker Deployments. El versionado anterior sigue en 1.33 con su opción; está previsto quitarlo en 1.34</td>
+      <td>[Server 1.31.0](https://github.com/temporalio/temporal/releases/tag/v1.31.0)</td>
+    </tr>
+    <tr>
+      <th scope="row">Patching es la única forma de cambiar un Workflow</th>
+      <td>Worker Versioning es la opción recomendada por defecto. Con Auto-Upgrade, patching sigue haciendo falta</td>
+      <td>[Server 1.31.0](https://github.com/temporalio/temporal/releases/tag/v1.31.0)</td>
+    </tr>
+    <tr>
+      <th scope="row">Toda Activity necesita un Workflow</th>
+      <td>Existen las Standalone Activities</td>
+      <td>[Server 1.32.0](https://github.com/temporalio/temporal/releases/tag/v1.32.0), SDK de TypeScript 1.24.0</td>
+    </tr>
+    <tr>
+      <th scope="row">Signal y Query para pedir y responder</th>
+      <td>Update y Update-With-Start. Update-With-Start no es atómico, a diferencia de Signal-With-Start</td>
+      <td>Update: [Server 1.26.2](https://github.com/temporalio/temporal/releases/tag/v1.26.2). Update-With-Start: [1.28.0](https://github.com/temporalio/temporal/releases/tag/v1.28.0)</td>
+    </tr>
+    <tr>
+      <th scope="row">`cronSchedule`</th>
+      <td>Schedules. `cronSchedule` sigue funcionando y no está marcado como obsoleto en el SDK de TypeScript 1.28.0</td>
+      <td>[Recomendación de la documentación](https://docs.temporal.io/cron-job)</td>
+    </tr>
+    <tr>
+      <th scope="row">Docker `auto-setup` y `tctl`</th>
+      <td>`temporal server start-dev` y `temporal`</td>
+      <td>[Server 1.30.1](https://github.com/temporalio/temporal/releases/tag/v1.30.1)</td>
+    </tr>
+    <tr>
+      <th scope="row">Elasticsearch para buscar ejecuciones</th>
+      <td>Alcanza con MySQL, PostgreSQL o SQLite. Elasticsearch y OpenSearch, para mucho volumen</td>
+      <td>[Server 1.20](https://docs.temporal.io/visibility)</td>
+    </tr>
+  </tbody>
+</Table>
+
+<SheetHeading id="release-stages" />
+
+Temporal define tres etapas: Pre-release, Public Preview y General Availability. Lo que no es estable lleva su etiqueta escrita, en las lecciones y en esta referencia; lo que no la lleva es General Availability.
+
+<Table>
+  <thead>
+    <tr>
+      <th scope="col">Etiqueta</th>
+      <th scope="col">Qué significa</th>
+    </tr>
+  </thead>
+  <tbody>
+    <Row id="pre-release">
+      <th scope="row">Pre-release</th>
+      <td>Puede tener errores y su API puede cambiar. Puede retirarse en cualquier momento. En Temporal Cloud, solo con invitación.</td>
+    </Row>
+    <Row id="public-preview">
+      <th scope="row">Public Preview</th>
+      <td>Lo central está completo y se puede usar en producción. Temporal mantiene al mínimo los cambios que rompen la API, pero puede cambiar antes de ser estable.</td>
+    </Row>
+    <Row id="general-availability">
+      <th scope="row">General Availability</th>
+      <td>API estable. No lleva etiqueta.</td>
+    </Row>
+    <Row id="experimental">
+      <th scope="row">Experimental</th>
+      <td>No es una etapa: es una marca. En el SDK de TypeScript (`@experimental`) y en el CLI («(Experimental)») dice que su forma puede cambiar en cualquier versión. En tu propio servidor, la documentación llama así a Archival y a Multi-Cluster Replication, fuera de su política de soporte.</td>
+    </Row>
+  </tbody>
+</Table>
+
+<Note data-pagefind-ignore="">Una marca y una etapa pueden no coincidir: pausar una Activity es Public Preview en la documentación y (Experimental) en el CLI.</Note>
+
+<Source docs={["evaluate/product-release-stages", "temporal-service/archival"]} />
+
+<SheetHeading id="unstable" />
+
+<UnstableTable head={["Qué", "Etiqueta", "Lecciones"]} />
+
+<Source
+  docs={[
+    "activity-operations",
+    "encyclopedia/workflow/workflow-pause",
+    "serverless-workers",
+    "production-deployment/worker-deployments/worker-versioning/upgrade-on-continue-as-new",
+    "external-storage",
+    "production-deployment/temporal-proxy",
+    "cloud/migrate/automated",
+    "temporal-service/archival",
+    "self-hosted-guide/multi-cluster-replication",
+  ]}
+>En GitHub: [interceptors-opentelemetry-v2](https://github.com/temporalio/sdk-typescript/tree/v1.28.0/contrib/interceptors-opentelemetry-v2), [ApplicationFailureCategory](https://github.com/temporalio/sdk-typescript/blob/v1.28.0/packages/common/src/failure.ts), [nexus-rpc 0.0.3](https://github.com/nexus-rpc/sdk-typescript/tree/v0.0.3) y [los comandos del CLI 1.10.2](https://github.com/temporalio/cli/blob/v1.10.2/internal/temporalcli/commands.yaml).</Source>
+
+<SheetHeading id="sources" />
+
+- [Temporal Server: notas de versión](https://github.com/temporalio/temporal/releases)
+- [CLI de Temporal: notas de versión](https://github.com/temporalio/cli/releases)
+- [Web UI: notas de versión](https://github.com/temporalio/ui/releases)
+- [SDK de TypeScript: notas de versión](https://github.com/temporalio/sdk-typescript/releases)
+- [docs.temporal.io/evaluate/product-release-stages](https://docs.temporal.io/evaluate/product-release-stages)
+- [docs.temporal.io/temporal-service/temporal-server](https://docs.temporal.io/temporal-service/temporal-server#versions-and-support)

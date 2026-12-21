@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -237,6 +238,9 @@ function History({
   );
 }
 
+// Stryker disable next-line ArrowFunction: it never calls back, so there is nothing to undo.
+const unchanging = () => () => {};
+
 // Choices finished since the page was loaded: going to the explanation and back keeps them.
 // No two scenarios have a choice with the same name.
 const finished = new Set<string>();
@@ -247,11 +251,14 @@ export function Simulator<Choice extends string, F extends Frame>({
   t,
   scenario,
   explanation,
+  intro,
 }: {
   t: Texts;
   scenario: Scenario<Choice, F>;
   // Where to go after trying every choice.
   explanation: string;
+  // What the page says first, beside the simulator where there is room.
+  intro?: ReactNode;
 }) {
   const choices = Object.keys(scenario.histories) as Choice[];
   const [{ choice, step }, go] = usePosition(scenario);
@@ -265,7 +272,11 @@ export function Simulator<Choice extends string, F extends Frame>({
   const { kind, worker, line, quote } = frame;
   const last = frames.length - 1;
   const asks = frame.asks && prediction === null;
+  // Until the script runs, as without JavaScript, no button would answer.
+  // Stryker disable next-line ArrowFunction: for the server, undefined says no as false does.
+  const live = useSyncExternalStore(unchanging, () => true, () => false);
   const activity = frame.pending?.activity ?? "createQuote";
+  const question = <WithCode text={fill(t.question, { activity })} />;
   const seen: string[] = step === last ? [...tried, choice] : tried;
   // After the end, the next choice nobody tried yet, in order. Then, the explanation.
   const following = [...choices.slice(choices.indexOf(choice)), ...choices].find(
@@ -316,6 +327,11 @@ export function Simulator<Choice extends string, F extends Frame>({
     pressed.current = false;
   });
 
+  // From here on, the code and the history have to be seen together.
+  const show = () => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    story.current!.scrollIntoView({ behavior: still ? "instant" : "smooth" });
+  };
   const choose = (other: Choice) => {
     setPrediction(null);
     setMoving(false);
@@ -328,11 +344,9 @@ export function Simulator<Choice extends string, F extends Frame>({
       finished.add(choice);
       setTried([...finished]);
     }
-    // From here on, the code and the history have to be seen together.
-    if (step === 0) {
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      story.current!.scrollIntoView({ behavior: still ? "instant" : "smooth" });
-    }
+    // The home page asks first, and was brought into view then: nothing may
+    // move when its Worker dies.
+    if (step === 0 && scenario.param) show();
     setMoving(true);
     go({ choice, step: step + 1 });
   };
@@ -343,6 +357,10 @@ export function Simulator<Choice extends string, F extends Frame>({
   };
   const predict = (answer: boolean) => {
     pressed.current = true;
+    // In one column the code is below the question: the answer brings the
+    // story, the code and the buttons together. In two, they already are.
+    // Stryker disable next-line StringLiteral: the empty query matches too, as one column.
+    if (matchMedia("(max-width: 52rem)").matches) show();
     setPrediction(answer);
   };
 
@@ -350,37 +368,42 @@ export function Simulator<Choice extends string, F extends Frame>({
     <div
       className={styles.simulator}
       data-wide=""
+      // Its texts are steps and buttons, not what the lesson says: search leaves them out.
+      data-pagefind-ignore=""
       ref={root}
       data-kind={kind}
-      data-scenario={scenario.param}
+      data-scenario={scenario.param ?? "home"}
       data-moving={moving || undefined}
       data-flight={flight || undefined}
     >
+      {intro}
       <div className={styles.top} role="group" aria-label={t.label}>
-        <fieldset className={styles.moments}>
-          <legend>{t.choose}</legend>
-          <p>{t.chooseHint}</p>
-          {choices.map((moment) => (
-            <label key={moment}>
-              <input
-                type="radio"
-                name={id}
-                checked={moment === choice}
-                onChange={() => choose(moment)}
-              />
-              <span>
-                <WithCode text={t.moments[moment]} />
-                <small>
-                  <WithCode
-                    text={
-                      seen.includes(moment) ? t.results[moment] : t.untried
-                    }
-                  />
-                </small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        {choices.length > 1 && (
+          <fieldset className={styles.moments}>
+            <legend>{t.choose}</legend>
+            <p>{t.chooseHint}</p>
+            {choices.map((moment) => (
+              <label key={moment}>
+                <input
+                  type="radio"
+                  name={id}
+                  checked={moment === choice}
+                  onChange={() => choose(moment)}
+                />
+                <span>
+                  <WithCode text={t.moments[moment]} />
+                  <small>
+                    <WithCode
+                      text={
+                        seen.includes(moment) ? t.results[moment] : t.untried
+                      }
+                    />
+                  </small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
 
         <div className={styles.stage}>
           <div className={styles.guide}>
@@ -392,10 +415,18 @@ export function Simulator<Choice extends string, F extends Frame>({
             </p>
             <div className={styles.controls}>
               <div className={styles.action}>
-                {asks ? (
+                {asks && !live ? (
+                  // Without a script, the question leads to where it can be answered.
+                  <>
+                    <p>
+                      {question}
+                    </p>
+                    <Link href={explanation}>{explain.label}</Link>
+                  </>
+                ) : asks ? (
                   <fieldset ref={main as RefObject<HTMLFieldSetElement>} tabIndex={-1}>
                     <legend>
-                      <WithCode text={fill(t.question, { activity })} />
+                      {question}
                     </legend>
                     <button type="button" onClick={() => predict(true)}>
                       {t.yes}

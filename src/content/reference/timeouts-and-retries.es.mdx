@@ -1,0 +1,361 @@
+<SheetHeading id="which-timeout" />
+
+- **Siempre Start-To-Close**, más largo que el intento normal más lento. Sin Heartbeat Timeout, es la única forma en que el servicio nota que un Worker murió.
+- **Schedule-To-Close** si hay un plazo total, con los reintentos. La documentación lo prefiere a `maximumAttempts`.
+- **Heartbeat Timeout** en una Activity larga: el servicio nota la caída un Heartbeat Timeout después del último Heartbeat, no al final de Start-To-Close. Nunca menor que 1 s.
+- **Schedule-To-Start casi nunca.** Para ver cuánto espera una Activity en la cola, mira la métrica `temporal_activity_schedule_to_start_latency`.
+
+Una de las dos primeras es obligatoria. Sin ninguna, el SDK lanza un `TypeError`: la Workflow Task falla y se reintenta hasta que corrijas el código.
+
+<ExampleCode file="timeouts/workflows.ts" only="orderPart" />
+
+<Source
+  section="which-timeout"
+  docs={[
+    "encyclopedia/detecting-activity-failures#start-to-close-timeout",
+    "develop/typescript/activities/timeouts#activity-heartbeat-timeout",
+  ]}
+/>
+
+<SheetHeading id="activity-timeouts" />
+
+<Table>
+  <caption>Qué limita cada uno, qué vale si no lo pones y qué pasa al vencer.</caption>
+  <thead>
+    <tr>
+      <th scope="col">Timeout</th>
+      <th scope="col">Opción</th>
+      <th scope="col">Limita</th>
+      <th scope="col">Si no lo pones</th>
+      <th scope="col">Al vencer</th>
+    </tr>
+  </thead>
+  <tbody>
+    <Row id="start-to-close-timeout">
+      <th scope="row">Start-To-Close</th>
+      <td>`startToCloseTimeout`</td>
+      <td>Un intento</td>
+      <td>Toma el valor de Schedule-To-Close</td>
+      <td>Falla el intento; la Retry Policy decide si hay otro</td>
+    </Row>
+    <Row id="schedule-to-close-timeout">
+      <th scope="row">Schedule-To-Close</th>
+      <td>`scheduleToCloseTimeout`</td>
+      <td>Todo: los intentos y las esperas entre ellos</td>
+      <td>Sin límite, salvo el Run Timeout del Workflow si tiene uno</td>
+      <td>Termina la Activity, sin más intentos</td>
+    </Row>
+    <Row id="schedule-to-start-timeout">
+      <th scope="row">Schedule-To-Start</th>
+      <td>`scheduleToStartTimeout`</td>
+      <td>La espera en la cola, en cada intento</td>
+      <td>Toma el valor de Schedule-To-Close</td>
+      <td>Termina la Activity: nunca se reintenta</td>
+    </Row>
+    <Row id="heartbeat-timeout">
+      <th scope="row">Heartbeat</th>
+      <td>`heartbeatTimeout`</td>
+      <td>El silencio entre dos Heartbeats</td>
+      <td>Desactivado. Si supera a Start-To-Close, vale Start-To-Close</td>
+      <td>Falla el intento; la Retry Policy decide si hay otro</td>
+    </Row>
+  </tbody>
+</Table>
+
+<Note data-pagefind-ignore="">La documentación dice que Schedule-To-Start no tiene límite si no lo pones; el servidor le da el valor de Schedule-To-Close, como dicen los tipos del SDK de TypeScript y la API. En la práctica es lo mismo: la espera en la cola es parte de Schedule-To-Close y nunca puede durar más.</Note>
+
+<Source
+  section="activity-timeouts"
+  docs={["encyclopedia/detecting-activity-failures", "develop/typescript/activities/timeouts"]}
+/>
+
+<SheetHeading id="retry-policy" />
+
+Toda Activity, para siempre, con esperas que se duplican: 1, 2, 4, 8, 16, 32 y 64 s, y después 100 s cada vez. Un Workflow no se reintenta: no tiene Retry Policy por defecto.
+
+<Table>
+  <caption>La Retry Policy por defecto de una Activity.</caption>
+  <thead>
+    <tr>
+      <th scope="col">Campo</th>
+      <th scope="col">En TypeScript</th>
+      <th scope="col">Por defecto</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Initial Interval</th>
+      <td>`initialInterval`</td>
+      <td>1 s</td>
+    </tr>
+    <tr>
+      <th scope="row">Backoff Coefficient</th>
+      <td>`backoffCoefficient`</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <th scope="row">Maximum Interval</th>
+      <td>`maximumInterval`</td>
+      <td>100 × Initial Interval: 100 s</td>
+    </tr>
+    <tr>
+      <th scope="row">Maximum Attempts</th>
+      <td>`maximumAttempts`</td>
+      <td>Sin límite (0). Con 1, un solo intento</td>
+    </tr>
+    <tr>
+      <th scope="row">Non-Retryable Errors</th>
+      <td>`nonRetryableErrorTypes`</td>
+      <td>Ninguno</td>
+    </tr>
+  </tbody>
+</Table>
+
+- Si pones solo algunos campos, el resto conserva su valor por defecto.
+- Para darle un plazo a los reintentos, la documentación recomienda Schedule-To-Close en lugar de `maximumAttempts`.
+- Cambiar la Retry Policy o un timeout no rompe el replay: vale para las Activities que se programen después del despliegue.
+
+```ts
+const { chargeCard } = proxyActivities<typeof activities>({
+  startToCloseTimeout: '30s',
+  retry: {
+    initialInterval: '10s',
+    maximumAttempts: 5,
+  },
+});
+```
+
+<Source
+  section="retry-policy"
+  docs={[
+    "encyclopedia/retry-policies",
+    "develop/typescript/activities/timeouts#activity-retries",
+    "workflow-definition",
+  ]}
+/>
+
+<SheetHeading id="non-retryable" />
+
+- **Desde la Activity:** lanza `ApplicationFailure.nonRetryable(message, type)`. No se reintenta, diga lo que diga la política.
+- **Desde quien la llama:** `retry.nonRetryableErrorTypes` compara con el `type` del error; para un `Error` común, el nombre de su clase.
+- **Si atrapas el error y lanzas otro `Error`, la marca se pierde:** el servicio solo mira el error de afuera.
+- `nextRetryDelay` cambia la espera hasta el próximo intento; el máximo de intentos y el plazo total siguen valiendo.
+- `category: ApplicationFailureCategory.BENIGN` en `ApplicationFailure.create` <Label id="experimental" /> no corta los reintentos: baja los logs del fallo a DEBUG, no emite sus métricas y deja el estado de OpenTelemetry sin ERROR.
+
+<ExampleCode file="retries/activities.ts" only="orderPart" />
+
+<Source
+  section="non-retryable"
+  docs={[
+    "encyclopedia/retry-policies#non-retryable-errors",
+    "encyclopedia/application-failures#outermost-error-type",
+    "develop/typescript/activities/benign-exceptions",
+  ]}
+>La etiqueta Experimental, en el SDK: [failure.ts](https://github.com/temporalio/sdk-typescript/blob/v1.28.0/packages/common/src/failure.ts).</Source>
+
+<SheetHeading id="heartbeat" />
+
+- **Sin `heartbeatTimeout`, una caída se nota solo al vencer Start-To-Close.** Con él, el intento vence un Heartbeat Timeout después del último Heartbeat que registró el servicio.
+- **El SDK no envía cada llamada.** Envía como mucho un Heartbeat por intervalo: el 80 % de `heartbeatTimeout`, sin pasar de 60 s; si no lo pusiste, 30 s. Con 10 s de timeout, el Heartbeat tiene 2 s para llegar.
+- **El progreso:** lo que pasas a `heartbeat(details)` llega en `activityInfo().heartbeatDetails` al intento siguiente. Se guarda solo el último; lo que el Worker no envió se pierde si muere. Cuenta para el límite de 2 MB por Payload, el valor por defecto: guarda una posición, no los datos.
+- **La cancelación llega en la respuesta a un Heartbeat.** `heartbeat()` no lanza: escucha `cancellationSignal()` o `Context.current().cancelled`.
+- En Temporal Cloud, cada Heartbeat que llega al servicio es una Action.
+
+<VersionNote>Los intervalos de 30 y 60 s son los valores por defecto de las opciones del Worker en el SDK de TypeScript 1.28.0.</VersionNote>
+
+<ExampleCode file="heartbeat/workflows.ts" only="copyData" />
+
+<Source
+  section="heartbeat"
+  docs={[
+    "encyclopedia/detecting-activity-failures#activity-heartbeat",
+    "develop/typescript/activities/timeouts#activity-heartbeat-timeout",
+  ]}
+/>
+
+<SheetHeading id="workflow-gets" />
+
+Solo cuando no queda otro intento. Una Activity que falla nunca hace fallar el Workflow por sí sola: lo decide tu código.
+
+<Table>
+  <thead>
+    <tr>
+      <th scope="col">Qué pasó</th>
+      <th scope="col">Qué recibe el Workflow</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Se acabaron los intentos por un error</th>
+      <td>`ActivityFailure`; su `cause` es el último `ApplicationFailure`</td>
+    </tr>
+    <tr>
+      <th scope="row">Venció Start-To-Close</th>
+      <td>`ActivityFailure`; `cause`: `TimeoutFailure` `START_TO_CLOSE`</td>
+    </tr>
+    <tr>
+      <th scope="row">Venció el Heartbeat Timeout</th>
+      <td>`ActivityFailure`; `cause`: `TimeoutFailure` `HEARTBEAT`</td>
+    </tr>
+    <tr>
+      <th scope="row">Venció Schedule-To-Start</th>
+      <td>`ActivityFailure`; `cause`: `TimeoutFailure` `SCHEDULE_TO_START`</td>
+    </tr>
+    <tr>
+      <th scope="row">Venció Schedule-To-Close</th>
+      <td>`ActivityFailure` con `retryState` `TIMEOUT`</td>
+    </tr>
+    <tr>
+      <th scope="row">Cancelaste la Activity</th>
+      <td>`ActivityFailure`; `cause`: `CancelledFailure`</td>
+    </tr>
+  </tbody>
+</Table>
+
+<ExampleCode file="timeouts/workflows.ts" only="repairWorkflow" />
+
+<Source
+  section="workflow-gets"
+  docs={[
+    "develop/typescript/workflows/timeouts#workflow-failure",
+    "references/events#activitytasktimedout",
+  ]}
+/>
+
+<SheetHeading id="still-running" />
+
+No. El servicio da por fallido el intento y puede empezar otro, pero el intento vencido sigue en el Worker y ocupa un slot hasta que termina. Si su resultado llega, se descarta. Mientras tanto pueden correr dos intentos a la vez: la Activity tiene que tolerar repetirse.
+
+<VersionNote>En el SDK de TypeScript 1.28.0, el Worker cancela la Activity unos 5 s después de que vence Start-To-Close o el Heartbeat Timeout; se detiene solo el código que escucha la cancelación.</VersionNote>
+
+<Source section="still-running" docs={["encyclopedia/detecting-activity-failures#timed-out-attempt"]} />
+
+<SheetHeading id="where-retries-show" />
+
+- El historial guarda solo el último intento, cuando la Activity se cierra.
+- Mientras se reintenta, `temporal workflow describe` y Pending Activities en la Web UI muestran el número de intento, el último fallo y el último Heartbeat.
+- Dentro de la Activity, `activityInfo().attempt` empieza en 1.
+
+<Source
+  section="where-retries-show"
+  docs={[
+    "encyclopedia/retry-policies#event-history",
+    "encyclopedia/detecting-activity-failures#after-a-heartbeat-timeout",
+    "web-ui#pending-activities",
+  ]}
+/>
+
+<SheetHeading id="workflow-timeouts" />
+
+Casi nunca. Para un plazo del negocio, como «si no paga en tres días, cancelar», usa un Timer: tu código decide qué hacer. Un timeout del Workflow lo cierra sin que tu código se entere.
+
+- Si vence Execution o Run, la ejecución queda en Timed Out.
+- Si vence Task, la Workflow Task se reintenta, en otro Worker si hace falta.
+- El servidor recorta cada timeout de una Activity al Run Timeout (lo hace el código del servidor; la documentación no lo dice).
+
+<Table>
+  <caption>Los tres timeouts de un Workflow, en las opciones de `client.workflow.start`.</caption>
+  <thead>
+    <tr>
+      <th scope="col">Timeout</th>
+      <th scope="col">Opción</th>
+      <th scope="col">Limita</th>
+      <th scope="col">Si no lo pones</th>
+    </tr>
+  </thead>
+  <tbody>
+    <Row id="workflow-execution-timeout">
+      <th scope="row">Execution</th>
+      <td>`workflowExecutionTimeout`</td>
+      <td>Toda la ejecución, con reintentos y Continue-As-New</td>
+      <td>Sin límite</td>
+    </Row>
+    <Row id="workflow-run-timeout">
+      <th scope="row">Run</th>
+      <td>`workflowRunTimeout`</td>
+      <td>Una sola corrida</td>
+      <td>El valor de Execution</td>
+    </Row>
+    <Row id="workflow-task-timeout">
+      <th scope="row">Task</th>
+      <td>`workflowTaskTimeout`</td>
+      <td>Lo que tarda un Worker en procesar una Workflow Task</td>
+      <td>10 s; como mucho 120 s</td>
+    </Row>
+  </tbody>
+</Table>
+
+<Source
+  section="workflow-timeouts"
+  docs={["encyclopedia/detecting-workflow-failures", "develop/typescript/workflows/timeouts"]}
+>El recorte, en el código del servidor: [validator.go](https://github.com/temporalio/temporal/blob/v1.32.3/chasm/lib/activity/validator.go).</Source>
+
+<SheetHeading id="activity-operations" />
+
+Sí, desde el CLI, la Web UI o la API gRPC, sobre una Activity que ya corre. No hay métodos en el SDK para las Activities de un Workflow. Estas operaciones están en <Label id="public-preview" />; el CLI las marca Experimental.
+
+- No quedan en el historial: las ves con `temporal workflow describe` o en la Web UI.
+- No sirven para Local Activities.
+
+<Table wide>
+  <thead>
+    <tr>
+      <th scope="col">Operación</th>
+      <th scope="col">Comando</th>
+      <th scope="col">Qué hace con los reintentos</th>
+    </tr>
+  </thead>
+  <tbody>
+    <Row id="activity-pause">
+      <th scope="row">Pausar</th>
+      <td>`temporal activity pause`</td>
+      <td>Los detiene. El intento en curso sigue, salvo que la Activity envíe Heartbeats. El tiempo en pausa cuenta para Schedule-To-Close</td>
+    </Row>
+    <Row id="activity-unpause">
+      <th scope="row">Reanudar</th>
+      <td>`temporal activity unpause`</td>
+      <td>Programa la Activity ya, sin la espera pendiente. Conserva el intento, los Heartbeats y los timeouts</td>
+    </Row>
+    <Row id="activity-reset">
+      <th scope="row">Reiniciar</th>
+      <td>`temporal activity reset`</td>
+      <td>Vuelve al intento 1 y descarta la espera. No reinicia Schedule-To-Close</td>
+    </Row>
+    <Row id="activity-update-options">
+      <th scope="row">Cambiar opciones</th>
+      <td>`temporal activity update-options`</td>
+      <td>Cambia los timeouts y la Retry Policy, salvo `nonRetryableErrorTypes`</td>
+    </Row>
+  </tbody>
+</Table>
+
+<VersionNote>Para las Activities de un Workflow, pausar, reanudar y reiniciar necesitan Server 1.28.0 o posterior; para usarlas desde la Web UI de tu propio servidor, Web UI 2.47.0 o posterior.</VersionNote>
+
+<Source
+  section="activity-operations"
+  docs={["activity-operations", "cli/command-reference/activity"]}
+/>
+
+<SheetHeading id="local-activities" />
+
+- **Start-To-Close y Schedule-To-Close como en una Activity normal, sin Heartbeat.** Uno de los dos es obligatorio. Schedule-To-Start mide la espera dentro del Worker, no en una cola. Llamar a `heartbeat()` no hace nada.
+- **Los reintentos ocurren en el Worker,** con la misma Retry Policy por defecto. Si la espera siguiente supera `localRetryThreshold` (1 minuto por defecto), el Workflow pone un Timer.
+- **Puede correr más de una vez, aunque pongas `maximumAttempts: 1`.** Si el Worker cae antes de terminar la Workflow Task, la Task se repite y la Local Activity vuelve a correr.
+- Para esperar minutos entre intentos, usa una Activity normal.
+
+<Source section="local-activities" docs={["local-activity"]} />
+
+<SheetHeading id="limits" />
+
+- Una ejecución puede tener hasta 2.000 Activities pendientes, por defecto. Una Activity que se reintenta sigue pendiente; pasado el límite, la Workflow Task falla y se reintenta.
+- Lo que pasas a `heartbeat()` cuenta para el límite de 2 MB por Payload, el valor por defecto.
+- Un Workflow Task Timeout no puede pasar de 120 s.
+
+<Source
+  section="limits"
+  docs={[
+    "workflow-execution/limits",
+    "encyclopedia/detecting-activity-failures#activity-heartbeat",
+    "encyclopedia/detecting-workflow-failures",
+  ]}
+/>

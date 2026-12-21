@@ -161,7 +161,7 @@ Una ejecución cerrada se guarda durante el **Retention Period** de su Namespace
 
 Con `TERMINATE_EXISTING`, `repair-17` quedó con dos ejecuciones, cada una con su **Run&nbsp;Id**. La primera:
 
-<EventHistory of="workflow-id/first-run" explained brief caption="repair-17, la ejecución terminada" />
+<EventHistory of="workflow-id/first-run" explained brief caption="repair-17, la ejecución cerrada a la fuerza" />
 
 La segunda repite estos Events hasta la espera, `createQuote` incluida: el Id frena ejecuciones duplicadas, no efectos repetidos (<Lesson to="idempotency" />). Continue-As-New (<Lesson to="continue-as-new" />) y un Reset (<Lesson to="recover-from-a-bad-deploy" />) también crean otra ejecución con el mismo Id.
 
@@ -198,7 +198,7 @@ Por eso, en tu base de datos guarda el Workflow Id, no el Run Id: `getHandle('re
 
 <Question
   ask="Guardaste el Run Id de la reparación 17, y minutos después alguien usó `'TERMINATE_EXISTING'`. ¿Qué encuentras con ese Run Id?"
-  options={["La ejecución nueva, en curso.", "Nada: el servicio la borró.", "La ejecución vieja, terminada."]}
+  options={["La ejecución nueva, en curso.", "Nada: el servicio la borró.", "La ejecución vieja, cerrada a la fuerza."]}
   right={3}
 >
   Un Run Id señala una sola ejecución. Para llegar a la última, usa el Workflow Id solo.
@@ -213,7 +213,7 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 3. En una tercera, ejecuta `node client.ts` dos veces. La segunda termina con `WorkflowExecutionAlreadyStartedError`.
 4. Ejecuta `node uuid-client.ts` dos veces: dos Workflow Ids distintos, y dos presupuestos más en el Worker.
 5. En `client.ts`, debajo de `workflowId`, agrega `workflowIdConflictPolicy: 'USE_EXISTING',` y ejecútalo. Muestra el Run Id del paso 3.
-6. Cambia el valor por `'TERMINATE_EXISTING'` y ejecútalo. Muestra un Run Id nuevo, y el Worker envía otro presupuesto. `temporal workflow list` muestra `repair-17` en curso y terminada.
+6. Cambia el valor por `'TERMINATE_EXISTING'` y ejecútalo. Muestra un Run Id nuevo, y el Worker envía otro presupuesto. `temporal workflow list` muestra `repair-17` en curso y cerrada a la fuerza.
 
 <h2 id="takeaway">Para llevar</h2>
 
