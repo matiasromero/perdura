@@ -3,10 +3,17 @@
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { histories, marksAt, simulate, type CrashFrame } from "./crash-model";
+import { histories, marksAt, simulate, type CrashFrame, type Marks } from "./crash-model";
 import { Simulator } from "./simulator";
 
 type Texts = Dictionary["simulator"];
+
+// Next to a line of the code, what each Worker did on it.
+const notes = (t: Pick<Texts, "marks">, marks: Marks, line: number) =>
+  (["A", "B"] as const).map((name) => {
+    const mark = marks[name][line];
+    return mark ? { key: mark, mark, label: `Worker ${name}: ${t.marks[mark]}` } : null;
+  });
 
 function actionFor(t: Texts, frames: CrashFrame[], step: number) {
   const { kind, worker, pending } = frames[step];
@@ -48,11 +55,50 @@ export function CrashSimulator({
         file: "workflows.ts",
         code: () => code,
         heads: ["A", "B"],
-        gutter: (frames, step, line) =>
-          (["A", "B"] as const).map((name) => {
-            const mark = marksAt(frames, step)[name][line];
-            return mark ? { key: mark, mark, label: `Worker ${name}: ${t.marks[mark]}` } : null;
-          }),
+        gutter: (frames, step, line) => notes(t, marksAt(frames, step), line),
+      }}
+    />
+  );
+}
+
+// The crash during the wait, as the home page tells it: it starts with Worker A
+// on the wait and asks before the kill. When Worker B starts, the 3 days have
+// already passed.
+const during = simulate("wait");
+const shown = [2, 3, 5, 6, 7];
+const steps = shown.map((at, index) => ({ ...during[at], asks: index === 0 }));
+
+export function HomeSimulator({
+  t,
+  code,
+  explanation,
+  intro,
+}: {
+  t: Omit<Texts, "stories"> & { stories: { home: string[] } };
+  code: ReactNode[];
+  // The whole simulator, in lesson 0.2.
+  explanation: string;
+  intro: ReactNode;
+}) {
+  const { kill, start, follow } = t.actions;
+  return (
+    <Simulator
+      t={t}
+      explanation={explanation}
+      intro={intro}
+      scenario={{
+        histories: { home: histories.wait },
+        simulate: () => steps,
+        actionFor: (frames, step) =>
+          [kill, start][step] ?? {
+            label: follow.label,
+            hint: frames[step + 1].kind === "replay" ? follow.saved : follow.fresh,
+          },
+        file: "workflows.ts",
+        code: () => code,
+        heads: ["A", "B"],
+        // The marks of the whole run, so that line 1 shows what Worker A did before.
+        gutter: (_, step, line) => notes(t, marksAt(during, shown[step]), line),
       }}
     />
   );

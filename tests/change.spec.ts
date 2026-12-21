@@ -66,7 +66,7 @@ const compare = "Pedirá el paso siguiente, y se comparará con el historial.";
 const fresh = "El paso siguiente no está en el historial: es trabajo nuevo.";
 const reread = (worker: string, saved: number): [Step, Step] => [
   {
-    status: `Worker ${worker}, releyendo`,
+    status: `Worker ${worker}, en replay`,
     line: 1,
     marks: [`${worker} coincide 5`],
     saved,
@@ -78,7 +78,7 @@ const reread = (worker: string, saved: number): [Step, Step] => [
     hint: compare,
   },
   {
-    status: `Worker ${worker}, releyendo`,
+    status: `Worker ${worker}, en replay`,
     line: 2,
     marks: [`${worker} coincide 5`, `${worker} coincide 11`],
     saved,
@@ -115,7 +115,7 @@ const scenarios: Record<Change, Step[]> = {
     deployed,
     reread("B", 14)[0],
     {
-      status: "Worker B, releyendo",
+      status: "Worker B, en replay",
       line: 2,
       marks: ["B coincide 5", "B no coincide 11"],
       saved: 14,

@@ -42,8 +42,9 @@ export type Action = { label: string; hint: string };
 
 // What the reader can choose, and how each choice goes.
 export type Scenario<Choice extends string, F extends Frame> = {
-  // Its name in the URL.
-  param: string;
+  // Its name in the URL. The home page's simulator has none: its step is the
+  // reader's alone, and the page around it never moves.
+  param?: string;
   // In the order the simulator suggests trying them.
   histories: Record<Choice, RecordedEvent[]>;
   simulate: (choice: Choice) => F[];
@@ -76,7 +77,7 @@ export function parsePosition<Choice extends string, F extends Frame>(
   search: string,
 ): Position<Choice> {
   const params = new URLSearchParams(search);
-  const choice = String(params.get(param)) as Choice;
+  const choice = String(params.get(param ?? "")) as Choice;
   const step = Number(params.get("step"));
   const valid = Object.hasOwn(histories, choice) && step in simulate(choice);
   return valid ? { choice, step } : { choice: Object.keys(histories)[0] as Choice, step: 0 };

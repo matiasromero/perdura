@@ -11,10 +11,10 @@ El lunes, el taller decide que los presupuestos ya no vencen. Quita el plazo, y 
 Los tests no podían verlo. Cada uno empieza una reparación nueva, con el código nuevo. La&nbsp;17 empezó el domingo, con el código anterior, y su historial tiene en el Event 11 `TimerStarted`, el plazo de 3 días: un paso que el código nuevo ya no pide.
 
 <Table>
-  <caption>De dónde parte cada prueba</caption>
+  <caption>De dónde parte cada test</caption>
   <thead>
     <tr>
-      <th scope="col">Prueba</th>
+      <th scope="col">Test</th>
       <th scope="col">Historial</th>
       <th scope="col">Pregunta</th>
     </tr>
@@ -53,7 +53,7 @@ FAIL repair-17.json
 
 <Stage name="practice">
 
-<h2 id="three-changes">Tres cambios, dos pruebas</h2>
+<h2 id="three-changes">Tres cambios, dos tests</h2>
 
 En `histories/` hay dos historiales, guardados con el código original, el que vence. **`repair-18`** ya terminó: se aprobó, se pidió el repuesto y se cobró. **`repair-17`** es igual hasta el Event 11, `TimerStarted`, y sigue esperando la aprobación.
 
@@ -83,7 +83,7 @@ En `histories/` hay dos historiales, guardados con el código original, el que v
   El replay compara qué pasos pide el código y en qué orden, no con qué datos. El test sí mira el monto: esperaba 120 y recibió 135.
 </Question>
 
-Esto mostraron las dos pruebas con cada cambio:
+Esto mostraron los dos tests con cada cambio:
 
 <Options ask="¿Qué cambio tiene el código?">
   <Option name="Ninguno">

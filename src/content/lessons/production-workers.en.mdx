@@ -198,7 +198,7 @@ Ctrl+C sends `SIGINT`, which the Worker treats the same as `SIGTERM`.
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. The service keeps the progress, but only your Workers move it forward. Keep at least two per queue, except one tied to a single machine.
+1. The service keeps the progress, but only your Workers move it forward. Keep at least two per queue, except the queue of a single machine.
 2. On shutdown, the Worker gives `shutdownGraceTime` to what it has: more than your normal Activity, less than your platform's period.
 3. Every Worker on a queue must register the same things: each kind of work on its own queue.
 

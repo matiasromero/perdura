@@ -637,6 +637,54 @@
   max-width: 68ch;
 }
 
+/* The home page: what the site says, with the Worker beside it, both resting
+   on the line. The page puts its words in the area "intro". */
+.simulator[data-scenario="home"] {
+  display: grid;
+  grid-template-columns:
+    minmax(var(--gutter), 1fr) minmax(0, 34rem) clamp(2rem, 5vw, 4rem)
+    minmax(0, 37rem) minmax(var(--gutter), 1fr);
+  grid-template-areas:
+    ". intro . top ."
+    "saved saved saved saved saved"
+    "transcript transcript transcript transcript transcript";
+}
+
+.simulator[data-scenario="home"] .top {
+  grid-area: top;
+  align-self: end;
+  max-width: none;
+  margin: 0;
+  padding: 1.5rem 0 0;
+}
+
+/* Short enough that the first rows of the history show on a laptop. */
+.simulator[data-scenario="home"] .narration {
+  font-size: 1.125rem;
+}
+
+.simulator[data-scenario="home"] .guide {
+  padding-bottom: 1rem;
+}
+
+.simulator[data-scenario="home"] .position {
+  margin-top: 0.25rem;
+}
+
+/* The story and the button above the code, in one column. */
+.simulator[data-scenario="home"] .stage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.simulator[data-scenario="home"] .saved {
+  grid-area: saved;
+}
+
+.simulator[data-scenario="home"] .transcript {
+  grid-area: transcript;
+  width: 100%;
+}
+
 @media (max-width: 60rem) {
   .moments {
     column-gap: 1rem;
@@ -657,7 +705,8 @@
   }
 
   /* The story, the code and the history, with the button always at hand. */
-  .simulator {
+  .simulator,
+  .simulator[data-scenario="home"] {
     display: flex;
     flex-direction: column;
   }
@@ -677,6 +726,11 @@
     margin-inline: var(--gutter);
     font-size: 1.125rem;
     scroll-margin-top: 0.75rem;
+  }
+
+  /* Room for its longest story, the one with the verdict: the line stays put. */
+  .simulator[data-scenario="home"] .narration {
+    min-height: 6em;
   }
 
   .panel {

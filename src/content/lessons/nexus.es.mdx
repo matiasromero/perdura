@@ -115,7 +115,7 @@ Con un `Error` común del handler, o con el Worker de Repuestos apagado, la llam
 
 <h2 id="edges">Un handler, no una URL</h2>
 
-Nexus llama a un handler en un Worker; una API HTTP se llama desde una Activity. En Temporal Cloud, solo los Namespaces de la lista de un Endpoint pueden llamarlo; en un servicio propio, decide tu Authorizer, y sin uno cualquier Namespace puede llamarlo. También sirve dentro de un Namespace: un Endpoint hacia `workshop-prd` funcionó igual.
+Nexus llama a un handler en un Worker; una API HTTP se llama desde una Activity. En Temporal Cloud, solo los Namespaces de la lista de un Endpoint pueden llamarlo; en un servicio propio, decide tu Authorizer, y sin uno cualquier Namespace puede llamarlo. También sirve dentro de un Namespace: en una prueba, un Endpoint hacia `workshop-prd` funcionó igual.
 
 <Note>Nexus es GA. En TypeScript, `service`, `operation` y `serviceHandler` de `nexus-rpc` 0.0.3 están marcados como experimentales; `WorkflowRunOperationHandler` y `startWorkflow` del SDK 1.28, no.</Note>
 

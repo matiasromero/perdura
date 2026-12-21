@@ -105,7 +105,7 @@ The example's Worker has 2 Activity slots and publishes its metrics at `localhos
   options={["When the retries run out.", "When the previous code is back.", "When the service marks it failed."]}
   right={2}
 >
-  Someone swapped two steps. A failed Workflow Task is retried with no limit: the repair does not fail and stays open, as in <Lesson to="replay-and-determinism" />. Only code that matches the history moves it.
+  Someone swapped two steps. A failed Workflow Task is retried with no limit on attempts: the repair does not fail and stays open, as in <Lesson to="replay-and-determinism" />, unless a `workflowExecutionTimeout` or a `workflowRunTimeout` closes it first. Only code that matches the history moves it.
 </Question>
 
 <Question
