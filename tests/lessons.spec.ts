@@ -2828,7 +2828,7 @@ test("a sentence that leads into a question sits with it, and a figure has room 
     for (const [path, text] of [
       ["/es/learn/patching/practice/", "Responde antes de mirar. Esto quedó en cada historial:"],
       ["/en/learn/bottlenecks/practice/", "Answer before you open each case:"],
-      ["/es/learn/replay-in-ci/practice/", "Esto mostraron las dos pruebas con cada cambio:"],
+      ["/es/learn/replay-in-ci/practice/", "Esto mostraron los dos tests con cada cambio:"],
     ]) {
       await page.goto(path);
       const { above, below } = await space(text);

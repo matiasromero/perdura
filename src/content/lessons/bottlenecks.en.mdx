@@ -14,7 +14,7 @@ For `findPrice` to move, it needs a poller that asks for the task, a slot that r
       Your process, on its machine.
       <Call>“Any work on `repairs`?”</Call>
       <Piece name="Pollers">They ask for tasks. Narrow if slots are free and tasks wait.</Piece>
-      <Piece name="Slots">The tasks in progress. Narrow if all are taken, CPU is to spare and what you call takes more.</Piece>
+      <Piece name="Slots">The tasks in progress. Narrow if all are taken, CPU is to spare and what you call accepts more.</Piece>
       <Piece name="Machine">Narrow if CPU or memory hits its limit.</Piece>
     </Program>
     <Program name="Worker 2">
@@ -133,7 +133,7 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
   </thead>
   <tbody>
     <tr>
-      <th scope="row">`worker_task_slots_available` at 0, low CPU, what you call takes more</th>
+      <th scope="row">`worker_task_slots_available` at 0, low CPU, what you call accepts more</th>
       <td>Slots</td>
       <td>More slots</td>
     </tr>

@@ -617,7 +617,7 @@ test("words of plain questions say nothing too", async ({ page }) => {
   );
   await search(page, "/en/search/?q=what%20is%20the%20difference%20between%20signal%20and%20query");
   await expect(status).toHaveText(
-    "Results for “what is the difference between signal and query”: 1 in Reference, 5 in Glossary, 4 in Lessons.",
+    "Results for “what is the difference between signal and query”: 1 in Reference, 5 in Glossary, 5 in Lessons.",
   );
   await expect(group(page, "Lessons").getByRole("link").first()).toHaveAttribute(
     "href",

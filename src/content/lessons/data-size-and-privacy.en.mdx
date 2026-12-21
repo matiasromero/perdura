@@ -118,7 +118,7 @@ With the codec, the Web UI shows bytes. A **Codec Server** of yours decrypts the
 The default limits:
 
 - **2 MB per call:** all the arguments of a start together, or the result of an Activity. A 3 MB argument made the start fail with `Blob data size exceeds limit`, and so did two of 1.2 MB.
-- **4 MB per Workflow Task:** the Payloads of its response add up, such as those of several Activities scheduled at once. Past that, the service terminated the execution.
+- **4 MB per Workflow Task:** its whole response counts, such as the Payloads of several Activities scheduled at once. Past that, the service terminated the execution.
 - **50 MB or 51,200 Events per history** (<Lesson to="read-an-event-history" />). Past that, the service terminates the execution.
 
 A photo of the phone, taken at intake, goes to your object store, and the Workflow carries its address. External Storage (Public Preview) does that for you, but does not delete those objects.
