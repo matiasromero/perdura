@@ -10,10 +10,13 @@ import { sheet } from "@/content/reference";
 import En from "@/content/reference/timeouts-and-retries.en.mdx";
 import Es from "@/content/reference/timeouts-and-retries.es.mdx";
 import { dictionaries, type Locale } from "@/i18n";
-import { alternates } from "@/metadata";
+import { alternates, social } from "@/metadata";
 import column from "@/components/column.module.css";
 
 type Props = PageProps<"/[lang]/reference/timeouts-and-retries">;
+
+// Its path after the language.
+const page = "reference/timeouts-and-retries/";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = (await params).lang as Locale;
@@ -21,7 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${title} · Perdura`,
     description,
-    alternates: alternates(lang, "reference/timeouts-and-retries/"),
+    alternates: alternates(lang, page),
+    ...social(lang, page),
   };
 }
 
@@ -45,7 +49,7 @@ export default async function SheetPage({ params }: Props) {
       <Tested lang={lang} />
       <Contents label={t.onThisPage} items={sheet.map(({ id }) => [id, sections[id]])} />
       <Body components={referenceComponents(lang, sections)} />
-      <Reviewed lang={lang} title={t.sheet.title} />
+      <Reviewed lang={lang} title={t.sheet.title} page={page} />
     </main>
   );
 }

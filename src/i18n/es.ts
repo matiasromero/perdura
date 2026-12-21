@@ -122,7 +122,10 @@ export const es = {
     tested: "Probado con el SDK de TypeScript {sdk} y Temporal Server {server}.",
     reviewed: "Revisado el {date}.",
     sources: "Fuentes oficiales",
-    report: "Reportar un error",
+    // The end of every stage, and of the review line where there is one: a
+    // link to a new issue on GitHub, and what it asks of the reader.
+    report: "¿Viste un error?",
+    reportAccount: "El enlace abre un issue en GitHub; necesitas una cuenta.",
     following: "Continuar",
     next: "Siguiente lección: {number}, {title}",
     last: "Esta fue la última lección del camino.",

@@ -13,7 +13,7 @@ const words = {
     more: "Ver el simulador completo",
     right: "Acertaste.",
     wrong: "No fue así.",
-    steps: ["Worker A, ejecutando", "Sin Worker", "Worker B, releyendo", "Worker B, ejecutando"],
+    steps: ["Worker A, ejecutando", "Sin Worker", "Worker B, en replay", "Worker B, ejecutando"],
     saved: "Tomará del historial lo que ya está guardado.",
     fresh: "El paso siguiente no está en el historial: es trabajo nuevo.",
     lost: "Memoria: quote = 'quote-17' se perdió",

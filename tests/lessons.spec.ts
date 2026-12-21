@@ -7,6 +7,8 @@ import { sampled } from "./sample";
 import { expect, fits, outOfSearch, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
+// The address the pages give themselves: the deployment's, or the one of a build on this machine.
+const site = (baseURL?: string) => (process.env.BASE_URL ? baseURL : "http://localhost:3000");
 const stages = ["", "practice/", "explanation/", "recap/"];
 // Every lesson of the path, in order, with its number.
 const lessons = levels.flatMap((level, levelNumber) =>
@@ -235,7 +237,8 @@ const recap = {
     texts: pathEs,
     tested: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3. ",
     reviewed: "Revisado el",
-    report: "Reportar un error",
+    report: "¿Viste un error?",
+    account: "El enlace abre un issue en GitHub; necesitas una cuenta.",
     following: "Continuar",
     next: "Siguiente lección",
     last: "Esta fue la última lección del camino.",
@@ -245,7 +248,8 @@ const recap = {
     texts: pathEn,
     tested: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3. ",
     reviewed: "Reviewed on",
-    report: "Report a mistake",
+    report: "Found a mistake?",
+    account: "The link opens an issue on GitHub; you need an account.",
     following: "Continue",
     next: "Next lesson",
     last: "This was the last lesson of the path.",
@@ -264,7 +268,9 @@ for (const [index, { slug, number, reviewed, tested }] of lessons.entries()) {
       const date = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" });
       await expect(
         page.getByRole("paragraph").filter({ has: page.getByRole("link", { name: t.report }) }),
-      ).toHaveText(`${tested ? t.tested : ""}${t.reviewed} ${date.format(new Date(reviewed))}. ${t.report}`);
+      ).toHaveText(
+        `${tested ? t.tested : ""}${t.reviewed} ${date.format(new Date(reviewed))}. ${t.report} ${t.account}`,
+      );
 
       const following = page.getByRole("main").getByRole("navigation", { name: t.following });
       if (next) {
@@ -316,7 +322,7 @@ test("the line on a recap's review moves its date and its link to the next line 
         );
         // What a reader and a screen reader get, character for character.
         expect(await line.evaluate((element) => element.textContent)).toBe(
-          `${tested ? t.tested : ""}${t.reviewed} ${date}. ${t.report}`,
+          `${tested ? t.tested : ""}${t.reviewed} ${date}. ${t.report} ${t.account}`,
         );
         const where = `${slug} in ${lang} at ${width}px`;
         expect(await lines(line, date), where).toBe(1);
@@ -342,8 +348,9 @@ const durable = {
     ],
     outcome: /^Al terminar podrás explicar/,
     tested:
-      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. Reportar un error$/,
-    report: "Reportar un error",
+      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. ¿Viste un error\? El enlace abre un issue en GitHub; necesitas una cuenta\.$/,
+    report: "¿Viste un error?",
+    stage: "Repaso",
   },
   en: {
     title: "Durable Execution on one screen",
@@ -362,8 +369,9 @@ const durable = {
     ],
     outcome: /^After this lesson you can explain/,
     tested:
-      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 18, 2026\. Report a mistake$/,
-    report: "Report a mistake",
+      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 18, 2026\. Found a mistake\? The link opens an issue on GitHub; you need an account\.$/,
+    report: "Found a mistake?",
+    stage: "Recap",
   },
 };
 
@@ -400,7 +408,7 @@ for (const [lang, texts] of Object.entries(durable)) {
     }
   });
 
-  test(`${path} shows the code that runs and cites its sources`, async ({ page }) => {
+  test(`${path} shows the code that runs and cites its sources`, async ({ page, baseURL }) => {
     await page.goto(path);
     const source = readFileSync("examples/typescript/src/workflows.ts", "utf8");
     const listing = page.getByRole("figure").locator("pre");
@@ -421,7 +429,7 @@ for (const [lang, texts] of Object.entries(durable)) {
     ).toHaveAttribute("href", "https://docs.temporal.io/workflow-execution");
     await expect(page.getByRole("link", { name: texts.report })).toHaveAttribute(
       "href",
-      `${repository}/issues/new?title=0.2%20(${lang})%3A%20`,
+      `${repository}/issues/new?title=${encodeURIComponent(`0.2 ${texts.title}, ${texts.stage}: `)}&body=${encodeURIComponent(`${site(baseURL)}${path}recap/\n\n`)}`,
     );
     await expect(page.getByRole("link", { name: "examples/typescript" })).toHaveAttribute(
       "href",

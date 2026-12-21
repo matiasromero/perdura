@@ -5,7 +5,7 @@ import { lessonPath } from "@/content/stages";
 import { pathTexts } from "@/content/texts";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { alternates } from "@/metadata";
+import { alternates, social } from "@/metadata";
 import styles from "./page.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/path">): Promise<Metadata> {
@@ -13,6 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/path">): P
   return {
     title: `${dictionaries[lang].pathTitle} · Perdura`,
     alternates: alternates(lang, "path/"),
+    ...social(lang, "path/"),
   };
 }
 

@@ -3,6 +3,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { fontVariables } from "@/fonts";
 import { dictionaries, locales, type Locale } from "@/i18n";
+import { social } from "@/metadata";
 import { siteUrl } from "@/site";
 import "../globals.css";
 
@@ -22,7 +23,9 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title,
     description,
-    // Remove at launch.
+    // The home page's: every other page sets its own.
+    ...social(lang, ""),
+    // Remove at launch. robots.txt lets crawlers in, so that they read this.
     robots: { index: false },
   };
 }

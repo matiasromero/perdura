@@ -9,7 +9,7 @@ import { glossaryEs } from "@/content/glossary.es";
 import { lessonPath } from "@/content/stages";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { alternates } from "@/metadata";
+import { alternates, social } from "@/metadata";
 import column from "@/components/column.module.css";
 import styles from "./page.module.css";
 
@@ -24,13 +24,17 @@ const letters = Object.entries(Object.groupBy(terms, ({ name }) => name[0]));
 
 const names = Object.fromEntries(terms.map(({ id, name }) => [id, name]));
 
+// Its path after the language.
+const page = "reference/glossary/";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = (await params).lang as Locale;
   const { title, description } = dictionaries[lang].glossary;
   return {
     title: `${title} · Perdura`,
     description: fill(description, { count: terms.length }),
-    alternates: alternates(lang, "reference/glossary/"),
+    alternates: alternates(lang, page),
+    ...social(lang, page),
   };
 }
 
@@ -134,7 +138,7 @@ export default async function GlossaryPage({ params }: Props) {
           </p>
         </section>
       ))}
-      <Reviewed lang={lang} title={t.glossary.title} />
+      <Reviewed lang={lang} title={t.glossary.title} page={page} />
     </main>
   );
 }

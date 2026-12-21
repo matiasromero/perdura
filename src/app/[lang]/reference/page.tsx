@@ -7,7 +7,7 @@ import { sheet } from "@/content/reference";
 import { checked, headings, latest, sections, tested } from "@/content/versions";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
-import { alternates } from "@/metadata";
+import { alternates, social } from "@/metadata";
 import column from "@/components/column.module.css";
 import styles from "./page.module.css";
 
@@ -16,7 +16,12 @@ export async function generateMetadata({
 }: PageProps<"/[lang]/reference">): Promise<Metadata> {
   const lang = (await params).lang as Locale;
   const { title, description } = dictionaries[lang].referencePage;
-  return { title: `${title} · Perdura`, description, alternates: alternates(lang, "reference/") };
+  return {
+    title: `${title} · Perdura`,
+    description,
+    alternates: alternates(lang, "reference/"),
+    ...social(lang, "reference/"),
+  };
 }
 
 // What each page of the reference answers, and the search over all of it.
