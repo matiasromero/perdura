@@ -664,6 +664,97 @@ export const es = {
       ],
     },
   },
+  // Progress and the account. "Guardado en…" always says where progress is kept.
+  progress: {
+    browser: "Guardado en este navegador",
+    account: "Guardado en tu cuenta",
+    // Signed in, with a change the account has not saved yet.
+    waiting: "Guardado en este navegador hasta poder guardarlo en tu cuenta",
+    summary: "{done} de {total} lecciones completadas",
+    done: "Completada",
+    notDone: "Sin completar",
+    complete: "Marcar la lección como completada",
+    completed: "Completaste esta lección.",
+    continue: "Continuar: {title}",
+    // After a lesson completed without an account, until it is closed.
+    invite: "¿Estudias en más de un dispositivo? Entra con Google y tu progreso queda en tu cuenta.",
+    dismiss: "No, gracias",
+    invitePrivacy: "Qué se guarda: {privacy}.",
+  },
+  account: {
+    // The header's link: to sign in, or to the account once signed in.
+    signIn: "Entrar",
+    yours: "Cuenta",
+    title: "Tu cuenta",
+    description: "Entra con Google para guardar tu progreso y seguir en otro dispositivo.",
+    signedOut:
+      "Sin cuenta, tu progreso se guarda solo en este navegador. Entra con Google para guardarlo en tu cuenta y seguir en otro dispositivo.",
+    google: "Entrar con Google",
+    privacy: "Qué se guarda y cómo borrarlo: {privacy}.",
+    privacyLink: "privacidad",
+    noScript: "Tu cuenta necesita JavaScript.",
+    loading: "Buscando tu cuenta…",
+    // Google said no, or the person went back.
+    failed: "No se pudo entrar con Google. Prueba de nuevo.",
+    unreachable: "No se pudo conectar con Google. Prueba de nuevo en un momento.",
+    unavailable: "No se pudo cargar tu cuenta. Tu progreso sigue guardado en este navegador.",
+    retry: "Reintentar",
+    name: "Nombre",
+    email: "Correo",
+    progress: "Progreso",
+    none: "Todavía no completaste ninguna lección. Se marcan al final de cada repaso.",
+    signOut: "Cerrar sesión",
+    signOutHelp: "Al cerrar sesión se borra la copia de tu progreso en este navegador.",
+    signOutFailed: "No se pudo cerrar la sesión. Prueba de nuevo.",
+    delete: "Borrar mi cuenta",
+    deleteTitle: "Borrar tu cuenta",
+    deleteWhat:
+      "Se borran tu nombre, tu correo, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso. No se puede deshacer.",
+    deleteYes: "Sí, borrar mi cuenta",
+    deleteNo: "Cancelar",
+    deleted: "Tu cuenta se borró, con todos sus datos.",
+    deleteFailed: "No se pudo borrar tu cuenta. Prueba de nuevo.",
+  },
+  privacyLink: "Privacidad",
+  privacyPage: {
+    title: "Privacidad",
+    description: "Qué guarda Perdura, dónde y para qué, y cómo borrarlo.",
+    lead: "Perdura se lee entero sin cuenta. Si entras con Google, guarda solo lo necesario para recordar qué lecciones completaste.",
+    without: "Sin cuenta",
+    withoutText:
+      "Las lecciones que marcas como completadas se guardan en este navegador, en su almacenamiento local, y no salen de tu dispositivo. El sitio no te deja cookies.",
+    with: "Con cuenta",
+    asked: "A Google se le piden solo los permisos {scopes}: saber quién eres, tu correo, tu nombre y tu foto.",
+    stored: "El sitio guarda:",
+    items: [
+      "tu nombre y tu correo, y si Google verificó ese correo",
+      "la dirección de tu foto en Google",
+      "tu identificador de Google",
+      "tus sesiones: un código para cada una, cuándo empezó y cuándo vence",
+      "las lecciones que completaste, con su fecha",
+    ],
+    cookies:
+      "Una cookie mantiene tu sesión abierta: vence a los 7 días y se renueva mientras usas el sitio. Mientras entras, otra cookie, cifrada, guarda por 10 minutos lo que hace falta para recibir la respuesta de Google.",
+    photo: "La página de tu cuenta muestra tu foto: tu navegador la pide directamente a Google.",
+    purpose: "Todo sirve para una sola cosa: que tu progreso te siga a otro dispositivo.",
+    not: "Lo que no se guarda",
+    notItems: [
+      "tu dirección IP ni tu navegador",
+      "los tokens de Google: el sitio nunca actúa en Google en tu nombre",
+      "nada con fines publicitarios: el sitio no tiene anuncios ni herramientas de analítica",
+    ],
+    where: "Dónde",
+    whereText: "En una base de datos Postgres de Neon, conectada al sitio desde Vercel, que lo publica.",
+    delete: "Cómo borrarlo",
+    deleteText:
+      "En {account}, «Borrar mi cuenta» borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer. Al cerrar sesión, se borra la copia de tu progreso en este navegador. Sin cuenta, lo borras al borrar los datos del sitio en tu navegador.",
+    accountLink: "tu cuenta",
+    who: "Quién lo hace",
+    whoText:
+      "Perdura es un proyecto independiente y de código abierto: no es una empresa y no está afiliado a Temporal Technologies. Para cualquier pregunta sobre tus datos, abre un issue en {repository}.",
+    repository: "su repositorio de GitHub",
+    reviewed: "Revisado el {date}.",
+  },
 };
 
 export type Dictionary = typeof es;

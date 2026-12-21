@@ -12,7 +12,9 @@ export function Header({
   languages,
 }: {
   lang: Locale;
-  t: Pick<Dictionary, "skip" | "mainNav" | "path" | "nav" | "languageNav">;
+  t: Pick<Dictionary, "skip" | "mainNav" | "path" | "nav" | "languageNav"> & {
+    account: Pick<Dictionary["account"], "signIn" | "yours">;
+  };
   languages: { locale: Locale; name: string }[];
 }) {
   const pathname = usePathname();
@@ -45,6 +47,20 @@ export function Header({
           </Link>
         ))}
       </nav>
+      {/* The way in, or to the account once signed in. Both words are always
+          there, one hidden, so the link keeps its width: the layout's first
+          script picks one before the page is drawn. */}
+      <Link
+        className={styles.account}
+        href={`/${lang}/account/`}
+        // Every page shows this link: fetching the account page's code ahead
+        // would make every page heavier, for a page seldom opened.
+        prefetch={false}
+        aria-current={pathname === `/${lang}/account/` ? "page" : undefined}
+      >
+        <span>{t.account.signIn}</span>
+        <span>{t.account.yours}</span>
+      </Link>
       <nav aria-label={t.languageNav} className={styles.languages}>
         {languages.map(({ locale, name }) => {
           const href = pathname.replace(/\/\w+/, `/${locale}`);

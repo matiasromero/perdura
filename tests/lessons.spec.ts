@@ -53,14 +53,17 @@ test("the path lists every lesson with its summary", async ({ page }) => {
     "Nivel 6 · 4 lecciones",
   ]);
 
-  // Every lesson can be read, so none says it: its number, its title and its idea.
+  // Every lesson can be read, none is locked: its number, its title, its idea
+  // and whether it is completed.
   await expect(path.getByRole("listitem")).toHaveText(
-    lessons.map(({ slug, number }) => `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}`),
+    lessons.map(
+      ({ slug, number }) => `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}Sin completar`,
+    ),
   );
   await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
   // Without a column of states, the summary reaches the end of the list.
   const item = path.getByRole("listitem").first();
-  const summary = (await item.getByRole("paragraph").boundingBox())!;
+  const summary = (await item.getByRole("paragraph").first().boundingBox())!;
   const list = (await item.locator("..").boundingBox())!;
   expect(Math.round(summary.x + summary.width)).toBe(Math.round(list.x + list.width));
 

@@ -94,6 +94,8 @@ const others = [
   "reference/",
   "reference/glossary/",
   "reference/versions/",
+  "account/",
+  "privacy/",
   "learn/retries/",
   "learn/retries/explanation/",
 ];
@@ -215,6 +217,8 @@ const pages = [
   "reference/glossary/",
   "reference/versions/",
   "search/",
+  "account/",
+  "privacy/",
   ...levels.flatMap((level) =>
     level.lessons.flatMap(({ slug }) =>
       ["", "practice/", "explanation/", "recap/"].map((stage) => `learn/${slug}/${stage}`),
@@ -249,8 +253,8 @@ test("the sitemap lists every page in both languages once, with its translations
       })),
     ),
   );
-  // 35 lessons of four stages and seven other pages, in two languages.
-  expect(new Set(entries.map(({ loc }) => loc)).size).toBe(2 * (35 * 4 + 7));
+  // 35 lessons of four stages and nine other pages, in two languages.
+  expect(new Set(entries.map(({ loc }) => loc)).size).toBe(2 * (35 * 4 + 9));
 });
 
 test("robots.txt lets crawlers read every page and names the sitemap", async ({

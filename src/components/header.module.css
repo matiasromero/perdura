@@ -32,13 +32,15 @@
   text-decoration: none;
 }
 
-.header nav a {
+.header nav a,
+.header .account {
   padding: 0.625rem 0.5rem;
   color: var(--text);
   text-decoration: none;
 }
 
-.header nav a:hover {
+.header nav a:hover,
+.header .account:hover {
   color: var(--link);
   text-decoration: underline;
 }
@@ -59,11 +61,28 @@
   color: var(--text-secondary);
 }
 
-.header nav a[aria-current] {
+.header nav a[aria-current],
+.header .account[aria-current] {
   color: var(--text);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 2px;
+}
+
+/* The two words of the account link share one cell: the wider one sets its
+   width, and only the right one is seen or read. */
+.account {
+  display: inline-grid;
+  margin-right: -1rem;
+}
+
+.account > span {
+  grid-area: 1 / 1;
+}
+
+:root:not([data-account="in"]) .account > span:last-child,
+:root[data-account="in"] .account > span:first-child {
+  visibility: hidden;
 }
 
 /* Below 34rem the sections take a row of their own, under the wordmark and the
@@ -71,7 +90,12 @@
    lines up with the wordmark. */
 @media (width < 34rem) {
   .header {
+    column-gap: 1rem;
     padding-bottom: 0.5rem;
+  }
+
+  .account {
+    margin-right: -0.75rem;
   }
 
   .header .main {

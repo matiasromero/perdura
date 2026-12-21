@@ -9,6 +9,8 @@ import { tested } from "@/content/versions";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { alternates } from "@/metadata";
+import { Continue } from "@/progress/continue";
+import { continueScript } from "@/progress/continue-script";
 import { HomeSimulator } from "@/simulator/crash";
 import styles from "./page.module.css";
 
@@ -25,10 +27,22 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const texts = pathTexts[lang];
   const first = lessons[0].slug;
   const reference = (page: string) => `/${lang}/reference/${page}/`;
+  const course = lessons.map(({ slug }) => ({
+    id: slug,
+    title: texts.lessons[slug].title,
+    href: `/${lang}/${lessonPath(slug)}`,
+  }));
+  // The first lesson, or with progress, the next one to do.
   const start = (className: string) => (
-    <Link className={className} href={`/${lang}/${lessonPath(first)}`}>
-      {fill(home.start, { title: texts.lessons[first].title })}
-    </Link>
+    <>
+      <Continue
+        className={className}
+        first={fill(home.start, { title: texts.lessons[first].title })}
+        lessons={course}
+        t={t.progress.continue}
+      />
+      <script dangerouslySetInnerHTML={{ __html: continueScript(course, t.progress.continue) }} />
+    </>
   );
 
   return (

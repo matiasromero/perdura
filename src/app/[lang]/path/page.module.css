@@ -60,6 +60,28 @@
   border-bottom: 1px solid var(--hairline);
 }
 
+/* A completed lesson is saved: its row turns dark blue, out to the side so
+   its text stays where it was. */
+.level li:has([data-done]) {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  border-top-color: var(--saved);
+  background: var(--saved);
+  color: var(--saved-text);
+}
+
+.level li:has([data-done]) :is(p, .number) {
+  color: var(--saved-text-secondary);
+}
+
+.level li:has([data-done]) a {
+  color: var(--saved-text);
+}
+
+.level li:has([data-done]) a:focus-visible {
+  outline-color: var(--saved-text);
+}
+
 .level li p,
 .number {
   color: var(--text-secondary);

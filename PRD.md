@@ -2,7 +2,7 @@
 
 Sitio web independiente para aprender Temporal.io, de cero a producción, con ejemplos que se pueden romper.
 
-- **Estado:** en construcción. Las 35 lecciones, la referencia y la búsqueda están hechas; faltan las cuentas y el lanzamiento (sección 12)
+- **Estado:** en construcción. Las 35 lecciones, la referencia, la búsqueda y las cuentas están hechas; falta el lanzamiento (sección 12)
 - **Fecha:** 2026-12-20
 - **Detalle y fuentes:** [docs/research/](docs/research/). Si un informe contradice este documento, vale este documento. En particular, el informe de UX recomendaba Astro y rechazaba las cuentas; las dos cosas cambiaron después.
 
@@ -149,7 +149,7 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 | **Ejemplos ejecutables** en el mismo repositorio | Pasar de leer a programar |
 | **Reportar un error**, con un issue prellenado | Corregir contenido |
 
-**Hecho hasta hoy:** el camino, las 35 lecciones, el simulador con sus tres escenarios, las preguntas, los ejemplos, el glosario, la búsqueda, la hoja de timeouts y retries y la página de versiones. Lo demás está pendiente (sección 12).
+**Hecho hasta hoy:** el camino con el estado de cada lección, las 35 lecciones, el simulador con sus tres escenarios, las preguntas, los ejemplos, el glosario, la búsqueda, la hoja de timeouts y retries, la página de versiones, el progreso en el navegador y en la cuenta, la cuenta con Google y la página de privacidad. Lo demás está pendiente (sección 12).
 
 ### Simulador
 
@@ -218,8 +218,8 @@ Hoy no hay ninguna: las 35 están escritas. Una lección nueva se publica comple
 /{lang}/privacy/
 ```
 
-- **Hoy existen** la portada, el camino, las lecciones, la referencia y la búsqueda. La cuenta, la página de autoría y la de privacidad llegan con sus fases.
-- **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar. Hoy, todo menos Entrar.
+- **Hoy existen** la portada, el camino, las lecciones, la referencia, la búsqueda, la cuenta y la privacidad. La página de autoría llega con su fase.
+- **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar. Con sesión iniciada, Entrar pasa a ser Cuenta.
 - **Idiomas:** el slug es el mismo en inglés para los dos. Cambiar de idioma conserva la lección, la etapa y el paso del simulador. Solo `/` redirige. Cada página declara su par con `hreflang`.
 - **Traducciones:** una lección lista existe en los dos idiomas o el build falla.
 
@@ -366,9 +366,9 @@ Se usa Vercel Web Analytics, sin cookies de terceros. El plan gratuito no mide e
 
 La fase 2 va antes que las cuentas y el contenido porque valida lo más incierto: si el simulador enseña.
 
-**Al 2026-12-20:** están hechas las fases 1 y 2 y la 4 entera: las 35 lecciones con sus ejemplos, los simuladores C y D, la referencia y la búsqueda. El contenido se adelantó a las cuentas. Faltan la fase 3 y la fase 5.
+**Al 2026-12-21:** están hechas las fases 1 a 4: las 35 lecciones con sus ejemplos, los simuladores C y D, la referencia, la búsqueda y las cuentas. Falta la fase 5.
 
-**Siguientes entregas:** cuentas → revisión con cinco personas y lanzamiento.
+**Siguientes entregas:** revisión con cinco personas y lanzamiento.
 
 ## 13. Riesgos
 

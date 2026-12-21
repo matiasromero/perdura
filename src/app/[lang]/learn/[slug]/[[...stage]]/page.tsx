@@ -29,6 +29,7 @@ import { describeVersionChecked, tested as versions } from "@/content/versions";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { alternates, social } from "@/metadata";
+import { Complete } from "@/progress/complete";
 import { ChangeSimulator } from "@/simulator/change";
 import { CrashSimulator } from "@/simulator/crash";
 import { LostAnswerSimulator } from "@/simulator/lost-answer";
@@ -250,6 +251,19 @@ export default async function LessonPage({ params }: Props) {
         <p className={styles.tested} data-pagefind-ignore="">
           {report}
         </p>
+      )}
+
+      {stage === "recap" && (
+        <Complete
+          id={slug}
+          lang={lang}
+          t={{
+            ...t.progress,
+            privacyLink: t.account.privacyLink,
+            google: t.account.google,
+            unreachable: t.account.unreachable,
+          }}
+        />
       )}
 
       <nav className={styles.following} aria-label={t.lesson.following} data-pagefind-ignore="">
