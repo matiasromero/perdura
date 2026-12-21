@@ -9,18 +9,67 @@ export const en: Dictionary = {
   description:
     "An independent site for learning Temporal.io in English and Spanish, with TypeScript examples you can break.",
   headline: ["The process dies.", "The work goes on."],
-  lead: "Temporal remembers how far your code got, so another process can pick it up. Learn it from zero to production, with examples you can break.",
-  start: "Start lesson {number}",
-  try: "Kill a process now",
-  drawing: {
-    first: { name: "Process A", text: "It died during the wait. Its memory is gone." },
-    second: { name: "Process B", text: "Picks up at step\u00a03. It does not repeat the others." },
-    savedTitle: "What stayed saved",
-    saved: ["Quote created", "3-day wait finished"],
+  home: {
+    lead: "Temporal (temporal.io) is an open-source platform that saves each step of your code outside the process. If the process dies, another one carries on from the last saved step.",
+    site: "Learn it here from zero to production: free, in English and Spanish, with examples you can break.",
+    start: "Start: {title}",
+    simulator: {
+      question: "If you kill the process now, will the quote be created again?",
+      actions: {
+        kill: { label: "Kill the process", hint: "It will stop running the code and lose its memory." },
+        start: { label: "Start another process", hint: "It will ask Temporal for the pending work." },
+        explain: {
+          label: "See the whole simulator",
+          hint: "Kill it at another moment: sometimes a step does run again.",
+        },
+      },
+      stories: {
+        home: [
+          "A workshop creates a quote, waits 3 days and reminds the customer. The process has created the quote and is in the wait.",
+          "You killed the process during the wait. Its memory is gone; the history did not change.",
+          "The 3 days went by. Another process, Worker B, starts from the first line: it does not run createQuote, it takes the result from Event\u00a07.",
+          "The wait does not repeat either: Event\u00a012 says it is over.",
+          "Worker B runs remindCustomer for the first time. Nothing ran twice: the quote was already saved when the process died.",
+        ],
+      },
+      historyTitle: "History: the steps Temporal saved",
+      note: "Temporal keeps this history outside your process, which it calls a Worker. It was recorded on a real server, with time compressed.",
+    },
+    compare: {
+      title: "Your queue and a cron job, or three lines",
+      lead: "The same repair, written both ways.",
+      usual: "With a queue and a cron job",
+      steps: [
+        { by: "Queue job", text: "Creates the quote.", note: "status = 'quoted'" },
+        {
+          by: "Cron job, every hour",
+          text: "Looks for quotes that are already three days old.",
+          note: "reads status and quotedAt",
+        },
+        { by: "Another queue job", text: "Reminds the customer.", note: "status = 'reminded'" },
+      ],
+      usualDies:
+        "If the process dies between creating the quote and noting it, the queue retries the whole job and creates a second quote.",
+      temporal: "With Temporal",
+      temporalDies:
+        "If the process dies, another Worker carries on from the last saved step. A step that is already in the history does not run again.",
+      cost: "In exchange, Temporal needs its own service, which you run or pay for in Temporal Cloud, and Workers that someone deploys and watches. It is not always worth it: {lesson}.",
+    },
+    course: {
+      title: "One path, from zero to production",
+      facts:
+        "Free, with no account, in English and Spanish. The histories you see were recorded on a real Temporal server, and the code of {count} of the {total} lessons was tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
+      levels: "{count} levels, in order",
+      stages: "{count} stages in each lesson",
+      about: {
+        idea: "The problem, before the tool.",
+        practice: "You predict what happens, then check it.",
+        explanation: "Why it happened, and what to watch in production.",
+        recap: "Questions to check yourself, and what to take away.",
+      },
+    },
+    begin: "Start with what you already know",
   },
-  pathSummary:
-    "There are {total} lessons in {levels} levels. Each one has four stages: idea, practice, explanation and recap.",
-  seePath: "See the path",
   path: "Path",
   // The other sections of the header, after the path.
   nav: { reference: "Reference", search: "Search" },

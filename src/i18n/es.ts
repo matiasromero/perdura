@@ -7,18 +7,75 @@ export const es = {
   description:
     "Sitio independiente para aprender Temporal.io en español e inglés, con ejemplos en TypeScript que puedes romper.",
   headline: ["El proceso muere.", "El trabajo sigue."],
-  lead: "Temporal recuerda por dónde iba tu código, para que otro proceso lo retome. Apréndelo de cero a producción, con ejemplos que puedes romper.",
-  start: "Empezar la lección {number}",
-  try: "Matar un proceso ahora",
-  drawing: {
-    first: { name: "Proceso A", text: "Murió durante la espera. Perdió su memoria." },
-    second: { name: "Proceso B", text: "Retoma en el paso\u00a03. No repite los anteriores." },
-    savedTitle: "Lo que quedó guardado",
-    saved: ["Presupuesto creado", "Espera de 3\u00a0días cumplida"],
+  home: {
+    // What Temporal is, for someone who has never heard of it: in Spanish,
+    // "temporal" is a common word too. Then what this site is.
+    lead: "Temporal (temporal.io) es una plataforma open source que guarda cada paso de tu código fuera del proceso. Si el proceso muere, otro sigue desde el último paso guardado.",
+    site: "Aquí lo aprendes de cero a producción: gratis, en español y en inglés, con ejemplos que puedes romper.",
+    // The first lesson, by its title: its number would read as a version.
+    start: "Empezar: {title}",
+    // The crash of lesson 0.2, only during the wait. What is not here, the
+    // home page takes from the lesson's simulator.
+    simulator: {
+      question: "Si matas el proceso ahora, ¿se vuelve a crear el presupuesto?",
+      actions: {
+        kill: { label: "Matar el proceso", hint: "Dejará de ejecutar el código y perderá su memoria." },
+        start: { label: "Levantar otro proceso", hint: "Le pedirá a Temporal el trabajo pendiente." },
+        explain: {
+          label: "Ver el simulador completo",
+          hint: "Mátalo en otro momento: a veces un paso sí se repite.",
+        },
+      },
+      stories: {
+        home: [
+          "Un taller crea un presupuesto, espera 3 días y avisa al cliente. El proceso ya creó el presupuesto y está en la espera.",
+          "Mataste el proceso durante la espera. Su memoria se perdió; el historial no cambió.",
+          "Pasaron los 3 días. Otro proceso, el Worker B, empieza desde la primera línea: no ejecuta createQuote, toma su resultado del Event\u00a07.",
+          "La espera tampoco se repite: el Event\u00a012 dice que ya terminó.",
+          "El Worker B ejecuta remindCustomer por primera vez. Nada se repitió: el presupuesto ya estaba guardado cuando murió el proceso.",
+        ],
+      },
+      historyTitle: "Historial: los pasos que Temporal guardó",
+      // The one place that names the Worker for what it is.
+      note: "Temporal guarda este historial fuera de tu proceso, al que llama Worker. Se grabó en un servidor real, con el tiempo comprimido.",
+    },
+    // Lessons 0.1 and 0.4, side by side.
+    compare: {
+      title: "Tu cola y un cron, o tres líneas",
+      lead: "La misma reparación, escrita de las dos maneras.",
+      usual: "Con una cola y un cron",
+      steps: [
+        { by: "Trabajo en una cola", text: "Crea el presupuesto.", note: "status = 'quoted'" },
+        {
+          by: "Cron, cada hora",
+          text: "Busca los presupuestos que ya cumplieron tres días.",
+          note: "lee status y quotedAt",
+        },
+        { by: "Otro trabajo en la cola", text: "Avisa al cliente.", note: "status = 'reminded'" },
+      ],
+      usualDies:
+        "Si el proceso muere entre crear el presupuesto y anotarlo, la cola reintenta el trabajo entero y crea un segundo presupuesto.",
+      temporal: "Con Temporal",
+      temporalDies:
+        "Si el proceso muere, otro Worker sigue desde el último paso guardado. Un paso que ya está en el historial no se repite.",
+      cost: "A cambio, Temporal necesita su propio servicio, que operas tú o pagas en Temporal Cloud, y Workers que alguien despliega y vigila. No siempre conviene: {lesson}.",
+    },
+    course: {
+      title: "Un camino, de cero a producción",
+      facts:
+        "Gratis y sin cuenta, en español y en inglés. Los historiales que ves se grabaron en un servidor real de Temporal, y el código de {count} de las {total} lecciones se probó con el SDK de TypeScript {sdk} y Temporal Server {server}.",
+      levels: "{count} niveles, en orden",
+      stages: "{count} etapas en cada lección",
+      // One line about each stage, in their order.
+      about: {
+        idea: "El problema, antes que la herramienta.",
+        practice: "Predices qué pasa y lo compruebas.",
+        explanation: "Por qué pasó, y qué cuidar en producción.",
+        recap: "Preguntas para comprobar y lo que te llevas.",
+      },
+    },
+    begin: "Empieza por lo que ya conoces",
   },
-  pathSummary:
-    "Son {total} lecciones en {levels} niveles. Cada una tiene cuatro etapas: idea, práctica, explicación y repaso.",
-  seePath: "Ver el camino",
   path: "Camino",
   // The other sections of the header, after the path.
   nav: { reference: "Referencia", search: "Buscar" },

@@ -17,8 +17,9 @@ const port = mutation
 const specs = [
   ["simulator/change", "change.spec.ts"],
   ["simulator/lost-answer", "idempotency.spec.ts"],
-  // The other two simulators are built on these files.
-  ["simulator/", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],
+  // The home page's simulator and the other two are built on these files. The
+  // home page's tests are the quickest.
+  ["simulator/", "home.spec.ts", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],
   ["components/timeline", "visuals.spec.ts"],
   ["components/pieces", "visuals.spec.ts"],
   ["components/options", "visuals.spec.ts"],
@@ -30,7 +31,7 @@ const specs = [
   ["site", "base.spec.ts"],
   ["i18n/fill", "reference.spec.ts", "base.spec.ts"],
   ["i18n/", "base.spec.ts"],
-  ["app/[lang]/page", "base.spec.ts"],
+  ["app/[lang]/page", "home.spec.ts", "base.spec.ts"],
   ["components/reference", "reference.spec.ts"],
   ["components/search-form", "search.spec.ts", "reference.spec.ts"],
   ["components/search", "search.spec.ts"],
@@ -52,6 +53,7 @@ const rest = [
   "code.spec.ts",
   "lessons.spec.ts",
   "base.spec.ts",
+  "home.spec.ts",
   "reference.spec.ts",
   "search.spec.ts",
   "simulator.spec.ts",

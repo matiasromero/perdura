@@ -663,7 +663,9 @@ test("starting brings the code and the history into view", async ({ page }) => {
   await arrive(page);
   await expect(page.locator("tbody tr").last()).toBeInViewport({ ratio: 1 });
 
-  // After that, the page stays where the reader left it.
+  // After that, the page stays where the reader left it. A scroll would then
+  // be instant, and seen at once.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() => scrollBy({ top: -60, behavior: "instant" }));
   const left = await topOf(page);
   await button(page, "Dejar que createQuote termine").click();

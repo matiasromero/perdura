@@ -15,32 +15,9 @@ const lessons = levels.flatMap((level, levelNumber) =>
 
 test("the home page says what this is and leads to the first lesson", async ({ page }) => {
   await page.goto("/es/");
-  await expect(page.getByText(/^Temporal recuerda por dónde iba tu código/)).toBeVisible();
-  await expect(page.getByRole("paragraph").filter({ hasText: /^Proceso/ })).toHaveText([
-    "Proceso A Murió durante la espera. Perdió su memoria.",
-    "Proceso B Retoma en el paso 3. No repite los anteriores.",
-  ]);
-  // What was saved sits below the line, on its own colour.
-  const saved = page.getByRole("main").getByRole("list");
-  await expect(saved.getByRole("listitem")).toHaveText([
-    "Presupuesto creado",
-    "Espera de 3 días cumplida",
-  ]);
-  await expect(saved.locator("..")).toHaveCSS("background-color", "rgb(4, 41, 92)");
-  await expect(saved).toBeInViewport();
-
-  await expect(page.getByText(/^Son 35 lecciones/)).toHaveText(
-    "Son 35 lecciones en 7 niveles. Cada una tiene cuatro etapas: idea, práctica, explicación y repaso. Ver el camino",
-  );
-  await expect(page.getByRole("link", { name: "Ver el camino" })).toHaveAttribute(
-    "href",
-    "/es/path/",
-  );
-  await expect(page.getByRole("link", { name: "Matar un proceso ahora" })).toHaveAttribute(
-    "href",
-    "/es/learn/durable-execution/practice/",
-  );
-  await page.getByRole("link", { name: "Empezar la lección 0.1" }).click();
+  await expect(page.getByText(/^Temporal \(temporal\.io\) es una plataforma open source/)).toBeVisible();
+  await expect(page.getByText(/^Aquí lo aprendes de cero a producción: gratis/)).toBeVisible();
+  await page.getByRole("link", { name: "Empezar: El proceso que se cae a la mitad" }).first().click();
   await expect(page).toHaveURL(/\/es\/learn\/half-finished-process\/$/);
 });
 
