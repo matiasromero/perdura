@@ -6,7 +6,7 @@ import { alternates } from "@/metadata";
 import { siteUrl } from "@/site";
 
 // Every page, by its path after the language: the home page, the path, the
-// reference, search and each stage of each lesson.
+// reference, search, the account, privacy and each stage of each lesson.
 const pages = [
   "",
   "path/",
@@ -15,6 +15,8 @@ const pages = [
   "reference/glossary/",
   "reference/versions/",
   "search/",
+  "account/",
+  "privacy/",
   ...lessons.flatMap(({ slug }) => stages.map((stage) => lessonPath(slug, stage))),
 ];
 

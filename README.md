@@ -2,7 +2,7 @@
 
 Sitio web para aprender [Temporal.io](https://temporal.io) de cero a producción, en español e inglés, con ejemplos en TypeScript.
 
-**Estado:** en construcción. Se pueden leer las 35 lecciones del camino, usar tres simuladores, consultar la referencia y buscar, en los dos idiomas. Faltan las cuentas.
+**Estado:** en construcción. Se pueden leer las 35 lecciones del camino, usar tres simuladores, consultar la referencia y buscar, en los dos idiomas, y marcar las lecciones completadas: en el navegador o, entrando con Google, en una cuenta.
 
 - [PRD.md](PRD.md): qué se construye y por qué
 - [PRODUCT.md](PRODUCT.md): resumen del producto para el trabajo de diseño
@@ -26,6 +26,18 @@ pnpm lint && pnpm typecheck && pnpm build && pnpm test
 `pnpm test` usa el build de producción. Para probar un sitio publicado: `BASE_URL=https://... pnpm test`.
 
 `pnpm build` hace dos builds de Next.js y, entre ellos, arma con [Pagefind](https://pagefind.app) el índice de búsqueda a partir de las páginas ya generadas. El índice queda en `public/pagefind/`, que no se sube a git, y el segundo build lo publica. Si el índice sale vacío o con distinta cantidad de páginas en cada idioma, el build falla. Los tests de búsqueda necesitan ese índice. Con `pnpm dev`, la búsqueda no funciona hasta correr `pnpm build` una vez, y usa el índice de ese build.
+
+### Cuentas y progreso
+
+El progreso sin cuenta vive en el `localStorage` del navegador. Con cuenta, en una base Postgres de Neon, a través de [Better Auth](https://www.better-auth.com) (solo Google) y [Drizzle](https://orm.drizzle.team). Las lecciones siguen siendo páginas estáticas: el progreso se pide aparte, desde el navegador.
+
+Las variables viven solo en Vercel y no se copian a ninguna máquina: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` y `DATABASE_URL`, que pone la integración de Neon. Google tiene registrada la dirección `/api/auth/callback/google`, sin barra final: `next.config.ts` deja las direcciones de `/api/` sin la redirección que agrega la barra.
+
+Sin variables, `pnpm dev` sirve todo el sitio y guarda el progreso en el navegador; entrar con Google no funciona y `/api/progress` responde 503. Para probar las cuentas en tu máquina, `PERDURA_E2E=1 pnpm dev`: el servidor guarda los datos en memoria con [PGlite](https://pglite.dev) y acepta una entrada de prueba en `POST /api/auth/test/sign-in` con `{ "name", "email" }`, la misma que usan los tests. Esa entrada solo existe con `PERDURA_E2E=1`, sin `DATABASE_URL` y fuera de Vercel.
+
+Las tablas están en `src/db/schema.ts`. Si cambian, `pnpm db:generate --name <qué cambia>` escribe la migración en `src/db/migrations/`, que se sube a git. Vercel la aplica al final de cada build de `main` (`scripts/migrate.mjs`, desde `vercel.json`), con la `DATABASE_URL` de ese build. Una migración ya aplicada no se repite, y cada una corre en una transacción. Sin `DATABASE_URL`, el script no hace nada.
+
+Los tests levantan el sitio con valores falsos (`tests/servers.ts`) y la base en memoria: no necesitan red ni secretos. `tests/guard.spec.ts` levanta además, sobre el mismo build, un servidor sin `PERDURA_E2E`, otro con `VERCEL=1` y otro con una `DATABASE_URL` que no responde.
 
 Solo hay dos clases de tests: e2e con Playwright, y mutation tests con Stryker, que cambian el código a propósito y comprueban que los e2e lo detecten:
 
@@ -53,6 +65,7 @@ El CI corre en una [PC propia](.github/runner/README.md). Un test que falla porq
 | Referencia: glosario, hoja de timeouts y reintentos, versiones | `src/content/glossary*.ts`, `src/content/reference*.ts`, `src/content/versions.ts` y `src/content/reference/`, un archivo MDX por idioma |
 | Búsqueda | `src/components/search.tsx` y `scripts/search-index.mjs`, que arma el índice |
 | Simulador | `src/simulator/` |
+| Progreso y cuentas | `src/progress/` en el navegador; `src/app/api/`, `src/auth/` y `src/db/` en el servidor |
 | Código que muestran las lecciones | `examples/<slug>/`, una carpeta con su propio README por cada lección que tiene código. La de las lecciones 0.2 y 0.3 es [`examples/typescript/`](examples/typescript/README.md); la 0.1, la 0.4 y la 6.4 no tienen código |
 | Historiales que muestran las lecciones | `src/content/histories/<slug>/` |
 

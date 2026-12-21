@@ -10,24 +10,30 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "playwright test",
     "test:mutation": "MUTATION=1 stryker run",
-    "test:mutation:changed": "MUTATION_BASE=${MUTATION_BASE:-origin/development} pnpm test:mutation"
+    "test:mutation:changed": "MUTATION_BASE=${MUTATION_BASE:-origin/development} pnpm test:mutation",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
+    "@neondatabase/serverless": "1.2.2",
     "@next/mdx": "16.5.2",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "0.45.4",
     "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "1.66.0",
     "@stryker-mutator/core": "10.1.1",
     "@types/mdx": "^2.0.14",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
     "pagefind": "1.6.0",

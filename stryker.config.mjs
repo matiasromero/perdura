@@ -43,6 +43,11 @@ const config = {
     "!src/content/{lessons,path.es,path.en}.ts",
     "!src/content/{glossary,reference}*.ts",
     "!src/content/versions.ts",
+    // The tables as Drizzle reads them, which the migrations repeat, and the
+    // stand-ins the e2e suite runs on: none of it runs on the site.
+    "!src/db/schema.ts",
+    "!src/db/memory.ts",
+    "!src/auth/testing.ts",
   ],
   // Works on a copy, so the code can be edited meanwhile.
   symlinkNodeModules: false,
