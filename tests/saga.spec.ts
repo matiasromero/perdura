@@ -679,6 +679,8 @@ test("the list and the other systems are seen together with what the step did", 
       await expect(shows(page, 7)).toBeVisible();
       await buttons(page).first().click();
       await expect(shows(page, 8)).toBeVisible();
+      // The three of the list too, where it takes only the rows it fills.
+      await expect(memory(page).getByRole("listitem").filter({ visible: true })).toHaveCount(3);
       const controls = (await page.locator("[class*='_controls']").boundingBox())!;
       const last = events(page).filter({ hasText: "ActivityTaskCompleted" }).last();
       // On a phone, over what the sticky controls cover. The code goes under the
