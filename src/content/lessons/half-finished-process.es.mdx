@@ -2,27 +2,27 @@
 
 <h2 id="problem">Tres pasos, tres días</h2>
 
-Un taller repara equipos. Por cada uno crea un presupuesto, espera tres días y le recuerda al cliente que lo apruebe.
+Un taller repara equipos. Cada uno pasa por el mismo flujo: el taller crea un presupuesto, espera tres días y le recuerda al cliente que lo apruebe.
 
-Escrito en una sola función serían tres líneas. Pero ningún proceso vive tres días con seguridad: hay despliegues, reinicios y caídas. Cuando el proceso muere, también se pierde por dónde iba.
+Escrito en una sola función serían tres líneas. Pero no podés contar con que el proceso que la ejecuta siga vivo tres días: hay despliegues (deploys), reinicios y caídas. Cuando muere, también se pierde por dónde iba.
 
 <h2 id="split">La solución de siempre</h2>
 
 Por eso el flujo se reparte. Cada parte dura poco y deja anotado en la base de datos hasta dónde llegó:
 
 <Steps>
-  <Step by="Trabajo en una cola" note="status = 'quoted'">
+  <Step by="Job en una cola" note="status = 'quoted'">
     Crea el presupuesto.
   </Step>
   <Step by="Cron, cada hora" note="lee status y quotedAt">
     Busca los presupuestos que ya cumplieron tres días.
   </Step>
-  <Step by="Otro trabajo en la cola" note="status = 'reminded'">
+  <Step by="Otro job en la cola" note="status = 'reminded'">
     Avisa al cliente.
   </Step>
 </Steps>
 
-Funciona, y seguramente ya escribiste algo así. Pero el orden de los pasos ya no está en ningún lugar del código: hay que deducirlo de dos trabajos, un cron y una columna.
+Funciona, y seguramente ya escribiste algo así. Pero el orden de los pasos ya no está en ningún lugar del código: hay que deducirlo de dos jobs, un cron y una columna.
 
 Y esa columna `status` tiene una tarea difícil: decir la verdad aunque el proceso muera en el peor momento.
 
@@ -30,12 +30,12 @@ Y esa columna `status` tiene una tarea difícil: decir la verdad aunque el proce
 
 <Stage name="practice">
 
-<h2 id="predict">Se cortó aquí. ¿Qué pasa después?</h2>
+<h2 id="predict">Se cortó acá. ¿Qué pasa después?</h2>
 
-Este es el mismo flujo en código. Léelo y predice qué ocurre en tres situaciones.
+Este es el mismo flujo en código. Leelo y predecí qué pasa en tres situaciones. Cuando elegís una respuesta, abajo aparece el porqué. Podés cambiarla las veces que quieras.
 
 ```ts
-// Trabajo 1, en la cola
+// Job 1, en la cola
 await createQuote(repair);
 await db.save(repair, {
   status: 'quoted',
@@ -45,11 +45,13 @@ await db.save(repair, {
 // Cron, cada hora
 const due = await db.find({
   status: 'quoted',
-  olderThan: '3 days',
+  quotedBefore: daysAgo(3),
 });
-await queue.add('remind', due);
+for (const repair of due) {
+  await queue.add('remind', repair);
+}
 
-// Trabajo 2, en la cola
+// Job 2, en la cola
 await remindCustomer(repair);
 await db.save(repair, {
   status: 'reminded',
@@ -57,25 +59,40 @@ await db.save(repair, {
 ```
 
 <Question
-  ask="1. El proceso muere después de `createQuote` y antes de `db.save`. La cola reintenta el trabajo 1."
-  options={["Sigue con la espera de tres días.", "Crea un segundo presupuesto.", "No hace nada."]}
+  ask="1. El proceso muere después de `createQuote` y antes de `db.save`. La cola reintenta el job 1. ¿Qué hace ese reintento?"
+  options={["Sigue desde la espera de tres días.", "Crea un segundo presupuesto.", "Nada: ve que el presupuesto ya está creado."]}
   right={2}
+  why={[
+    "Un reintento no sigue desde donde se cortó: empieza de nuevo. De la espera se ocupa el cron, que mira la base, y ahí no quedó nada anotado.",
+    "El reintento empieza por la primera línea del job 1, y esa línea es `createQuote`.",
+    "Para verlo tendría que buscarlo, y el job 1 no busca nada: su primera línea es `createQuote`.",
+  ]}
 >
-  El presupuesto existe, pero nadie lo anotó. Para la cola, el trabajo 1 no terminó, así que lo ejecuta entero otra vez.
+  El presupuesto existe, pero nadie lo anotó. Para la cola, el job 1 no terminó, así que lo ejecuta entero otra vez.
 </Question>
 
 <Question
-  ask="2. El cron estuvo apagado todo el día en que se cumplía la espera. Vuelve al día siguiente."
+  ask="2. El cron estuvo apagado todo el día en que se cumplía la espera y vuelve al día siguiente. ¿Qué pasa con el aviso?"
   options={["El aviso se pierde.", "La espera empieza de nuevo.", "El aviso sale con un día de atraso."]}
   right={3}
+  why={[
+    "Se perdería si el cron buscara solo los presupuestos que cumplen tres días hoy. Pero `quotedBefore` busca todos los que ya pasaron ese plazo, y este lleva cuatro días.",
+    "Empezaría de nuevo si la cuenta la llevara el cron. Sale de comparar la fecha de hoy con `quotedAt`, que está en la base y nadie cambió.",
+    "`quotedBefore: daysAgo(3)` encuentra todos los presupuestos que ya pasaron los tres días. Este lleva cuatro y sigue en `'quoted'`.",
+  ]}
 >
-  La fecha estaba guardada en `quotedAt`. El cron la encuentra cuando vuelve. Lo que quedó anotado sobrevivió.
+  La fecha estaba guardada en `quotedAt`, y el cron la encuentra cuando vuelve. Lo que quedó anotado sobrevivió.
 </Question>
 
 <Question
-  ask="3. La cola está lenta. Pasa una hora y el trabajo 2 todavía no empezó. El cron corre otra vez."
-  options={["Agrega el mismo aviso por segunda vez.", "Espera a que termine el primero.", "Marca la reparación como avisada."]}
+  ask="3. El cron ya puso el aviso en la cola, pero la cola está lenta: pasó una hora y el job 2 todavía no empezó. El cron corre otra vez. ¿Qué hace con esa reparación?"
+  options={["Agrega el mismo aviso por segunda vez.", "La saltea: el aviso ya está en la cola.", "La marca como avisada."]}
   right={1}
+  why={[
+    "El cron no mira la cola, solo la base. Y ahí nada cambió: el job 2 anota recién cuando termina de avisar.",
+    "Para saltearla tendría que mirar la cola, y el cron solo mira la base.",
+    "Eso lo hace el job 2, después de avisar. El cron busca y agrega a la cola: no anota nada.",
+  ]}
 >
   Para el cron, `status` sigue en `'quoted'`. Nadie anotó que el aviso ya estaba en camino, y el cliente puede recibir dos.
 </Question>
@@ -86,62 +103,72 @@ await db.save(repair, {
 
 <h2 id="position">Lo que se pierde es la posición</h2>
 
-En los tres casos el dato importante es el mismo: **en qué punto quedó cada reparación**. Cuando estaba guardado, el flujo siguió. Cuando no, un paso se repitió.
+En las tres situaciones el dato importante es el mismo: **en qué punto quedó cada reparación**. Cuando estaba guardado, el flujo siguió. Cuando no, un paso se repitió.
 
-Una cola no resuelve esto. Reintenta **un trabajo**, desde el principio y sin saber qué parte ya se hizo. No conoce el proceso de tres pasos. Coordinarlo es tu tarea.
+Una cola no resuelve esto. Reintenta **un job**, desde el principio y sin saber qué parte ya se hizo. No conoce el flujo de tres pasos: coordinarlo te toca a vos.
 
 <h2 id="gap">Hacer y anotar son dos cosas</h2>
 
-Cada paso tiene dos partes: hacer el trabajo y dejar constancia. Si el proceso muere entre las dos, queda hecho y sin anotar.
+Cada paso tiene dos partes: hacer el trabajo y anotarlo. Si el proceso muere entre las dos, queda hecho y sin anotar.
 
-Cambiar el orden no lo arregla. Si anotas primero y mueres después, queda anotado y sin hacer, que suele ser peor: quien lee la anotación no vuelve a intentarlo.
+Cambiar el orden no lo arregla. Si el proceso anota primero y muere antes de hacer el trabajo, queda anotado y sin hacer. Suele ser peor: quien lee la anotación no vuelve a intentarlo.
 
 <h2 id="cost">Lo que termina costando</h2>
 
-Para cubrir esos huecos agregas un estado `reminding`, una fecha por cada paso, una búsqueda de los que quedaron a medias y una regla para no avisar dos veces. Con cada paso nuevo, todo eso crece. Pronto hay más código para recordar la posición que para reparar equipos.
+Para cubrir esos huecos agregás un estado `reminding`, una fecha por cada paso, una búsqueda de los casos que quedaron a medias y una regla para no avisar dos veces. Con cada paso nuevo, todo eso crece. Pronto hay más código para recordar la posición que para reparar equipos.
 
 <h2 id="production">En producción</h2>
 
-- **Busca lo que dejó de moverse.** Un proceso a medias no lanza errores. Hace falta una alerta por reparaciones que llevan demasiado tiempo en el mismo `status`.
-- **Haz que cada paso tolere repetirse.** Usa un identificador propio de la reparación, para que crear dos veces el mismo presupuesto dé un solo presupuesto.
-- **No compliques lo que es un solo paso.** Enviar un correo con una cola y reintentos está bien. El problema aparece cuando hay varios pasos y el orden importa.
+- **Buscá lo que dejó de moverse.** Un flujo a medias no lanza errores. Hace falta una alerta por reparaciones que llevan demasiado tiempo en el mismo `status`.
+- **Hacé que cada paso pueda repetirse sin daño.** Usá un identificador propio de la reparación, para que crear dos veces el mismo presupuesto dé un solo presupuesto.
+- **No compliques lo que es un solo paso.** Enviar un mail con una cola y reintentos está bien. El problema aparece cuando hay varios pasos y el orden importa.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Un trabajo de la cola le envía un mensaje de texto al cliente y después pide el repuesto. El proveedor falla dos veces antes de responder, y la cola reintenta el trabajo cada vez. ¿Cuántos mensajes recibe el cliente?"
+  ask="Un job de la cola le envía un mensaje de texto al cliente y después le pide el repuesto al proveedor. El pedido falla dos veces antes de salir bien, y la cola reintenta el job cada vez. ¿Cuántos mensajes recibe el cliente?"
   options={["Uno.", "Dos.", "Tres."]}
   right={3}
+  why={[
+    "Eso pasaría si cada reintento siguiera desde el pedido del repuesto, que es lo que falló.",
+    "Dos son los reintentos. Falta el primer intento, que también envió su mensaje antes de que fallara el pedido.",
+    "Son el primer intento y dos reintentos, y en los tres el mensaje sale antes que el pedido.",
+  ]}
 >
-  Cada reintento ejecuta el trabajo entero, desde la primera línea. Son tres intentos y tres mensajes: la cola no sabe que el primero ya salió.
+  Cada reintento ejecuta el job entero, desde la primera línea. Son tres intentos y tres mensajes: la cola no sabe que el primero ya salió.
 </Question>
 
 <Question
-  ask="Para no avisar dos veces, cambias el cron: anota `'reminded'` y después pone el aviso en la cola. El proceso muere entre las dos cosas. ¿Cuántos avisos recibe el cliente?"
+  ask="Para no avisar dos veces, cambiás el cron: anota `'reminded'` y después pone el aviso en la cola. El proceso muere entre las dos cosas. ¿Cuántos avisos recibe el cliente?"
   options={["Ningún aviso.", "Un aviso.", "Dos avisos."]}
   right={1}
+  why={[
+    "El proceso murió después de anotar y antes de avisar: quedó anotado y sin hacer.",
+    "Saldría uno si el cron volviera a encontrar la reparación una hora después. Pero busca las que están en `'quoted'`.",
+    "Podían salir dos cuando nadie anotaba que el aviso estaba en camino. Ahora queda anotado antes, aunque el aviso no haya salido.",
+  ]}
 >
   El aviso nunca llegó a la cola, y para el cron la reparación ya no está en `'quoted'`: no la vuelve a buscar. El error queda escondido.
 </Question>
 
-<h2 id="apply">Búscalo en tu sistema</h2>
+<h2 id="apply">Buscalo en tu sistema</h2>
 
-Piensa en un proceso de tu trabajo que tenga tres pasos o más: un alta, un pago, una importación.
+Pensá en un flujo de tu trabajo que tenga tres pasos o más: un alta, un pago, una importación.
 
 1. ¿Dónde está anotado en qué paso quedó cada caso?
 2. ¿Qué pasa si el proceso muere entre hacer un paso y anotarlo?
-3. ¿Cómo te enteras de que uno se quedó a medias?
+3. ¿Cómo te enterás de que un caso quedó a medias?
 
-Si alguna respuesta es "no lo sé", ese es el problema que resuelve el resto del camino.
+Si alguna respuesta es “no lo sé”, ese es el problema que resuelve el resto del camino.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
-1. Coordinar varios pasos obliga a guardar en qué punto quedó cada uno.
+1. Coordinar varios pasos obliga a guardar en qué punto quedó cada caso.
 2. Entre hacer un paso y anotarlo siempre hay un hueco.
-3. Una cola reintenta trabajos, no procesos.
+3. Una cola reintenta jobs sueltos, no el flujo entero.
 
 </Stage>

@@ -516,13 +516,13 @@ for (const [lang, texts] of Object.entries(durable)) {
   });
 }
 
-test("the first lesson draws the split process and does not claim tested code", async ({ page }) => {
+test("the first lesson draws the split flow and does not claim tested code", async ({ page }) => {
   await page.goto("/es/learn/half-finished-process/");
   const steps = page.getByRole("main").getByRole("listitem").filter({ has: page.locator("code") });
   await expect(steps).toHaveText([
-    "Trabajo en una colaCrea el presupuesto.status = 'quoted'",
+    "Job en una colaCrea el presupuesto.status = 'quoted'",
     "Cron, cada horaBusca los presupuestos que ya cumplieron tres días.lee status y quotedAt",
-    "Otro trabajo en la colaAvisa al cliente.status = 'reminded'",
+    "Otro job en la colaAvisa al cliente.status = 'reminded'",
   ]);
   await page.goto("/es/learn/half-finished-process/practice/");
   // Long lines go on below instead of scrolling, so the block is no Tab stop.
