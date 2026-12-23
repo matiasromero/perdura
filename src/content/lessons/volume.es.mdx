@@ -45,7 +45,7 @@ Sin controles, Norte terminó a los 12,3 s, y Sur y Centro después: 13,0 y 13,7
   why={[
     "La cola alternó entre las claves: Sur, Centro, Norte, Sur… Las seis salieron en las ocho tareas siguientes, y Sur terminó a los 2,7 s.",
     "Fairness no reparte por mitades: alterna entre las tres claves, una tarea de cada una. Las tres de Sur salieron enseguida, y terminó a los 2,7 s.",
-    "Eso pasa sin controles, cuando sale primero lo que llegó antes. Con Fairness, una tarea de Sur espera solo detrás de las de su clave.",
+    "Así sale sin controles: primero lo que llegó antes. Con Fairness, las 60 de Norte no salen todas antes: la cola alterna entre las tres claves, y Sur terminó a los 2,7 s.",
   ]}
 />
 
@@ -76,7 +76,7 @@ Primero respondé. Después abrí cada caso y comprobá.
 <Options ask="¿Con qué control cargás las 66 reparaciones?">
   <Option name="Ninguno">
 
-    Sur y Centro esperan.
+    Sur y Centro esperan detrás de Norte. Sur termina a los 13 s.
 
     <Timeline title="Sin controles" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -95,7 +95,7 @@ Primero respondé. Después abrí cada caso y comprobá.
   </Option>
   <Option name="Fairness">
 
-    La cola alterna entre las tres.
+    La cola alterna entre las tres. Sur termina a los 2,7 s.
 
     <Timeline title="Con la sucursal como clave" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -112,7 +112,7 @@ Primero respondé. Después abrí cada caso y comprobá.
   </Option>
   <Option name="Priority">
 
-    Solo se adelanta `sur-1`.
+    Solo se adelanta `sur-1`. Sur termina a los 13 s.
 
     <Timeline title="Con `sur-1` en prioridad 1" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -134,7 +134,7 @@ Primero respondé. Después abrí cada caso y comprobá.
   </Option>
   <Option name="Límite de 2 por segundo">
 
-    El mismo orden, más lento.
+    El mismo orden, más lento. Sur termina a los 30,7 s.
 
     <Timeline title="Con un límite de 2 tareas por segundo" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -229,7 +229,7 @@ Por defecto, el servicio parte cada cola en 4 filas internas, las particiones. C
   options={["Sí: nunca le llegan más de 5.", "No: le llegan unos 20 a la vez.", "No: le llegan 100, uno por slot."]}
   right={2}
   why={[
-    "El límite cuenta los que empiezan en cada segundo. Los de los segundos anteriores siguen en curso, porque cada cobro tarda 4 s.",
+    "5 son los que empiezan en cada segundo, no los que hay a la vez. Cada cobro tarda 4 s, así que se juntan los de cuatro segundos: unos 20.",
     "Empiezan 5 por segundo y cada uno sigue 4 s: son unos 20 en curso, el doble de lo que acepta.",
     "Los slots son el máximo de tus Workers. Con 5 por segundo y 4 s cada uno, los cobros en curso ocupan unos 20.",
   ]}

@@ -45,7 +45,7 @@ With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 an
   why={[
     "The queue alternated between the keys: Sur, Centro, Norte, Sur… All six left within the next eight tasks, and Sur finished at 2.7 s.",
     "Fairness does not split in halves: it alternates between the three keys, one task from each. Sur's three left right away, and it finished at 2.7 s.",
-    "That happens with no controls, when whatever arrived first leaves first. With Fairness, a task from Sur waits only behind those of its own key.",
+    "That is what happens with no controls: whatever arrived first leaves first. With Fairness, Norte's 60 do not all go ahead: the queue alternates between the three keys, and Sur finished at 2.7 s.",
   ]}
 />
 
@@ -76,7 +76,7 @@ Answer first. Then open each case and check.
 <Options ask="Which control do you load the 66 repairs with?">
   <Option name="None">
 
-    Sur and Centro wait.
+    Sur and Centro wait behind Norte. Sur finishes at 13 s.
 
     <Timeline title="No controls" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -95,7 +95,7 @@ Answer first. Then open each case and check.
   </Option>
   <Option name="Fairness">
 
-    The queue alternates between the three.
+    The queue alternates between the three. Sur finishes at 2.7 s.
 
     <Timeline title="With the branch as the key" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -112,7 +112,7 @@ Answer first. Then open each case and check.
   </Option>
   <Option name="Priority">
 
-    Only `sur-1` jumps ahead.
+    Only `sur-1` jumps ahead. Sur finishes at 13 s.
 
     <Timeline title="With `sur-1` at priority 1" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -134,7 +134,7 @@ Answer first. Then open each case and check.
   </Option>
   <Option name="Limit of 2 per second">
 
-    The same order, only slower.
+    The same order, only slower. Sur finishes at 30.7 s.
 
     <Timeline title="With a limit of 2 tasks per second" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -229,7 +229,7 @@ By default, the service splits each queue into 4 internal lines, its partitions.
   options={["Yes: it never gets more than 5.", "No: it gets about 20 at once.", "No: it gets 100, one per slot."]}
   right={2}
   why={[
-    "The limit counts the ones that start in each second. Those from the seconds before are still running, because each charge takes 4 s.",
+    "5 is how many start in each second, not how many run at once. Each charge takes 4 s, so those of four seconds pile up: about 20.",
     "5 start per second and each one runs for 4 s: that is about 20 at once, twice what it accepts.",
     "The slots are the most your Workers can run. At 5 per second and 4 s each, the charges in progress take up about 20.",
   ]}
