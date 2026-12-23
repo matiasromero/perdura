@@ -1578,11 +1578,14 @@ test("in 4.5 each history comes before the question it answers, and shows when 2
       expect.stringMatching(/^27/),
     ]);
 
-    // Then the cases. Event 4 is where the Reset went, and what tells them apart.
+    // Then the cases, of a repair that started with 2.0. Event 4 is where the
+    // Reset went, and what tells them apart.
     const cases = pieces.nth(5);
     for (const [index, event4] of ["WorkflowTaskCompleted", "WorkflowTaskFailed"].entries()) {
       await cases.getByRole("radio").nth(index).check();
-      await expect(cases.locator("tbody tr:visible").nth(3)).toContainText(event4);
+      const events = cases.locator("tbody tr:visible");
+      await expect(events.first()).toHaveText(deployed);
+      await expect(events.nth(4)).toHaveText(new RegExp(`^4${event4}`));
     }
   }
 });

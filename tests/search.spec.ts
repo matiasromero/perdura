@@ -297,8 +297,8 @@ test("a section is a row when it marks the most words of the search", async ({ p
     "/es/reference/glossary/#workflow-id",
     "/es/reference/glossary/#workflow-id-conflict-policy",
     "/es/reference/glossary/#workflow-id-reuse-policy",
-    "/es/reference/glossary/#workflow-execution",
     "/es/reference/glossary/#run-id",
+    "/es/reference/glossary/#workflow-execution",
   ]);
   // In English too: no Overlap Policy for "retry policy".
   await search(page, "/en/search/?q=retry%20policy");
