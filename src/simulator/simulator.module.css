@@ -1907,6 +1907,18 @@
   }
 
   /* Only the title fits on the edge: what it says of the systems goes under it. */
+  .simulator[data-scenario="undo"] .world > p:first-child {
+    background: none;
+  }
+
+  .simulator[data-scenario="undo"] .world > p:first-child strong {
+    display: inline-block;
+    margin-left: -0.375rem;
+    padding: 0 0.375rem;
+    border-radius: 3px;
+    background: var(--page);
+  }
+
   .simulator[data-scenario="undo"] .world > p:first-child span {
     display: block;
     line-height: 1.35;
