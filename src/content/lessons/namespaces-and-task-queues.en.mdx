@@ -162,7 +162,7 @@ With many customers, the guide recommends a single queue where <Term id="fairnes
 <h2 id="production">In production</h2>
 
 - **Create Namespaces with code, with lowercase names:** `<use-case>-<environment>`, such as `workshop-prd`, and `<use-case>-<domain>-<environment>` when you split by domain, such as `workshop-billing-prd`. The name cannot be changed. In Cloud, turn on deletion protection in production.
-- **Write down the owner of each queue:** who deploys its Workers, and who answers when the tasks waiting on it, its backlog, pile up.
+- **Write down the owner of each queue:** who deploys its Workers, and who answers when its backlog, the tasks waiting on it, grows.
 - **In Cloud, connect each service with its own Service Account,** a user for programs, and never with a person's account. Keep its API key as a secret. API keys expire: check that the new one connects before you retire the old one.
 
 </Stage>
