@@ -21,7 +21,7 @@ Repair 17 waits, for up to three days, for the customer to answer the quote. Mea
     </tr>
     <tr>
       <th scope="row">Front&nbsp;desk</th>
-      <td>See how it goes, changing nothing.</td>
+      <td>See how it is going, changing nothing.</td>
       <td>Query</td>
     </tr>
     <tr>
@@ -41,7 +41,7 @@ The Workflow declares a **handler** for each message with `setHandler`: the func
 
 In the morning, the customer approves the quote by phone and the shop orders the part. In the afternoon they change their mind and reject it on the website, which says “Done”. Did the shop get the answer, or did it accept it? It depends on the message the website uses:
 
-- **With a Signal, it only got it.** The website says “Done” before your code sees the answer.
+- **With a Signal, the shop only got the answer.** The website says “Done” before your code sees it.
 - **With an Update, the website knows what happened.** The **validator** rejects the second answer before the handler sees it, and the website gets `Quote already approved`.
 
 There is one rule: **choose by what you need. Sending data with no answer needed is a Signal, reading is a Query, and changing something and knowing how it went is an Update.**

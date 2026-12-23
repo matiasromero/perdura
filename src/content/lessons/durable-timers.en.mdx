@@ -97,7 +97,7 @@ Worker A creates the quote and stops at hour 12. Worker B does not start until h
   options={["At hour 84.", "At hour 132.", "Never."]}
   right={1}
   why={[
-    "That Timer was asked for at hour 36, with `2 days`. The service fires it at hour 84, whatever the new code says.",
+    "The code asked for that Timer at hour 36, with `2 days`. The service fires it at hour 84, whatever the new code says.",
     "132 is 36 + 96, as if the new code asked for the Timer again. But that request is already in the history, with `2 days`, and replay takes it as it is.",
     "That would happen if the new code no longer matched the history: the repair would get stuck. It does match, because you changed how long a wait lasts, not the steps.",
   ]}
@@ -201,7 +201,7 @@ A loop that asks and sleeps adds Events on every round. The `sleep` alone adds f
   right={3}
   why={[
     "The Timer is in the service, not in your Workers. It fires at 9:10 even if there are none, and leaves a task in the Task Queue.",
-    "That is a daily cron job that could not run at 9:10: it waits for tomorrow. A Timer fires only once, and from then on the task waits for a Worker.",
+    "That is how a daily cron job behaves when it misses its run at 9:10: it waits for tomorrow. A Timer fires only once, and from then on the task waits for a Worker.",
     "The Timers fire at 9:10 and their tasks wait in the Task Queue. At 9:20 the Workers come back and take them.",
   ]}
 >
@@ -227,7 +227,7 @@ A loop that asks and sleeps adds Events on every round. The `sleep` alone adds f
   right={3}
   why={[
     "It is the same cron job under another name: it searches again every day. Each repair already has its Workflow, and that one knows when it handed the device back.",
-    "An Activity runs in a Worker, and it would keep it busy for the seven days. A `sleep` keeps none busy.",
+    "An Activity runs in a Worker, and would keep it busy for the seven days. A `sleep` keeps no Worker busy.",
     "The wait is one more step of the Workflow, with its Timer in the service.",
   ]}
 />

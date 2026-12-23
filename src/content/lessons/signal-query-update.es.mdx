@@ -218,7 +218,7 @@ await condition(
   options={["1.", "4.", "Un error, porque la Query cambió el estado."]}
   right={1}
   why={[
-    "El contador vivía en la memoria del Worker. El nuevo rehízo el estado desde el historial, donde no hay Queries.",
+    "El contador vivía en la memoria del Worker anterior. El nuevo rehízo el estado desde el historial, donde no hay Queries.",
     "Ese 3 estaba solo en la memoria del Worker que reiniciaste. El nuevo rehízo el estado desde el historial, donde no hay Queries.",
     "Las tres primeras también cambiaron el estado, y ninguna dio error. El problema es otro: ese cambio no queda en el historial, y el Worker nuevo no lo ve.",
   ]}
