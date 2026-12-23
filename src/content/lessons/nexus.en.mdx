@@ -123,7 +123,7 @@ temporal operator nexus endpoint create \
 - **Synchronous:** the handler returns the result in the same request, which has a 10 s deadline according to the documentation. In one run, a handler that took 11 s was retried again and again.
 - **Asynchronous,** the one in the example: the handler starts a Workflow and answers at once. The result arrives when the Workflow ends; in Temporal Cloud, up to 60 days later.
 
-A Workflow allows 30 operations in progress by default: with 31, the Worker's turn failed with `PendingNexusOperationsLimitExceeded`. Also, each pair of caller Namespace and Endpoint has a **circuit breaker**, an automatic cut-off: after 5 retryable errors in a row, it stops sending for 60 s.
+A Workflow allows 30 operations in progress by default: with 31, the Worker's turn failed with `PendingNexusOperationsLimitExceeded`. Also, between each caller Namespace and each Endpoint there is a **circuit breaker**, an automatic cut-off: after 5 retryable errors in a row, it stops sending for 60 s.
 
 <h2 id="twice">It can arrive twice</h2>
 
