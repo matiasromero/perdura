@@ -10,7 +10,7 @@ import { expect, test } from "./test";
 // test, and other lines of work own these blocks of es.ts. Whoever joins the
 // branches empties both lists: the test then holds for the whole site.
 const PENDING_FILES = ["src/content/lessons/", "examples/"];
-const PENDING_BLOCKS = ["home.simulator", "simulator", "change", "lostAnswer", "account", "privacyPage"];
+const PENDING_BLOCKS = ["home.simulator", "simulator", "change", "lostAnswer", "progress", "account", "privacyPage"];
 
 // Whole words only. \b does not know that "á" is a letter.
 const word = (source: string, flags = "giu") =>
@@ -18,7 +18,7 @@ const word = (source: string, flags = "giu") =>
 
 // The present of "tú", for the verbs that are not also a noun.
 const present =
-  "abres adelantas adoptas agregas anotas apagas aprendes aprietas apruebas arrancas atrapas borras buscas cambias cancelas cierras comparas compruebas conectas configuras confirmas conoces construyes corres corriges creas crees debes decides declaras defines dejas descubres despliegas detienes devuelves dices divides ejecutas eliges eliminas emites empiezas enciendes encuentras entiendes envías eres escribes evitas filtras frenas guardas haces importas indicas inicias instalas intentas lanzas lees levantas llamas llegas llevas logras matas mides miras modelas modificas monitoreas mueres mueves necesitas observas olvidas operas pasas permites pides piensas pierdes pones practicas predices prendes publicas puedes quieres quitas rechazas recibes recuerdas recuperas reduces reinicias reintentas renuevas repartes repites reseteas resuelves respondes revisas rompes sabes sacas sales separas sigues sobrevives subes terminas tienes tocas traes tratas usas verificas vienes vuelves";
+  "abres adelantas adoptas agregas anotas apagas aprendes aprietas apruebas arrancas atrapas borras buscas cambias cancelas cierras comparas compruebas conectas configuras confirmas conoces construyes corres corriges creas crees debes decides declaras defines dejas descubres despliegas detienes devuelves dices divides ejecutas eliges eliminas emites empiezas enciendes encuentras entiendes entras envías eres escribes estudias evitas filtras frenas guardas haces importas indicas inicias instalas intentas lanzas lees levantas llamas llegas llevas logras matas mides miras modelas modificas monitoreas mueres mueves necesitas observas olvidas operas pasas permites pides piensas pierdes pones practicas predices prendes publicas puedes quieres quitas rechazas recibes recuerdas recuperas reduces reinicias reintentas renuevas repartes repites reseteas resuelves respondes revisas rompes sabes sacas sales separas sigues sobrevives subes terminas tienes tocas traes tratas usas verificas vienes vuelves";
 
 // What is found, and what the guide says in its place.
 const rules: [RegExp, string][] = [
@@ -57,10 +57,12 @@ const rules: [RegExp, string][] = [
   [word("ciclos?(?! de vida)"), "bucle"],
   [word("tableros?"), "dashboard"],
 ];
-// Stressed as early and ending like a pronoun, yet no order to anyone: four
-// nouns, an infinitive ("recordárselo") and a gerund ("pasándoselo").
+// Stressed as early and ending like a pronoun, yet no order of "tú": four
+// nouns, an infinitive ("recordárselo"), a gerund ("pasándoselo") and the order
+// of "vos" with two pronouns ("pasámelo"), stressed right before them. "Tú"
+// is stressed earlier ("pásamelo"), but for "dímelo" and "díselo".
 const noOrder =
-  /^(?:límite|trámite|satélite|intérprete)$|[áéí]r(?:se|me|te|nos)?l[oa]s?$|ndo(?:se|me|te|nos)l[oa]s?$/iu;
+  /^(?:límite|trámite|satélite|intérprete)$|[áéí]r(?:se|me|te|nos)?l[oa]s?$|ndo(?:se|me|te|nos)l[oa]s?$|^(?!dí)\p{L}+[áéí](?:me|te|se|nos)l[oa]s?$/iu;
 
 // The titles every lesson repeats, by the id that never changes.
 const titles: Record<string, string[]> = {
@@ -154,6 +156,7 @@ test("the search for style finds what the guide replaces, and not what it keeps"
     "Si querés, usalo acá. Vos decidís: poné el `timeout` y después comprobalo.",
     "Usa el límite del Worker para recordárselo, que el presupuesto falló en el ciclo de vida.",
     '<h2 id="run">Ejecutalo en tu máquina</h2>',
+    "¿Estudias en dos dispositivos? Mientras entras, decíselo y pasámelo. Nunca “díselo” ni “pásamelo”.",
   ].join("\n");
   expect(faults("lesson.es.mdx", mdx)).toEqual([
     "lesson.es.mdx:1 Tú → vos",
@@ -167,6 +170,10 @@ test("the search for style finds what the guide replaces, and not what it keeps"
     "lesson.es.mdx:2 Comprueba lo que entendiste → Comprobá lo que entendiste",
     "lesson.es.mdx:6 correo → mail",
     "lesson.es.mdx:6 fallo → falla",
+    "lesson.es.mdx:10 Estudias → presente de vos: -ás, -és, -ís",
+    "lesson.es.mdx:10 entras → presente de vos: -ás, -és, -ís",
+    "lesson.es.mdx:10 díselo → imperativo de vos, sin tilde: usalo",
+    "lesson.es.mdx:10 pásamelo → imperativo de vos, sin tilde: usalo",
   ]);
   const dictionary = [
     "export const es = {",
