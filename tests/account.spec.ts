@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page, Route } from "@playwright/test";
 import { lessons } from "../src/content/path";
 import { pathEs } from "../src/content/path.es";
@@ -28,6 +29,10 @@ const saysDone = async (page: Page, done: number, kept = "Guardado en tu cuenta"
 };
 
 const complete = (page: Page) => page.getByRole("button", { name: "Marcar la lección como completada" }).click();
+
+// What a page says only after something is done on it, `fits` does not see.
+const accessible = async (page: Page) =>
+  expect((await new AxeBuilder({ page }).setLegacyMode().analyze()).violations).toEqual([]);
 
 // The account cannot take a lesson for now: the server still says who is signed in.
 const noRoom = (route: Route) =>
@@ -327,8 +332,9 @@ test("without an account, the page shows this browser's progress under the way i
   await lists(page, [first, third, second]);
   await expect(page.getByRole("region")).toHaveCount(4);
   await expect(page.getByRole("region", { name: "Diploma" })).toContainText("Te faltan 32 lecciones.");
-  // Nothing to sign out of or to delete.
+  // Nothing to sign out of or to delete, and nobody just did.
   await expect(page.getByRole("main").getByRole("button")).toHaveText(["Entrar con Google"]);
+  await expect(page.getByRole("main").getByRole("status")).toHaveCount(0);
   const way = (await page.getByRole("button", { name: "Entrar con Google" }).boundingBox())!;
   expect(way.y).toBeLessThan((await page.getByRole("region", { name: "Tu progreso" }).boundingBox())!.y);
 
@@ -507,6 +513,7 @@ test("signing out clears this browser's copy of the account's progress, and the 
   await expect(out).toHaveText("Cerraste sesión. Tu progreso sigue guardado en tu cuenta.");
   await expect(out).toBeFocused();
   await expect(out).toBeInViewport();
+  await accessible(page);
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeInViewport();
   await saysDone(page, 0, "Guardado en este navegador");
   await expect(accountLink(page)).toHaveAccessibleName("Entrar");
@@ -890,6 +897,7 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
   await expect(page.getByRole("status")).toHaveText("Tu cuenta se borró, con todos sus datos.");
   await expect(page.getByRole("status")).toBeFocused();
+  await accessible(page);
   const gone = await rows(page.request, id);
   expect([gone.user, gone.sessions, gone.accounts, gone.progress]).toEqual([null, [], [], []]);
   expect(await stored(page)).toEqual(nothing);
