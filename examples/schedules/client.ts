@@ -7,7 +7,7 @@ await client.schedule.create({
   scheduleId: 'nightly-report',
   spec: {
     calendars: [{ hour: 6, minute: 0 }],
-    timezone: 'Europe/Madrid',
+    timezone: 'America/Argentina/Buenos_Aires',
   },
   action: {
     type: 'startWorkflow',

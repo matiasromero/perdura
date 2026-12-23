@@ -2,7 +2,7 @@
 
 El proyecto de la lección 2.2 de [Perdura](../../README.md): una Activity que pide un repuesto, con un Worker que muere, un proveedor lento y un proveedor caído, para ver qué timeout vence en cada caso y qué recibe el Workflow.
 
-Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instala las dependencias con `npm install` y ejecuta cada comando en su propia terminal:
+Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instalá las dependencias con `npm install` y ejecutá cada comando en su propia terminal:
 
 ```bash
 temporal server start-dev
@@ -12,7 +12,7 @@ temporal server start-dev
 node worker.ts
 ```
 
-El Client recibe el equipo. Con `phone`, el Worker muere 3 segundos después de empezar el primer intento: vuelve a iniciarlo con `node worker.ts` antes del segundo 11 y mira cuándo empieza el segundo intento.
+El Client recibe el equipo. Con `phone`, el Worker muere 3 segundos después de empezar el primer intento: volvé a iniciarlo con `node worker.ts` antes del segundo 11 y mirá cuándo empieza el segundo intento.
 
 ```bash
 node client.ts phone

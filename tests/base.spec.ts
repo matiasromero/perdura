@@ -76,9 +76,9 @@ for (const { path, lang, other, heading } of pages) {
         // The stages are pages, so they work too. So do the questions.
         await page.goto(`${path}learn/half-finished-process/practice/`);
         const question = page.getByRole("group").first();
-        await expect(question.locator("p")).toBeHidden();
+        await expect(question.locator("p:visible")).toHaveCount(0);
         await question.getByRole("radio").first().check();
-        await expect(question.locator("p")).toBeVisible();
+        await expect(question.locator("p:visible").first()).toBeVisible();
 
         await page.goto(`${path}learn/durable-execution/practice/`);
         await expect(page.getByRole("row")).toHaveCount(1);
@@ -93,7 +93,7 @@ test("switching language keeps the page, the stage and the simulator step", asyn
   await page.getByRole("link", { name: "EN, English" }).click();
   await expect(page).toHaveURL(/\/en\/learn\/durable-execution\/practice\/\?crash=quote&step=4#simulator$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByText("Step 4 of 9")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Step 4", checked: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "EN, English" })).toHaveAttribute(
     "aria-current",
     "true",
@@ -122,6 +122,15 @@ test("switching language without a section does not load the page again", async 
   await expect(page).toHaveURL(/\/en\/reference\/glossary\/$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   expect(await page.evaluate(() => "stayed" in window)).toBe(true);
+});
+
+test("no page fetches the home page ahead, which brings a simulator", async ({ page }) => {
+  const ahead: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/es/") ahead.push(request.url());
+  });
+  await page.goto("/es/path/", { waitUntil: "networkidle" });
+  expect(ahead).toEqual([]);
 });
 
 test("the header leads to the content, the home page and the path", async ({ page }) => {

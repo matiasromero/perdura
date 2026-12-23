@@ -19,9 +19,10 @@ export async function generateMetadata({
 }
 
 // When this page last changed in what it says. Change it with the page.
-const reviewed = "2026-12-21";
+const reviewed = "2026-12-23";
 
-// What the site keeps and why, as the code does it: src/auth and src/db.
+// What the site keeps and why, as the code does it: src/auth, src/db and, in the
+// browser, src/progress.
 export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy">) {
   const lang = (await params).lang as Locale;
   const t = dictionaries[lang].privacyPage;
@@ -32,6 +33,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy
 
       <h2 id="without">{t.without}</h2>
       <p>{t.withoutText}</p>
+      <p>{t.tab}</p>
+      <p>{t.name}</p>
 
       <h2 id="with">{t.with}</h2>
       <p>
@@ -67,6 +70,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy
       <p>
         {fillNodes(t.deleteText, { account: <a href={`/${lang}/account/`}>{t.accountLink}</a> })}
       </p>
+      <p>{t.deleteHere}</p>
+      <p>{t.deleteLeft}</p>
 
       <h2 id="who">{t.who}</h2>
       <p>{fillNodes(t.whoText, { repository: <a href={`${repositoryUrl}/issues`}>{t.repository}</a> })}</p>

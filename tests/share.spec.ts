@@ -15,7 +15,7 @@ const site = (baseURL?: string) => (process.env.BASE_URL ? baseURL : "http://loc
 const shared = [
   {
     path: "/es/",
-    title: "Perdura: aprende Temporal de cero a producción",
+    title: "Perdura: aprendé Temporal de cero a producción",
     description: es.description,
   },
   {
@@ -25,12 +25,12 @@ const shared = [
   },
   {
     path: "/es/learn/durable-execution/practice/",
-    title: "Práctica: Durable Execution en una pantalla · Perdura",
+    title: "Durable Execution en una pantalla · Práctica · Perdura",
     description: pathEs.lessons["durable-execution"].summary,
   },
   {
     path: "/en/learn/durable-execution/practice/",
-    title: "Practice: Durable Execution on one screen · Perdura",
+    title: "Durable Execution on one screen · Practice · Perdura",
     description: pathEn.lessons["durable-execution"].summary,
   },
   {
@@ -45,9 +45,9 @@ const shared = [
   },
 ];
 
-const locale = { es: "es_ES", en: "en_US" };
+const locale = { es: "es_AR", en: "en_US" };
 const alt = {
-  es: "El proceso muere. El trabajo sigue. Perdura: aprende Temporal de cero a producción",
+  es: "El proceso muere. El trabajo sigue. Perdura: aprendé Temporal de cero a producción",
   en: "The process dies. The work goes on. Perdura: learn Temporal from zero to production",
 };
 
@@ -96,6 +96,7 @@ const others = [
   "reference/versions/",
   "account/",
   "privacy/",
+  "diploma/",
   "learn/retries/",
   "learn/retries/explanation/",
 ];
@@ -257,6 +258,15 @@ test("the sitemap lists every page in both languages once, with its translations
   expect(new Set(entries.map(({ loc }) => loc)).size).toBe(2 * (35 * 4 + 9));
 });
 
+// As every page until launch, and this one after it too. Nor is it in the
+// sitemap: whoever comes from a search has no diploma yet.
+test("the diploma asks search engines to leave it out", async ({ page }) => {
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/diploma/`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  }
+});
+
 test("robots.txt lets crawlers read every page and names the sitemap", async ({
   request,
   baseURL,
@@ -273,7 +283,7 @@ test("robots.txt lets crawlers read every page and names the sitemap", async ({
 const report = {
   es: {
     link: "¿Viste un error?",
-    line: "¿Viste un error? El enlace abre un issue en GitHub; necesitas una cuenta.",
+    line: "¿Viste un error? El enlace abre un issue en GitHub; necesitás una cuenta.",
     lesson: "0.2 Durable Execution en una pantalla",
     stages: ["Idea", "Práctica", "Explicación", "Repaso"],
     reference: ["Timeouts y reintentos", "Glosario", "Versiones"],

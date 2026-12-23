@@ -17,6 +17,12 @@ export const test = base.extend({
     context.on("requestfailed", (request) => {
       if (request.failure()?.errorText === "net::ERR_NETWORK_CHANGED") dropped.push(request.url());
     });
+    // In every tab, also those that a test opens.
+    if (mutant) {
+      await context.addInitScript((activeMutant) => {
+        Object.assign(globalThis, { __stryker__: { activeMutant } });
+      }, mutant);
+    }
     await provide(context);
     if (dropped.length && testInfo.status !== "passed" && testInfo.status !== testInfo.expectedStatus)
       throw new Error(
@@ -25,22 +31,19 @@ export const test = base.extend({
         }${dropped[0]}`,
       );
   },
-  page: async ({ page }, provide) => {
-    if (mutant) {
-      await page.addInitScript((activeMutant) => {
-        Object.assign(globalThis, { __stryker__: { activeMutant } });
-      }, mutant);
-    }
-    await provide(page);
-  },
 });
+
+// What was chosen in a page is chosen in the other language too, for as long as
+// the tab is open: a test that goes through both starts each one with nothing.
+export const forget = (page: Page) => page.evaluate(() => sessionStorage.clear());
 
 // On a phone, each line of the code that does not fit goes on below, further
 // in than its first letter, beside its marks and inside the panel: the rows of
 // each line, the marks left of its code, its text drawn between where its code
 // starts and the padding of the block, and the coloured line behind all its rows.
-export const phoneCode = (page: Page) =>
-  page.locator("pre code > span").evaluateAll((lines) =>
+// A small phone has no room for the lines of a simulator that do nothing.
+export const phoneCode = (page: Page | Locator) =>
+  page.locator("pre code > span:not([data-quiet])").evaluateAll((lines) =>
     lines.map((line) => {
       const code = line.querySelector("span[style*='--indent']")!;
       const pre = line.closest("pre")!;
@@ -73,7 +76,8 @@ export const phoneCode = (page: Page) =>
       const edge = block.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
       return {
         rows: rows.map(({ text }) => text),
-        further: rows.slice(1).every(({ left }) => left > letter + 8),
+        // At least one character, of 8.9 pixels, between two places rounded.
+        further: rows.slice(1).every(({ left }) => left >= letter + 8),
         marks: [...line.querySelectorAll("svg")].every(
           (mark) => mark.getBoundingClientRect().right <= rows[0].left,
         ),
@@ -149,7 +153,12 @@ const outsideColumns = (page: Page) =>
     const origin = main.getBoundingClientRect().left + parseFloat(style.paddingLeft);
     const edge = (line: number) =>
       origin + tracks.slice(0, line - 1).reduce((sum, track) => sum + track + gap, 0);
-    return [...main.children].flatMap((part) => {
+    // A box that is not there leaves what it holds in the columns.
+    const parts = (parent: Element): Element[] =>
+      [...parent.children].flatMap((part) =>
+        getComputedStyle(part).display === "contents" ? parts(part) : [part],
+      );
+    return parts(main).flatMap((part) => {
       const box = part.getBoundingClientRect();
       if (!box.width) return [];
       const { gridColumnStart, gridColumnEnd } = getComputedStyle(part);
@@ -171,6 +180,10 @@ export async function fits(page: Page, path: string, ready?: (page: Page) => Pro
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(path);
   await ready?.(page);
+  // With what waits closed in sight: a solution has code, words and buttons.
+  await page.locator("main details").evaluateAll((all: HTMLDetailsElement[]) => {
+    for (const reveal of all) reveal.open = true;
+  });
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const overflow = await page.evaluate(

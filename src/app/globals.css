@@ -28,6 +28,14 @@
   --content: 75rem;
 }
 
+/* Paper is white in every stage, printed with its backgrounds or without. */
+@media print {
+  :root {
+    --page: var(--process);
+    --tint: var(--process);
+  }
+}
+
 *,
 *::before,
 *::after {

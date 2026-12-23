@@ -7,13 +7,13 @@ export const levels = [
     lessons: [
       {
         slug: "half-finished-process",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: false,
         sources: ["evaluate/why-temporal"],
       },
       {
         slug: "durable-execution",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "workflow-execution",
@@ -24,13 +24,13 @@ export const levels = [
       },
       {
         slug: "who-does-what",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: ["workers", "task-queue", "encyclopedia/temporal-client", "serverless-workers"],
       },
       {
         slug: "when-not-to-use-temporal",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: false,
         sources: [
           "evaluate/features/job-queue",
@@ -50,7 +50,7 @@ export const levels = [
     lessons: [
       {
         slug: "first-workflow",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "develop/typescript/set-up-your-local-typescript",
@@ -61,7 +61,7 @@ export const levels = [
       },
       {
         slug: "workflows-and-activities",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "workflow-definition",
@@ -72,7 +72,7 @@ export const levels = [
       },
       {
         slug: "read-an-event-history",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "workflow-execution/event",
@@ -83,7 +83,7 @@ export const levels = [
       },
       {
         slug: "workflow-id",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "workflow-execution/workflowid-runid",
@@ -102,7 +102,7 @@ export const levels = [
     lessons: [
       {
         slug: "replay-and-determinism",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "workflow-definition",
@@ -113,7 +113,7 @@ export const levels = [
       },
       {
         slug: "timeouts",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "encyclopedia/detecting-activity-failures",
@@ -126,7 +126,7 @@ export const levels = [
       },
       {
         slug: "retries",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "encyclopedia/retry-policies",
@@ -143,7 +143,7 @@ export const levels = [
       },
       {
         slug: "idempotency",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "activity-definition",
@@ -155,7 +155,7 @@ export const levels = [
       },
       {
         slug: "heartbeat",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "encyclopedia/detecting-activity-failures",
@@ -166,7 +166,7 @@ export const levels = [
       },
       {
         slug: "saga",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "design-patterns/saga-pattern",
@@ -183,7 +183,7 @@ export const levels = [
     lessons: [
       {
         slug: "durable-timers",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "workflow-execution/timers-delays",
@@ -197,7 +197,7 @@ export const levels = [
       },
       {
         slug: "signal-query-update",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "encyclopedia/workflow-message-passing",
@@ -210,7 +210,7 @@ export const levels = [
       },
       {
         slug: "cancel-or-terminate",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "encyclopedia/workflow/cancellation-and-termination",
@@ -222,7 +222,7 @@ export const levels = [
       },
       {
         slug: "schedules",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "develop/typescript/workflows/schedules",
@@ -235,7 +235,7 @@ export const levels = [
       },
       {
         slug: "child-workflows",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "child-workflows",
@@ -249,7 +249,7 @@ export const levels = [
       },
       {
         slug: "continue-as-new",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "workflow-execution/continue-as-new",
@@ -269,7 +269,7 @@ export const levels = [
     lessons: [
       {
         slug: "test-days-in-seconds",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: false,
         sources: [
           "develop/typescript/best-practices/testing-suite",
@@ -281,7 +281,7 @@ export const levels = [
       },
       {
         slug: "replay-in-ci",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "develop/safe-deployments",
@@ -293,7 +293,7 @@ export const levels = [
       },
       {
         slug: "patching",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "patching",
@@ -304,7 +304,7 @@ export const levels = [
       },
       {
         slug: "worker-versioning",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "production-deployment/worker-deployments/worker-versioning",
@@ -317,7 +317,7 @@ export const levels = [
       },
       {
         slug: "recover-from-a-bad-deploy",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "guides/recover-without-restart",
@@ -335,7 +335,7 @@ export const levels = [
     lessons: [
       {
         slug: "cloud-or-self-hosted",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "evaluate/features/cloud-vs-self-hosted-features",
@@ -348,7 +348,7 @@ export const levels = [
       },
       {
         slug: "production-workers",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "encyclopedia/workers/worker-shutdown",
@@ -360,7 +360,7 @@ export const levels = [
       },
       {
         slug: "first-five-alerts",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "best-practices/worker-alerting",
@@ -373,7 +373,7 @@ export const levels = [
       },
       {
         slug: "find-and-follow",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "search-attribute",
@@ -386,7 +386,7 @@ export const levels = [
       },
       {
         slug: "bottlenecks",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "develop/worker-performance",
@@ -399,7 +399,7 @@ export const levels = [
       },
       {
         slug: "data-size-and-privacy",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "production-deployment/data-encryption",
@@ -417,7 +417,7 @@ export const levels = [
     lessons: [
       {
         slug: "namespaces-and-task-queues",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "best-practices/managing-namespace",
@@ -430,7 +430,7 @@ export const levels = [
       },
       {
         slug: "nexus",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "nexus/how-nexus-works",
@@ -443,7 +443,7 @@ export const levels = [
       },
       {
         slug: "volume",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: true,
         sources: [
           "develop/task-queue-priority-fairness",
@@ -456,7 +456,7 @@ export const levels = [
       },
       {
         slug: "architecture-review",
-        reviewed: "2026-12-18",
+        reviewed: "2026-12-23",
         tested: false,
         sources: [
           "design-patterns",

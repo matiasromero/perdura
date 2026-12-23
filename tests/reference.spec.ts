@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { terms } from "../src/content/glossary";
+import { glossaryEs } from "../src/content/glossary.es";
 import { referenceEn } from "../src/content/reference.en";
 import { referenceEs } from "../src/content/reference.es";
 import { rows, sheet } from "../src/content/reference";
@@ -122,16 +123,16 @@ test("the reference index leads to the sheet's questions, the glossary and the v
     questions.getByRole("link", { name: "La Retry Policy por defecto: ¿qué se reintenta si no configuro nada?" }),
   ).toHaveAttribute("href", `${sheetPath("es")}#retry-policy`);
   await expect(items.nth(1).getByRole("paragraph")).toHaveText(
-    `${terms.length} términos de las lecciones, de Action a Workflow Task, con la lección que los enseña y, casi siempre, cómo se dicen en español.`,
+    `${terms.length} términos de las lecciones, de Action a Workflow Task, con la lección que los enseña y, casi siempre, otras formas de decirlos en español.`,
   );
   await expect(items.nth(2).getByRole("paragraph")).toHaveText(
-    "El código de 31 de las 35 lecciones se probó con el CLI de Temporal 1.10.2 (Server 1.32.3) y el SDK de TypeScript 1.28.0. Lo más reciente al 19 de diciembre de 2026: Server 1.33.0 y CLI 1.11.0, todavía sin probar aquí.",
+    "El código de 31 de las 35 lecciones se probó con el CLI de Temporal 1.10.2 (Server 1.32.3) y el SDK de TypeScript 1.28.0. Lo más reciente al 19 de diciembre de 2026: Server 1.33.0 y CLI 1.11.0, todavía sin probar acá.",
   );
   const versions = items.nth(2).getByRole("list");
   await expect(versions.getByRole("link")).toHaveText(sections.map((id) => headings.es[id]));
   expect(await hrefs(versions)).toEqual(sections.map((id) => `/es/reference/versions/#${id}`));
   await expect(main.getByRole("paragraph").last()).toHaveText(
-    "Para aprender un tema desde el principio, sigue el camino.",
+    "Para aprender un tema desde el principio, seguí el camino.",
   );
   expect(await hrefs(main.getByRole("paragraph").last())).toEqual(["/es/path/"]);
 
@@ -162,7 +163,7 @@ test.describe(() => {
     // Below the field, in the secondary colour of a hint.
     expect(await hint.evaluate((p) => getComputedStyle(p).marginTop)).toBe("16px");
     await expect(hint).toHaveText(
-      "La búsqueda necesita JavaScript. Sin él, encuentras todo desde esta página y el camino.",
+      "La búsqueda necesita JavaScript. Sin JavaScript, encontrás todo desde esta página y el camino.",
     );
     expect(await hrefs(hint)).toEqual(["/es/path/"]);
     await page.goto("/es/reference/glossary/");
@@ -183,7 +184,7 @@ test("the glossary in Spanish: each term, how it is said and where it is taught"
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Glosario");
   await expect(main.locator("p").first()).toHaveText(
-    `${terms.length} términos de las lecciones, de ${terms[0].name} a ${terms.at(-1)!.name}. El nombre queda en inglés, como en el código y la documentación. Debajo, cuando hace falta, cómo se dice en español; al final, la lección que lo enseña.`,
+    `${terms.length} términos de las lecciones, de ${terms[0].name} a ${terms.at(-1)!.name}. El nombre queda en inglés, como en el código y la documentación. Debajo, cuando las hay, otras formas de decirlo en español, para que puedas buscarlo; al final, la lección que lo enseña.`,
   );
   // In English alphabetical order.
   const names = await main.locator("h3[id]").allTextContents();
@@ -202,8 +203,8 @@ test("the glossary in Spanish: each term, how it is said and where it is taught"
   );
 
   await expect(entry(page, "heartbeat")).toHaveText([
-    "En español: latido, señal de vida, aviso. En el código: heartbeat(), activityInfo().heartbeatDetails.",
-    /^Un aviso que la Activity envía al Temporal Service mientras trabaja\./,
+    "También se traduce como: señal de vida, latido, aviso. En el código: heartbeat(), activityInfo().heartbeatDetails.",
+    /^Una señal de vida que la Activity envía al Temporal Service mientras trabaja\./,
     // A question keeps its mark, with no full stop after it.
     "Se aprende en la lección 2.5. En Timeouts y reintentos: ¿Qué hace un Heartbeat y cada cuánto se envía? Relacionados: Heartbeat Timeout, Start-To-Close Timeout, Cancellation, Idempotency. Documentación oficial",
   ]);
@@ -221,7 +222,7 @@ test("the glossary in Spanish: each term, how it is said and where it is taught"
     "https://docs.temporal.io/encyclopedia/detecting-activity-failures#activity-heartbeat",
   ]);
   await expect(entry(page, "worker").first()).toHaveText("En el código: Worker.create.");
-  await expect(entry(page, "compensation").first()).toHaveText("En español: compensación, compensar.");
+  await expect(entry(page, "compensation").first()).toHaveText("También se traduce como: compensación, compensar.");
   // With no Spanish name and no code, there is no line for them.
   await expect(entry(page, "temporal").first()).toHaveText(/^Plataforma que anota/);
   await expect(entry(page, "patching").last().getByRole("link").first()).toHaveAttribute(
@@ -285,7 +286,7 @@ test("Priority and Signal-With-Start read whole, in both languages", async ({ pa
   await expect(main.locator("h3#priority")).toHaveText("Priority");
   // The last term of P: the way back to the letters follows it.
   await expect(entry(page, "priority")).toHaveText([
-    "En español: prioridad. En el código: priorityKey.",
+    "También se traduce como: prioridad. En el código: priorityKey.",
     "Un número de 1 a 5 (priorityKey) que ordena las tareas de una Task Queue: el 1 sale primero, una tarea sin priorityKey tiene 3, y una Activity hereda el de su Workflow. El orden es estricto dentro de cada partición de la cola; entre particiones, solo aproximado.",
     "Se aprende en la lección 6.3. Relacionados: Fairness, Task Queue, Slot. Documentación oficial",
     "Letras",
@@ -304,7 +305,7 @@ test("Priority and Signal-With-Start read whole, in both languages", async ({ pa
   await expect(main.locator("h3#signal-with-start")).toHaveText("Signal-With-Start");
   await expect(entry(page, "signal-with-start")).toHaveText([
     "En el código: signalWithStart.",
-    "Una llamada del Client (signalWithStart) que envía una Signal a la ejecución en curso con el Workflow Id que indicas o, si no hay ninguna, inicia una y le envía la Signal. Es atómica, a diferencia de Update-With-Start.",
+    "Una llamada del Client (signalWithStart) que envía una Signal a la ejecución en curso con el Workflow Id que indicás o, si no hay ninguna, inicia una y le envía la Signal. Es atómica, a diferencia de Update-With-Start.",
     "Se aprende en la lección 3.2. Relacionados: Signal, Update-With-Start, Workflow Id, Workflow Execution. Documentación oficial",
   ]);
   expect(await hrefs(entry(page, "signal-with-start").last())).toEqual([
@@ -392,7 +393,7 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
   expect(await row.locator("td").evaluateAll((cells) => cells.map((cell) => cell.dataset.label))).toEqual([
     "Opción",
     "Limita",
-    "Si no lo pones",
+    "Si no lo ponés",
     "Al vencer",
   ]);
   // A head cell or a row's name needs no label: it is the label.
@@ -448,13 +449,13 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
   ]);
   const intervals = main.getByRole("note").filter({ hasText: /^Versión\. Los intervalos de 30 y 60/ });
   await expect(intervals).toHaveText(
-    "Versión. Los intervalos de 30 y 60 s son los valores por defecto de las opciones del Worker en el SDK de TypeScript 1.28.0. ¿Usas otra? Versiones",
+    "Versión. Los intervalos de 30 y 60 s son los valores por defecto de las opciones del Worker en el SDK de TypeScript 1.28.0. ¿Usás otra? Versiones",
   );
   expect(await hrefs(intervals)).toEqual(["/es/reference/versions/#tested"]);
   // Search finds the fact of a version note, not the words around it.
   await expect(intervals).not.toHaveAttribute("data-pagefind-ignore");
   await expect(intervals.locator("strong")).toHaveAttribute("data-pagefind-ignore", "");
-  await expect(intervals.locator("span[data-pagefind-ignore]")).toHaveText("¿Usas otra? Versiones");
+  await expect(intervals.locator("span[data-pagefind-ignore]")).toHaveText("¿Usás otra? Versiones");
   // The margin note after the timeouts' table is for a reader only.
   await expect(main.locator("#activity-timeouts ~ table + [role=note]").first()).toHaveAttribute(
     "data-pagefind-ignore",
@@ -462,7 +463,7 @@ test("the sheet: questions, labelled cells, sources and notes", async ({ page })
   );
   await expect(
     main.getByText(
-      "Revisado el 19 de diciembre de 2026. ¿Viste un error? El enlace abre un issue en GitHub; necesitas una cuenta.",
+      "Revisado el 19 de diciembre de 2026. ¿Viste un error? El enlace abre un issue en GitHub; necesitás una cuenta.",
     ),
   ).toHaveCount(1);
 
@@ -612,7 +613,7 @@ const routes = [
   {
     path: "reference/timeouts-and-retries/",
     es: ["Timeouts y reintentos", "Qué timeout poner, qué pasa al vencer, la Retry Policy por defecto y los Heartbeats, con el SDK de TypeScript."],
-    en: ["Timeouts and retries", "Which timeout to set, what happens when it fires, the default Retry Policy and Heartbeats, with the TypeScript SDK."],
+    en: ["Timeouts and retries", "Which timeout to set, what happens when it runs out, the default Retry Policy and Heartbeats, with the TypeScript SDK."],
   },
   {
     path: "reference/versions/",
@@ -621,7 +622,7 @@ const routes = [
   },
   {
     path: "search/",
-    es: ["Buscar", "Busca en la referencia, el glosario y las lecciones."],
+    es: ["Buscar", "Buscá en la referencia, el glosario y las lecciones."],
     en: ["Search", "Search the reference, the glossary and the lessons."],
   },
 ] as const;
@@ -682,6 +683,17 @@ test("search indexes the glossary, the sheet and the versions, not the index nor
   await expect(main.locator("[data-pagefind-ignore]").filter({ hasText: /^Los ejemplos se probaron/ })).toHaveCount(1);
 });
 
+// A recap in Spanish says each term as a history or the code writes it, and then
+// its Spanish word, if the glossary has one.
+const spanish = (names: string) =>
+  names
+    .split(", ")
+    .map((name) => {
+      const [word] = glossaryEs[terms.find((term) => term.name === name)!.id].spanish as readonly string[];
+      return word ? `${name} (${word})` : name;
+    })
+    .join(", ");
+
 test("a recap leads to the reference: its new terms, the sheet and what is not stable", async ({
   page,
 }) => {
@@ -697,7 +709,7 @@ test("a recap leads to the reference: its new terms, the sheet and what is not s
   await expect(main.locator("h2#reference")).toHaveText("En la referencia");
   await expect(block.locator("dt")).toHaveText([
     "Términos nuevos en esta lección",
-    "Para consultar mientras programas, en Timeouts y reintentos",
+    "Para consultar mientras programás, en Timeouts y reintentos",
     "Lo que usa y todavía no es estable",
   ]);
   // The terms the lesson teaches, in the order of the glossary.
@@ -711,9 +723,9 @@ test("a recap leads to the reference: its new terms, the sheet and what is not s
       ["Retry Policy", "retry-policy"],
     ].map(([name, id]) => [name, `/es/reference/glossary/#${id}`]),
   );
-  await expect(block.locator("dd").first()).toHaveText(
-    "Attempt, Backoff, Default Retry Policy, Non-retryable error, Retry, Retry Policy",
-  );
+  const named = "Attempt, Backoff, Default Retry Policy, Non-retryable error, Retry, Retry Policy";
+  await expect(block.locator("dd").first()).toHaveText(spanish(named));
+  await expect(block.locator("dd").first()).toContainText(", Backoff (espera entre reintentos), ");
   expect(await links(1)).toEqual(
     [
       ["La Retry Policy por defecto: ¿qué se reintenta si no configuro nada?", "retry-policy"],
@@ -724,11 +736,11 @@ test("a recap leads to the reference: its new terms, the sheet and what is not s
   );
   // Each feature leads to the table of what is not stable, and its label to what it means.
   await expect(block.locator("dd").nth(2).getByRole("listitem")).toHaveText([
-    "Pausar, reanudar, reiniciar y cambiar opciones de una Activity: Public Preview",
+    "Pausar, reanudar, resetear y cambiar opciones de una Activity: Public Preview",
     "category: ApplicationFailureCategory.BENIGN en un ApplicationFailure: Experimental",
   ]);
   expect(await links(2)).toEqual([
-    ["Pausar, reanudar, reiniciar y cambiar opciones de una Activity", "/es/reference/versions/#unstable"],
+    ["Pausar, reanudar, resetear y cambiar opciones de una Activity", "/es/reference/versions/#unstable"],
     ["Public Preview", "/es/reference/versions/#public-preview"],
     ["category: ApplicationFailureCategory.BENIGN en un ApplicationFailure", "/es/reference/versions/#unstable"],
     ["Experimental", "/es/reference/versions/#experimental"],
@@ -771,6 +783,7 @@ test("a recap leads to the reference: its new terms, the sheet and what is not s
     "What it uses that is not stable yet",
   ]);
   expect((await links(0))[0]).toEqual(["Attempt", "/en/reference/glossary/#attempt"]);
+  await expect(block.locator("dd").first()).toHaveText(named);
   await expect(
     main.getByRole("link", { name: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3." }),
   ).toHaveAttribute("href", "/en/reference/versions/#tested");
@@ -809,7 +822,7 @@ test("the recaps that gained a term name each of their terms and lead to it", as
       await page.goto(`/${lang}/learn/${slug}/recap/`);
       // The terms come first; a block may go on with what is not stable.
       const named = block.locator("dd").first();
-      await expect(named).toHaveText(names);
+      await expect(named).toHaveText(lang === "es" ? spanish(names) : names);
       expect(await hrefs(named)).toEqual(ids.map((id) => `/${lang}/reference/glossary/#${id}`));
       if (slug !== "volume") continue;
       await expect(main.locator("h2#reference")).toHaveText(heading);

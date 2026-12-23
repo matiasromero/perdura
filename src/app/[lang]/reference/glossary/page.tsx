@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 import { code } from "@/components/code-block";
 import { withCode } from "@/components/question";
-import { lessonNumber, list, referenceTexts, Reviewed } from "@/components/reference";
-import { terms, type TermId } from "@/content/glossary";
-import { glossaryEn } from "@/content/glossary.en";
-import { glossaryEs } from "@/content/glossary.es";
+import {
+  glossaryTexts,
+  lessonNumber,
+  list,
+  referenceTexts,
+  Reviewed,
+} from "@/components/reference";
+import { terms } from "@/content/glossary";
 import { lessonPath } from "@/content/stages";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
@@ -14,10 +18,6 @@ import column from "@/components/column.module.css";
 import styles from "./page.module.css";
 
 type Props = PageProps<"/[lang]/reference/glossary">;
-
-// Only the Spanish page says how each term is said in Spanish.
-const glossary: Record<Locale, Record<TermId, { definition: string; spanish?: readonly string[] }>> =
-  { es: glossaryEs, en: glossaryEn };
 
 // The terms by their first letter. The data is in alphabetical order already.
 const letters = Object.entries(Object.groupBy(terms, ({ name }) => name[0]));
@@ -90,7 +90,7 @@ export default async function GlossaryPage({ params }: Props) {
           {/* A letter is no part of the term before it, which search would join it to. */}
           <h2 data-pagefind-ignore="">{letter}</h2>
           {group!.map((term) => {
-            const { definition, spanish = [] } = glossary[lang][term.id];
+            const { definition, spanish = [] } = glossaryTexts[lang][term.id];
             return (
               <Fragment key={term.id}>
                 <h3 id={term.id}>{term.name}</h3>

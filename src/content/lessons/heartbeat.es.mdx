@@ -2,15 +2,15 @@
 
 <h2 id="block-48">La copia se corta en el bloque 48</h2>
 
-Antes de reparar una computadora portátil, el taller copia sus datos con la Activity `copyData`. La copia real tarda una hora; este ejemplo la acorta a 60 bloques de un segundo.
+Antes de reparar una notebook, el taller copia sus datos con la Activity `copyData`. La copia real tarda una hora; este ejemplo la acorta a 60 bloques de un segundo.
 
-Después del bloque 48, el Worker muere. El servicio no lo ve morir (<Lesson to="timeouts" />). Espera todo el `startToCloseTimeout`, más largo que la copia más lenta, y el intento 2 empieza de cero.
+Después del bloque 48, el Worker muere. El servicio no lo ve morir (<Lesson to="timeouts" />). Espera todo el `startToCloseTimeout`, que es de 90 s para que entre la copia más lenta. Recién entonces empieza el intento 2, y desde cero.
 
-Un **Heartbeat** es un aviso que la Activity envía mientras trabaja. Dice dos cosas: **sigo viva** y **llegué hasta aquí**.
+Un **Heartbeat** es una señal de vida que la Activity envía mientras trabaja. Dice dos cosas: **sigo viva** y **llegué hasta acá**.
 
 <Timeline title="Sin Heartbeat" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
   <Track name="Worker A">
-    <Span from={0} to={48} as="lost">bloques 1 a 48</Span>
+    <Span from={0} to={48} as="cut">bloques 1 a 48</Span>
   </Track>
   <Moment at={48}>muere el Worker A</Moment>
   <Track name="Worker B">
@@ -25,8 +25,8 @@ Un **Heartbeat** es un aviso que la Activity envía mientras trabaja. Dice dos c
 
 <Timeline title="Con Heartbeat" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
   <Track name="Worker A">
-    <Span from={0} to={44} as="done">bloques 1 a 44, avisados</Span>
-    <Span from={44} to={48} as="lost">bloques 45 a 48</Span>
+    <Span from={0} to={44} as="done">bloques 1 a 44, informados</Span>
+    <Span from={44} to={48} as="cut">bloques 45 a 48</Span>
   </Track>
   <Moment at={48}>muere el Worker A</Moment>
   <Track name="Worker B">
@@ -34,11 +34,11 @@ Un **Heartbeat** es un aviso que la Activity envía mientras trabaja. Dice dos c
     <Span from={51} to={67} as="done">bloques 45 a 60</Span>
   </Track>
   <Track name="Heartbeat" saved>
-    <Span from={44} to={50} as="failed">6 s sin avisos; guarda 44</Span>
+    <Span from={44} to={50} as="failed">6 s sin Heartbeats; guarda 44</Span>
   </Track>
 </Timeline>
 
-Con “sigo viva”, el servicio nota el silencio en segundos. Con “llegué hasta aquí”, el intento 2 sigue desde el último bloque que llegó al servicio.
+Con “sigo viva”, el servicio nota el silencio en segundos. Con “llegué hasta acá”, el intento 2 sigue desde el último bloque que llegó al servicio. Es el 44 y no el 48 porque el SDK no envía un Heartbeat por bloque: los espacia, y los últimos se perdieron con el Worker A.
 
 <h2 id="code">Una llamada en la copia, un plazo en el Workflow</h2>
 
@@ -46,7 +46,7 @@ Con “sigo viva”, el servicio nota el silencio en segundos. Con “llegué ha
 
 <ExampleCode file="heartbeat/workflows.ts" only="copyData" />
 
-`heartbeat(block)` envía las dos cosas. El intento siguiente lee ese bloque en `activityInfo().heartbeatDetails`. `heartbeatTimeout` es cuánto silencio tolera el servicio.
+`heartbeat(block)` envía las dos cosas. El intento siguiente lee ese bloque en `activityInfo().heartbeatDetails`. `heartbeatTimeout` es lo máximo que el servicio espera entre dos Heartbeats: acá, 6 s.
 
 </Stage>
 
@@ -54,36 +54,50 @@ Con “sigo viva”, el servicio nota el silencio en segundos. Con “llegué ha
 
 <h2 id="shorter">Un plazo más corto no alcanza</h2>
 
-Sin Heartbeat, alguien baja `startToCloseTimeout` a 30 s para notar antes la caída.
+La copia tiene 60 bloques de un segundo cada uno. Sin Heartbeat, alguien baja `startToCloseTimeout` de 90 s a 30 s, para notar antes la caída de un Worker.
 
 <Question
   ask="1. ¿Qué pasa con una copia de 60 s en la que ningún Worker muere?"
-  options={["Termina a los 60 s: el plazo solo corta a un Worker muerto.", "Nunca termina: cada intento se corta a los 30 s y empieza de cero.", "Termina en el intento 2: sigue desde el bloque 30."]}
-  right={2}
+  options={["Termina a los 60 s: el plazo solo corta a un Worker muerto.", "Termina en el intento 2: sigue desde el bloque 30.", "Nunca termina: cada intento se corta a los 30 s y empieza de cero."]}
+  right={3}
+  why={[
+    "El servicio no sabe si el Worker vive: solo cuenta 30 s desde que empezó el intento. A los 30 s lo da por fallido, aunque la copia vaya bien.",
+    "Sin Heartbeat, nadie le informó al servicio el bloque 30. El intento 2 empieza de cero y se corta otra vez a los 30 s.",
+    "La copia necesita 60 s y cada intento tiene 30. Sin Heartbeat, ninguno sabe hasta dónde llegó el anterior.",
+  ]}
 >
   Start-To-Close limita cada intento: el servicio no distingue una copia lenta de un Worker muerto.
 </Question>
 
-<h2 id="three-runs">Tres copias, el mismo Worker caído</h2>
+<h2 id="three-runs">Tres variantes, la misma caída</h2>
 
-Con 90 s otra vez, la copia se ejecutó tres veces; en todas, el Worker A murió después del bloque 48.
+`startToCloseTimeout` vuelve a 90 s, y la copia se ejecuta de tres formas: sin Heartbeat, con `heartbeat()` y con `heartbeat(block)`. En las tres, el Worker A muere después del bloque 48.
+
+Cuando hay Heartbeat, `heartbeatTimeout` es de 6 s, y el último Heartbeat llega en el segundo 44. Antes del intento 2, el servicio espera 1 s.
 
 <Question
-  ask="2. Si la copia llama a `heartbeat()` sin pasarle el bloque, ¿cuándo y desde dónde sigue?"
-  options={["A los 91 s, desde el bloque 0.", "A los 51 s, desde el bloque 0.", "A los 51 s, después del bloque 44."]}
-  right={2}
+  ask="2. La copia llama a `heartbeat()`, sin pasarle el bloque. ¿Cuándo empieza el intento 2, y desde dónde?"
+  options={["A los 51 s, desde el bloque 0.", "A los 51 s, después del bloque 44.", "A los 91 s, desde el bloque 0."]}
+  right={1}
+  why={[
+    "44 + 6 + 1 = 51: el último Heartbeat, el plazo y la espera. Nadie le dijo al intento 2 hasta dónde llegó el 1, así que copia los 60 bloques.",
+    "Empieza a los 51 s: 44 + 6 + 1. Pero el bloque solo viaja si la copia se lo pasa a `heartbeat`. Acá no lo pasa, y el intento 2 empieza de cero.",
+    "Eso pasa sin Heartbeat: el servicio espera los 90 s de Start-To-Close, y 1 s más. Acá cuenta 6 s desde el último Heartbeat.",
+  ]}
 >
-  Avisar que sigue viva basta para notar la caída, pero el intento 2 no sabe hasta dónde llegó el 1: copia los 60 bloques.
+  Con `heartbeat()` alcanza para notar la caída. Para seguir desde donde quedó hace falta `heartbeat(block)`.
 </Question>
 
-<Options ask="¿Qué envía la copia?">
-  <Option name="Nada">
+**Ahora probá:** cambiá lo que envía la copia y mirá desde dónde sigue.
 
-    Sin `heartbeatTimeout`, termina a los 151 s. Copia 48 bloques dos veces.
+<Options ask="¿Qué envía la copia?">
+  <Option name="Nada, sin Heartbeat">
+
+    Sin `heartbeatTimeout`, el servicio espera los 90 s de Start-To-Close. El intento 2 empieza a los 91 s, desde cero, y la copia termina a los 151 s: 48 bloques se copiaron dos veces.
 
     <Timeline title="Sin Heartbeat" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
       <Track name="Worker A">
-        <Span from={0} to={48} as="lost">bloques 1 a 48</Span>
+        <Span from={0} to={48} as="cut">bloques 1 a 48</Span>
       </Track>
       <Moment at={48}>muere el Worker A</Moment>
       <Track name="Worker B">
@@ -95,39 +109,39 @@ Con 90 s otra vez, la copia se ejecutó tres veces; en todas, el Worker A murió
     </Timeline>
 
   </Option>
-  <Option name="Que sigue viva">
+  <Option name="Que sigue viva, con `heartbeat()`">
 
-    Termina a los 111 s. Copia 48 bloques dos veces.
+    El servicio nota el silencio a los 50 s. El intento 2 empieza a los 51 s, también desde cero, y la copia termina a los 111 s: 48 bloques se copiaron dos veces.
 
     <Timeline title="Con `heartbeat()`" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
       <Track name="Worker A">
-        <Span from={0} to={48} as="lost">bloques 1 a 48</Span>
+        <Span from={0} to={48} as="cut">bloques 1 a 48</Span>
       </Track>
       <Moment at={48}>muere el Worker A</Moment>
       <Track name="Worker B">
         <Span from={51} to={111} as="done">bloques 1 a 60</Span>
       </Track>
       <Track name="Heartbeat" saved>
-        <Span from={44} to={50} as="failed">6 s sin avisos</Span>
+        <Span from={44} to={50} as="failed">6 s sin Heartbeats</Span>
       </Track>
     </Timeline>
 
   </Option>
-  <Option name="Vida y progreso">
+  <Option name="Vida y progreso, con `heartbeat(block)`">
 
-    Termina a los 67 s. Copia 4 bloques dos veces.
+    El servicio nota el silencio a los 50 s. El intento 2 empieza a los 51 s, después del bloque 44, y la copia termina a los 67 s: 4 bloques se copiaron dos veces.
 
     <Timeline title="Con `heartbeat(block)`" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
       <Track name="Worker A">
         <Span from={0} to={44} as="done">bloques 1 a 44</Span>
-        <Span from={44} to={48} as="lost">bloques 45 a 48</Span>
+        <Span from={44} to={48} as="cut">bloques 45 a 48</Span>
       </Track>
       <Moment at={48}>muere el Worker A</Moment>
       <Track name="Worker B">
         <Span from={51} to={67} as="done">bloques 45 a 60</Span>
       </Track>
       <Track name="Heartbeat" saved>
-        <Span from={44} to={50} as="failed">6 s sin avisos; guarda 44</Span>
+        <Span from={44} to={50} as="failed">6 s sin Heartbeats; guarda 44</Span>
       </Track>
     </Timeline>
 
@@ -138,66 +152,82 @@ Con 90 s otra vez, la copia se ejecutó tres veces; en todas, el Worker A murió
 
 <Stage name="explanation">
 
-<h2 id="two-things">Cada mitad del aviso necesita algo distinto</h2>
+<h2 id="two-things">Cada mitad del Heartbeat necesita algo distinto</h2>
 
-- **“Sigo viva” necesita `heartbeatTimeout`.** Cada Heartbeat que llega reinicia la cuenta. Si se agota, el intento falla y la Retry Policy decide, como con Start-To-Close. Sin Heartbeats, el intento falla a los 6 s.
-- **“Llegué hasta aquí” es el argumento de `heartbeat`.** El servicio guarda el último junto a la Activity pendiente. Los Heartbeats no dejan Events en el historial:
+- **“Sigo viva” necesita `heartbeatTimeout`.** Cada Heartbeat que llega reinicia el plazo. Si vence, el intento falla y la Retry Policy decide, como con Start-To-Close. Si la copia nunca envía uno, el intento falla a los 6 s.
+- **“Llegué hasta acá” es el argumento de `heartbeat`.** El servicio guarda el último junto a la Activity pendiente. Los Heartbeats no dejan Events en el historial:
 
 <EventHistory of="heartbeat/progress" brief caption="La copia con progreso: solo figura el intento 2" />
 
 <h2 id="behind">El progreso guardado llega atrasado</h2>
 
-El SDK no envía cada llamada a `heartbeat`: envía una y, durante el 80 % de `heartbeatTimeout` (4,8 s aquí), guarda solo la última en la memoria del Worker. Por defecto, esa pausa no pasa de 60 s, y sin `heartbeatTimeout` es de 30 s: son opciones del Worker.
+El SDK no envía cada llamada a `heartbeat`. Envía una y, durante el 80 % de `heartbeatTimeout` (acá, 4,8 s), solo guarda la última en la memoria del Worker. Por defecto, esa pausa no pasa de 60 s; sin `heartbeatTimeout`, es de 30 s. Los dos valores se cambian en las opciones del Worker.
 
-Por eso el último aviso que llegó decía 44: los siguientes murieron con el Worker A, y los bloques 45 a 48 se copiaron dos veces. **Cada bloque tiene que tolerar repetirse.** Copiar un bloque otra vez escribe lo mismo en el mismo lugar; enviar un mensaje otra vez, no (<Lesson to="idempotency" />).
+Por eso el último Heartbeat que llegó decía 44: los siguientes se perdieron con el Worker A, y los bloques 45 a 48 se copiaron dos veces. **Cada bloque tiene que poder repetirse sin daño.** Copiar un bloque otra vez escribe lo mismo en el mismo lugar. Un mensaje enviado otra vez, en cambio, llega dos veces (<Lesson to="idempotency" />).
 
 <h2 id="from-the-loop">El Heartbeat sale del trabajo que avanza</h2>
 
-Si un temporizador aparte envía los Heartbeats, siguen llegando aunque la copia se cuelgue. En una prueba, con la copia colgada en el bloque 30, el servicio no notó nada hasta Start-To-Close, a los 90 s. Llama a `heartbeat` dentro del ciclo. Con una sola llamada larga, sin ciclo, un temporizador solo prueba que el Worker vive.
+Si un `setInterval` aparte envía los Heartbeats, siguen llegando aunque la copia se cuelgue. En una prueba, con la copia colgada en el bloque 30, el servicio no notó nada hasta que venció Start-To-Close, a los 90 s. Llamá a `heartbeat` dentro del bucle que copia. Con una sola llamada larga, sin bucle, un `setInterval` solo prueba que el Worker vive.
 
 <h2 id="production">En producción</h2>
 
-- **Elige un `heartbeatTimeout` varias veces mayor que el tiempo entre dos llamadas a `heartbeat`.** En una prueba, un bloque de 8 s con un plazo de 6 s hizo fallar un intento sano. En Temporal Cloud, cada Heartbeat que llega al servicio es una Action facturable (<Lesson to="cloud-or-self-hosted" />): con un plazo corto llegan más.
-- **Mantén `startToCloseTimeout`.** Cierra el intento de una copia que avisa pero no termina; el código colgado sigue en el Worker y ocupa uno de sus lugares, así que la operación que se cuelga necesita su propio plazo.
-- **Guarda una posición, no los datos.** Lo que pasas a `heartbeat` viaja al servicio en cada envío.
-- **Deja que la cancelación corte el trabajo.** Llega en la respuesta a un Heartbeat, y tu código la ve en `cancellationSignal()` o en `sleep`, no en `heartbeat` (<Lesson to="cancel-or-terminate" />): sin Heartbeat, una copia cancelada a los 10 s siguió hasta el bloque 60.
-- **Si las partes son pocas, usa una Activity por parte.** Cada una se reintenta sola; para miles de bloques, una sola con Heartbeat no llena el historial.
+- **Elegí un `heartbeatTimeout` varias veces mayor que el tiempo entre dos llamadas a `heartbeat`.** En una prueba, un bloque de 8 s con un plazo de 6 s hizo fallar un intento sano. Cada Heartbeat que llega al servicio es una <Term id="action">Action</Term>, la unidad que cobra Temporal Cloud (<Lesson to="cloud-or-self-hosted" />): con un plazo corto llegan más.
+- **Mantené `startToCloseTimeout`.** Cierra el intento de una copia que envía Heartbeats pero no termina. El código colgado sigue en el Worker y ocupa un slot, así que la operación que se cuelga necesita su propio plazo.
+- **Guardá una posición, no los datos.** Lo que le pasás a `heartbeat` viaja al servicio en cada envío.
+- **Dejá que la cancelación corte el trabajo.** Llega en la respuesta a un Heartbeat, y tu código la ve en `cancellationSignal()` o en `sleep`, no en `heartbeat` (<Lesson to="cancel-or-terminate" />). Sin Heartbeat, una copia cancelada a los 10 s siguió hasta el bloque 60.
+- **Si las partes son pocas, usá una Activity por parte.** Cada una se reintenta sola. Para miles de bloques, una sola con Heartbeat no llena el historial.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Pones `heartbeat(block)` pero olvidas `heartbeatTimeout`. El Worker muere después del bloque 48. ¿Qué pasa?"
-  options={["Sigue a los 51 s, después del bloque 44.", "Sigue a los 91 s, desde el bloque 0.", "Sigue a los 91 s, después del bloque 30."]}
+  ask="Ponés `heartbeat(block)`, pero te olvidás de `heartbeatTimeout`. `startToCloseTimeout` es de 90 s, y el Worker muere después del bloque 48. ¿Cuándo nota el servicio la caída, y desde dónde sigue la copia?"
+  options={["En segundos, y la copia sigue desde el último bloque que llegó al servicio.", "A los 90 s, y la copia empieza de cero.", "A los 90 s, y la copia sigue desde el último bloque que llegó al servicio."]}
   right={3}
+  why={[
+    "Para notarla en segundos hace falta `heartbeatTimeout`, el plazo que cuenta desde cada Heartbeat. Sin él, nadie cuenta el silencio, y el servicio espera los 90 s.",
+    "La caída se nota a los 90 s, pero el progreso no depende de `heartbeatTimeout`: viaja en `heartbeat(block)`, y el servicio guarda el último bloque que llegó.",
+    "Nadie cuenta el silencio, así que el servicio espera los 90 s de Start-To-Close. El progreso llegó igual, en `heartbeat(block)`.",
+  ]}
 >
-  Nadie cuenta el silencio, así que el servicio espera a Start-To-Close. El progreso sí llega, cada 30 s: el último aviso decía 30.
+  El intento 2 empieza a los 91 s, después del bloque 30. Sin `heartbeatTimeout`, el SDK envía un Heartbeat cada 30 s, y el último que llegó decía 30.
 </Question>
 
 <Question
-  ask="Una Activity envía un mensaje a cada uno de 500 clientes, con `heartbeat(i)` después de cada envío. El Worker muere. ¿Qué puede pasar?"
+  ask="Una Activity envía un mensaje a cada uno de 500 clientes, con `heartbeat(i)` después de cada envío. Si el Worker muere, el intento siguiente empieza después del último `i` que llegó al servicio. ¿Qué puede pasar?"
   options={["Ningún cliente recibe dos mensajes.", "Algunos clientes reciben dos mensajes.", "Los 500 clientes reciben dos mensajes."]}
   right={2}
+  why={[
+    "Para eso, el último `i` que llegó tendría que estar al día. El SDK espacia los Heartbeats, así que puede estar atrasado: lo enviado después sale otra vez.",
+    "El último `i` que llegó puede estar atrasado. Los mensajes enviados después de ese salen otra vez.",
+    "Eso pasaría solo si el Worker muriera después del último envío y el intento siguiente empezara de cero. Acá empieza después del último `i` que llegó, y repite solo los que siguen.",
+  ]}
 >
-  El intento siguiente parte del último aviso que llegó, que puede estar atrasado: lo enviado después sale otra vez.
+  Para que ningún mensaje llegue dos veces, cada uno necesita su clave de idempotencia (<Lesson to="idempotency" />).
 </Question>
 
-<h2 id="run">Mata un Worker a mitad de la copia</h2>
+<h2 id="run">Matá un Worker a mitad de la copia</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/heartbeat">examples/heartbeat</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/heartbeat">examples/heartbeat</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. Inicia dos Workers, cada uno en su terminal, con `node worker.ts`.
-3. En una cuarta, ejecuta `node client.ts`. Un Worker muestra `attempt 1 dies at 48 s` y se cierra; el otro, `attempt 2 starts at 51 s, after block 44`.
-4. Cambia `heartbeat(block)` por `heartbeat()` en `activities.ts`. Reinicia los Workers y repite el paso 3: el intento 2 empieza a los 51 s, pero `after block 0`.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. Iniciá dos Workers, cada uno en su terminal, con `node worker.ts`.
+3. En una cuarta, ejecutá `node client.ts`. Un Worker muestra `attempt 1 dies at 48 s` y muere; el otro muestra `attempt 2 starts at 51 s, after block 44`.
+4. Cambiá `heartbeat(block)` por `heartbeat()` en `activities.ts` y reiniciá los dos Workers. Antes de repetir el paso 3, pensá: ¿cuándo empieza el intento 2, y desde qué bloque?
 
-<h2 id="takeaway">Para llevar</h2>
+   <Reveal title="Ver el resultado">
 
-1. Un Heartbeat dice “sigo viva” y “llegué hasta aquí”. Lo primero necesita `heartbeatTimeout`; lo segundo, un argumento.
-2. Start-To-Close no alcanza para una tarea larga: un plazo corto corta las copias sanas, y uno largo demora la recuperación.
-3. El progreso guardado llega con atraso. Lo que se hace después del último aviso tiene que tolerar repetirse.
+   A los 51 s, `after block 0`: el Heartbeat alcanza para notar la caída, pero ya no lleva el progreso.
+
+   </Reveal>
+
+<h2 id="takeaway">Lo que te llevás</h2>
+
+1. Un Heartbeat dice “sigo viva” y “llegué hasta acá”. Lo primero necesita `heartbeatTimeout`; lo segundo, un argumento.
+2. Start-To-Close no alcanza para una tarea larga: un plazo corto interrumpe copias sanas, y uno largo demora la recuperación.
+3. El progreso guardado llega con atraso. Lo que se hizo después del último Heartbeat que llegó tiene que poder repetirse sin daño.
 
 </Stage>

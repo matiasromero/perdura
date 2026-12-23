@@ -9,8 +9,9 @@ export function alternates(lang: Locale, page: string) {
   };
 }
 
-// A language as Open Graph writes it: language and territory.
-const openGraphLocales: Record<Locale, string> = { es: "es_ES", en: "en_US" };
+// A language as Open Graph writes it: language and territory. The Spanish of
+// the site is that of Argentina.
+const openGraphLocales: Record<Locale, string> = { es: "es_AR", en: "en_US" };
 
 // What a link to the page shows where it is pasted (a chat, a social network):
 // the site, the page's address and language, and the picture of that language,

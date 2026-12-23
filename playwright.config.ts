@@ -16,11 +16,34 @@ const port = mutation
 // Each part of src/, and the specs that know it best. The first match wins. A
 // wrong entry costs time, never a detection: every test still runs.
 const specs = [
+  // What each step marks, in every simulator.
+  ["simulator/changes", "story.spec.ts"],
   ["simulator/change", "change.spec.ts"],
   ["simulator/lost-answer", "idempotency.spec.ts"],
-  // The home page's simulator and the other two are built on these files. The
-  // home page's tests are the quickest.
-  ["simulator/", "home.spec.ts", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],
+  ["simulator/saga", "saga.spec.ts", "story.spec.ts"],
+  ["simulator/replay-test", "replay-test.spec.ts"],
+  // How the lessons load them: the home page imports its own directly.
+  [
+    "simulator/lazy",
+    "simulator.spec.ts",
+    "change.spec.ts",
+    "idempotency.spec.ts",
+    "saga.spec.ts",
+    "replay-test.spec.ts",
+    "lessons.spec.ts",
+  ],
+  // The home page's simulator and the others are built on these files. The
+  // home page's tests are the quickest, and then those that go through every step.
+  [
+    "simulator/",
+    "home.spec.ts",
+    "story.spec.ts",
+    "simulator.spec.ts",
+    "change.spec.ts",
+    "idempotency.spec.ts",
+    "saga.spec.ts",
+    "replay-test.spec.ts",
+  ],
   ["components/timeline", "visuals.spec.ts"],
   ["components/pieces", "visuals.spec.ts"],
   ["components/options", "visuals.spec.ts"],
@@ -34,9 +57,19 @@ const specs = [
   ["db/", "guard.spec.ts", "account.spec.ts"],
   ["auth/", "account.spec.ts", "guard.spec.ts"],
   ["app/api/", "account.spec.ts", "guard.spec.ts"],
-  ["progress/", "account.spec.ts", "progress.spec.ts"],
+  ["progress/diploma", "diploma.spec.ts"],
+  ["progress/sheet", "diploma.spec.ts"],
+  ["progress/name", "diploma.spec.ts"],
+  ["progress/signature", "diploma.spec.ts"],
+  // These need no account, and neither do most of their tests.
+  ["progress/closing", "progress.spec.ts", "account.spec.ts", "diploma.spec.ts"],
+  ["progress/complete", "progress.spec.ts", "account.spec.ts", "diploma.spec.ts"],
+  ["progress/continue", "progress.spec.ts", "home.spec.ts", "account.spec.ts"],
+  ["progress/path", "progress.spec.ts", "account.spec.ts", "diploma.spec.ts"],
+  ["progress/", "account.spec.ts", "progress.spec.ts", "diploma.spec.ts"],
   ["app/[lang]/account", "account.spec.ts", "share.spec.ts"],
   ["app/[lang]/privacy", "account.spec.ts", "share.spec.ts"],
+  ["app/[lang]/diploma", "diploma.spec.ts", "share.spec.ts"],
   ["app/[lang]/layout", "base.spec.ts", "share.spec.ts", "account.spec.ts"],
   ["app/global-not-found", "base.spec.ts"],
   ["metadata", "share.spec.ts", "base.spec.ts"],
@@ -51,7 +84,10 @@ const specs = [
   ["app/[lang]/reference", "reference.spec.ts", "share.spec.ts"],
   ["app/[lang]/search", "search.spec.ts", "share.spec.ts"],
   ["components/code-block", "code.spec.ts", "lessons.spec.ts"],
-  ["components/example-code", "code.spec.ts", "lessons.spec.ts"],
+  ["components/code-in-view", "code.spec.ts", "lessons.spec.ts"],
+  ["components/copy-code", "code.spec.ts"],
+  ["components/reveal", "lessons.spec.ts"],
+  ["components/example-code", "code.spec.ts", "replay-test.spec.ts", "lessons.spec.ts"],
   ["components/", "lessons.spec.ts"],
   ["content/", "lessons.spec.ts"],
   // A lesson page also holds its way into the reference, what search reads of
@@ -71,10 +107,14 @@ const rest = [
   "share.spec.ts",
   "reference.spec.ts",
   "search.spec.ts",
+  "story.spec.ts",
   "simulator.spec.ts",
   "change.spec.ts",
   "idempotency.spec.ts",
+  "saga.spec.ts",
+  "replay-test.spec.ts",
   "progress.spec.ts",
+  "diploma.spec.ts",
   "account.spec.ts",
   // Starts servers of its own: last.
   "guard.spec.ts",

@@ -1,4 +1,9 @@
 .figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* In a box taller than its code, the room left goes under the code. */
+  grid-template-rows: auto 1fr;
+  align-items: center;
   margin: 0;
   border: 1px solid var(--control-border);
   border-radius: 4px;
@@ -7,7 +12,6 @@
 
 .figure figcaption {
   padding: 0.625rem 1.25rem;
-  border-bottom: 1px solid var(--hairline);
   color: var(--text-secondary);
   font-size: 0.9375rem;
 }
@@ -36,8 +40,16 @@
   padding-inline: 0.25em;
 }
 
+/* The button that copies the code, beside its name. */
+.figure > button {
+  margin-right: 1.25rem;
+}
+
 .figure pre {
+  grid-column: 1 / -1;
+  align-self: stretch;
   padding: 1rem 1.25rem;
+  border-top: 1px solid var(--hairline);
   font-size: 0.9375rem;
   line-height: 1.667;
 }
@@ -47,6 +59,15 @@
   .figure figcaption,
   .figure pre {
     padding-inline: 0.75rem;
+  }
+
+  /* The longest name of a file fits beside the button at 320 px. */
+  .figure figcaption {
+    padding-right: 0.5rem;
+  }
+
+  .figure > button {
+    margin-right: 0.75rem;
   }
 
   .figure pre {
@@ -64,6 +85,35 @@
   font-style: normal;
 }
 
+/* A line that a lesson points out: a stroke beside it, in the padding of the
+   block, and its word after it, or below when it has no room. Neither takes any
+   from the code. */
+.figure code > span:has(> .mark) {
+  position: relative;
+}
+
+.figure code > span:has(> .mark)::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5rem;
+  border-left: 3px solid var(--link);
+  content: "";
+}
+
+.mark {
+  display: inline-block;
+  margin-left: 0.75rem;
+  color: var(--text-secondary);
+  font-family: var(--font-body), sans-serif;
+  font-weight: 600;
+  text-indent: 0;
+}
+
+.mark::before {
+  content: "← " attr(aria-label);
+}
+
 /* Side by side, each as tall as its own code. */
 .compare {
   display: grid;
@@ -76,8 +126,14 @@
   padding-inline: var(--gutter);
 }
 
-@media (max-width: 52rem) {
+@media (max-width: 52rem), print {
   .compare {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* As wide as " + 15", and glued to the end of a line that could be that much
+   longer: it breaks where that one does. Nothing is added to its text. */
+.longer::after {
+  content: "\a0\a0\a0\a0\a0" / "";
 }

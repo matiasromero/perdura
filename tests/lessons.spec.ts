@@ -1,10 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
+import { glossaryEn } from "../src/content/glossary.en";
+import { glossaryEs } from "../src/content/glossary.es";
 import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
 import { sampled } from "./sample";
-import { expect, fits, outOfSearch, painted, test } from "./test";
+import { expect, fits, forget, hrefs, outOfSearch, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
 // The address the pages give themselves: the deployment's, or the one of a build on this machine.
@@ -18,8 +21,8 @@ const lessons = levels.flatMap((level, levelNumber) =>
 test("the home page says what this is and leads to the first lesson", async ({ page }) => {
   await page.goto("/es/");
   await expect(page.getByText(/^Temporal \(temporal\.io\) es una plataforma open source/)).toBeVisible();
-  await expect(page.getByText(/^Aquí lo aprendes de cero a producción: gratis/)).toBeVisible();
-  await page.getByRole("link", { name: "Empezar: El proceso que se cae a la mitad" }).first().click();
+  await expect(page.getByText(/^Acá lo aprendés practicando, de cero a producción: elegís qué romper/)).toBeVisible();
+  await page.getByRole("link", { name: "Empezar: El flujo que queda a la mitad" }).first().click();
   await expect(page).toHaveURL(/\/es\/learn\/half-finished-process\/$/);
 });
 
@@ -30,8 +33,9 @@ test("the path lists every lesson with its summary", async ({ page }) => {
   const path = page.getByRole("main");
   await expect(path.getByText("35 lecciones en 7 niveles.", { exact: true })).toBeVisible();
 
+  // The levels, and what they lead to.
   const levels = path.getByRole("region");
-  await expect(levels).toHaveCount(7);
+  await expect(levels).toHaveCount(8);
   await expect(levels.first()).toHaveAccessibleName("Orientarse");
   await expect(levels.getByRole("heading", { level: 2 })).toHaveText([
     "Orientarse",
@@ -41,26 +45,28 @@ test("the path lists every lesson with its summary", async ({ page }) => {
     "Cambiar",
     "Operar",
     "Diseñar",
+    "Al final, tu diploma",
   ]);
   // Not "Nivel 1. 4", which reads as lesson 1.4.
   await expect(levels.getByRole("paragraph").filter({ hasText: /^Nivel/ })).toHaveText([
-    "Nivel 0 · 4 lecciones",
-    "Nivel 1 · 4 lecciones",
-    "Nivel 2 · 6 lecciones",
-    "Nivel 3 · 6 lecciones",
-    "Nivel 4 · 5 lecciones",
-    "Nivel 5 · 6 lecciones",
-    "Nivel 6 · 4 lecciones",
+    "Nivel 0 · 0 de 4 lecciones completadas",
+    "Nivel 1 · 0 de 4 lecciones completadas",
+    "Nivel 2 · 0 de 6 lecciones completadas",
+    "Nivel 3 · 0 de 6 lecciones completadas",
+    "Nivel 4 · 0 de 5 lecciones completadas",
+    "Nivel 5 · 0 de 6 lecciones completadas",
+    "Nivel 6 · 0 de 4 lecciones completadas",
   ]);
 
   // Every lesson can be read, none is locked: its number, its title, its idea
   // and whether it is completed.
   await expect(path.getByRole("listitem")).toHaveText(
     lessons.map(
-      ({ slug, number }) => `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}Sin completar`,
+      ({ slug, number }, index) =>
+        `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}Sin completar${index ? "" : " · es la que sigue"}`,
     ),
   );
-  await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
+  await expect(levels.nth(6).getByRole("listitem").last()).toContainText("6.4");
   // Without a column of states, the summary reaches the end of the list.
   const item = path.getByRole("listitem").first();
   const summary = (await item.getByRole("paragraph").first().boundingBox())!;
@@ -70,13 +76,13 @@ test("the path lists every lesson with its summary", async ({ page }) => {
   // The same line in English.
   await page.goto("/en/path/");
   await expect(levels.getByRole("paragraph").filter({ hasText: /^Level/ })).toHaveText([
-    "Level 0 · 4 lessons",
-    "Level 1 · 4 lessons",
-    "Level 2 · 6 lessons",
-    "Level 3 · 6 lessons",
-    "Level 4 · 5 lessons",
-    "Level 5 · 6 lessons",
-    "Level 6 · 4 lessons",
+    "Level 0 · 0 of 4 lessons completed",
+    "Level 1 · 0 of 4 lessons completed",
+    "Level 2 · 0 of 6 lessons completed",
+    "Level 3 · 0 of 6 lessons completed",
+    "Level 4 · 0 of 5 lessons completed",
+    "Level 5 · 0 of 6 lessons completed",
+    "Level 6 · 0 of 4 lessons completed",
   ]);
 });
 
@@ -143,6 +149,32 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();
 });
 
+test("with forced colours only the stage that is open has a line of its own", async ({ page }) => {
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await page.goto("/es/learn/heartbeat/practice/");
+    const list = page.getByRole("navigation", { name: "Etapas de la lección" }).getByRole("list");
+    // In the middle of each stage: above the line of the list, and on it.
+    const { y, height } = (await list.boundingBox())!;
+    const bottom = Math.round(y + height) - Math.floor(y);
+    const middles = await list.evaluate((list) =>
+      [...list.querySelectorAll("a")].map((stage) => {
+        const { left, width } = stage.getBoundingClientRect();
+        return left + width / 2 - list.getBoundingClientRect().left;
+      }),
+    );
+    const colors = await painted(
+      list,
+      [bottom - 2, bottom - 1].flatMap((y) => middles.map((x) => ({ x, y }))),
+    );
+    const blank = colors[0];
+    expect(colors.map((color) => color !== blank), colorScheme).toEqual([
+      ...[false, true, false, false],
+      ...[true, true, true, true],
+    ]);
+  }
+});
+
 test("a lesson page names its stage for search, and leads to the versions and the labels", async ({ page }) => {
   const main = page.getByRole("main");
   await page.goto("/es/learn/heartbeat/practice/");
@@ -159,9 +191,9 @@ test("a lesson page names its stage for search, and leads to the versions and th
   ).toHaveAttribute("href", "/es/reference/versions/#tested");
 
   await page.goto("/es/learn/retries/explanation/");
-  const benign = main.getByRole("listitem").filter({ hasText: /^Marca como BENIGN/ });
+  const benign = main.getByRole("listitem").filter({ hasText: /^Marcá como BENIGN/ });
   await expect(benign).toHaveText(
-    "Marca como BENIGN los fallos esperados (Experimental), con category en ApplicationFailure.create. Se siguen reintentando, pero el Worker los registra en DEBUG, no los suma a las métricas de fallos y no marca el estado de OpenTelemetry como ERROR.",
+    "Marcá como BENIGN las fallas esperadas (Experimental), con category en ApplicationFailure.create. Se siguen reintentando, pero el Worker las escribe en el log en DEBUG, no las suma a las métricas de fallas y no marca el estado de OpenTelemetry como ERROR.",
   );
   await expect(benign.getByRole("link", { name: "Experimental" })).toHaveAttribute(
     "href",
@@ -170,7 +202,7 @@ test("a lesson page names its stage for search, and leads to the versions and th
 
   // A deprecated command, after the table of what it shows.
   for (const [lang, text] of [
-    ["es", "Con el CLI 1.11.0, describe-version sigue funcionando, pero ya no se recomienda e imprime un aviso. Su reemplazo está en Versiones."],
+    ["es", "Con el CLI 1.11.0, describe-version sigue funcionando, pero ya no se recomienda e imprime un warning. Su reemplazo está en Versiones."],
     ["en", "With CLI 1.11.0, describe-version still works, but it is deprecated and prints a warning. Its replacement is on Versions."],
   ]) {
     await page.goto(`/${lang}/learn/worker-versioning/explanation/`);
@@ -179,6 +211,47 @@ test("a lesson page names its stage for search, and leads to the versions and th
     await expect(note.locator("code")).toHaveText("describe-version");
     await expect(note.getByRole("link")).toHaveAttribute("href", `/${lang}/reference/versions/#what-changed`);
     expect(await note.evaluate((note) => note.previousElementSibling!.tagName)).toBe("TABLE");
+  }
+});
+
+test("a lesson downloads a simulator only if it shows one, and weighs no more than planned", async ({
+  page,
+  request,
+}) => {
+  // The scripts a page asks for itself, and not those its links bring along.
+  const scripts = async (path: string) =>
+    new Set((await (await request.get(path)).text()).match(/(?<= (?:src|href)=")[^"]+\.js(?=")/g));
+  const plain = "/es/learn/patching/practice/";
+  const simulators = [
+    "/es/learn/durable-execution/practice/",
+    "/es/learn/replay-and-determinism/practice/",
+    "/es/learn/idempotency/practice/",
+    "/es/learn/saga/practice/",
+    "/es/learn/replay-in-ci/practice/",
+  ];
+  // Each has a script that neither a lesson without one nor the others have.
+  const [shared, ...own] = await Promise.all([plain, ...simulators].map(scripts));
+  for (const [index, path] of simulators.entries()) {
+    const others = own.toSpliced(index, 1).reduce((all, one) => all.union(one), shared);
+    expect(own[index].difference(others).size, path).toBeGreaterThan(0);
+  }
+
+  // Compressed, with what the links bring: 170 kB, or 210 with a simulator. The
+  // code of a mutation run is heavier.
+  if (process.env.MUTATION === "1") return;
+  for (const [path, most] of [
+    [plain, 170_000],
+    ...simulators.map((path) => [path, 210_000] as const),
+  ] as const) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const weight = await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .filter(({ name }) => name.endsWith(".js"))
+        .reduce((sum, file) => sum + (file as PerformanceResourceTiming).encodedBodySize, 0),
+    );
+    expect(weight, path).toBeGreaterThan(50_000);
+    expect(weight, path).toBeLessThan(most);
   }
 });
 
@@ -241,10 +314,10 @@ const recap = {
     tested: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3. ",
     reviewed: "Revisado el",
     report: "¿Viste un error?",
-    account: "El enlace abre un issue en GitHub; necesitas una cuenta.",
+    account: "El enlace abre un issue en GitHub; necesitás una cuenta.",
     following: "Continuar",
     next: "Siguiente lección",
-    last: "Esta fue la última lección del camino.",
+    last: "Esta es la última lección del camino.",
     back: ["Volver a la explicación", "Ver el camino completo"],
   },
   en: {
@@ -255,7 +328,7 @@ const recap = {
     account: "The link opens an issue on GitHub; you need an account.",
     following: "Continue",
     next: "Next lesson",
-    last: "This was the last lesson of the path.",
+    last: "This is the last lesson of the path.",
     back: ["Back to the explanation", "See the full path"],
   },
 };
@@ -333,38 +406,177 @@ test("the line on a recap's review moves its date and its link to the next line 
       }
 });
 
+test("the link to report a mistake is at least 24 px high", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const [path, name] of [
+    ["/es/learn/timeouts/", recap.es.report],
+    ["/en/learn/timeouts/recap/", recap.en.report],
+    ["/es/reference/glossary/", recap.es.report],
+  ]) {
+    await page.goto(path);
+    const link = page.getByRole("link", { name });
+    expect((await link.boundingBox())!.height, path).toBeGreaterThanOrEqual(24);
+  }
+});
+
+test("a history and a timeline keep the dark blue of what is saved on paper", async ({ page }) => {
+  // A browser prints no backgrounds unless a page asks for them: without them
+  // the light text is left on white, and the bars of a timeline are gone.
+  for (const path of ["/es/learn/read-an-event-history/", "/es/learn/timeouts/"]) {
+    await page.goto(path);
+    const drawing = page.locator("main figure:visible:not(:has(pre))").first();
+    await expect(drawing).toHaveCSS("print-color-adjust", "exact");
+  }
+  // The line of a moment goes on far above and below its timeline, which cuts
+  // it on a screen. Paper has none: it would cross the text of the next page.
+  const moment = page
+    .getByRole("figure")
+    .locator("p", { hasText: "muere el Worker A" })
+    .locator("[aria-hidden]")
+    .first();
+  await expect(moment).not.toHaveCSS("display", "none", { pseudo: "after" });
+  await page.emulateMedia({ media: "print" });
+  await expect(moment).toHaveCSS("display", "none", { pseudo: "after" });
+});
+
+// Chrome cuts columns as it cuts the pages it prints, and what falls in a
+// column can be measured. A window as wide as Letter between its margins.
+const sheets = (height: number) =>
+  `height: ${height}px; columns: 100vw; column-gap: 0; column-fill: auto`;
+const onPaper = async (page: Page, path: string, width = 741) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ media: "print" });
+  await page.goto(path);
+};
+
+// The words drawn over others, on sheets of any height from short to tall.
+const overprinted = (page: Page) =>
+  page.evaluate(
+    (styles) => {
+      const clipped = (element: Element | null): boolean =>
+        !!element &&
+        (getComputedStyle(element).clipPath !== "none" || clipped(element.parentElement));
+      const texts: Node[] = [];
+      const walker = document.createTreeWalker(
+        document.querySelector("main")!,
+        NodeFilter.SHOW_TEXT,
+      );
+      while (walker.nextNode()) {
+        const parent = walker.currentNode.parentElement!;
+        if (parent.checkVisibility({ visibilityProperty: true }) && !clipped(parent))
+          texts.push(walker.currentNode);
+      }
+      const over = (a: DOMRect, b: DOMRect) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height / 3;
+      const range = document.createRange();
+      return styles.flatMap((style) => {
+        document.body.style.cssText = style;
+        const lines = texts.flatMap((text) => {
+          range.selectNodeContents(text);
+          return [...range.getClientRects()].map((box) => ({ text, box }));
+        });
+        return lines.flatMap((a, index) =>
+          lines
+            .slice(index + 1)
+            .filter((b) => a.text !== b.text && over(a.box, b.box))
+            .map((b) => `${style}: ${a.text.textContent} / ${b.text.textContent}`),
+        );
+      });
+    },
+    Array.from({ length: 21 }, (_, step) => sheets(700 + 20 * step)),
+  );
+
+test("on paper nothing is printed over what follows it, wherever a page ends", async ({ page }) => {
+  // A long history, a timeline and the steps of a process, on Letter and on A3 on its side.
+  for (const path of ["patching/practice/", "production-workers/", "half-finished-process/"])
+    for (const width of [741, 1513]) {
+      await onPaper(page, `/es/learn/${path}`, width);
+      expect(await overprinted(page), `${path} at ${width}px`).toEqual([]);
+    }
+});
+
+test("on paper the text takes the sheet, and what goes with it is as wide, whatever the window is", async ({
+  page,
+}) => {
+  // For Safari, vw and the width of a media query are those of the window.
+  for (const width of [1000, 1440])
+    for (const path of [
+      "learn/workflow-id/",
+      "learn/patching/practice/",
+      "learn/first-workflow/recap/",
+      "reference/glossary/",
+    ]) {
+      await onPaper(page, `/es/${path}`, width);
+      const places = await page.evaluate(() => {
+        document.documentElement.style.width = "741px";
+        return [
+          ...document.querySelectorAll("main > :is(p, nav), main :is(figure, details, div:has(> pre))"),
+        ]
+          .filter((part) => part.checkVisibility())
+          .map((part) => part.getBoundingClientRect())
+          .map(({ left, right }) => `${Math.round(left)} to ${Math.round(right)}`);
+      });
+      const gutter = Math.round(Math.min(0.04 * width, 48));
+      expect([...new Set(places)], `${path} from ${width}px`).toEqual([
+        `${gutter} to ${741 - gutter}`,
+      ]);
+    }
+});
+
+test("on paper the drawing of the pieces is dark blue, and whole or cut at its line if it is taller than a page", async ({
+  page,
+}) => {
+  await onPaper(page, "/es/learn/architecture-review/recap/");
+  const drawing = page.locator("main > div[data-wide]");
+  await expect(drawing).toHaveCSS("print-color-adjust", "exact");
+  const { y, height } = (await drawing.boundingBox())!;
+  for (const [sheet, parts] of [
+    // It would end on the next one: all of it goes there.
+    [y + height - 1, 1],
+    [height - 1, 2],
+  ]) {
+    // What is cut is drawn in as many boxes as sheets it is on.
+    const boxes = await drawing.evaluate((drawing, style) => {
+      document.body.style.cssText = style;
+      return [drawing, ...drawing.children].map((part) => part.getClientRects().length);
+    }, sheets(sheet));
+    expect(boxes).toEqual([parts, 1, 1]);
+  }
+});
+
 const durable = {
   es: {
     title: "Durable Execution en una pantalla",
-    stages: ["", "Práctica: ", "Explicación: ", "Repaso: "],
+    stages: ["", " · Práctica", " · Explicación", " · Repaso"],
     sections: [
       ["El mismo taller, en una función", "Las piezas"],
-      ["Mata el Worker"],
+      ["Matá el Worker"],
       ["Por qué el trabajo sigue", "En producción"],
       [
-        "Comprueba lo que entendiste",
-        "Ejecútalo en tu máquina",
-        "Para llevar",
+        "Comprobá lo que entendiste",
+        "Detené el Worker en tu máquina",
+        "Lo que te llevás",
         "En la referencia",
         "Fuentes oficiales",
       ],
     ],
-    outcome: /^Al terminar podrás explicar/,
+    outcome: /^Al terminar vas a poder explicar/,
     tested:
-      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. ¿Viste un error\? El enlace abre un issue en GitHub; necesitas una cuenta\.$/,
+      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 23 de diciembre de 2026\. ¿Viste un error\? El enlace abre un issue en GitHub; necesitás una cuenta\.$/,
     report: "¿Viste un error?",
     stage: "Repaso",
   },
   en: {
     title: "Durable Execution on one screen",
-    stages: ["", "Practice: ", "Explanation: ", "Recap: "],
+    stages: ["", " · Practice", " · Explanation", " · Recap"],
     sections: [
       ["The same workshop, in one function", "The pieces"],
       ["Kill the Worker"],
       ["Why the work goes on", "In production"],
       [
         "Check what you understood",
-        "Run it on your machine",
+        "Stop the Worker on your machine",
         "Takeaways",
         "In the reference",
         "Official sources",
@@ -372,11 +584,17 @@ const durable = {
     ],
     outcome: /^After this lesson you can explain/,
     tested:
-      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 18, 2026\. Found a mistake\? The link opens an issue on GitHub; you need an account\.$/,
+      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 23, 2026\. Found a mistake\? The link opens an issue on GitHub; you need an account\.$/,
     report: "Found a mistake?",
     stage: "Recap",
   },
 };
+
+// The crashes that its explanation compares, in the order of its table.
+const crashes = ["wait", "quote", "reminder"].map(
+  (name): { id: number; type: string; activity?: string; attempt?: number }[] =>
+    JSON.parse(readFileSync(`src/simulator/histories/${name}.json`, "utf8")),
+);
 
 for (const [lang, texts] of Object.entries(durable)) {
   const path = `/${lang}/learn/durable-execution/`;
@@ -384,7 +602,7 @@ for (const [lang, texts] of Object.entries(durable)) {
   test(`${path} gives each stage its own page`, async ({ page }) => {
     for (const [index, stage] of stages.entries()) {
       await page.goto(path + stage);
-      await expect(page).toHaveTitle(`${texts.stages[index]}${texts.title} · Perdura`);
+      await expect(page).toHaveTitle(`${texts.title}${texts.stages[index]} · Perdura`);
       await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S{3}/);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
@@ -408,6 +626,33 @@ for (const [lang, texts] of Object.entries(durable)) {
         "background-color",
         stage === "practice/" ? "rgb(224, 239, 250)" : "rgba(0, 0, 0, 0)",
       );
+
+      if (stage !== "explanation/") continue;
+      // The numbers it gives of the three crashes are those of the recordings:
+      // the same Events in each, and in two of them a second attempt.
+      const [events, ...others] = crashes.map((history) =>
+        history.map(({ id, type, activity }) => ({ id, type, activity })),
+      );
+      for (const other of others) expect(other).toEqual(events);
+      const idOf = (type: string, activity?: string) =>
+        events.find((event) => event.type === type && event.activity === activity)!.id;
+      const cited = async (part: Locator) =>
+        (await part.innerText()).match(/(?<=Event\s)\d+|\d+(?=\sEvents)/g)!.map(Number);
+      const table = page.getByRole("table");
+      expect(await cited(table)).toEqual([
+        idOf("ActivityTaskCompleted", "createQuote"),
+        idOf("TimerFired"),
+        idOf("ActivityTaskScheduled", "createQuote"),
+      ]);
+      const again = crashes.map((history) => history.filter(({ attempt = 1 }) => attempt > 1));
+      // Nothing else was tried twice: only the Activity that was cut off.
+      expect(again.map((retried) => retried.length)).toEqual([0, 1, 1]);
+      await expect(table.locator("strong")).toHaveText(
+        again.map(([event]) =>
+          event ? new RegExp(`^${event.activity}: ${event.attempt} `) : /^\w+\.$/,
+        ),
+      );
+      expect(await cited(page.getByText(/\d+ Events/))).toEqual([events.length]);
     }
   });
 
@@ -441,24 +686,24 @@ for (const [lang, texts] of Object.entries(durable)) {
   });
 }
 
-test("the first lesson draws the split process and does not claim tested code", async ({ page }) => {
+test("the first lesson draws the split flow and does not claim tested code", async ({ page }) => {
   await page.goto("/es/learn/half-finished-process/");
   const steps = page.getByRole("main").getByRole("listitem").filter({ has: page.locator("code") });
   await expect(steps).toHaveText([
-    "Trabajo en una colaCrea el presupuesto.status = 'quoted'",
+    "Job en una colaCrea el presupuesto.status = 'quoted'",
     "Cron, cada horaBusca los presupuestos que ya cumplieron tres días.lee status y quotedAt",
-    "Otro trabajo en la colaAvisa al cliente.status = 'reminded'",
+    "Otro job en la colaAvisa al cliente.status = 'reminded'",
   ]);
   await page.goto("/es/learn/half-finished-process/practice/");
   // Long lines go on below instead of scrolling, so the block is no Tab stop.
   await expect(page.locator("pre")).not.toHaveAttribute("tabindex");
   await page.goto("/es/learn/half-finished-process/recap/");
-  await expect(page.getByText(/^Revisado el 18 de diciembre de 2026\./)).toBeVisible();
+  await expect(page.getByText(/^Revisado el 23 de diciembre de 2026\./)).toBeVisible();
 });
 
 test("the programs sit above the line, and both call the service", async ({ page }) => {
   for (const [lang, calls] of [
-    ["es", ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"]],
+    ["es", ["“Empezá la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"]],
     ["en", ["“Start repair 17.”", "“Is there any work in the repairs queue?”"]],
   ] as const)
     for (const width of [320, 1440]) {
@@ -498,7 +743,7 @@ test("the practice of 0.3 shows the two programs that run", async ({ page }) => 
     await page.goto(`/${lang}/learn/who-does-what/practice/`);
     await expect(page.locator("figcaption")).toHaveText(["client.ts", "worker.ts"]);
     for (const file of ["client.ts", "worker.ts"]) {
-      const listing = page.locator(`pre[aria-label="${file}"]`);
+      const listing = page.getByRole("figure", { name: file }).locator("pre");
       expect(await listing.textContent()).toBe(
         readFileSync(`examples/typescript/src/${file}`, "utf8"),
       );
@@ -517,7 +762,7 @@ test("lesson 1.1 shows the four files of its project", async ({ page }) => {
       await page.goto(`/${lang}/learn/first-workflow/${stage}`);
       await expect(page.locator("figcaption")).toHaveText([...files]);
       for (const file of files)
-        expect(await page.locator(`pre[aria-label="${file}"]`).textContent()).toBe(
+        expect(await page.getByRole("figure", { name: file }).locator("pre").textContent()).toBe(
           readFileSync(`examples/first-workflow/${file}`, "utf8"),
         );
     }
@@ -532,6 +777,64 @@ test("lesson 1.1 shows the four files of its project", async ({ page }) => {
     "href",
     `${repository}/tree/main/examples/first-workflow`,
   );
+});
+
+for (const javaScriptEnabled of [true, false])
+  test.describe(`${javaScriptEnabled ? "with" : "without"} JavaScript`, () => {
+    test.use({ javaScriptEnabled });
+
+    test("a solution waits closed until the reader asks for it, and is open on paper", async ({
+      page,
+    }) => {
+      for (const [lang, title] of [
+        ["es", "Ver una solución"],
+        ["en", "See a solution"],
+      ]) {
+        await page.goto(`/${lang}/learn/first-workflow/recap/`);
+        const solution = page.locator("main details");
+        const summary = solution.locator("summary");
+        const code = solution.locator("pre").last();
+        await expect(summary).toHaveText(title);
+        expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+        await expect(code).toBeHidden();
+        await summary.click();
+        await expect(code).toBeVisible();
+        await expect(solution.locator("p code").first()).toHaveText("activities.ts");
+        // It is the file of the example with one more step.
+        const solved = (await code.textContent())!;
+        const without = solved
+          .replace("diagnoseDevice, ", "")
+          .replace(/ {2}const diagnosis = .*\n/, "")
+          .replace("${diagnosis}, ", "");
+        expect(solved).toContain("${diagnosis}, ");
+        const file = readFileSync("examples/first-workflow/workflows.ts", "utf8");
+        expect(file.endsWith(`\n\n${without}`)).toBe(true);
+        // Closed again, with the keyboard.
+        await summary.press("Enter");
+        await expect(code).toBeHidden();
+        await page.emulateMedia({ media: "print" });
+        await expect(code).toBeVisible();
+        await page.emulateMedia({ media: null });
+      }
+    });
+  });
+
+test("a step of 5.5 asks how long it took and keeps the answer closed, and the steps after it go on counting", async ({
+  page,
+}) => {
+  for (const [lang, title, result, question] of [
+    ["es", "Ver el resultado", "Unos 6 s.", "¿Cuánto tardó?"],
+    ["en", "See the result", "About 6 s.", "How long did it take?"],
+  ]) {
+    await page.goto(`/${lang}/learn/bottlenecks/recap/`);
+    const steps = page.locator("main ol", { hasText: "supplier.ts" }).locator(":scope > li");
+    await expect(steps).toHaveCount(6);
+    await expect(steps.nth(3)).toContainText(question);
+    const answer = steps.nth(3).getByText(result, { exact: true });
+    await expect(answer).toBeHidden();
+    await steps.nth(3).getByText(title, { exact: true }).click();
+    await expect(answer).toBeVisible();
+  }
 });
 
 test("lesson 1.2 compares two functions that only differ in their name", async ({ page }) => {
@@ -566,7 +869,7 @@ test("lesson 1.2 compares two functions that only differ in their name", async (
 
   await page.goto("/es/learn/workflows-and-activities/practice/");
   for (const file of ["activities.ts", "workflows.ts"])
-    expect(await page.locator(`pre[aria-label="${file}"]`).textContent()).toBe(
+    expect(await page.getByRole("figure", { name: file }).locator("pre").textContent()).toBe(
       readFileSync(`${folder}/${file}`, "utf8"),
     );
 });
@@ -586,6 +889,18 @@ test("lesson 1.2 counts what ran in each version", async ({ page }) => {
     const table = (await page.getByRole("table").boundingBox())!;
     const heading = (await page.getByRole("heading", { level: 2 }).first().boundingBox())!;
     expect(table.width).toBeLessThanOrEqual(heading.width);
+  }
+});
+
+test("the solution of lesson 1.2 is its Workflow with one more message", async ({ page }) => {
+  const file = readFileSync("examples/workflows-and-activities/workflows.ts", "utf8");
+  const block =
+    /if \(price > 200\) \{\n {4}await textCustomer\(device\);\n {4}return 'not worth it';\n {2}\}/;
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/workflows-and-activities/recap/`);
+    const solved = (await page.locator("main details pre").textContent())!;
+    expect(solved).toMatch(block);
+    expect(file).toContain(solved.replace(block, "if (price > 200) return 'not worth it';"));
   }
 });
 
@@ -657,7 +972,7 @@ test("lesson 1.3 leaves out the Worker's turns and says what is still open", asy
     [
       "en",
       "What it says",
-      ["The execution started: tablet", "A Worker took it, attempt 1", "orderPart was requested"],
+      ["The execution started: tablet", "A Worker picked it up, attempt 1", "orderPart was requested"],
       "Still open: the execution, orderPart",
       "WorkflowTask Events left out: 6",
     ],
@@ -987,14 +1302,116 @@ test("lesson 2.1 shows the open repair's code and the error that names its Event
     ]);
     await page.goto(`/${lang}/learn/replay-and-determinism/explanation/`);
     const breaks = lang === "es" ? "Sí" : "Yes";
-    await expect(page.locator("tbody td")).toHaveText([
+    await expect(page.locator("tbody td:nth-child(2)")).toHaveText([
       ...Array(4).fill(breaks),
       ...Array(4).fill("No"),
     ]);
-    const failed = readFileSync("src/simulator/histories/reorder.json", "utf8");
+    const failed = JSON.parse(readFileSync("src/simulator/histories/reorder.json", "utf8"));
+    // Each change with its reason, which names the Event of the step it puts another in place of.
+    const names = (type: string) =>
+      new RegExp(`Event ${failed.find((event: { type: string }) => event.type === type).id}$`);
+    await expect(page.locator("tbody td:nth-child(3)")).toHaveText([
+      names("TimerStarted"),
+      /\S/,
+      /\S/,
+      names("ActivityTaskScheduled"),
+      ...Array(4).fill(/\S/),
+    ]);
     const message = await page.locator("main pre").textContent();
-    expect(JSON.parse(failed)[14].failure).toBe(message!.trim().replaceAll("\n", " "));
+    expect(failed[14].failure).toBe(message!.trim().replaceAll("\n", " "));
   }
+});
+
+test("the practices of 2.2 and 2.3 show what a question is answered with before they ask it", async ({
+  page,
+}) => {
+  for (const [lesson, ...pieces] of [
+    [
+      "timeouts",
+      "startToCloseTimeout: '10 seconds'",
+      "scheduleToCloseTimeout: '2 minutes'",
+      "1. Con 1 minuto",
+      // The cases answer the first question, so they come after it.
+      "Ahora probá: cambiá el plazo",
+      "¿Cuánto le ponés a startToCloseTimeout?",
+      "2. Con el código de arriba",
+    ],
+    [
+      "retries",
+      "cada espera dura el doble que la anterior",
+      "No tiene límite de intentos",
+      "1. Ejecutás repairWorkflow",
+      "2. Lo repetís",
+      "async function orderPartByHand",
+      "async function orderPart(",
+      "3. Con x2000",
+    ],
+  ]) {
+    await page.goto(`/es/learn/${lesson}/practice/`);
+    const text = (await page.getByRole("main").innerText()).replaceAll("\u00a0", " ");
+    const places = pieces.map((piece) => text.indexOf(piece));
+    expect(places, lesson).not.toContain(-1);
+    expect(places, lesson).toEqual(places.toSorted((one, other) => one - other));
+  }
+});
+
+test("lesson 2.4 says what was repeated in each case, as the runs recorded it", async ({ page }) => {
+  const recorded = (name: string) =>
+    JSON.parse(readFileSync(`src/simulator/histories/${name}.json`, "utf8"));
+  // In the order of the table: the answer lost, the request, and the answer with a key.
+  const names = ["lost-answer", "lost-request", "with-key"];
+  const charges: { id: string; amount: number }[][] = names.map((name) => recorded("charges")[name]);
+  const [events, ...others] = names.map((name) => recorded(name).length);
+  expect(others).toEqual([events, events]);
+  for (const [lang, twice, once, and] of [
+    ["es", "La Activity y el cobro. Hay dos cobros, # USD en total: ", "Solo la Activity. Hay un cobro de # USD: ", " y "],
+    ["en", "The Activity and the charge. There are two charges, # USD in total: ", "Only the Activity. There is one charge of # USD: ", " and "],
+  ]) {
+    await page.goto(`/${lang}/learn/idempotency/explanation/`);
+    await expect(page.locator("#same-history + p")).toContainText(`${events} Events`);
+    await expect(page.getByRole("table").locator("tbody td:nth-child(2)")).toHaveText(
+      charges.map((made) => {
+        const total = made.reduce((sum, { amount }) => sum + amount, 0);
+        const said = made.length > 1 ? twice : once;
+        return said.replace("#", String(total)) + made.map(({ id }) => id).join(and);
+      }),
+    );
+  }
+});
+
+test("lesson 2.5 asks first, and shows what happened on request", async ({ page }) => {
+  // Each question comes right after the data it asks with. The cases answer
+  // question 2: they come after it.
+  await page.goto("/es/learn/heartbeat/practice/");
+  await expect(page.locator("main :is(p:has(+ fieldset), legend, fieldset + p)")).toHaveText([
+    /60\sbloques de un segundo .* de 90\ss a 30\ss/,
+    /^1\. /,
+    /es de 6\ss, .* en el segundo\s44\. Antes del intento\s2, .* espera 1\ss\.$/,
+    /^2\. /,
+    "Ahora probá: cambiá lo que envía la copia y mirá desde dónde sigue.",
+    "¿Qué envía la copia?",
+  ]);
+  // In each one, Worker A dies in the middle of a block: that is no result lost.
+  const cases = page.getByRole("group", { name: "¿Qué envía la copia?" });
+  for (const [name, blocks] of [
+    ["Nada, sin Heartbeat", "bloques 1 a 48 0–48"],
+    ["Que sigue viva, con heartbeat()", "bloques 1 a 48 0–48"],
+    ["Vida y progreso, con heartbeat(block)", "bloques 45 a 48 44–48"],
+  ]) {
+    await cases.getByRole("radio", { name }).check();
+    await expect(cases.getByRole("listitem").filter({ hasText: "Worker", visible: true })).toHaveText(
+      `Se cortó a la mitad: el Worker murió antes de terminar: ${blocks}`,
+    );
+  }
+
+  // What step 4 shows on your machine waits for your guess.
+  await page.goto("/es/learn/heartbeat/recap/");
+  const result = page.locator("main details");
+  const shown = page.locator("main code", { hasText: /^after block 0$/ });
+  await expect(result.locator("summary")).toHaveText("Ver el resultado");
+  await expect(shown).toBeHidden();
+  await result.locator("summary").click();
+  await expect(shown).toBeVisible();
 });
 
 test("a lesson names another one by its number, as a link to it", async ({ page }) => {
@@ -1015,9 +1432,9 @@ test("a lesson names another one by its number, as a link to it", async ({ page 
   await expect(page.getByText("Lesson 2.4", { exact: true })).toBeVisible();
 });
 
-// Every page with questions, and how many options each one has, read from the
-// lessons themselves.
-const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
+// Every page of a lesson, read from the lessons themselves: its questions, with the
+// options of each one, their reasons and which is right, and the terms it opens.
+const written = readdirSync("src/content/lessons").flatMap((file) => {
   const [slug, lang] = file.split(".");
   return readFileSync(`src/content/lessons/${file}`, "utf8")
     .split('<Stage name="')
@@ -1027,14 +1444,25 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
       return {
         slug,
         path: `/${lang}/learn/${slug}/${stage === "idea" ? "" : `${stage}/`}`,
-        options: [...part.matchAll(/<Question\s[\s\S]*?options=\{\[([\s\S]*?)\]\}\n/g)].map(
-          ([, list]) => list.match(/"(?:[^"\\]|\\.)*"/g)!.length,
-        ),
+        questions: [...part.matchAll(/<Question\s([\s\S]*?)\n\/?>/g)].map(([, props]) => {
+          // As the page shows them: without the marks of code.
+          const texts = (name: string) =>
+            (props.match(new RegExp(`${name}=\\{\\[([\\s\\S]*?)\\]\\}(?=\\n|$)`))?.[1] ?? "")
+              .match(/"(?:[^"\\]|\\.)*"/g)
+              ?.map((text) => (JSON.parse(text) as string).replaceAll("`", "")) ?? [];
+          return {
+            options: texts("options"),
+            why: texts("why"),
+            right: Number(props.match(/right=\{(\d)\}/)![1]),
+          };
+        }),
         right: lang === "es" ? "Así es." : "That's right.",
+        terms: [...part.matchAll(/<Term id="([^"]+)">/g)].map(([, id]) => id),
       };
-    })
-    .filter(({ options }) => options.length > 0);
+    });
 });
+const questionPages = written.filter(({ questions }) => questions.length > 0);
+const termPages = written.filter(({ terms }) => terms.length > 0);
 
 test("a flag in a sentence is not cut at its hyphens, and a block of code is left as it is", async ({
   page,
@@ -1072,7 +1500,7 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   await page.goto("/es/learn/timeouts/");
   // In a paragraph, and in the words of a span of a timeline.
   expect(await main.locator("p", { hasText: "murió a los 3" }).textContent()).toBe(
-    `En esta ejecución, el Worker A murió a los 3${nbsp}s. El Worker B estaba encendido desde el segundo 4.`,
+    `En esta ejecución, el Worker A murió a los 3${nbsp}s. El Worker B estaba corriendo desde el segundo 4.`,
   );
   expect(await main.locator("li", { hasText: "de 2 min" }).textContent()).toContain(
     `16${nbsp}s de 2${nbsp}min`,
@@ -1081,7 +1509,7 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   await page.goto("/es/learn/timeouts/practice/");
   // A unit of time written as a word is a unit too. Code keeps its spaces.
   expect(await main.locator("p", { hasText: "vuelve a morir" }).textContent()).toBe(
-    `Alguien sube startToCloseTimeout a 1${nbsp}minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3${nbsp}s.`,
+    `Alguien sube startToCloseTimeout a 1${nbsp}minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3${nbsp}s, y el Worker B está corriendo desde el segundo 4.`,
   );
   // In what a question asks and in its options.
   const first = page.getByRole("group").filter({ hasText: "¿cuándo empieza el intento 2?" });
@@ -1090,20 +1518,20 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
     `A los 11${nbsp}s, igual que con 10${nbsp}segundos.`,
     `A los 61${nbsp}s, cuando vence el minuto.`,
   ]);
-  const second = page.getByRole("group").filter({ hasText: "¿Qué termina la Activity" });
+  const second = page.getByRole("group").filter({ hasText: "¿Qué timeout hace que la Activity termine" });
   expect(await second.locator("legend").textContent()).toBe(
-    `2. Con el código de la idea, el Worker muere a los 3${nbsp}s y nadie enciende otro en una hora. ¿Qué termina la Activity, y cuándo?`,
+    `2. Con el código de arriba (10${nbsp}segundos por intento, 2${nbsp}minutos en total), el Worker muere a los 3${nbsp}s y nadie inicia otro en una hora. ¿Qué timeout hace que la Activity termine, y cuándo?`,
   );
   expect(await second.locator("label").allTextContents()).toEqual([
     `Start-To-Close, a los 10${nbsp}s.`,
-    `Schedule-To-Close, a los 2${nbsp}min.`,
-    "Nada, mientras no vuelva un Worker.",
+    `Schedule-To-Close, a los 2${nbsp}minutos.`,
+    "Ninguno: sin Workers, nadie cuenta el tiempo.",
   ]);
 
   await page.goto("/es/learn/timeouts/explanation/");
   // In a note. A block of code keeps its spaces.
   expect(await page.getByRole("note").filter({ hasText: "cancellationSignal" }).textContent()).toBe(
-    `En TypeScript, el Worker también avisa al intento vencido con una cancelación, unos 5${nbsp}s después del plazo. Solo se detiene el código que la escucha, como un fetch que recibe cancellationSignal.`,
+    `En TypeScript, el Worker también le avisa al intento vencido con una cancelación (lección${nbsp}3.3), unos 5${nbsp}s después del plazo. Solo se detiene el código que la escucha, como un fetch que recibe cancellationSignal.`,
   );
   expect(await main.locator("pre", { hasText: "attempt 1 starts" }).textContent()).toContain(
     "laptop: attempt 1 starts at 0 s\nlaptop: attempt 2 starts at 11 s\n",
@@ -1111,12 +1539,16 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
 
   await page.goto("/es/learn/timeouts/recap/");
   // In a list. Inline code keeps its spaces.
-  expect(await main.locator("li", { hasText: "Reinícialo" }).textContent()).toBe(
-    `En una tercera, ejecuta node client.ts phone. El Worker muere a los 3${nbsp}s. Reinícialo antes del segundo 11: el intento 2 empieza a los 11${nbsp}s, no antes.`,
+  expect(await main.locator("li p", { hasText: "Reinicialo" }).textContent()).toBe(
+    `En una tercera, ejecutá node client.ts phone. El Worker muere a los 3${nbsp}s. Reinicialo antes del segundo 11: el intento 2 empieza a los 11${nbsp}s, no antes.`,
   );
-  expect(await main.locator("li", { hasText: "Cambia" }).textContent()).toBe(
-    `Cambia '10 seconds' por '1 minute' en workflows.ts, reinicia el Worker y repite el paso 3. El intento 2 empieza a los 61${nbsp}s.`,
-  );
+  // And in the result of a step, which waits for the reader's own guess.
+  const change = main.locator("li", { hasText: "Cambiá" });
+  expect(await change.locator("p").allTextContents()).toEqual([
+    "Cambiá '10 seconds' por '1 minute' en workflows.ts y reiniciá el Worker. Antes de repetir el paso 3, anotá tu predicción: ¿cuándo va a empezar el intento 2?",
+    `A los 61${nbsp}s, aunque el Worker haya vuelto enseguida. El servicio espera a que venza Start-To-Close, y 1${nbsp}s más.`,
+  ]);
+  await expect(change.locator("p").last()).toBeHidden();
 
   // In the title of a timeline.
   await page.goto("/es/learn/retries/explanation/");
@@ -1124,6 +1556,10 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
     `El Worker muere a los 5${nbsp}s`,
     `El Worker muere a los 5${nbsp}s`,
   ]);
+  // The loop dies with that Worker.
+  await expect(main.locator("li", { hasText: "el bucle, intentos 1 a 3" })).toContainText(
+    "Se cortó a la mitad",
+  );
 
   // In bold, next to a number in bold that has no unit.
   await page.goto("/es/learn/continue-as-new/explanation/");
@@ -1151,12 +1587,12 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
 
   await page.goto("/es/learn/cloud-or-self-hosted/practice/");
   expect(await main.locator("legend", { hasText: "El disco" }).textContent()).toBe(
-    `3. El disco de la base del servicio llega al 95${nbsp}%.`,
+    `3. El disco de la base del servicio llega al 95${nbsp}%. ¿A quién despierta?`,
   );
 
   await page.goto("/es/learn/production-workers/explanation/");
-  expect(await main.locator("li", { hasText: "Fija la memoria" }).textContent()).toContain(
-    `cerca del 80${nbsp}% de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4${nbsp}GB: desaprovecha`,
+  expect(await main.locator("li", { hasText: "Fijá la memoria" }).textContent()).toContain(
+    `alrededor del 80${nbsp}% de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4${nbsp}GB: desaprovecha`,
   );
 
   // Code that holds a number and its unit keeps it as it is.
@@ -1168,7 +1604,7 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
 
   // Emphasis keeps its words.
   await page.goto("/es/learn/child-workflows/");
-  await expect(main.locator("p em")).toHaveText(["child"]);
+  await expect(main.locator("p em")).toHaveText(["hijo"]);
 
   await page.goto("/en/learn/timeouts/");
   expect(await main.locator("li", { hasText: "of 2 min" }).textContent()).toContain(
@@ -1206,28 +1642,33 @@ test("a unit of time written as a word stays with its number, and what a number 
 
   // In a list.
   await page.goto("/es/learn/durable-execution/recap/");
-  expect(await main.locator("li", { hasText: "Detén el Worker" }).textContent()).toContain(
-    `espera 30${nbsp}segundos y vuelve`,
+  expect(await main.locator("li", { hasText: "Detené el Worker" }).textContent()).toContain(
+    `esperá 30${nbsp}segundos y volvé`,
   );
   await page.goto("/en/learn/durable-execution/recap/");
   expect(await main.locator("li", { hasText: "Stop the Worker" }).textContent()).toContain(
     `wait 30${nbsp}seconds and start`,
   );
 
-  // In a note.
+  // In a note, and in what a step had to show, which waits closed.
+  const result = main.locator("details p");
   await page.goto("/es/learn/durable-timers/recap/");
   expect(await page.getByRole("note").filter({ hasText: "WorkflowTaskTimedOut" }).textContent()).toContain(
     `reservó la tarea 10${nbsp}segundos, el plazo`,
   );
+  await expect(result).toBeHidden();
+  expect(await result.textContent()).toContain(`expireQuote 60${nbsp}segundos después.`);
   await page.goto("/en/learn/durable-timers/recap/");
   expect(await page.getByRole("note").filter({ hasText: "WorkflowTaskTimedOut" }).textContent()).toContain(
     `for 10${nbsp}seconds, the SDK's default`,
   );
+  await expect(result).toBeHidden();
+  expect(await result.textContent()).toContain(`expireQuote 60${nbsp}seconds later.`);
 
   // In what a question asks, its options and its answer.
   const question = {
     es: {
-      ask: `La createQuote falsa de expired.test.ts ahora tarda 4${nbsp}segundos en responder. ¿Cuánto dura la prueba?`,
+      ask: `En expired.test.ts, el presupuesto vence a las 72${nbsp}horas. Ahora la createQuote falsa tarda 4${nbsp}segundos en responder. ¿Cuánto dura el test?`,
       options: [
         `Unos 4${nbsp}segundos más: durante la Activity, el tiempo es real.`,
         `Lo mismo: el reloj salta también esos 4${nbsp}segundos.`,
@@ -1236,7 +1677,7 @@ test("a unit of time written as a word stays with its number, and what a number 
       answer: `Esos 4${nbsp}segundos no se saltan`,
     },
     en: {
-      ask: `The fake createQuote in expired.test.ts now takes 4${nbsp}seconds to answer. How long does the test take?`,
+      ask: `In expired.test.ts, the quote expires after 72${nbsp}hours. Now the fake createQuote takes 4${nbsp}seconds to answer. How long does the test take?`,
       options: [
         `About 4${nbsp}seconds longer: while the Activity runs, time is real.`,
         `The same: the clock skips those 4${nbsp}seconds too.`,
@@ -1251,7 +1692,7 @@ test("a unit of time written as a word stays with its number, and what a number 
     const group = page.getByRole("group").filter({ hasText: ask.slice(-20) });
     expect(await group.locator("legend").textContent()).toBe(ask);
     expect(await group.locator("label").allTextContents()).toEqual(options);
-    expect(await group.locator("[aria-live] p").textContent()).toContain(answer);
+    expect(await group.locator("[aria-live]").textContent()).toContain(answer);
   }
 
   // A counted noun is not a unit: the line can still break before it.
@@ -1295,7 +1736,7 @@ test("a calculation breaks only before a ×: no line starts with = or ends in a 
     },
     {
       path: "/es/learn/architecture-review/explanation/",
-      text: "Un panel",
+      text: "Un dashboard",
       calculations: [
         `1.000 ×${nbsp}10${nbsp}=${nbsp}10.000 abiertas`,
         `10.000 ×${nbsp}24 ×${nbsp}30${nbsp}=${nbsp}7.200.000 Actions`,
@@ -1486,7 +1927,7 @@ test("a name in code moves to the next line in one piece, and one longer than th
   // Nor in what a simulator says.
   await page.goto("/es/learn/idempotency/practice/");
   await main.locator("details summary").first().click();
-  expect(await linesOf(main.locator("details code", { hasText: /^charge-2$/ }))).toEqual([
+  expect(await linesOf(main.locator("details code", { hasText: /^charge-2$/ }).first())).toEqual([
     "charge-2",
   ]);
 
@@ -1502,7 +1943,7 @@ test("a name in code moves to the next line in one piece, and one longer than th
   // fits in that row at 320 px: it takes a screen narrower than that.
   await page.setViewportSize({ width: 280, height: 900 });
   await page.goto("/es/learn/workflow-id/practice/");
-  const [shown, bold] = await code("'TERMINATE_EXISTING'").all();
+  const [shown, bold] = await main.locator("label code", { hasText: "'TERMINATE_EXISTING'" }).all();
   await expect(shown).toBeVisible();
   await expect(bold).toBeHidden();
   expect(await linesOf(shown)).toEqual(["'TERMINATE_", "EXISTING'"]);
@@ -1518,9 +1959,9 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
 
   // A placeholder made of placeholders, before each hyphen that joins two.
   await page.goto("/es/learn/namespaces-and-task-queues/explanation/");
-  expect(await linesOf(code("<caso>-<dominio>-<entorno>"))).toEqual([
+  expect(await linesOf(code("<caso>-<dominio>-<ambiente>"))).toEqual([
     "<caso>-<dominio>",
-    "-<entorno>",
+    "-<ambiente>",
   ]);
   await page.goto("/en/learn/namespaces-and-task-queues/explanation/");
   expect(await linesOf(code("<use-case>-<domain>-<environment>"))).toEqual([
@@ -1547,13 +1988,16 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
     "/reservations",
   ]);
   await page.goto("/es/learn/schedules/");
-  expect(await partsOf(code("nightly-report-2026-12-18T05:00:00Z"))).toEqual([
+  expect(await partsOf(code("nightly-report-2026-12-18T09:00:00Z"))).toEqual([
     "nightly",
     "-report",
     "-2026",
     "-12",
-    "-18T05:00:00Z",
+    "-18T09:00:00Z",
   ]);
+  // That time, in UTC, is 6:00 in the time zone of the code above it.
+  const zone = (await main.locator("pre").textContent())!.match(/timezone: '(.+)'/)![1];
+  expect(new Date("2026-12-18T09:00:00Z").toLocaleTimeString("en-GB", { timeZone: zone })).toBe("06:00:00");
   // A slash starts a part before a capital too.
   await page.goto("/es/learn/schedules/explanation/");
   expect(await partsOf(code("Europe/Madrid"))).toEqual(["Europe", "/Madrid"]);
@@ -1575,6 +2019,7 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
   // A value that fits moves to the next line whole, where a hyphen used to cut it.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/patching/practice/");
+  await main.getByRole("radio", { name: "repair-19" }).check();
   const value = code('["safety-inspection"]').filter({ visible: true });
   expect(await linesOf(value)).toEqual(['["safety-inspection"]']);
   // A number reads as it did.
@@ -1656,15 +2101,17 @@ test("the histories of a group of options keep their columns where the others ha
 }) => {
   const main = page.getByRole("main");
   // Where the names and what they say start in each option of a group. Its
-  // options are radio buttons and CSS: checking one shows its history.
+  // options are radio buttons and CSS: checking one shows its history. One that
+  // holds none, but what a program printed, is left out.
   const options = (group: Locator) =>
     group.evaluate((fieldset) =>
-      [...fieldset.querySelectorAll("input")].map((radio) => {
+      [...fieldset.querySelectorAll("input")].flatMap((radio, index) => {
         radio.checked = true;
+        if (!fieldset.querySelectorAll("[data-name]")[index].querySelector("figure")) return [];
         const figure = [...fieldset.querySelectorAll("figure")].find((each) => each.getClientRects().length)!;
         const { left } = figure.getBoundingClientRect();
-        const { cells } = figure.querySelector("tbody tr") as HTMLTableRowElement;
-        return [cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left];
+        const { cells } = figure.querySelector("tbody tr[data-turn]") as HTMLTableRowElement;
+        return [[cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left]];
       }),
     );
   // Every group of options with a history, on a phone and from the first screen
@@ -1672,14 +2119,16 @@ test("the histories of a group of options keep their columns where the others ha
   const starts: Record<string, number[]> = {};
   let first = 0;
   for (const [path, ask] of [
-    ["/es/learn/signal-query-update/practice/", "¿Qué envías a la reparación 17?"],
-    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
-    ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
-    ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué historial de la 18 quieres ver?"],
+    ["/es/learn/signal-query-update/practice/", "¿Qué le enviás a la reparación 17?"],
+    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo detenés la reparación 17?"],
+    ["/es/learn/patching/practice/", "¿Qué reparación atiende el Worker nuevo?"],
+    ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué hacés con la 18?"],
     ["/es/learn/saga/explanation/", "¿Cuándo se anota releasePart?"],
   ]) {
     await page.goto(path);
     const group = page.getByRole("group", { name: ask });
+    // A group can start with none open.
+    await group.getByRole("radio").first().check();
     first ||= await firstTable(page, group.locator("figure:visible"));
     for (const width of [390, first, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1871,7 +2320,7 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
   page,
 }) => {
   await page.goto("/es/learn/signal-query-update/practice/");
-  const group = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const group = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   const radios = await group.getByRole("radio").all();
   const history = group.locator("figure:visible");
   // How each row is laid out, and the lines of what each Event says.
@@ -1907,6 +2356,8 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
         }),
       };
     });
+  // None starts open.
+  await radios[0].check();
   const first = await firstTable(page, history);
   const phone = [];
   await page.setViewportSize({ width: 640, height: 900 });
@@ -1966,7 +2417,7 @@ const names = (history: Locator) =>
 // From the right of the first name of a history to where what it says starts.
 const gapAfterName = (history: Locator) =>
   history
-    .locator("tbody tr")
+    .locator("tbody tr[data-turn]")
     .first()
     .evaluate((row: HTMLTableRowElement) => [
       row.cells[1].querySelector("code")!.getBoundingClientRect().right,
@@ -1983,18 +2434,103 @@ const paddings = (first: number) => [
   [1440, 16],
 ];
 
+test("a history says where the new code was deployed, in a row that is no Event", async ({ page }) => {
+  for (const [lang, ask, said, hint, deleted] of [
+    [
+      "es",
+      "¿Qué reparación atiende el Worker nuevo?",
+      "Acá se desplegó el código nuevo",
+      "Elegí un caso para ver qué pasó.",
+      "Las tres, con el if borrado",
+    ],
+    [
+      "en",
+      "Which repair does the new Worker take?",
+      "The new code was deployed here",
+      "Choose a case to see what happened.",
+      "All three, with the if deleted",
+    ],
+  ] as const) {
+    await page.goto(`/${lang}/learn/patching/practice/`);
+    const group = page.getByRole("group", { name: ask });
+    const history = group.locator("figure:visible");
+    // Any case would answer a question above it: none is open until one is chosen.
+    await expect(group.getByText(hint)).toBeVisible();
+    await expect(group.getByRole("radio", { checked: true })).toHaveCount(0);
+    await expect(group.locator("[data-name]:visible")).toHaveCount(0);
+    // With the old path deleted, there is no history to see: replay fails for the three.
+    await group.getByRole("radio", { name: deleted }).check();
+    await expect(group.getByText(hint)).toBeHidden();
+    await expect(history).toHaveCount(0);
+    expect((await group.locator("pre:visible").innerText()).match(/^FAIL .+$/gm)).toEqual([
+      "FAIL repair-18",
+      "FAIL repair-19",
+      "FAIL repair-17",
+    ]);
+    // The Events before and after it. Repair 19 started after the deployment.
+    for (const [repair, before, after] of [
+      ["repair-19", undefined, "1"],
+      ["repair-17", "7", "11"],
+      ["repair-18", "17", "21"],
+    ] as const) {
+      await group.getByRole("radio", { name: repair }).check();
+      const rows = await history
+        .locator("tbody tr")
+        .evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)));
+      const at = rows.findIndex((cells) => cells.includes(said));
+      expect(rows[at], repair).toEqual(["", said]);
+      expect([rows[at - 1]?.[0], rows[at + 1][0]], repair).toEqual([before, after]);
+      expect(rows.filter((cells) => cells.includes(said)), repair).toHaveLength(1);
+    }
+    await forget(page);
+  }
+
+  // The page shows through, from one side to the other, between two rows on the
+  // dark blue of what the service saved. Its words start where the names do.
+  for (const width of [1440, 375, 320]) {
+    await page.setViewportSize({ width, height: 1200 });
+    const history = page.locator("main figure:visible:has(table)");
+    const row = history.locator("tr", { hasText: "The new code was deployed here" });
+    const places = await row.evaluate((row) => {
+      const origin = row.closest("figure")!.getBoundingClientRect();
+      return [row.previousElementSibling!, row, row.nextElementSibling!].map((each) => {
+        const { left, right, top, height } = each.getBoundingClientRect();
+        const start = document.createRange();
+        start.selectNodeContents((each as HTMLTableRowElement).cells[1]);
+        const y = top + height / 2 - origin.top;
+        return {
+          ends: [left + 3, right - 3].map((x) => ({ x: x - origin.left, y })),
+          words: start.getBoundingClientRect().left,
+        };
+      });
+    });
+    const colors = await painted(history, places.flatMap(({ ends }) => ends));
+    const [saved, tint] = ["rgb(4, 41, 92)", "rgb(224, 239, 250)"];
+    expect(colors, `at ${width}px`).toEqual([saved, saved, tint, tint, saved, saved]);
+    for (const { words } of places)
+      expect(Math.abs(words - places[1].words), `at ${width}px`).toBeLessThanOrEqual(0.5);
+  }
+});
+
 test("in a table, the name of each Event of a group of options is on one line, and what it says starts after the room of the longest", async ({
   page,
 }) => {
   // The first has the longest name of the site, WorkflowExecutionCancelRequested.
   for (const [path, ask] of [
-    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
-    ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
+    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo detenés la reparación 17?"],
+    ["/es/learn/patching/practice/", "¿Qué reparación atiende el Worker nuevo?"],
   ]) {
     await page.goto(path);
     const group = page.getByRole("group", { name: ask });
-    const radios = await group.getByRole("radio").all();
+    // Those that open a history: one can show what a program printed instead.
+    const opens = await group
+      .locator("[data-name]")
+      .evaluateAll((all) => all.map((each) => each.querySelector("figure") !== null));
+    const radios = (await group.getByRole("radio").all()).filter((_, index) => opens[index]);
+    expect(radios.length, path).toBeGreaterThan(2);
     const history = group.locator("figure:visible");
+    // A group can start with none open.
+    await radios[0].check();
     for (const [width, padding] of paddings(await firstTable(page, history))) {
       await page.setViewportSize({ width, height: 900 });
       const says = [];
@@ -2040,6 +2576,7 @@ test("the longest name keeps room to spare in a table, and breaks between its wo
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/cancel-or-terminate/practice/");
+  await page.getByRole("radio", { name: "Cancelar", exact: true }).check();
   const longest = page
     .getByRole("main")
     .locator("figure:visible code", { hasText: /^WorkflowExecutionCancelRequested$/ });
@@ -2105,7 +2642,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   // A longer one with no comma still breaks where it must, inside the history.
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto("/es/learn/signal-query-update/practice/");
-  await page.getByRole("group", { name: "¿Qué envías a la reparación 17?" }).getByRole("radio").last().check();
+  await page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" }).getByRole("radio").last().check();
   const tracking = main.locator("figure:visible code", { hasText: '{"tracking":"TRK-17"}' }).first();
   expect((await linesOf(tracking)).length).toBeGreaterThan(1);
   const overflow = (code: Element) => {
@@ -2120,7 +2657,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   // cell is narrowed until "ejecución:" ends a line.
   await page.setViewportSize({ width: 641, height: 900 });
   await page.goto("/es/learn/signal-query-update/practice/");
-  const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const messages = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   const narrow = (cell: HTMLElement) => {
     const range = document.createRange();
     range.setStart(cell.firstChild!, 0);
@@ -2154,7 +2691,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   await page.setViewportSize({ width: 320, height: 900 });
   for (const [path, id, says] of [
     ["/es/learn/workflow-id/explanation/", 6, `Un Worker la tomó, intento${nbsp}1`],
-    ["/en/learn/cancel-or-terminate/practice/", 6, `A Worker took it, attempt${nbsp}1`],
+    ["/en/learn/workflow-id/explanation/", 6, `A Worker picked it up, attempt${nbsp}1`],
   ] as const) {
     await page.goto(path);
     const row = main.locator("figure:visible tbody tr", { hasText: /\s1$/ }).first();
@@ -2181,8 +2718,8 @@ test("the caption of a history, or a sentence with no value, does not end in a l
   // leave the sentence less room.
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [lang, ask, option, last] of [
-    ["es", "¿Cómo se detiene la reparación 17?", "Terminar", "afuera"],
-    ["en", "How is repair 17 stopped?", "Terminate", "outside"],
+    ["es", "¿Cómo detenés la reparación 17?", "Cerrar a la fuerza", "afuera"],
+    ["en", "How do you stop repair 17?", "Terminate", "outside"],
   ]) {
     await page.goto(`/${lang}/learn/cancel-or-terminate/practice/`);
     const group = page.getByRole("group", { name: ask });
@@ -2416,7 +2953,7 @@ test("in code, a number stays with its unit, and other words break at their spac
 
   // Each unit, as the lessons write it.
   await page.goto("/es/learn/durable-timers/practice/");
-  expect(await runsOf(code("1 day"))).toEqual(["1 day"]);
+  expect(await runsOf(main.locator("li code", { hasText: "1 day" }).first())).toEqual(["1 day"]);
   await page.goto("/es/learn/cancel-or-terminate/explanation/");
   expect(await runsOf(code("CancellationScope.withTimeout"))).toEqual([
     "CancellationScope.withTimeout('1 hour',",
@@ -2492,31 +3029,559 @@ test("an address shown as a link breaks before a slash or a hyphen, never inside
   expect(await linesOf(project)).toEqual(["examples/workflow-id"]);
 });
 
-for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))
+for (const { path, questions: asked, right } of questionPages.filter(({ slug }) => sampled(slug)))
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
     // An experiment is a group of radio buttons too, with nothing to get right.
     const questions = page.getByRole("group").filter({ has: page.locator("input[data-right]") });
-    await expect(questions).toHaveCount(options.length);
+    await expect(questions).toHaveCount(asked.length);
     for (const [index, question] of (await questions.all()).entries()) {
+      const { options, why } = asked[index];
       // An explanation may show a history or a drawing after its first paragraph.
-      const explanation = question.locator("[aria-live=polite] p").first();
-      await expect(explanation).toBeHidden();
+      const explanation = question.locator("[aria-live=polite] p:visible");
+      await expect(explanation).toHaveCount(0);
       // The verdict, and not a word the explanation sets in bold.
       const verdict = question.locator("[aria-live=polite] > div > strong:visible");
       const verdicts = [];
-      for (const option of await question.getByRole("radio").all()) {
-        await option.check();
-        await expect(explanation).toBeVisible();
+      for (const [option, radio] of (await question.getByRole("radio").all()).entries()) {
+        await radio.check();
+        // Where each option has its reason, that of this one comes first.
+        await expect(explanation.first()).toHaveText(why[option] ?? /\S/);
         await expect(verdict).toHaveCount(1);
         verdicts.push(await verdict.textContent());
       }
-      expect(verdicts).toHaveLength(options[index]);
+      expect(verdicts).toHaveLength(options.length);
       expect(verdicts.filter((verdict) => verdict === right)).toHaveLength(1);
     }
     // Each question keeps its own answer.
-    await expect(questions.getByRole("radio", { checked: true })).toHaveCount(options.length);
+    await expect(questions.getByRole("radio", { checked: true })).toHaveCount(asked.length);
   });
+
+// What the reader could guess by habit, without reading.
+test("every question ends asking, and its right answer is not always in the same place", async ({ request }) => {
+  const places: Record<string, number[]> = {};
+  for (const { slug, path, questions } of questionPages.filter(({ path }) => path.startsWith("/es/"))) {
+    const html = await (await request.get(path)).text();
+    const asked = html.split("<fieldset").filter((group) => group.includes("data-right="));
+    expect(asked, path).toHaveLength(questions.length);
+    for (const group of asked) {
+      expect(/<legend>([^]*?)<\/legend>/.exec(group)![1], path).toMatch(/\?”?$/);
+      const right = [...group.matchAll(/data-right="(\w+)"/g)].findIndex(([, is]) => is === "true");
+      (places[slug] ??= []).push(right);
+    }
+  }
+  const all = Object.values(places).flat();
+  for (const place of [0, 1, 2]) {
+    const share = all.filter((right) => right === place).length / all.length;
+    expect(share, `the right answer in place ${place + 1}`).toBeGreaterThan(0.25);
+    expect(share, `the right answer in place ${place + 1}`).toBeLessThan(0.42);
+  }
+  // In no lesson with more than two questions is it always the same.
+  const same = Object.entries(places).filter(([, rights]) => rights.length > 2 && new Set(rights).size === 1);
+  expect(same.map(([slug]) => slug)).toEqual([]);
+});
+
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("an answer says why that option, which one was right and what holds for all, in sight of what was tapped", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const [lang, verdict, wrong, correct] of [
+      ["es", "Así es.", "No es así.", "La correcta es: "],
+      ["en", "That's right.", "Not quite.", "The right one is: "],
+    ]) {
+      const path = `/${lang}/learn/who-does-what/practice/`;
+      const { options, why, right } = questionPages.find((page) => page.path === path)!.questions[0];
+      await page.goto(path);
+      const question = page.getByRole("group").first();
+      const answer = question.locator("[aria-live=polite]");
+      // Read as a whole: another wrong option changes the reason alone.
+      await expect(answer).toHaveAttribute("aria-atomic", "true");
+      const closing = (await answer.locator(":scope > div > p").textContent())!;
+      const said = async () => (await answer.innerText()).replaceAll(nbsp, " ").split(/\n+/);
+      expect(await said()).toEqual([""]);
+      for (const [index, option] of options.entries()) {
+        const radio = question.getByRole("radio", { name: option });
+        await radio.evaluate((input) => input.scrollIntoView({ block: "center" }));
+        await radio.check();
+        expect(await said()).toEqual(
+          index + 1 === right
+            ? [verdict, why[index], closing]
+            : [wrong, why[index], correct + options[right - 1], closing],
+        );
+        await expect(answer.locator("p:visible").first()).toBeInViewport({ ratio: 1 });
+      }
+      // Of the reasons, search reads that of the right option alone. It leaves
+      // out the line that says which was right too, and reads the closing one.
+      expect(
+        await answer
+          .locator("p, b")
+          .evaluateAll((all) => all.map((text) => !text.closest('[data-pagefind-ignore=""]'))),
+      ).toEqual([...options.map((_, index) => index + 1 === right), false, true]);
+    }
+  });
+});
+
+// The word of 1.4 that opens a definition, and what it opens.
+const opened = (page: Page, name: string, id: string) => ({
+  word: page.getByRole("button", { name, exact: true }),
+  definition: page.locator(`#term-${id}`),
+});
+
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("a word that another lesson teaches opens what the glossary says of it, and takes the focus back", async ({
+    page,
+  }) => {
+    for (const [lang, glossary, lesson, entry] of [
+      ["es", glossaryEs, "Se aprende en la lección 3.6", "Verlo en el glosario"],
+      ["en", glossaryEn, "Taught in lesson 3.6", "See it in the glossary"],
+    ] as const) {
+      await page.goto(`/${lang}/learn/workflow-id/explanation/`);
+      const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+      const codec = opened(page, "Payload Codec", "payload-codec");
+      await expect(definition).toBeHidden();
+      // With the keyboard: it opens, its links come next, and Escape closes it.
+      await word.focus();
+      await page.keyboard.press("Enter");
+      await expect(definition).toBeVisible();
+      // Its first sentence, and not the ones that go further.
+      const [sentence, ...more] = glossary["continue-as-new"].definition.split(". ");
+      expect(more).not.toEqual([]);
+      await expect(definition.locator("strong")).toHaveText("Continue-As-New");
+      await expect(definition.locator("p")).toHaveText(`${sentence}.`);
+      // It has the focus: a screen reader says both without looking for them.
+      await expect(definition).toBeFocused();
+      await expect(definition).toHaveRole("group");
+      await expect(definition).toHaveAccessibleName("Continue-As-New");
+      await expect(definition).toHaveAccessibleDescription(`${sentence}.`);
+      const links = definition.getByRole("link");
+      await expect(links).toHaveText([lesson, entry]);
+      expect(await hrefs(definition)).toEqual([
+        `/${lang}/learn/continue-as-new/`,
+        `/${lang}/reference/glossary/#continue-as-new`,
+      ]);
+      await page.keyboard.press("Tab");
+      await expect(links.first()).toBeFocused();
+      // The box is no stop of the Tab key: from the word it goes to the links.
+      await page.keyboard.press("Shift+Tab");
+      await expect(word).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(links.first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(definition).toBeHidden();
+      await expect(word).toBeFocused();
+      // With a click, and another word closes the one before. Names look like code.
+      await word.click();
+      await expect(definition).toBeVisible();
+      await codec.word.click();
+      await expect(definition).toBeHidden();
+      await expect(codec.definition.locator("code")).toHaveText(["encode", "decode"]);
+    }
+  });
+});
+
+test("the comma or the full stop after a word that opens a definition does not start a line alone", async ({
+  page,
+}) => {
+  for (const [path, marks] of [
+    ["/es/learn/idempotency/explanation/", [",", "."]],
+    ["/en/learn/first-five-alerts/", [","]],
+  ] as const) {
+    await page.goto(path);
+    const found = await page.locator("[popovertarget]").evaluateAll((words) => {
+      const after: string[] = [];
+      const alone: string[] = [];
+      for (const word of words) {
+        const text = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        text.currentNode = word;
+        while (text.nextNode() && word.contains(text.currentNode));
+        const mark = text.currentNode.textContent![0];
+        if (!/[,.;:)]/.test(mark)) continue;
+        after.push(mark);
+        // In a paragraph of any width, it is on the line where the word ends.
+        const range = document.createRange();
+        range.setStart(text.currentNode, 0);
+        range.setEnd(text.currentNode, 1);
+        const paragraph = word.closest<HTMLElement>("p, li, [role=note]")!;
+        for (let width = 240; width <= 640; width += 2) {
+          paragraph.style.width = `${width}px`;
+          if (range.getBoundingClientRect().top > word.getBoundingClientRect().bottom - 4)
+            alone.push(`${mark} after ${word.textContent} at ${width}px`);
+        }
+      }
+      return { after, alone };
+    });
+    expect(found).toEqual({ after: marks, alone: [] });
+  }
+});
+
+test("a definition takes the focus in a page that a link of the site opened too, and leads to its lesson", async ({
+  page,
+}) => {
+  let loaded = 0;
+  page.on("load", () => loaded++);
+  await page.goto("/es/learn/workflow-id/practice/");
+  // The browser makes the next page: it does not come as HTML.
+  const stages = page.getByRole("navigation", { name: "Etapas de la lección" });
+  await stages.getByRole("link", { name: "Explicación" }).click();
+  const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+  await word.click();
+  await expect(definition).toBeFocused();
+  // After a click, with no ring around it.
+  await expect(definition).toHaveCSS("outline-style", "none");
+  await definition.getByRole("link", { name: "Se aprende en la lección 3.6" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(pathEs.lessons["continue-as-new"].title);
+  expect(loaded).toBe(1);
+});
+
+test("a definition closes when the focus leaves it, and the focus goes where it was going", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  await page.goto("/es/learn/workflow-id/explanation/");
+  const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+  const links = definition.getByRole("link");
+  // What the page left for a moment later has run.
+  const settled = () => page.evaluate(() => new Promise((done) => setTimeout(done)));
+  const open = async () => {
+    await word.press("Enter");
+    await expect(definition).toBeFocused();
+  };
+
+  // Forward, past its last link, to the next one of the lesson.
+  await open();
+  for (const link of await links.all()) {
+    await page.keyboard.press("Tab");
+    await settled();
+    await expect(link).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(definition).toBeHidden();
+  await expect(word.locator("xpath=following::a[1]")).toBeFocused();
+
+  // And back, to its word.
+  await open();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(definition).toBeHidden();
+  await expect(word).toBeFocused();
+
+  // A press takes the focus to the word before the click, which closes it.
+  await open();
+  await word.hover();
+  await page.mouse.down();
+  await settled();
+  await page.mouse.up();
+  await expect(definition).toBeHidden();
+
+  // A window that loses the focus takes it nowhere.
+  await open();
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await settled();
+  await expect(definition).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a definition opens beside its word, whole on the screen, and in the middle where they cannot be tied", async ({
+  page,
+}) => {
+  for (const [lang, width, height] of [
+    ["es", 320, 640],
+    ["en", 1280, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/${lang}/learn/workflow-id/explanation/`);
+    const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+    // Under the word, and over it where there is no room under it.
+    for (const [block, side] of [
+      ["start", "under"],
+      ["end", "over"],
+    ] as const) {
+      await word.evaluate((word, block) => word.scrollIntoView({ block }), block);
+      await word.click();
+      await expect(definition).toBeInViewport({ ratio: 1 });
+      const at = (await word.boundingBox())!;
+      const box = (await definition.boundingBox())!;
+      const gap = side === "under" ? box.y - (at.y + at.height) : at.y - (box.y + box.height);
+      expect(gap, `${side} at ${width}px`).toBeGreaterThan(0);
+      expect(gap, `${side} at ${width}px`).toBeLessThan(12);
+      expect(box.x, `${side} at ${width}px`).toBeLessThan(at.x + at.width);
+      expect(box.x + box.width, `${side} at ${width}px`).toBeGreaterThan(at.x);
+      await page.keyboard.press("Escape");
+    }
+    await word.click();
+    // Its two links share a line where they fit, and each has its own on a phone.
+    const [first, second] = await definition
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.getBoundingClientRect()));
+    if (width === 320) expect(second.top).toBeGreaterThan(first.bottom);
+    else expect(second.top).toBe(first.top);
+    const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+    expect(violations, `at ${width}px`).toEqual([]);
+    // A browser that knows no areas, and one that does not tie a popover to the
+    // button that opens it.
+    for (const untied of ["position-area: none", "position-anchor: --none"]) {
+      await definition.evaluate((element, untied) => (element.style.cssText = untied), untied);
+      const middle = (await definition.boundingBox())!;
+      const where = `${untied} at ${width}px`;
+      expect(Math.abs(middle.x * 2 + middle.width - width), where).toBeLessThanOrEqual(2);
+      expect(Math.abs(middle.y * 2 + middle.height - height), where).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
+test("each word that a lesson marks opens its own definition, out of its paragraph and of search", async ({
+  page,
+}) => {
+  await page.goto("/es/");
+  // The pages as they are published, all of them from this one.
+  const pages = await page.evaluate(
+    (paths) =>
+      Promise.all(
+        paths.map(async (path) => {
+          const html = await (await fetch(path)).text();
+          const page = new DOMParser().parseFromString(html, "text/html");
+          return {
+            path,
+            words: [...page.querySelectorAll("[popovertarget]")].map((word) =>
+              word.getAttribute("popovertarget"),
+            ),
+            definitions: [...page.querySelectorAll('main > [popover][data-pagefind-ignore=""]')].map(
+              ({ id }) => id,
+            ),
+          };
+        }),
+      ),
+    termPages.map(({ path }) => path),
+  );
+  expect(pages).toEqual(
+    termPages.map(({ path, terms }) => {
+      const targets = terms.map((id) => `term-${id}`);
+      return { path, words: targets, definitions: [...new Set(targets)] };
+    }),
+  );
+});
+
+// What the tab remembers: by question, the options that were opened, all of
+// them by their place in the page.
+const saved = (page: Page) => page.evaluate(() => sessionStorage.getItem("perdura.answers"));
+const option = (page: Page, group: number, index: number) =>
+  page.locator("fieldset").nth(group).getByRole("radio").nth(index);
+// The options that were opened, and the case that starts chosen: each of these
+// pages has one. The page marks them once its scripts run.
+const marked = (page: Page) => page.locator("fieldset [data-seen]");
+const answerable = async (page: Page, path: string) => {
+  await page.goto(path);
+  await expect(marked(page)).toHaveCount(1);
+};
+
+// On a slow network the scripts arrive long after the page was drawn: here,
+// when the function that this gives is called.
+const holdScripts = async (page: Page) => {
+  let arrive = () => {};
+  const wait = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/*.js", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  return arrive;
+};
+
+test("what was chosen is there again after another stage and after a reload, and it is not announced", async ({
+  page,
+}) => {
+  // Each change of a region that announces, in every page that loads.
+  await page.addInitScript(() => {
+    const regions: string[] = [];
+    Object.assign(globalThis, { regions });
+    new MutationObserver((changes) =>
+      regions.push(...changes.map(({ target }) => (target as Element).getAttribute("aria-live")!)),
+    ).observe(document, { subtree: true, attributeFilter: ["aria-live"] });
+  });
+  const regions = () => page.evaluate(() => (globalThis as unknown as { regions: string[] }).regions);
+
+  // A question, and a group of three cases, which are all opened. The first one
+  // starts chosen, which is nothing to remember.
+  await answerable(page, "/es/learn/workflow-id/practice/");
+  for (const index of [2, 1, 2]) await option(page, 0, index).check();
+  for (const index of [2, 0, 1]) await option(page, 2, index).check();
+  const kept = JSON.stringify({ "workflow-id/practice": { 0: [1, 2], 2: [2, 0, 1] } });
+  expect(await saved(page)).toBe(kept);
+  // What is chosen, and the cases that show they were opened.
+  const state = () =>
+    page
+      .locator("fieldset label")
+      .evaluateAll((labels) =>
+        labels.map((label) => [
+          label.querySelector("input")!.checked,
+          getComputedStyle(label.lastElementChild!).visibility,
+        ]),
+      );
+  const before = await state();
+  expect(before.map(([checked]) => checked)).toEqual([
+    ...[false, false, true],
+    ...[false, false, false],
+    ...[false, true, false],
+  ]);
+  expect(await regions()).toEqual([]);
+
+  const stages = page.getByRole("navigation", { name: "Etapas de la lección" });
+  await stages.getByRole("link", { name: "Explicación" }).click();
+  await expect(page).toHaveURL(/\/explanation\/$/);
+  await stages.getByRole("link", { name: "Práctica" }).click();
+  await expect(page).toHaveURL(/\/practice\/$/);
+  await expect.poll(state).toEqual(before);
+  // Both say nothing while they come back. After that, they announce again.
+  await expect.poll(regions).toEqual(["off", "off", "polite", "polite"]);
+  await page.reload();
+  await expect.poll(state).toEqual(before);
+  // Loaded again, the page has them from the start: there is nothing to silence.
+  expect(await regions()).toEqual([]);
+  expect(await saved(page)).toBe(kept);
+});
+
+test("an answer given while the page loads wins over the one of before", async ({ page }) => {
+  await answerable(page, "/es/learn/timeouts/practice/");
+  await option(page, 0, 0).check();
+  await option(page, 1, 1).check();
+  const arrive = await holdScripts(page);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  // Both are back before any script arrives.
+  await expect(option(page, 0, 0)).toBeChecked();
+  await expect(option(page, 1, 1)).toBeChecked();
+  await option(page, 0, 1).check();
+  // The case that starts chosen is a choice too, and this question had no answer.
+  await option(page, 1, 0).check();
+  await option(page, 2, 2).check();
+  arrive();
+  await expect
+    .poll(() => saved(page))
+    .toBe(JSON.stringify({ "timeouts/practice": { 0: [0, 1], 1: [1, 0], 2: [2] } }));
+  for (const [group, index] of [[0, 1], [1, 0], [2, 2]])
+    await expect(option(page, group, index)).toBeChecked();
+});
+
+test("what was answered is answered in the other language too", async ({ page }) => {
+  await answerable(page, "/es/learn/timeouts/practice/");
+  await option(page, 0, 1).check();
+  await option(page, 1, 1).check();
+  await page.getByRole("link", { name: "EN, English" }).click();
+  await expect(page).toHaveURL("/en/learn/timeouts/practice/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  for (const group of [0, 1]) await expect(option(page, group, 1)).toBeChecked();
+  // Both cases of the group, and the one option opened of the question.
+  await expect(marked(page)).toHaveCount(3);
+  await expect(page.locator("fieldset strong:visible")).toHaveText("Not quite.");
+});
+
+test("a page that was answered does not move when it is loaded again", async ({ page }) => {
+  await page.addInitScript(() => {
+    const moved: number[] = [];
+    Object.assign(globalThis, { moved });
+    new PerformanceObserver((shifts) =>
+      moved.push(...shifts.getEntries().map((shift) => (shift as unknown as { value: number }).value)),
+    ).observe({ type: "layout-shift", buffered: true });
+  });
+  // Until what the page has now was drawn, and measured.
+  const drawn = () =>
+    page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))),
+    );
+  await answerable(page, "/es/learn/timeouts/practice/");
+  const asked = page.locator("fieldset");
+  for (const group of await asked.all()) await group.getByRole("radio").last().check();
+  const all = await marked(page).count();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await asked.first().evaluate((group) => group.scrollIntoView());
+    const arrive = await holdScripts(page);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await drawn();
+    arrive();
+    await expect(marked(page)).toHaveCount(all);
+    await drawn();
+    const moved = await page.evaluate(() => (globalThis as unknown as { moved: number[] }).moved);
+    expect(moved, `at ${width}px`).toEqual([]);
+  }
+});
+
+test("the arrows go through the options of a question, and only Space or Enter answers it", async ({
+  page,
+}) => {
+  await answerable(page, "/es/learn/timeouts/practice/");
+  const question = page.locator("fieldset").first();
+  const chosen = question.getByRole("radio", { checked: true });
+  const verdict = question.locator("strong:visible");
+  await option(page, 0, 0).focus();
+  // After the last one comes the first, both ways, as the browser does it.
+  for (const [key, index] of [
+    ["ArrowDown", 1],
+    ["ArrowRight", 2],
+    ["ArrowDown", 0],
+    ["ArrowUp", 2],
+    ["ArrowLeft", 1],
+    // With one of these an arrow is the browser's: Alt and left go back a page.
+    ["Alt+ArrowDown", 1],
+    ["Control+ArrowDown", 1],
+    ["Meta+ArrowDown", 1],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(option(page, 0, index), key).toBeFocused();
+  }
+  await expect(chosen).toHaveCount(0);
+  await expect(verdict).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect(option(page, 0, 1)).toBeChecked();
+  await expect(verdict).toHaveText("No es así.");
+  await page.keyboard.press("ArrowDown");
+  await expect(option(page, 0, 2)).toBeFocused();
+  await expect(option(page, 0, 1)).toBeChecked();
+  await page.keyboard.press("Enter");
+  await expect(option(page, 0, 2)).toBeChecked();
+  await expect(verdict).toHaveText("Así es.");
+  // Tab leaves it. In a group of cases, to choose is to look: an arrow does.
+  await page.keyboard.press("Tab");
+  await expect(option(page, 1, 0)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(option(page, 1, 1)).toBeChecked();
+});
+
+test("a question works with anything saved in the place of its answers, or with nothing", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  await page.goto("/es/learn/who-does-what/practice/");
+  const radios = page.locator("fieldset").getByRole("radio");
+  const chosen = page.getByRole("radio", { checked: true });
+  for (const garbage of [
+    // An option and a question that are gone, and what is not a list.
+    JSON.stringify({ "who-does-what/practice": { 0: [9], 9: [0], 2: 1 } }),
+    "{",
+  ]) {
+    await page.evaluate((garbage) => sessionStorage.setItem("perdura.answers", garbage), garbage);
+    await page.reload();
+    await radios.last().check();
+    await expect.poll(() => saved(page)).toMatch(/"2":\[2\]/);
+    await expect(chosen).toHaveCount(1);
+  }
+  // A browser can refuse to give the storage at all.
+  await page.addInitScript(() =>
+    Object.defineProperty(globalThis, "sessionStorage", {
+      get: () => {
+        throw new Error("blocked");
+      },
+    }),
+  );
+  await page.reload();
+  await radios.first().check();
+  await expect(page.locator("fieldset strong:visible")).toHaveText("No es así.");
+  await expect(chosen).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
 
 test("the right answers are the right ones, and names look like code", async ({ page }) => {
   for (const [path, answers] of [
@@ -2524,7 +3589,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
       "/es/learn/who-does-what/practice/",
       [
         "Termina bien y la reparación queda pedida.",
-        "La reparación sigue esperando: no aparece ningún error.",
+        "Sigue esperando, y no aparece ningún error.",
         "El Worker, en cuanto pregunta.",
       ],
     ],
@@ -2543,7 +3608,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
     [
       "/es/learn/first-workflow/recap/",
       [
-        "Un servidor de desarrollo, un Worker y un Client.",
+        "El servidor de desarrollo, el Worker y el Client, los tres en tu máquina.",
         "Porque pide que se ejecute la Activity en vez de ejecutarla.",
         "Unas veces 85 USD y otras 95 USD: depende del Worker.",
       ],
@@ -2573,14 +3638,14 @@ test("the right answers are the right ones, and names look like code", async ({ 
       [
         "Nada: está esperando.",
         "Tres intentos no salieron bien y el cuarto sí.",
-        "Que haya un Worker encendido en esa Task Queue.",
+        "Que haya un Worker corriendo en esa Task Queue.",
       ],
     ],
     [
       "/es/learn/replay-and-determinism/recap/",
       [
         "Porque un Worker las retomó el jueves.",
-        "Se atascan cuando un Worker las retoma.",
+        "Quedan trabadas cuando un Worker las retoma.",
         "Sigue, con el presupuesto que ya tenía.",
       ],
     ],
@@ -2720,7 +3785,7 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
   // A panel lies on the page: its chip is the one of the paragraphs around it.
   await page.goto("/es/learn/signal-query-update/practice/");
   const [paragraph] = await chip(page.getByRole("main").locator("p > code").first());
-  const panel = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const panel = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   expect(await chip(panel.locator("[aria-live=polite] p code").first())).toEqual([
     paragraph,
     "0.10",
@@ -2731,9 +3796,9 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
 test("a question leaves no word alone on its last line, and a history stands apart from its answer", async ({
   page,
 }) => {
-  // The line of each of the last two words of a legend.
-  const lines = (legend: Locator) =>
-    legend.evaluate((element) => {
+  // The line of each of the last two words of a text.
+  const lines = (text: Locator) =>
+    text.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       let last = walker.currentNode;
       while (walker.nextNode()) last = walker.currentNode;
@@ -2747,16 +3812,23 @@ test("a question leaves no word alone on its last line, and a history stands apa
       });
     });
   await page.setViewportSize({ width: 390, height: 900 });
-  // A question, which left "on." alone at this width.
+  // A question, which left "repair?" alone at this width.
   await page.goto("/en/learn/who-does-what/practice/");
-  const [is, on] = await lines(page.locator("legend").filter({ hasText: "no Worker is on." }));
-  expect(on).toBe(is);
+  const [the, repair] = await lines(
+    page.locator("legend").filter({ hasText: "What happens to the repair?" }),
+  );
+  expect(repair).toBe(the);
   // And the question of a group of options, which left "have?" alone.
   await page.goto("/en/learn/schedules/practice/");
   const [schedule, have] = await lines(
     page.locator("legend").filter({ hasText: "Which Overlap Policy does the Schedule have?" }),
   );
   expect(have).toBe(schedule);
+  // On a small phone, the line that counts its cases left "compare." alone.
+  await page.setViewportSize({ width: 320, height: 900 });
+  const [and, compare] = await lines(page.getByText("Open them all and compare."));
+  expect(compare).toBe(and);
+  await page.setViewportSize({ width: 390, height: 900 });
 
   // As in the lesson, 1.25rem between a paragraph and the figure under it.
   await page.goto("/es/learn/continue-as-new/practice/");
@@ -2766,6 +3838,13 @@ test("a question leaves no word alone on its last line, and a history stands apa
   const paragraph = (await answer.locator(":scope > p").boundingBox())!;
   const figure = (await answer.locator(":scope > figure").boundingBox())!;
   expect(figure.y - (paragraph.y + paragraph.height)).toBe(20);
+
+  // The line that question 3 says someone deletes is pointed out in its code.
+  const deleted = page
+    .getByRole("figure", { name: "workflows.ts deviceFileWorkflow", exact: true })
+    .locator("pre code > span:has([role=img])");
+  expect(await deleted.allTextContents()).toEqual(["  await condition(allHandlersFinished);\n"]);
+  await expect(deleted.getByRole("img")).toHaveAccessibleName("borrada");
 });
 
 test("the pieces sit on the side of the line where they live", async ({ page }) => {
@@ -2814,9 +3893,15 @@ test("a sentence that leads into a question sits with it, and a figure has room 
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [path, text] of [
-      ["/es/learn/patching/practice/", "Responde antes de mirar. Esto quedó en cada historial:"],
-      ["/en/learn/bottlenecks/practice/", "Answer before you open each case:"],
-      ["/es/learn/replay-in-ci/practice/", "Esto mostraron los dos tests con cada cambio:"],
+      ["/es/learn/schedules/practice/", "Son ejecuciones reales, en las que un minuto duró un segundo:"],
+      [
+        "/en/learn/cancel-or-terminate/practice/",
+        "These are runs recorded on a real server: see how each one closes and whether it releases the part.",
+      ],
+      [
+        "/es/learn/replay-in-ci/practice/",
+        "Estas son las salidas de los dos tests en cada caso, para que las reconozcas en tu consola:",
+      ],
     ]) {
       await page.goto(path);
       const { above, below } = await space(text);

@@ -134,25 +134,38 @@ function textOf(t: Texts, type: string) {
 
 // What was saved, as the service shows it. Explained: each Event in plain words,
 // and a line from what opens each step to what closes it. Brief: without the
-// Worker's turns.
+// Worker's turns. Deployed after an Event, or after 0, before the first one: a
+// row says where the new code came in.
 export function EventHistory({
   t,
   of,
   caption,
   explained,
   brief,
+  deployedAfter,
 }: {
   t: Texts;
   of: `${string}/${string}`;
   caption?: string;
   explained?: boolean;
   brief?: boolean;
+  deployedAfter?: number;
 }) {
   const recorded = histories[`../content/histories/${of}.json`];
   // Stryker disable next-line all: only a build that is about to fail gets here.
   if (!recorded) throw new Error(`EventHistory: no history at src/content/histories/${of}.json`);
   const events = recorded.filter(({ type }) => !(brief && type.startsWith("WorkflowTask")));
   const { rows, open } = linesOf(events);
+  const last = events.findIndex(({ id }) => id === deployedAfter);
+  // Stryker disable next-line all: only a build that is about to fail gets here.
+  if (deployedAfter && last < 0) throw new Error(`EventHistory: ${of} does not show Event ${deployedAfter}`);
+  // The service does not save a deployment: this row is no Event, and has no id.
+  const deployment = (
+    <tr className={styles.deployed}>
+      <td />
+      <td colSpan={2}>{t.deployed}</td>
+    </tr>
+  );
   const [lesson, file] = of.split("/");
   const others = inLesson(lesson);
   // Each piece of data the Event has, an em space apart.
@@ -180,25 +193,29 @@ export function EventHistory({
           </tr>
         </thead>
         <tbody>
+          {deployedAfter === 0 && deployment}
           {events.map((event, index) => {
             const says = textOf(t, event.type);
             return (
-              <tr key={event.id} data-turn={event.type.startsWith("WorkflowTask")}>
-                <td>
-                  {explained && <Lines parts={rows[index]} count={open.length} />}
-                  {event.id}
-                </td>
-                <td>
-                  <code>
-                    {event.type
-                      .split(/(?=[A-Z])/)
-                      .flatMap((word, part) => [<wbr key={part} />, word])}
-                  </code>
-                </td>
-                <td>
-                  <Sentence text={explained ? says : data} event={event} />
-                </td>
-              </tr>
+              <Fragment key={event.id}>
+                <tr data-turn={event.type.startsWith("WorkflowTask")}>
+                  <td>
+                    {explained && <Lines parts={rows[index]} count={open.length} />}
+                    {event.id}
+                  </td>
+                  <td>
+                    <code>
+                      {event.type
+                        .split(/(?=[A-Z])/)
+                        .flatMap((word, part) => [<wbr key={part} />, word])}
+                    </code>
+                  </td>
+                  <td>
+                    <Sentence text={explained ? says : data} event={event} />
+                  </td>
+                </tr>
+                {index === last && deployment}
+              </Fragment>
             );
           })}
           {explained && open[0] ? (

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { histories, keyLines, simulate, type LossFrame } from "./lost-answer-model";
+import { histories, keyLines, requestLine, simulate, type LossFrame } from "./lost-answer-model";
 import { Simulator } from "./simulator";
 import styles from "./simulator.module.css";
 
@@ -18,7 +18,17 @@ function actionFor(t: Texts, frames: LossFrame[], step: number) {
 }
 
 // Another company's system, that the Worker reaches through the network.
-function Payments({ t, frame, previous }: { t: Texts; frame: LossFrame; previous: LossFrame | null }) {
+function Payments({
+  t,
+  frame,
+  before = frame,
+  moving,
+}: {
+  t: Texts;
+  frame: LossFrame;
+  before?: LossFrame;
+  moving: boolean;
+}) {
   const { world } = t;
   const total = frame.charges.reduce((sum, { amount }) => sum + amount, 0);
   return (
@@ -28,16 +38,20 @@ function Payments({ t, frame, previous }: { t: Texts; frame: LossFrame; previous
       </p>
       {frame.charges.length ? (
         <ul aria-label={world.charges}>
-          {frame.charges.map(({ id, amount, key }, index) => (
-            <li key={id} data-new={(previous && index >= previous.charges.length) || undefined}>
-              <code>{id}</code> <span>{amount}&nbsp;USD</span>
-              {key && (
-                <span>
-                  {world.key} <code>{key}</code>
-                </span>
-              )}
-            </li>
-          ))}
+          {frame.charges.map(({ id, amount, key }, index) => {
+            const fresh = index >= before.charges.length;
+            return (
+              <li key={id} data-new={(moving && fresh) || undefined}>
+                <code>{id}</code> <span>{amount}&nbsp;USD</span>
+                {fresh && <strong className={styles.new}>{t.fresh}</strong>}
+                {key && (
+                  <span>
+                    {world.key} <code>{key}</code>
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p>{world.empty}</p>
@@ -66,6 +80,15 @@ export function LostAnswerSimulator({
         param: "cut",
         histories,
         simulate,
+        turn: "cut",
+        preview: {
+          "lost-answer": [requestLine.plain],
+          "lost-request": [requestLine.plain],
+          "with-key": [requestLine.keyed],
+        },
+        // The function's first line, what it does with the answer, and the place
+        // of the lines that only the key has.
+        quiet: (loss) => (loss === "with-key" ? [0, 7, 8, 9] : [0, 5, 6, 7, 8, 9]),
         actionFor: (frames, step) => actionFor(t, frames, step),
         file: "activities.ts",
         // Always as tall, however lines wrap: the line below must not move. So,
@@ -111,8 +134,11 @@ export function LostAnswerSimulator({
             </span>
           </>
         ),
-        memory: ({ got }) => (got ? <code>{got}</code> : t.nothing),
-        world: (frame, previous) => <Payments t={t} frame={frame} previous={previous} />,
+        memory: ({ got }, before) =>
+          got ? <code data-fresh={got !== before?.got || undefined}>{got}</code> : t.nothing,
+        world: (frame, before, moving) => (
+          <Payments t={t} frame={frame} before={before} moving={moving} />
+        ),
       }}
     />
   );

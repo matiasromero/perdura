@@ -5,9 +5,14 @@ import { parsePosition, type Frame, type Position, type Scenario } from "./scena
 const changed = "simulator-position";
 
 function subscribe(onChange: () => void) {
-  window.addEventListener(changed, onChange);
+  const { navigation } = window as { navigation?: EventTarget };
+  const until = new AbortController();
+  window.addEventListener(changed, onChange, until);
+  // A link to this same page takes the step out of the address.
+  // Stryker disable next-line OptionalChaining: every browser that runs the tests has it.
+  navigation?.addEventListener("currententrychange", onChange, until);
   // Stryker disable next-line ArrowFunction: a leftover listener changes nothing on screen.
-  return () => window.removeEventListener(changed, onChange);
+  return () => until.abort();
 }
 
 export function usePosition<Choice extends string, F extends Frame>(scenario: Scenario<Choice, F>) {

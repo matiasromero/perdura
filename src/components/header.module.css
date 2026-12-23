@@ -85,10 +85,10 @@
   visibility: hidden;
 }
 
-/* Below 34rem the sections take a row of their own, under the wordmark and the
-   languages: no menu to open, every link one tap away. The first one's text
-   lines up with the wordmark. */
-@media (width < 34rem) {
+/* Below 37rem, a little over what one row takes in Spanish, the sections have a
+   row of their own, under the wordmark and the languages: no menu to open, every
+   link one tap away. The first one's text lines up with the wordmark. */
+@media (width < 37rem) {
   .header {
     column-gap: 1rem;
     padding-bottom: 0.5rem;

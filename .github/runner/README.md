@@ -12,7 +12,7 @@ El repositorio es público, y cualquiera puede proponer un PR que pida este runn
 
 El servicio usa el usuario `ci-perdura`, sin sudo ni Docker. Solo puede escribir en su carpeta y en su home.
 
-No apruebes workflows de forks. Si hay que probar un aporte externo, revisa el código y súbelo en una rama de este repositorio.
+No apruebes workflows de forks. Si hay que probar un aporte externo, revisá el código y subilo en una rama de este repositorio.
 
 ## Instalar
 

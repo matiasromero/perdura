@@ -1,0 +1,345 @@
+/* The account page. Up to 70rem, one column in the order of the page. From
+   there, what is about the account itself goes to the margin column of
+   components/column.module.css, beside the rest. The rules of that column
+   for headings, lists and rows are outweighed here by a class more. */
+
+/* On a phone, no word is left alone on the last line. And a word wider than
+   its line, as an email or with very large text, breaks. */
+.panel {
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.who img {
+  flex: none;
+  border-radius: 50%;
+}
+
+.who strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.way > * {
+  margin-top: 1rem;
+}
+
+.overview {
+  margin-top: 2.25rem;
+}
+
+.panel section + section,
+.list {
+  margin-top: 3rem;
+}
+
+.panel :is(.overview, .list) h2 {
+  margin-top: 0;
+  font-size: 1.375rem;
+}
+
+/* Read aloud, and not drawn. */
+.overview .unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+  align-items: baseline;
+  margin-bottom: 0.875rem;
+  line-height: 1.2;
+}
+
+.figure b {
+  color: var(--navy);
+  font-family: var(--font-heading), sans-serif;
+  font-size: clamp(2.25rem, 1.6rem + 3vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The number of each level, where its piece of the line starts: the same
+   columns as the line's (line.module.css). */
+.scale {
+  display: flex;
+  gap: clamp(0.25rem, 1.4%, 0.75rem);
+  margin-top: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.scale span {
+  flex: var(--n) 1 0;
+  min-width: 0;
+}
+
+.where {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.next {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid var(--text);
+}
+
+.next p {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.next a {
+  margin-top: 0.625rem;
+}
+
+/* One row for each level: its number, its name, its piece of the line and
+   its count. */
+.panel .levels {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+}
+
+.panel .levels li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 9rem) minmax(4rem, 1fr) auto;
+  gap: 0 0.875rem;
+  align-items: center;
+  margin: 0;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 1rem;
+  /* The link is 24 px tall, as anything to press has to be. */
+  line-height: 1.5;
+}
+
+.levels a {
+  justify-self: start;
+  font-weight: 700;
+}
+
+.number,
+.count {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  display: flex;
+  gap: 0.375rem;
+  justify-content: flex-end;
+  min-width: 4.25rem;
+}
+
+.count[data-whole] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The lessons done were saved: dark blue, as their rows on the path. */
+.panel .lessons {
+  margin: 0.75rem 0 0;
+  padding: 0.25rem 1.125rem;
+  border-radius: 4px;
+  background: var(--saved);
+  color: var(--saved-text);
+  list-style: none;
+  --mark: var(--saved-completed);
+  --cut: var(--saved);
+}
+
+.panel .lessons li {
+  display: grid;
+  grid-template-columns: 16px 2rem minmax(0, 1fr) auto;
+  gap: 0 0.625rem;
+  margin: 0;
+  padding-block: 0.625rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.panel .lessons li + li {
+  border-top: 1px solid var(--saved-divider);
+}
+
+.lessons :is(.number, time) {
+  color: var(--saved-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.lessons a {
+  justify-self: start;
+  color: var(--saved-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lessons a:focus-visible {
+  outline-color: var(--saved-text);
+}
+
+/* The diploma, the session and the way out for good. */
+.side {
+  margin-top: 3rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.panel .side h2 {
+  margin-top: 0;
+  font-size: 1.125rem;
+}
+
+.side section > p {
+  margin-top: 0.5rem;
+}
+
+.side section > button {
+  margin-top: 0.875rem;
+  font-size: 1.125rem;
+}
+
+/* It looks like a link: it lines up with the text above it. */
+.side section > .delete {
+  margin-top: 0.25rem;
+  padding-inline: 0;
+}
+
+/* With very large text, the drawing gives way, not the words. */
+.diploma {
+  display: grid;
+  grid-template-columns: minmax(0, 5.5rem) minmax(min-content, 1fr);
+  gap: 0 1rem;
+  align-items: start;
+  justify-items: start;
+}
+
+.diploma > :not(.sheet) {
+  grid-column: 2;
+}
+
+.diploma a {
+  margin-top: 0.25rem;
+  padding-block: 0.625rem;
+  font-size: 1.125rem;
+}
+
+/* The diploma, small: a sheet whose lower part is dark blue, as on the real
+   one, for what was saved. */
+.sheet {
+  position: relative;
+  grid-row: 1 / span 3;
+  width: 100%;
+  aspect-ratio: 297 / 210;
+  border: 1px solid var(--control-border);
+  border-radius: 2px;
+  background: var(--process);
+}
+
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: 58% 0 0;
+  background: var(--saved);
+}
+
+.warning {
+  margin-top: 1rem;
+  padding: 1rem 1.125rem 1.125rem;
+  border: 2px solid var(--text);
+  border-radius: 4px;
+  background: var(--process);
+}
+
+.warning p {
+  font-weight: 600;
+}
+
+@media (max-width: 30rem) {
+  /* On a phone, a level's line goes under its name, and a lesson's date under
+     its title. With very large text, a level's count goes under its name too. */
+  .panel .levels li {
+    --indent: calc(1.25rem + 0.875rem);
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+  }
+
+  .levels .number {
+    flex: 0 0 1.25rem;
+  }
+
+  .levels a {
+    max-width: calc(100% - var(--indent));
+  }
+
+  .levels .count {
+    margin-left: auto;
+  }
+
+  .levels li > div {
+    order: 1;
+    flex: 0 0 calc(100% - var(--indent));
+    margin-left: auto;
+  }
+
+  .panel .lessons li {
+    grid-template-columns: 16px 2rem minmax(0, 1fr);
+  }
+
+  .lessons time {
+    grid-column: 3;
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 70rem) {
+  div.panel {
+    display: grid;
+    grid-column: 2 / 4;
+    grid-template-columns: subgrid;
+    align-items: start;
+  }
+
+  .who {
+    grid-column: 1 / -1;
+  }
+
+  .way,
+  .overview {
+    grid-column: 1;
+  }
+
+  /* Beside the progress and the lessons, which follow each other. */
+  .side {
+    grid-column: 2;
+    grid-row: span 2;
+    margin: 2.25rem 0 0 7rem;
+  }
+}

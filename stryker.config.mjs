@@ -1,8 +1,12 @@
 import { execFileSync } from "node:child_process";
 
-// Paths as they are, without quotes around accents.
+// Paths as they are, without quotes around accents. The diff of a large version
+// is longer than the megabyte Node takes from a command, which stopped the run.
 const git = (...args) =>
-  execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8" }).split("\n");
+  execFileSync("git", ["-c", "core.quotePath=false", ...args], {
+    encoding: "utf8",
+    maxBuffer: Infinity,
+  }).split("\n");
 // Brackets mean something else in a pattern, and folders such as [lang] have them.
 const whole = (file) => file.replace(/[[\]]/g, "?");
 

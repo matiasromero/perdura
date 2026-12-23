@@ -33,7 +33,7 @@
   margin-bottom: 0.75rem;
 }
 
-.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
+.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide]), [role="note"]) code:not(pre > code) {
   background: var(--process);
 }
 
@@ -101,6 +101,15 @@
   font-weight: 700;
 }
 
+/* Forced colours paint a transparent border too, and every stage would look
+   like the one that is open. Without it, the line of the list goes on. */
+@media (forced-colors: active) {
+  .stages a:not([aria-current]) {
+    padding-bottom: calc(0.625rem + 3px);
+    border: 0;
+  }
+}
+
 .lesson .stages + h2 {
   margin-top: 2.25rem;
 }
@@ -156,6 +165,19 @@
   gap: 0.75rem 1.75rem;
 }
 
+/* At the end of a recap, the main button is the one that completes the lesson,
+   until it is pressed: going on to the next one completes nothing. */
+@media (scripting: enabled) {
+  .lesson[data-stage="recap"]:not(:has([data-completed])) .forward {
+    background: none;
+    color: var(--navy);
+  }
+
+  .lesson[data-stage="recap"]:not(:has([data-completed])) .forward:hover {
+    color: var(--link);
+  }
+}
+
 /* In a practice with a simulator, the main button is the simulator's. */
 .lesson[data-stage="practice"]:has([data-scenario]) .forward {
   background: none;
@@ -183,5 +205,25 @@
 @media (max-width: 24rem) {
   .stages ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On paper the rows of a grid do not grow with what is moved to the next page,
+   and the text after it was printed over it: the column is a block there, in
+   the same place. That place is a part of the sheet, not of the window, whose
+   width is what Safari takes for vw. A figure that fits on a page is not cut. */
+@media print {
+  .lesson {
+    display: block;
+    padding-inline: max(var(--gutter), 50% - 21rem);
+  }
+
+  .lesson > :global([data-wide]) {
+    width: auto;
+    margin-inline: calc(-1 * var(--gutter));
+  }
+
+  .lesson figure {
+    break-inside: avoid;
   }
 }
