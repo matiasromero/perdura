@@ -4,7 +4,7 @@
 
 A una tablet se le hinchó la batería durante una reparación. Desde hoy, el taller revisa la seguridad de cada equipo antes de repararlo: un paso nuevo, `inspectSafety`, antes de `repairDevice`.
 
-Hay reparaciones abiertas. Agregar un paso donde una ejecución abierta ya pasó la deja atascada (<Lesson to="replay-and-determinism" />). Por eso el taller no reemplaza el camino de antes: pone el nuevo a su lado.
+Hay reparaciones abiertas. Si agregás un paso en un lugar por donde una ejecución abierta ya pasó, esa ejecución queda trabada (<Lesson to="replay-and-determinism" />). Por eso el taller no reemplaza el camino viejo: pone el nuevo al lado.
 
 <ExampleCode file="patching/workflows.ts" only="repairWorkflow" />
 
@@ -15,7 +15,7 @@ Hay reparaciones abiertas. Agregar un paso donde una ejecución abierta ya pasó
 - **Si llega por primera vez, fuera del replay,** guarda una marca en el historial y devuelve `true`.
 - **Si llega durante el replay,** busca esa marca en el historial. Si está, devuelve `true`. Si no está, devuelve `false`: la ejecución ya pasó por ahí con el código anterior.
 
-Al llegar al `if`, el historial de una reparación nueva guardó esto:
+Al llegar al `if`, una reparación nueva dejó esto en su historial:
 
 <Table>
   <caption>Los Events que deja el camino nuevo</caption>
@@ -32,7 +32,7 @@ Al llegar al `if`, el historial de una reparación nueva guardó esto:
     </tr>
     <tr>
       <th scope="row">`UpsertWorkflowSearchAttributes`</th>
-      <td>`TemporalChangeVersion`, un Search Attribute (<Lesson to="find-and-follow" />) con el mismo id, para encontrar la ejecución</td>
+      <td>`TemporalChangeVersion`, con el id del patch: `safety-inspection`</td>
     </tr>
     <tr>
       <th scope="row">`ActivityTaskScheduled`</th>
@@ -40,6 +40,8 @@ Al llegar al `if`, el historial de una reparación nueva guardó esto:
     </tr>
   </tbody>
 </Table>
+
+`TemporalChangeVersion` es un <Term id="search-attribute">Search Attribute</Term> (<Lesson to="find-and-follow" />): sirve para encontrar las ejecuciones que tienen la marca.
 
 La marca es un Event como los otros: un código sin ese `patched` ya no coincide con un historial que la tiene.
 
@@ -55,58 +57,94 @@ El taller reemplaza el Worker anterior por uno que ejecuta este código:
 
 <ExampleCode file="patching/workflows.ts" only="repairWorkflow" />
 
-En ese momento:
+En el momento del despliegue:
 
 - **repair-17** espera que el cliente apruebe el presupuesto.
 - **repair-18** ya está reparada y espera que la retiren.
-- **repair-19** todavía no existe: empieza después del despliegue.
+- **repair-19** todavía no existe: empieza después.
+
+Para responder alcanzan dos reglas:
+
+- **El replay:** el código tiene que pedir lo mismo que guarda el historial. Si algo no coincide, la ejecución queda trabada.
+- **`patched`:** si durante el replay encuentra su marca, devuelve `true`; si no la encuentra, `false`. Si el código llega ahí por primera vez, guarda la marca, que es un Event más, y devuelve `true`.
 
 <Question
   ask="1. El cliente aprueba la 17 después del despliegue. ¿Qué camino toma?"
-  options={["El de antes: empezó con el código anterior.", "El nuevo: llega al `if` con el código nuevo.", "Ninguno: se atasca al hacer replay."]}
-  right={2}
->
-  Su historial termina en la espera, antes del `if`. El código llega a esa línea fuera del replay, guarda la marca e inspecciona.
-</Question>
+  options={["El nuevo: llega al `if` con el código nuevo.", "El viejo: empezó con el código anterior.", "Ninguno: se traba al hacer replay."]}
+  right={1}
+  why={[
+    "Su historial termina en la espera, antes del `if`. El código llega a esa línea por primera vez, fuera del replay: guarda la marca y pide `inspectSafety`.",
+    "Lo que decide no es con qué código empezó, sino si su historial ya pasó por el `if`. El de la 17 termina justo antes, en la espera de la aprobación.",
+    "Se trabaría si el código pidiera algo distinto de lo que guarda su historial. Hasta la espera pide lo mismo: `createQuote`.",
+  ]}
+/>
 
 <Question
-  ask="2. El cliente retira la 18. ¿Qué pasa?"
-  options={["Se revisa su seguridad y se cobra.", "Se cobra, sin revisar su seguridad.", "Se atasca en el `if`."]}
+  ask="2. Después del despliegue, el cliente retira la 18, que ya está reparada. ¿Qué pasa?"
+  options={["Se revisa su seguridad y se cobra.", "Se cobra, sin revisar su seguridad.", "Se traba en el `if`."]}
   right={2}
->
-  El replay pasa por el `if` sin encontrar la marca: `patched` devuelve `false`, y el código pide `repairDevice`, como el historial.
-</Question>
+  why={[
+    "La revisión va antes de `repairDevice`, y la 18 ya está reparada: su historial pasó por ese lugar con el código anterior, sin guardar la marca.",
+    "El replay pasa por el `if` sin encontrar la marca: `patched` devuelve `false` y el código pide `repairDevice`, como su historial en el Event 15.",
+    "Eso pasaría si `inspectSafety` estuviera sin el `if`. Así como está, `patched` devuelve `false` y el código sigue por el camino viejo, que coincide con su historial.",
+  ]}
+/>
 
 <Question
-  ask="3. Las tres esperan que las retiren. El taller borra el camino viejo: `inspectSafety` queda sin `if`. ¿Cuáles se atascan?"
+  ask="3. Las tres ya están reparadas y esperan que las retiren. El taller borra el camino viejo: `inspectSafety` queda sin `if`. ¿Cuáles se traban?"
   options={["Ninguna.", "Solo la 18.", "Las tres."]}
   right={3}
->
-  La 18 pide `inspectSafety` donde su historial tiene `repairDevice`. La 17 y la 19 tienen una marca que el código ya no pide: un Event sin su línea.
-</Question>
+  why={[
+    "Todas tienen algo que no coincide con ese código: la 18, un `repairDevice` sin `inspectSafety` antes; la 17 y la 19, una marca que el código ya no pide.",
+    "La 18 se traba, porque el código pide `inspectSafety` donde su historial tiene `repairDevice`. Pero la 17 y la 19 tienen la marca, y sin `patched` ninguna línea la pide.",
+    "En la 18, el código pide `inspectSafety` donde el historial tiene `repairDevice`. La 17 y la 19 tienen una marca que el código ya no pide: un Event sin su línea.",
+  ]}
+/>
 
-Responde antes de mirar. Esto quedó en cada historial:
+Primero respondé. Después abrí cada caso y comprobá.
 
-<Options ask="¿Qué reparación quieres ver?">
-  <Option name="repair-19, nueva">
-
-    Marca e inspección.
-
-    <EventHistory of="patching/repair-19" brief deployedAfter={0} caption="La reparación 19, iniciada después del despliegue" />
-
-  </Option>
+<Options closed ask="¿Qué reparación atiende el Worker nuevo?">
   <Option name="repair-17, sin aprobar">
 
-    Empezó antes del despliegue: marca e inspección.
+    Empezó antes del despliegue, pero llegó al `if` después. Su Event 15 es la marca, y después viene `inspectSafety`.
 
     <EventHistory of="patching/repair-17" brief deployedAfter={7} caption="La reparación 17, aprobada después del despliegue" />
 
   </Option>
   <Option name="repair-18, ya reparada">
 
-    Sin marca ni inspección, aun con el código nuevo.
+    Empezó antes del despliegue y ya había pasado por el lugar del `if`. Su Event 15 es `repairDevice`: no tiene marca ni revisión, aun con el código nuevo.
 
     <EventHistory of="patching/repair-18" brief deployedAfter={17} caption="La reparación 18, retirada después del despliegue" />
+
+  </Option>
+  <Option name="repair-19, nueva">
+
+    Empezó con el código nuevo. Su Event 15 es la marca, igual que en la 17.
+
+    <EventHistory of="patching/repair-19" brief deployedAfter={0} caption="La reparación 19, iniciada después del despliegue" />
+
+  </Option>
+  <Option name="Las tres, con el `if` borrado">
+
+    Es el código de la pregunta 3: `versions/final.ts`. El replay de las tres, todavía abiertas, falla:
+
+    ```text
+    $ node replay.ts versions/final.ts
+    FAIL repair-18
+      ... Activity type of scheduled event
+      'repairDevice' does not match activity
+      type of activity command 'inspectSafety'
+    FAIL repair-19
+      ... Non-deprecated patch marker
+      encountered for change
+      safety-inspection, but there is no
+      corresponding change command!
+    FAIL repair-17
+      ... Non-deprecated patch marker ...
+    ```
+
+    En la 18 no coincide `repairDevice`: el código pide antes `inspectSafety`. En la 17 y la 19 no coincide la marca (“patch marker”): el código ya no la pide.
 
   </Option>
 </Options>
@@ -117,7 +155,7 @@ Responde antes de mirar. Esto quedó en cada historial:
 
 <h2 id="where">Importa dónde estaba, no cuándo empezó</h2>
 
-Lo decide el historial en el lugar del `if`, no la fecha de inicio. El historial de la 17 terminaba antes de esa línea, así que su código llegó a ella por primera vez. El de la 18 seguía después, sin la marca.
+Lo que decide es el historial en el lugar del `if`, no la fecha de inicio. El de la 17 terminaba antes de esa línea, así que el código llegó a ella por primera vez. El de la 18 seguía después, sin la marca.
 
 <h2 id="stages">Borrar el camino viejo lleva dos despliegues más</h2>
 
@@ -126,7 +164,7 @@ Lo decide el historial en el lugar del `if`, no la fecha de inicio. El historial
   <thead>
     <tr>
       <th scope="col">Código</th>
-      <th scope="col">Se publica cuando</th>
+      <th scope="col">Se despliega cuando</th>
     </tr>
   </thead>
   <tbody>
@@ -145,32 +183,15 @@ Lo decide el historial en el lugar del `if`, no la fecha de inicio. El historial
   </tbody>
 </Table>
 
-`deprecatePatch` no elige camino: acepta la marca de la etapa 1 y, donde llega por primera vez, guarda una marca retirada, que el código final ignora. Las etapas 2 y 3 están en <Repository path="examples/patching/versions">examples/patching/versions</Repository>.
+`deprecatePatch` no elige camino. Acepta la marca de la etapa 1 y, donde llega por primera vez, guarda una marca retirada, que el código final ignora. Las etapas 2 y 3 están en <Repository path="examples/patching/versions">examples/patching/versions</Repository>.
 
-<Note>Usa cada id en un solo `if`, y uno nuevo para cada cambio: una ejecución con la marca retirada falló el replay cuando otro cambio volvió a usar su id.</Note>
+Con las tres reparaciones todavía abiertas, el replay con el código final falló en todas: es el último caso de la práctica. Con el de la etapa 2, `versions/deprecated.ts`, falla solo en la 18, la que pasó por el `if` sin la marca.
 
-El replay de las tres, abiertas, contra el código final:
+<Note>Usá cada id en un solo `if`, y uno nuevo para cada cambio: el replay de una ejecución con la marca retirada falló cuando otro cambio volvió a usar su id.</Note>
 
-```text
-$ node replay.ts versions/final.ts
-FAIL repair-18
-  ... Activity type of scheduled event
-  'repairDevice' does not match activity
-  type of activity command 'inspectSafety'
-FAIL repair-19
-  ... Non-deprecated patch marker
-  encountered for change
-  safety-inspection, but there is no
-  corresponding change command!
-FAIL repair-17
-  ... Non-deprecated patch marker ...
-```
+<h2 id="count">Para pasar de etapa, contá</h2>
 
-Con `versions/deprecated.ts`, solo falla la 18.
-
-<h2 id="count">Para pasar de etapa, cuenta</h2>
-
-Esta consulta busca las abiertas que empezaron antes de que se detuviera el último Worker con el código anterior y no tienen esta marca:
+Este filtro busca las abiertas que no tienen la marca y empezaron antes de que se detuviera el último Worker con el código anterior:
 
 ```bash
 temporal workflow count --query "
@@ -185,55 +206,65 @@ temporal workflow count --query "
 Total: 1
 ```
 
-La consulta también cuenta las que todavía no llegaron al `if`: puede dar de más, nunca de menos. Cuando dé 0, despliega la segunda etapa. Para la tercera, cuenta las que tienen la marca y empezaron antes de que se detuviera el último Worker de la etapa 1.
+El filtro también incluye las que todavía no llegaron al `if`: el conteo puede dar de más, nunca de menos. Cuando dé 0, desplegá la segunda etapa. Para la tercera, contá las que tienen la marca y empezaron antes de que se detuviera el último Worker de la etapa 1.
 
-Las cerradas también importan si les haces Queries o Reset: con el código final, una Query a la 18, ya cerrada, falló con el mismo error.
+Las cerradas también importan si les hacés una Query o un Reset (<Lesson to="recover-from-a-bad-deploy" />). Con el código final, una Query a la 18, ya cerrada, falló con el mismo error que su replay.
 
 <h2 id="production">En producción</h2>
 
 - **No pongas un patch si no hace falta.** Los cambios seguros de la <Lesson to="replay-and-determinism" /> y lo que cambia dentro de una Activity van sin `if`: el replay no ejecuta Activities.
-- **Anota junto al `if` cuándo se retira:** una fecha, o la tarea que lo registra. Cada patch es una rama que alguien tiene que borrar.
-- **Si vuelves atrás, vuelve a una versión con el `if`.** Sin él, la 17 y la 19 fallaron el replay por su marca.
-- **Si puedes ejecutar dos versiones del Worker a la vez, empieza por Worker Versioning** (<Lesson to="worker-versioning" />), que la documentación recomienda por defecto. Las ejecuciones que cruzan un despliegue y pasan al código nuevo siguen necesitando patches.
+- **Anotá al lado del `if` cuándo se retira:** la fecha o el ticket. Cada patch es una rama que alguien tiene que borrar.
+- **Si volvés atrás, volvé a una versión con el `if`.** Sin él, el replay de la 17 y la 19 falló por la marca.
+- **Si podés ejecutar dos versiones del Worker a la vez, empezá por Worker Versioning** (<Lesson to="worker-versioning" />), que la documentación recomienda por defecto. Las ejecuciones que cruzan un despliegue y pasan al código nuevo siguen necesitando patches.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Otro cambio pone un `if (patched('express-check'))` antes de `createQuote`. Una reparación espera la aprobación desde ayer. ¿Qué camino toma?"
-  options={["El nuevo: todavía no la aprobaron.", "El de antes: ya pasó por ese `if`.", "Ninguno: se atasca al hacer replay."]}
+  ask="Hoy desplegás otro cambio: un `if (patched('express-check'))` antes de `createQuote`. Una reparación ya tiene su presupuesto y espera la aprobación desde ayer. ¿Qué camino toma cuando la aprueban?"
+  options={["El nuevo: todavía no la aprobaron.", "El viejo: ya pasó por ese `if`.", "Ninguno: se traba al hacer replay."]}
   right={2}
+  why={[
+    "Que siga sin aprobar no alcanza. Ese `if` va antes de `createQuote`, y su historial ya tiene el presupuesto: pasó por ahí ayer, sin la marca.",
+    "Su historial ya tiene el presupuesto, y ese `if` va antes: el replay pasa por ahí sin encontrar la marca, y `patched` devuelve `false`.",
+    "Se trabaría si el cambio no tuviera `patched`. Con él, si la marca no está, el código pide lo mismo que guarda el historial.",
+  ]}
 >
-  El replay pasa por ese `if` sin encontrar la marca. Importa si pasó por esa línea, no en qué espera está.
+  Importa si pasó por esa línea, no en qué espera está. En la práctica, la 17 también esperaba la aprobación y tomó el camino nuevo, porque aquel `if` venía después.
 </Question>
 
 <Question
-  ask="Publicaste `deprecatePatch` con la cuenta en 1: una reparación anterior a la primera etapa sigue esperando la aprobación. ¿Qué pasa cuando la aprueban?"
-  options={["Sigue, con la revisión de seguridad.", "Se atasca en el `if`.", "Sigue, sin la revisión de seguridad."]}
+  ask="Desplegaste la segunda etapa con el conteo en 1: una reparación sin la marca, que empezó antes de la primera etapa y todavía espera la aprobación. Ahora el código llama a `deprecatePatch` después de la aprobación y sigue solo por el camino nuevo. ¿Qué pasa cuando la aprueban?"
+  options={["Sigue, con la revisión de seguridad.", "Se traba, porque no tiene la marca.", "Sigue, sin la revisión de seguridad."]}
   right={1}
+  why={[
+    "Su historial termina en la espera, antes de `deprecatePatch`. El código llega ahí fuera del replay, guarda una marca retirada y pide `inspectSafety`.",
+    "Eso le pasaría a la 18 de la práctica, que pasó por ese lugar sin la marca. Esta todavía no llegó: su historial termina antes, en la espera.",
+    "En la segunda etapa ya no queda un camino viejo: `deprecatePatch` no elige, y el código siempre pide `inspectSafety`.",
+  ]}
 >
-  No había pasado por ese lugar: el código llega fuera del replay, guarda una marca retirada e inspecciona. La cuenta la incluía, pero no hacía falta esperarla.
+  El conteo la incluía, pero no hacía falta esperarla: puede dar de más, nunca de menos.
 </Question>
 
-<h2 id="run">Despliega con reparaciones abiertas</h2>
+<h2 id="run">Desplegá con reparaciones abiertas</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/patching">examples/patching</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/patching">examples/patching</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, inicia el Worker con el código anterior: `node worker.ts versions/before.ts`.
-3. En una tercera, ejecuta `node client.ts 17` y `node client.ts 18`. Aprueba la 18 con `temporal workflow signal --workflow-id repair-18 --name approve`. El Worker muestra `repairDevice 18`.
-4. Detén el Worker con Ctrl+C y vuelve a iniciarlo con el código nuevo: `node worker.ts`.
-5. Aprueba la 17 de la misma forma. Luego ejecuta `node client.ts 19` y aprueba la 19. El Worker muestra `inspectSafety 17` e `inspectSafety 19`.
-6. Ejecuta `temporal workflow list --query "TemporalChangeVersion != 'safety-inspection'"`. Solo aparece `repair-18`.
-7. Ejecuta `node replay.ts versions/deprecated.ts`. Entre las líneas del SDK, solo `repair-18` muestra `FAIL`. Con `versions/final.ts`, fallan las tres.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, iniciá el Worker con el código anterior: `node worker.ts versions/before.ts`.
+3. En una tercera, ejecutá `node client.ts 17` y `node client.ts 18`. Aprobá la 18 con `temporal workflow signal --workflow-id repair-18 --name approve`. El Worker muestra `repairDevice 18`.
+4. Detené el Worker con Ctrl+C y volvé a iniciarlo con el código nuevo: `node worker.ts`.
+5. Aprobá la 17 de la misma forma. Después ejecutá `node client.ts 19` y aprobá la 19. El Worker muestra `inspectSafety 17` e `inspectSafety 19`.
+6. Ejecutá `temporal workflow list --query "TemporalChangeVersion != 'safety-inspection'"`. Solo aparece `repair-18`.
+7. Ejecutá `node replay.ts versions/deprecated.ts`. Entre las líneas del SDK, solo `repair-18` muestra `FAIL`. Con `versions/final.ts`, fallan las tres.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. Con `patched`, los dos caminos viven en el mismo código. Cada ejecución toma uno, y su historial recuerda cuál.
-2. Decide dónde estaba la ejecución, no cuándo empezó: una abierta que no había llegado al `if` toma el camino nuevo.
-3. El camino viejo se borra en dos despliegues más, cuando una cuenta dice que nadie lo necesita.
+2. Lo que decide es dónde estaba la ejecución, no cuándo empezó: una abierta que no había llegado al `if` toma el camino nuevo.
+3. El camino viejo se borra en dos despliegues más, cuando un conteo dice que nadie lo necesita.
 
 </Stage>

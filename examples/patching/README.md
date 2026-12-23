@@ -1,8 +1,8 @@
-# Patching
+# Patching: dos caminos en un código
 
-El proyecto de la lección 4.3 de [Perdura](../../README.md): un paso nuevo, la revisión de seguridad, publicado con `patched` mientras hay reparaciones abiertas.
+El proyecto de la lección 4.3 de [Perdura](../../README.md): un paso nuevo, la revisión de seguridad, desplegado con `patched` mientras hay reparaciones abiertas.
 
-Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instala las dependencias con `npm install` y ejecuta cada comando en su propia terminal:
+Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instalá las dependencias con `npm install` y ejecutá cada comando en su propia terminal:
 
 ```bash
 temporal server start-dev
