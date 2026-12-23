@@ -78,7 +78,7 @@ export const es = {
               "Código: la línea 2, la espera, se lee del historial.",
               "Historial: se lee el Event 12.",
             ],
-            why: "La espera ya terminó: no empieza otra.",
+            why: "No empieza otra espera. Volver a correr el código leyendo lo guardado se llama replay.",
           },
           {
             did: "El código llegó a remindCustomer.",
@@ -613,7 +613,7 @@ export const es = {
             "Código: la línea 2, la espera, se lee del historial.",
             "Historial: se lee el Event 12.",
           ],
-          why: "La espera ya terminó: no empieza otra.",
+          why: "No empieza otra espera. Esto es un replay: el código corre de nuevo y lee lo guardado.",
         },
         {
           did: "El código llegó a remindCustomer.",
@@ -669,8 +669,8 @@ export const es = {
         {
           did: "Arrancó el Worker B.",
           changed: [
-            "Worker: B ejecuta createQuote, intento 2.",
-            "Código: corre la Activity sola; el Workflow, todavía no.",
+            "Worker: B ejecuta createQuote, intento 2, con los datos del Event 5.",
+            "Código: la línea 1 espera ese resultado; el Workflow todavía no corre.",
             "Historial: igual.",
           ],
           why: "Del intento 1 no quedó ningún resultado: no hay nada para leer.",
@@ -690,7 +690,7 @@ export const es = {
             "Historial: se lee el Event 7.",
             "Memoria: quote = 'quote-17'.",
           ],
-          why: "Hasta ahora B solo había ejecutado la Activity.",
+          why: "Esto es un replay: el código corre de nuevo y lee lo guardado.",
         },
         {
           did: "El código llegó a la espera.",
@@ -772,8 +772,8 @@ export const es = {
         {
           did: "Arrancó el Worker B.",
           changed: [
-            "Worker: B ejecuta remindCustomer, intento 2.",
-            "Código: corre la Activity sola; el Workflow, todavía no.",
+            "Worker: B ejecuta remindCustomer, intento 2, con los datos del Event 16.",
+            "Código: la línea 3 espera ese resultado; el Workflow todavía no corre.",
             "Historial: igual.",
           ],
           why: "Del intento 1 no quedó ningún resultado: no hay nada para leer.",
@@ -793,7 +793,7 @@ export const es = {
             "Historial: se lee el Event 7.",
             "Memoria: quote = 'quote-17', otra vez.",
           ],
-          why: "Hasta ahora B solo había ejecutado la Activity. createQuote no se repite.",
+          why: "Esto es un replay: el código corre de nuevo y lee lo guardado. createQuote no se repite.",
         },
         {
           did: "El código llegó a la espera.",

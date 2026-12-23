@@ -204,7 +204,7 @@ export function Simulator<Choice extends string, F extends Frame>({
 }) {
   const choices = Object.keys(scenario.histories) as Choice[];
   const [{ choice, step }, go] = usePosition(scenario);
-  const [predicted, setPredicted] = useState<Answer>();
+  const [said, say] = useState<Answer>();
   const id = useId();
   const rail = useId();
 
@@ -219,13 +219,17 @@ export function Simulator<Choice extends string, F extends Frame>({
   // The step went on to another history.
   const other = before && historyAt(before).file !== file;
   const last = frames.length - 1;
-  const asks = frame.asks && !predicted;
   // Until the script runs, as without JavaScript, no button would answer.
   // Stryker disable next-line ArrowFunction: for the server, undefined says no as false does.
   const live = useSyncExternalStore(unchanging, () => true, () => false);
   const name = scenario.param ?? "home";
+  const runs = useRuns();
+  // What the reader predicted in this run. The home page forgets it, with the step.
+  const { answers } = t.predictions[choice];
+  const predicted = said ?? (scenario.param ? answers[Number(runs[`${name}?`]?.[choice])] : undefined);
+  const asks = frame.asks && !predicted;
   // The last step seen of each run. A link to a step has seen the ones before it.
-  const kept = useRuns()[name];
+  const kept = runs[name];
   const reached = (other: Choice) => {
     const at = Number(kept?.[other]);
     return Math.max(at in scenario.simulate(other) ? at : 0, other === choice ? step : 0);
@@ -358,7 +362,8 @@ export function Simulator<Choice extends string, F extends Frame>({
   }, [choice, step, predicted]);
 
   const choose = (other: Choice) => {
-    setPredicted(undefined);
+    say(undefined);
+    keep(`${name}?`, other, -1);
     setMoving(false);
     go({ choice: other, step: 0 });
   };
@@ -389,7 +394,8 @@ export function Simulator<Choice extends string, F extends Frame>({
   };
   const predict = (answer: Answer) => {
     pressed.current = "on";
-    setPredicted(answer);
+    say(answer);
+    keep(`${name}?`, choice, answers.indexOf(answer));
   };
   const status = (at: F) =>
     together(fill(t.status[at.kind], { worker: String(at.worker), file: historyAt(at).file }));

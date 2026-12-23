@@ -76,7 +76,7 @@ export const en: Dictionary = {
               "Code: line 2, the wait, is read from the history.",
               "History: Event 12 is being read.",
             ],
-            why: "The wait is already over: no new one starts.",
+            why: "No new wait starts. Running the code again, reading what was saved, is called replay.",
           },
           {
             did: "The code reached remindCustomer.",
@@ -576,7 +576,7 @@ export const en: Dictionary = {
             "Code: line 2, the wait, is read from the history.",
             "History: Event 12 is being read.",
           ],
-          why: "The wait is already over: no new one starts.",
+          why: "No new wait starts. This is a replay: the code runs again and reads what was saved.",
         },
         {
           did: "The code reached remindCustomer.",
@@ -632,8 +632,8 @@ export const en: Dictionary = {
         {
           did: "Worker B started.",
           changed: [
-            "Worker: B runs createQuote, attempt 2.",
-            "Code: the Activity runs alone; the Workflow is not running yet.",
+            "Worker: B runs createQuote, attempt 2, with the data from Event 5.",
+            "Code: line 1 waits for that result; the Workflow is not running yet.",
             "History: no change.",
           ],
           why: "Attempt 1 left no result: there is nothing to read.",
@@ -653,7 +653,7 @@ export const en: Dictionary = {
             "History: Event 7 is being read.",
             "Memory: quote = 'quote-17'.",
           ],
-          why: "Until now, B had only run the Activity.",
+          why: "This is a replay: the code runs again and reads what was saved.",
         },
         {
           did: "The code reached the wait.",
@@ -735,8 +735,8 @@ export const en: Dictionary = {
         {
           did: "Worker B started.",
           changed: [
-            "Worker: B runs remindCustomer, attempt 2.",
-            "Code: the Activity runs alone; the Workflow is not running yet.",
+            "Worker: B runs remindCustomer, attempt 2, with the data from Event 16.",
+            "Code: line 3 waits for that result; the Workflow is not running yet.",
             "History: no change.",
           ],
           why: "Attempt 1 left no result: there is nothing to read.",
@@ -753,7 +753,7 @@ export const en: Dictionary = {
             "History: Event 7 is being read.",
             "Memory: quote = 'quote-17', again.",
           ],
-          why: "Until now, B had only run the Activity. createQuote does not repeat.",
+          why: "This is a replay: the code runs again and reads what was saved. createQuote does not repeat.",
         },
         {
           did: "The code reached the wait.",

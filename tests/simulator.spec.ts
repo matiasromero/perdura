@@ -527,6 +527,25 @@ test("the tab keeps how far each run got", async ({ page }) => {
   await expect(seen).toHaveCount(5);
 });
 
+test("the tab keeps what was predicted in a run, until it starts again", async ({ page }) => {
+  await page.goto(at("quote", crashedAt.quote));
+  await button(page, "createQuote").click();
+  await page.reload();
+  const { say } = s.predictions.quote.answers[1];
+  await expect(simulator(page).getByText(`Predijiste: “${say}”.`).filter({ visible: true })).toHaveCount(1);
+  await expect(question(page)).toHaveCount(0);
+  // The other language knows it too, up to the step that settles it.
+  await page.goto(at("quote", 5).replace("/es/", "/en/"));
+  const { verdict } = en.simulator.predictions.quote.answers[1];
+  await expect(simulator(page).getByText(verdict).filter({ visible: true })).toHaveCount(1);
+
+  await page.goto(practice);
+  for (const name of ["Durante remindCustomer", "Durante createQuote"])
+    await moments(page).getByRole("radio", { name }).check();
+  await page.goto(at("quote", crashedAt.quote));
+  await expect(question(page)).toBeVisible();
+});
+
 test("what the tab kept can be broken, or out of reach", async ({ page }) => {
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));

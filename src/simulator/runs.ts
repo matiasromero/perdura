@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 
 // How far the reader got in every run: its last step seen, by simulator and
-// choice. The tab keeps it, so the page can be loaded again, or left for the
-// explanation, and nothing is lost.
+// choice. And, by the simulator's name with a question mark, the place of the
+// answer to its question. The tab keeps them, so the page can be loaded again, in
+// either language, or left for the explanation, and nothing is lost.
 const key = "perdura.runs";
 
 type Runs = Record<string, Record<string, number>>;
@@ -29,9 +30,9 @@ export const unchanging = () => () => {};
 // change, because the step that is kept is already on the screen.
 export const useRuns = () => useSyncExternalStore(unchanging, getSnapshot, () => none);
 
-export function keep(simulator: string, choice: string, step: number) {
+export function keep(simulator: string, choice: string, place: number) {
   const before = getSnapshot();
-  runs = { ...before, [simulator]: { ...before[simulator], [choice]: step } };
+  runs = { ...before, [simulator]: { ...before[simulator], [choice]: place } };
   try {
     sessionStorage.setItem(key, JSON.stringify(runs));
   } catch {}

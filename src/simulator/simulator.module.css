@@ -1861,6 +1861,20 @@
     background: var(--page);
   }
 
+  /* The home page asks at once. Its question waits below the story, as tall as
+     this, until all of it is over the buttons. They end in the same place. */
+  .simulator[data-scenario="home"] {
+    --told: 9.5rem;
+  }
+
+  .simulator[data-scenario="home"] .controls {
+    margin-top: var(--told);
+  }
+
+  .simulator[data-scenario="home"] .saved {
+    margin-bottom: calc(-1 * var(--told));
+  }
+
   .controls :is(.action, .position) {
     display: contents;
   }
