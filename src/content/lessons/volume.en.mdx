@@ -1,16 +1,16 @@
 <Stage name="idea">
 
-<h2 id="recall">Norte loads 5,000 devices and everyone else waits</h2>
+<h2 id="recall">Norte loads 5,000 tablets and everyone else waits</h2>
 
-A manufacturer recalls a tablet model, and the Norte branch loads its 5,000 devices. Each repair orders its part with `orderPart`, and the supplier handles 5 orders at a time, 2 s each (<Lesson to="bottlenecks" />): 5,000 orders take 33 minutes.
+A manufacturer recalls a tablet model, and the Norte branch loads 5,000. Each repair orders its part with `orderPart`, and the supplier handles 5 orders at a time, 2 s each (<Lesson to="bottlenecks" />): 5,000 orders take 33 minutes.
 
 A minute later, the other 199 branches load three repairs each into the same Task Queue:
 
 <Timeline title="The `repairs` queue after Norte's load" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
-  <Track name="Norte, 5,000 devices">
+  <Track name="Norte, 5,000 tablets">
     <Span from={0} to={33.3}>5 orders at a time</Span>
   </Track>
-  <Track name="199 other branches: 597 devices">
+  <Track name="199 other branches: 597 tablets">
     <Span from={1} to={33.3} as="wait">wait behind Norte</Span>
     <Span from={33.3} to={37.3}>their orders</Span>
   </Track>
@@ -20,10 +20,10 @@ More Workers do not fix it: the supplier rejects whatever goes past 5, and each 
 
 <h2 id="decide">Someone waits: decide who</h2>
 
-When there is more work than capacity, someone waits. **If you do not decide, whoever arrived later waits**, even with three devices against five thousand. Three controls decide it:
+When there is more work than capacity, someone waits. **If you do not decide, whoever arrived later waits**, even with three tablets against five thousand. Three controls decide it:
 
 - **A limit protects the supplier:** it holds back what reaches it, per second or at once.
-- **Fairness protects each branch or customer:** the queue takes turns between keys.
+- **Fairness protects each branch or customer:** each one carries its own fairness key, and the queue alternates between the keys.
 - **Priority protects what is urgent:** a more urgent task leaves first, even if it arrives last.
 
 </Stage>
@@ -36,30 +36,47 @@ Norte loads 60 repairs and, one second later, Sur and Centro load 3 each. A Work
 
 <ExampleCode file="volume/client.ts" only="startRepair" />
 
-With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 and 13.7 s. Predict the other cases.
+With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 and 13.7 s. A branch finishes when the last of its repairs does. Predict what happens with each control.
 
 <Question
-  ask="1. With the branch as `fairnessKey`, when does Sur finish?"
-  options={["Around 3 s: Sur joins the rotation on arrival.", "Around 13 s: Norte's 60 were already queued.", "Around 7 s: Norte gives up half its turns."]}
+  ask="1. With Fairness and the branch as `fairnessKey`, the queue alternates between the keys that have tasks. When does Sur finish?"
+  options={["Around 3 s: Sur joins the round on arrival.", "Around 7 s: Norte gives up half the queue.", "Around 13 s: Norte's 60 were already queued."]}
   right={1}
->
-  The queue alternated between keys: Sur, Centro, Norte, Sur… All six left within the next eight turns.
-</Question>
+  why={[
+    "The queue alternated between the keys: Sur, Centro, Norte, Sur… The six from Sur and Centro left within the next eight tasks, and Sur finished at 2.7 s.",
+    "Fairness does not split in halves: it alternates between the three keys, one task from each. Sur's three left right away, and it finished at 2.7 s.",
+    "That is what happens with no controls: whatever arrived first leaves first. With Fairness, Norte's 60 do not all go ahead: the queue alternates between the three keys, and Sur finished at 2.7 s.",
+  ]}
+/>
 
 <Question
-  ask="2. Without Fairness, `sur-1` arrives with `priorityKey: 1`, the most urgent. When does Sur finish?"
-  options={["Around 1.5 s: all three go first.", "Around 13 s: only `sur-1` goes first.", "Around 3 s: Priority takes turns too."]}
+  ask="2. Without Fairness, `sur-1` arrives with `priorityKey: 1`, the most urgent, and all the others have 3. When does Sur finish?"
+  options={["Around 1.5 s: all three go first.", "Around 3 s: Priority alternates too.", "Around 13 s: only `sur-1` goes first."]}
+  right={3}
+  why={[
+    "Priority belongs to each execution, not to the branch. `sur-1` finished at 1.5 s, but `sur-2` and `sur-3` have 3, like Norte's, and arrived later.",
+    "Priority does not alternate: the most urgent leaves first and, at the same priority, whatever arrived first. `sur-2` and `sur-3` have 3, like Norte's, and waited behind them.",
+    "Priority belongs to each execution. `sur-1` left as soon as the slot was free and finished at 1.5 s; `sur-2` and `sur-3` waited behind Norte.",
+  ]}
+/>
+
+<Question
+  ask="3. Without Fairness or Priority, you put a limit of 2 tasks per second on the queue. Does it change who waits?"
+  options={["Yes: Norte goes slower, and Sur and Centro get in earlier.", "No: the order is the same, and all three finish later.", "No: with a single slot, the limit makes no difference."]}
   right={2}
->
-  Priority belongs to each execution. `sur-1` left as soon as the slot was free; `sur-2` and `sur-3` waited behind Norte.
-</Question>
+  why={[
+    "The limit does not look at whose task it is: it slows the whole queue. Norte's are still ahead, and Sur finished at 30.7 s, not at 13.",
+    "The limit slows the whole queue and does not change the order: Norte finished at 29.2 s, Sur at 30.7 and Centro at 32.2.",
+    "One at a time is not one per second: at 0.2 s each, almost 5 per second go through that slot. With the limit of 2, Centro finished at 32.2 s.",
+  ]}
+/>
 
-Before you open "2 per second", decide whether a limit changes who waits.
+Answer first. Then open each case and check.
 
-<Options ask="Which control do you use?">
+<Options ask="Which control do you load the 66 repairs with?">
   <Option name="None">
 
-    Sur and Centro wait.
+    Sur and Centro wait behind Norte. Sur finishes at 13 s.
 
     <Timeline title="No controls" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -78,7 +95,7 @@ Before you open "2 per second", decide whether a limit changes who waits.
   </Option>
   <Option name="Fairness">
 
-    The three take turns.
+    The queue alternates between the three. Sur finishes at 2.7 s.
 
     <Timeline title="With the branch as the key" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -95,7 +112,7 @@ Before you open "2 per second", decide whether a limit changes who waits.
   </Option>
   <Option name="Priority">
 
-    Only `sur-1` jumps ahead.
+    Only `sur-1` jumps ahead. Sur finishes at 13 s.
 
     <Timeline title="With `sur-1` at priority 1" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -115,9 +132,9 @@ Before you open "2 per second", decide whether a limit changes who waits.
     </Timeline>
 
   </Option>
-  <Option name="2 per second">
+  <Option name="Limit of 2 per second">
 
-    The same order, only slower.
+    The same order, only slower. Sur finishes at 30.7 s.
 
     <Timeline title="With a limit of 2 tasks per second" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -160,7 +177,7 @@ Before you open "2 per second", decide whether a limit changes who waits.
     <tr>
       <th scope="row">Fairness</th>
       <td>Each customer</td>
-      <td>The big key, by turns</td>
+      <td>The key with the most tasks, which lets the others in</td>
     </tr>
     <tr>
       <th scope="row">Per-second limit, on a queue of its own</th>
@@ -175,24 +192,31 @@ Before you open "2 per second", decide whether a limit changes who waits.
   </tbody>
 </Table>
 
-**Priority** goes from 1 to 5: 1 leaves first, and a task without `priorityKey` gets 3. It is strict: with a steady flow of urgent work, the rest may never leave. **Fairness** gives each key turns according to its `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On a self-hosted server you turn Fairness on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Cloud you turn it on and pay for it separately. `orderPart` inherits the priority and the key of its Workflow.
+- **Priority** goes from 1 to 5: 1 leaves first, and a task without `priorityKey` gets 3. It is strict: with a steady flow of urgent work, the rest may never leave.
+- **Fairness** alternates between the keys according to their weight, `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On self-hosted you turn it on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Temporal Cloud you turn it on and pay for it separately.
+
+`orderPart` inherits the priority and the key of its Workflow.
 
 <h2 id="rate">Per second is not at once</h2>
 
-A per-second limit counts the tasks that **start**, not the ones still running. With 2 per second and 3-second orders, a Worker with 10 slots almost always had 6 or 7 running. The service applies it to the whole queue: with two Workers of 5 slots, it stayed at 2 per second. It is an average: leave headroom. At the start 7 went through at once, partly because `orderPart` shares the queue with its Workflow and reaches the Worker by *eager dispatch*, without going through the limit.
+A per-second limit counts the tasks that **start**, not the ones still running. With 2 per second and 3-second orders, a Worker with 10 slots almost always had 6 or 7 running. The service applies it to the whole queue: with two Workers of 5 slots, it stayed at 2 per second.
 
-The service does not limit how many tasks of a queue run at once. If the supplier accepts 5, give `orderPart` a queue of its own whose Workers add up to 5 slots (<Lesson to="bottlenecks" />), and, with the branch as the key, Norte stops blocking the rest.
+It is an average, so leave headroom: at the start, 7 went through at once. Part of that was *eager dispatch*. Since `orderPart` shares the queue with its Workflow, the Worker that runs that Workflow can get it directly, without going through the queue or the limit.
+
+The service does not limit how many tasks of a queue run at once. If the supplier accepts 5, put `orderPart` on a queue of its own whose Workers add up to 5 slots (<Lesson to="bottlenecks" />). With the branch as the fairness key, Norte also stops blocking the rest.
 
 <h2 id="waiting">They only decide when there is a wait</h2>
 
-With 100 slots, nothing waited: with any control, the 66 finished at 1.4 s. By default, the service splits each queue into 4 internal lines, its partitions: each task lands in one at random, and Priority and Fairness hold within each one. The example uses only one. With 4 and Fairness, Sur and Centro finished between 2.3 and 10.5 s; with thousands of tasks, the partitions even out.
+With 100 slots, nothing waited: with any control, the 66 finished at 1.4 s.
+
+By default, the service splits each queue into 4 internal lines, its partitions. Each task lands in one at random, and Priority and Fairness hold within each one. The example uses only one. With 4 and Fairness, Sur and Centro finished between 2.3 and 10.5 s; with thousands of tasks, the partitions even out.
 
 <h2 id="production">In production</h2>
 
-- **Choose the key by who must not wait for whom.**
+- **Choose the fairness key by who must not wait for whom.**
 - **Measure the wait of each key, not the average.**
 - **Keep priority 1 for what is truly urgent:** if everything is urgent, nothing jumps ahead.
-- **Do not start 5,000 at once.** Each start counts toward the Namespace limit, which in Cloud starts at 500 Actions per second and rises with your usage. Work through the list with a window of N in progress or in pages with Continue-As-New (<Lesson to="continue-as-new" />).
+- **Do not start 5,000 at once.** Each start counts toward the Namespace limit, which in Temporal Cloud starts at 500 Actions per second and rises with your usage. Work through the list with at most N in progress, or in pages with Continue-As-New (<Lesson to="continue-as-new" />).
 
 </Stage>
 
@@ -201,22 +225,30 @@ With 100 slots, nothing waited: with any control, the 66 finished at 1.4 s. By d
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="The payments API accepts 10 charges at a time, and each one takes 4 s. Its Workers have 100 slots and you put a limit of 5 per second on its queue. Does that protect it?"
+  ask="The payments API accepts 10 charges at a time, and each one takes 4 s. Your Workers add up to 100 slots, and you put a limit of 5 per second on their queue. Is the API protected?"
   options={["Yes: it never gets more than 5.", "No: it gets about 20 at once.", "No: it gets 100, one per slot."]}
   right={2}
+  why={[
+    "5 is how many start in each second, not how many run at once. Each charge takes 4 s, so four seconds' worth run together: about 20.",
+    "5 start per second and each one runs for 4 s: that is about 20 at once, twice what it accepts.",
+    "The slots are the most your Workers can run. At 5 per second and 4 s each, the charges in progress take up about 20.",
+  ]}
 >
-  5 starts per second, 4 s each, is about 20 running.
+  For 10 at a time, use a queue of its own with 10 slots in total.
 </Question>
 
 <Question
   ask="A retail chain, a customer of the workshop, loads 2,000 repairs at once. The other customers must not wait for it, but the chain must keep moving. What do you use?"
-  options={["Fairness, with the customer as the key.", "Priority 1 for the other customers.", "A per-second limit on the queue."]}
-  right={1}
->
-  Fairness gives a turn to each customer with tasks, and the chain is one more. With Priority, the chain would stop while a single repair of another customer is left.
-</Question>
+  options={["A per-second limit on the queue.", "Priority 1 for the other customers.", "Fairness, with the customer as the key."]}
+  right={3}
+  why={[
+    "The limit slows everyone and does not change the order: the other customers are still behind the 2,000, and even slower.",
+    "The other customers would not wait for it, but the chain would stop while a single repair of another customer is left.",
+    "The queue alternates between the customers with tasks, and the chain is just one of them: it keeps moving, and nobody waits for its 2,000.",
+  ]}
+/>
 
-<h2 id="run">Try it on your machine</h2>
+<h2 id="run">Load the 66 repairs with each control</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/volume">examples/volume</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>. This server turns Fairness on and uses one partition per queue:
 
@@ -235,7 +267,7 @@ temporal server start-dev \
 3. In a third one, run `node client.ts`: Norte finishes first, around 12 s.
 4. Run `node client.ts fairness`: Sur and Centro finish around 3 s.
 5. Run `node client.ts priority`: it prints `urgent sur-1 ran after 6 others` (or 7).
-6. Set the limit with the command below and repeat step 3: around 30 s. You remove it with `default` instead of `2`.
+6. Set the limit with the command below and repeat step 3: it takes around 30 s. You remove it with `default` instead of `2`.
 
 ```bash
 temporal task-queue config set \
@@ -247,7 +279,7 @@ temporal task-queue config set \
 <h2 id="takeaway">Takeaways</h2>
 
 1. When there is more work than capacity, someone waits: with no controls, whoever arrived later.
-2. Fairness takes turns between customers, Priority moves what is urgent ahead, and a limit protects the supplier.
+2. Fairness alternates between customers, Priority moves what is urgent ahead, and a limit protects the supplier.
 3. A per-second limit counts starts, not running tasks. For N at a time, use a queue of its own with N slots in total.
 
 </Stage>

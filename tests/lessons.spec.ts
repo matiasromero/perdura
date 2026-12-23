@@ -1563,7 +1563,7 @@ test("a calculation breaks only before a ×: no line starts with = or ends in a 
     },
     {
       path: "/es/learn/architecture-review/explanation/",
-      text: "Un panel",
+      text: "Un dashboard",
       calculations: [
         `1.000 ×${nbsp}10${nbsp}=${nbsp}10.000 abiertas`,
         `10.000 ×${nbsp}24 ×${nbsp}30${nbsp}=${nbsp}7.200.000 Actions`,
@@ -1786,9 +1786,9 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
 
   // A placeholder made of placeholders, before each hyphen that joins two.
   await page.goto("/es/learn/namespaces-and-task-queues/explanation/");
-  expect(await linesOf(code("<caso>-<dominio>-<entorno>"))).toEqual([
+  expect(await linesOf(code("<caso>-<dominio>-<ambiente>"))).toEqual([
     "<caso>-<dominio>",
-    "-<entorno>",
+    "-<ambiente>",
   ]);
   await page.goto("/en/learn/namespaces-and-task-queues/explanation/");
   expect(await linesOf(code("<use-case>-<domain>-<environment>"))).toEqual([
