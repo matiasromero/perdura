@@ -423,13 +423,25 @@ test("a press brings back to view the story, when it or the news of the history 
   await expect(story(page)).toBeInViewport({ ratio: 1 });
   expect(await top()).toBeLessThan(30);
 
+  // Both are on the screen, but the buttons, fixed there, cover the news.
+  const news = page.locator("caption span");
+  await news.evaluate((element) =>
+    scrollBy({ top: element.getBoundingClientRect().bottom - innerHeight + 8, behavior: "instant" }),
+  );
+  await expect(story(page)).toBeInViewport({ ratio: 1 });
+  await expect(news).toBeInViewport({ ratio: 1 });
+  expect(await top()).toBeGreaterThan(30);
+  await page.getByRole("button", { name: "Matar el Worker A" }).click();
+  expect(await top()).toBeLessThan(30);
+
   // With the story in view and the title of the history below the screen.
   await page.setViewportSize({ width: 1280, height: 800 });
+  await go(page, "crash", "wait", 2);
   await story(page).evaluate((element) =>
     scrollBy({ top: element.getBoundingClientRect().top - 450, behavior: "instant" }),
   );
   await expect(story(page)).toBeInViewport({ ratio: 1 });
-  await expect(page.locator("caption span")).not.toBeInViewport();
+  await expect(news).not.toBeInViewport();
   await page.getByRole("button", { name: "Matar el Worker A" }).click();
   expect(await top()).toBeLessThan(30);
 });

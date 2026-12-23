@@ -471,11 +471,12 @@ export function Simulator<Choice extends string, F extends Frame>({
     // From the start on, the story, the code and the history are read together.
     // After that the page stays where the reader left it, unless a part of what
     // the step did, from the story to the title of the history, is out of sight.
-    const { top } = controls.current!.getBoundingClientRect();
-    const end = getComputedStyle(controls.current!).position === "sticky" ? top : innerHeight;
-    const inView = [story.current, news.current].every((element) => {
-      const box = element?.getBoundingClientRect();
-      return !box || (box.top >= 0 && box.bottom <= end);
+    const panel = controls.current!;
+    const covered = getComputedStyle(panel).position === "sticky";
+    const end = covered ? panel.getBoundingClientRect().top : innerHeight;
+    const inView = [story, news].every((part) => {
+      const { top, bottom } = part.current!.getBoundingClientRect();
+      return top >= 0 && bottom <= end;
     });
     if (pressed.current === "start" || (pressed.current === "on" && !inView)) {
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
