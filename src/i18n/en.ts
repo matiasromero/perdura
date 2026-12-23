@@ -1700,7 +1700,7 @@ export const en: Dictionary = {
           did: "The code reached the wait.",
           changed: [
             "Code: it asks for the wait.",
-            "History: Event 11 matches. Event 12, the approval, is being read.",
+            "History: Event 11 matches. Event 12 is being read: the approval.",
           ],
           why: "repair-18 was approved: the code goes on after the wait.",
         },
@@ -1772,7 +1772,7 @@ export const en: Dictionary = {
           did: "The code reached the wait.",
           changed: [
             "Code: it asks for the wait.",
-            "History: Event 11 matches. Event 12, the approval, is being read.",
+            "History: Event 11 matches. Event 12 is being read: the approval.",
           ],
           why: "repair-18 was approved: the code goes on after the wait.",
         },
