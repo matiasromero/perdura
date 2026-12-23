@@ -62,11 +62,11 @@ Three facts for the review:
 
 <Question
   ask="1. Piece A follows a pattern from the catalog. Norte, the largest branch, receives 20 repairs a day, and each one adds 10 Events to the history. What happens to `branch-norte`?"
-  options={["It lasts for years: 10 Events per repair is little.", "It goes on, slower and slower.", "The service terminates it within a year."]}
+  options={["It lasts for years: 10 Events per repair is not much.", "It goes on, slower and slower.", "The service terminates it within a year."]}
   right={3}
   why={[
     "20 repairs of 10 Events are 200 a day. At that rate, the history reaches the limit of 51,200 in about 256 days, not in years.",
-    "Each replay does get longer, but the execution does not go on. At 200 Events a day it passes 51,200 in about 256 days, and there the service terminates it.",
+    "Each replay does get longer, but the execution does not go on. At 200 Events a day it passes 51,200 in about 256 days, and at that point the service terminates it.",
     "200 Events a day reach 51,200 in about 256 days. In one run with the limit lowered to 300, the service terminated the execution.",
   ]}
 >
@@ -224,10 +224,10 @@ Ask each piece the eight questions: What happens if it fails halfway? Can it hap
 
 <Question
   ask="In the proposal for the warranties, which piece fails on the first day, with no error at all?"
-  options={["H, the warranty as a child.", "I, the wait of a year.", "J, the key of the message.", "K, the two Workers."]}
+  options={["H, the warranty as a child.", "I, the one-year wait.", "J, the message's key.", "K, the two Workers."]}
   right={1}
   why={[
-    "When `repairWorkflow` ends, the service terminates its children: that is what `TERMINATE` asks for. The warranty is cut the day it starts, and nobody finds out.",
+    "When `repairWorkflow` ends, the service terminates its children: that is what `TERMINATE` asks for. The warranty is cut short the day it starts, and nobody finds out.",
     "The wait is a Timer, and the service counts the time. It takes up no Worker, and is not lost if one goes down.",
     "J fails only a year from now, and only if the message is retried: each attempt creates another key, and the customer can get it twice.",
     "K is fine: if one Worker goes down, the other goes on. And if both do, someone finds out from the alert.",

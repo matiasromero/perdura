@@ -229,7 +229,7 @@ By default, the service splits each queue into 4 internal lines, its partitions.
   options={["Yes: it never gets more than 5.", "No: it gets about 20 at once.", "No: it gets 100, one per slot."]}
   right={2}
   why={[
-    "5 is how many start in each second, not how many run at once. Each charge takes 4 s, so those of four seconds pile up: about 20.",
+    "5 is how many start in each second, not how many run at once. Each charge takes 4 s, so four seconds' worth run together: about 20.",
     "5 start per second and each one runs for 4 s: that is about 20 at once, twice what it accepts.",
     "The slots are the most your Workers can run. At 5 per second and 4 s each, the charges in progress take up about 20.",
   ]}
@@ -244,7 +244,7 @@ By default, the service splits each queue into 4 internal lines, its partitions.
   why={[
     "The limit slows everyone and does not change the order: the other customers are still behind the 2,000, and even slower.",
     "The other customers would not wait for it, but the chain would stop while a single repair of another customer is left.",
-    "The queue alternates between the customers with tasks, and the chain is one more: it moves on, and nobody waits for its 2,000.",
+    "The queue alternates between the customers with tasks, and the chain is just one of them: it keeps moving, and nobody waits for its 2,000.",
   ]}
 />
 

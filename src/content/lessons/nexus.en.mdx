@@ -69,8 +69,8 @@ Nexus retries a call until its deadline, 1 day here, in case the problem fixes i
   right={3}
   why={[
     "The Endpoint only says which Namespace and queue the call goes to. The handler looks the operation up by its name, and `reservePart` is no longer there.",
-    "A retry helps when something can come back, like a Worker that is down. A name that is gone would always give the same: the handler answers `NOT_FOUND`, which is not retried.",
-    "The handler answers `NOT_FOUND`. Asking again would give the same, so Nexus does not retry it, and the error reaches Repairs at once.",
+    "A retry helps when something can come back, like a Worker that is down. A name that is gone would fail the same way every time: the handler answers `NOT_FOUND`, which is not retried.",
+    "The handler answers `NOT_FOUND`. Asking again would get the same answer, so Nexus does not retry it, and the error reaches Repairs at once.",
   ]}
 >
   The contract is the interface. Changing it breaks the caller, but in plain sight, not in silence like the child in question 1.
@@ -167,7 +167,7 @@ It also works inside a single Namespace: in one run, an Endpoint pointing at `wo
   why={[
     "Nexus needs an Endpoint, not two Namespaces. An Endpoint can lead to the caller's own Namespace.",
     "The contract protects Repairs even when they share `workshop-prd`: Billing can change what is behind it without touching anyone else's code.",
-    "A child works there too, but it ties Repairs to the name, the arguments and the queue of a Billing Workflow. That is how it stopped that Monday.",
+    "A child works there too, but it ties Repairs to the name, the arguments and the queue of a Billing Workflow. That is how repairs stopped moving that Monday.",
   ]}
 />
 
