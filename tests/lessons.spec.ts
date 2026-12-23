@@ -1277,7 +1277,7 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
 
   await page.goto("/es/learn/cloud-or-self-hosted/practice/");
   expect(await main.locator("legend", { hasText: "El disco" }).textContent()).toBe(
-    `3. El disco de la base del servicio llega al 95${nbsp}%.`,
+    `3. El disco de la base del servicio llega al 95${nbsp}%. ¿A quién despierta?`,
   );
 
   await page.goto("/es/learn/production-workers/explanation/");
