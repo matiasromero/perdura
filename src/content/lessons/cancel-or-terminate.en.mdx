@@ -106,7 +106,7 @@ Answer first. Then open each case and check. These are runs recorded on a real s
   right={3}
   why={[
     "Releasing the part is the job of your `catch`, and your code is exactly what cannot run.",
-    "That happens when the code has no `catch` but runs well. The code of repair 18 fails every time: the request reaches no `await`, and nobody closes the execution.",
+    "That happens when the code has no `catch` but runs fine. The code of repair 18 fails every time: the request reaches no `await`, and nobody closes the execution.",
     "Handling the request means running the code that fails. Meanwhile, the service keeps it saved.",
   ]}
 >
@@ -192,7 +192,7 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
   right={2}
   why={[
     "The request only stays in the history. Your code decides the final status, and this one returned a value: it closed as Completed.",
-    "Your code decides the final status. This one returned a value, and for the service the function finished well.",
+    "Your code decides the final status. This one returned a value, so the service sees a function that finished normally.",
     "The result is there, but the filter looks at the final status. A function that returns a value closes as Completed.",
   ]}
 >

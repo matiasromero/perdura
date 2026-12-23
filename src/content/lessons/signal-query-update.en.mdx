@@ -86,7 +86,7 @@ The Update has one more thing: a **validator**, which runs before the handler. T
     "The handler did not run. The validator saw that there was already an answer and threw the error first: the history still has its 17 Events.",
   ]}
 >
-  Whoever sent it gets `Quote already approved`. If you need to keep something of the attempt, save it yourself.
+  Whoever sent it gets `Quote already approved`. If you need a record of the attempt, save it yourself.
 </Question>
 
 Answer first. Then open each case and check.
@@ -203,7 +203,7 @@ await condition(
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="The customer adds a case to the quote. The website must show them the new price, or the reason if it was too late. Which message does it use?"
+  ask="The customer adds a protective case to the quote. The website must show them the new price, or the reason if it was too late. Which message does it use?"
   options={["A Signal: the service saves it even with no Worker.", "An Update: one call, which waits for the Worker.", "A Signal and a Query: one saves the case, the other reads the price."]}
   right={2}
   why={[
@@ -220,7 +220,7 @@ await condition(
   why={[
     "The counter lived in the Worker's memory. The new Worker rebuilt the state from the history, which has no Queries.",
     "That 3 was only in the memory of the Worker you restarted. The new one rebuilt the state from the history, which has no Queries.",
-    "The first three changed the state too, and none gave an error. The problem is another one: that change is not in the history, and the new Worker does not see it.",
+    "The first three changed the state too, and none gave an error. The problem is a different one: that change is not in the history, and the new Worker does not see it.",
   ]}
 />
 
