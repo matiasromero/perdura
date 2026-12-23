@@ -159,20 +159,15 @@ Cinco minutos después de la última vez que pidió tareas, el Worker sale de la
 
 <h2 id="rule">La primera alerta, completa</h2>
 
-Así queda como <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">regla de Prometheus</a>. Cubre los dos casos: nadie pide Activities (`sum` da 0), o ya no hay quién lo diga (`absent`). Suena si eso dura 5 minutos (`for`).
+Así queda como <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">regla de Prometheus</a>. Cubre los dos casos: nadie pide Activities (`sum` da 0), o ya no hay quién lo diga, y ese 0 lo pone `vector(0)`. Suena si dura 5 minutos (`for`), aunque pase de un caso al otro.
 
 ```yaml
 - alert: NobodyPollsRepairs
   expr: |
-    sum(temporal_num_pollers{
+    (sum(temporal_num_pollers{
       task_queue="repairs",
       poller_type="activity_task"
-    }) == 0
-    or
-    absent(temporal_num_pollers{
-      task_queue="repairs",
-      poller_type="activity_task"
-    })
+    }) or vector(0)) == 0
   for: 5m
   labels:
     severity: critical

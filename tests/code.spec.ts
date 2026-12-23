@@ -571,15 +571,16 @@ test("a block copies and reads as the code it shows", async ({ page }) => {
   expect(await code.innerText()).toContain(lines[0]);
 });
 
-// A rule to copy. With only its first half, the alert never goes off when the
-// Worker dies, which is what the lesson teaches.
-test("the alert rule of 5.3 watches one series both at 0 and missing, in both languages", async ({
+// A rule to copy. Without vector(0), the alert never goes off when the Worker
+// dies, which is what the lesson teaches. With absent() it would, and its 5
+// minutes would start again: Prometheus tells alerts apart by their labels.
+test("the alert rule of 5.3 watches a series both at 0 and missing, in both languages", async ({
   page,
 }) => {
   for (const lang of ["es", "en"]) {
     await page.goto(`/${lang}/learn/first-five-alerts/explanation/`);
     expect(await page.locator("pre", { hasText: "- alert:" }).textContent(), lang).toMatch(
-      /^- alert: \w+\n {2}expr: \|\n {4}sum\((temporal_num_pollers\{\n {6}task_queue="repairs",\n {6}poller_type="activity_task"\n {4}\})\) == 0\n {4}or\n {4}absent\(\1\)\n {2}for: 5m\n {2}labels:\n {4}severity: critical\n$/,
+      /^- alert: \w+\n {2}expr: \|\n {4}\(sum\(temporal_num_pollers\{\n {6}task_queue="repairs",\n {6}poller_type="activity_task"\n {4}\}\) or vector\(0\)\) == 0\n {2}for: 5m\n {2}labels:\n {4}severity: critical\n$/,
     );
   }
 });
