@@ -1577,7 +1577,7 @@ export const en: Dictionary = {
     whereText: "In a Neon Postgres database, connected to the site through Vercel, which publishes it.",
     delete: "How to delete it",
     deleteText:
-      "In {account}, “Delete my account” deletes at once your user, your sessions, your link to Google and your progress. It cannot be undone. When you sign out or delete the account, this browser also deletes its copy of your progress and the name on your diploma. Without an account, you delete them by clearing the site's data in your browser.",
+      "In {account}, “Delete my account” deletes at once your user, your sessions, your link to Google and your progress. It cannot be undone. When you sign out or delete the account, this browser also deletes its copy of your progress and the name on your diploma. Without an account, you delete them by clearing the site's data in your browser. Lessons your account has not received yet when you sign out stay in the browser, so that you do not lose them.",
     accountLink: "your account",
     who: "Who runs it",
     whoText:

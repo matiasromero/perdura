@@ -768,6 +768,7 @@ test("the privacy page says what is kept, where, and how to delete it, in both l
   await expect(main).toContainText(
     "Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma.",
   );
+  await expect(main).toContainText("Las lecciones que tu cuenta todavía no recibió al cerrar sesión quedan en el navegador, para que no las pierdas.");
   await expect(main).toContainText("tu dirección IP ni tu navegador");
   await expect(main).toContainText("Neon");
   await expect(main.getByRole("link", { name: "tu cuenta" })).toHaveAttribute("href", "/es/account/");

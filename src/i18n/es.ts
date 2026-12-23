@@ -1658,7 +1658,7 @@ export const es = {
     whereText: "En una base de datos Postgres de Neon, conectada al sitio desde Vercel, que lo publica.",
     delete: "Cómo borrarlo",
     deleteText:
-      "En {account}, “Borrar mi cuenta” borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer. Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma. Sin cuenta, los borrás al borrar los datos del sitio en tu navegador.",
+      "En {account}, “Borrar mi cuenta” borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer. Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma. Sin cuenta, los borrás al borrar los datos del sitio en tu navegador. Las lecciones que tu cuenta todavía no recibió al cerrar sesión quedan en el navegador, para que no las pierdas.",
     accountLink: "tu cuenta",
     who: "Quién lo hace",
     whoText:
