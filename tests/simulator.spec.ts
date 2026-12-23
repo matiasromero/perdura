@@ -625,6 +625,10 @@ test("in a low window, the rows the step says nothing about go together", async 
   await page.goto(at("wait", 4));
   await expect(together).toHaveText("Ya estaban: 1, 5, 7 y 11");
   await expect(together).toHaveAttribute("aria-expanded", "false");
+  // As easy to press on a phone.
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect((await together.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(ids).toHaveText(["12"]);
   await button(page, start.press).click();
   await expect(together).toHaveText("Ya estaban: 1, 5, 11 y 12");
