@@ -80,7 +80,7 @@ export function simulate(change: Change): ChangeFrame[] {
         compared: { id: wait.opened, same: true },
         reading: wait.closed,
         marks: { ...first.marks, 2: ["read", wait.opened] },
-        answer: worker === "B" ? true : undefined,
+        resolves: worker === "B",
       },
     ];
   };
@@ -94,7 +94,7 @@ export function simulate(change: Change): ChangeFrame[] {
         (marks, { id }, at) => ({ ...marks, [at + 3]: [at === index ? last : "ran", id] }),
         before.marks,
       );
-    const ending = { compared: undefined, reading: null, answer: undefined };
+    const ending = { compared: undefined, reading: null, resolves: false };
     return [
       ...steps.map(
         ({ id, activity }, index): ChangeFrame => ({
@@ -129,7 +129,6 @@ export function simulate(change: Change): ChangeFrame[] {
     reading: null,
     compared: { id: wait.opened, same: false },
     marks: { ...read[0].marks, 2: ["died", wait.opened] },
-    answer: false,
   };
   const failed: ChangeFrame = {
     ...mismatch,
@@ -140,7 +139,8 @@ export function simulate(change: Change): ChangeFrame[] {
     quote: "lost",
     // The service keeps it and tries again.
     pending: { activity: "Workflow Task", attempt: 2, state: "failing" },
-    answer: undefined,
+    // Only now is it seen to stay open.
+    resolves: true,
   };
   const back = reread("C", "current", 17);
   return [ready, deployed, read[0], mismatch, failed, ...back, ...finish(back[1])];

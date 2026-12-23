@@ -14,10 +14,29 @@ export const en: Dictionary = {
     site: "Learn it here from zero to production: free, in English and Spanish, with examples you can break.",
     start: "Start: {title}",
     simulator: {
-      question: "If you kill the process now, will the quote be created again?",
+      predictions: {
+        home: {
+          ask: "If you kill the process now, will another quote be created?",
+          answers: [
+            {
+              say: "Yes",
+              verdict:
+                "You said yes. Another one is not created: the result was already saved, outside the process.",
+            },
+            {
+              say: "No",
+              verdict:
+                "You said no, and so it was: the result was already saved, outside the process.",
+            },
+          ],
+        },
+      },
       actions: {
         kill: { label: "Kill the process", hint: "It will stop running the code and lose its memory." },
-        start: { label: "Start another process", hint: "It will ask Temporal for the pending work." },
+        start: {
+          label: "Start another process, 3\u00a0days later",
+          hint: "It will ask Temporal for the pending work.",
+        },
         explain: {
           label: "See the whole simulator",
           hint: "Kill it at another moment: sometimes a step does run again.",
@@ -25,11 +44,45 @@ export const en: Dictionary = {
       },
       stories: {
         home: [
-          "A workshop creates a quote, waits 3 days and reminds the customer. The process has created the quote and is in the wait.",
-          "You killed the process during the wait. Its memory is gone; the history did not change.",
-          "The 3 days went by. Another process, Worker B, starts from the first line: it does not run createQuote, it takes the result from Event\u00a07.",
-          "The wait does not repeat either: Event\u00a012 says it is over.",
-          "Worker B runs remindCustomer for the first time. Nothing ran twice: the quote was already saved when the process died.",
+          {
+            did: "A workshop created a quote and now waits.",
+            changed: [
+              "Code: it creates the quote, waits 3 days and reminds the customer.",
+              "Worker: process A is on line 2, the wait.",
+              "History: it already has the quote, in Event 7.",
+            ],
+          },
+          {
+            did: "You killed the process.",
+            changed: [
+              "Worker: A died on line 2, the wait.",
+              "Memory: lost quote = 'quote-17'.",
+              "History: no change.",
+            ],
+            why: "The history is in Temporal, not in the process.",
+          },
+          {
+            did: "3 days went by and another process started.",
+            changed: [
+              "Code: Worker B starts from line 1.",
+              "History: new Event 12. Event 7 is being read.",
+              "Memory: quote = 'quote-17', again.",
+            ],
+            why: "Another quote is not created: the result was already saved.",
+          },
+          {
+            did: "The code reached the wait.",
+            changed: ["Code: line 2, read from the history.", "History: Event 12 is being read."],
+            why: "The wait is already over: another one does not start.",
+          },
+          {
+            did: "The code reached remindCustomer.",
+            changed: [
+              "Code: Worker B runs line 3.",
+              "History: new Event 16, “A reminder was requested”.",
+            ],
+            why: "It was not in the history: it is new work.",
+          },
         ],
       },
       historyTitle: "History: the steps Temporal saved",
@@ -333,18 +386,18 @@ export const en: Dictionary = {
     actions: {
       begin: { label: "Start the repair", hint: "The service will hand the work to Worker A." },
       kill: { label: "Kill Worker A", hint: "It will stop running the code and lose its memory." },
-      finish: { label: "Let {activity} finish", hint: "The Worker will report the result." },
-      timer: { label: "Let the 3\u00a0days pass", hint: "The service counts the 3 days, not the Worker." },
+      finish: { label: "Let {activity} finish" },
+      timer: { label: "Let the 3\u00a0days pass" },
       timeout: {
         label: "Let the 10\u00a0seconds pass",
         hint: "{activity} has 10 seconds to answer. That limit is its timeout.",
       },
       start: { label: "Start Worker B", hint: "It will ask the service for pending work." },
       follow: {
-        label: "Let the code continue",
-        saved: "It will take from the history whatever is already saved.",
-        fresh: "The next step is not in the history: it is new work.",
-        end: "No steps are left: the function finishes.",
+        resume: "Let Worker B pick up the Workflow",
+        wait: "Let the code reach the wait",
+        reminder: "Let the code reach remindCustomer",
+        end: "Let the code finish",
       },
       again: {
         wait: "Try the crash during the wait",
@@ -361,56 +414,320 @@ export const en: Dictionary = {
     lost: "lost",
     from: "from Event {id}",
     marks: { now: "in progress", ran: "ran", read: "read from the history", died: "died" },
-    question: "When Worker B starts, will {activity} run again?",
-    yes: "Yes",
-    no: "No",
-    predicted: { yes: "Your prediction: yes.", no: "Your prediction: no." },
-    right: "You got it.",
-    wrong: "Not this time.",
+    read: "read",
+    predictions: {
+      wait: {
+        ask: "When Worker B starts, what will run again?",
+        answers: [
+          {
+            say: "Nothing",
+            verdict:
+              "You said “nothing”, and so it was: createQuote already had its result, and the service counts the wait.",
+          },
+          {
+            say: "createQuote",
+            verdict:
+              "You said createQuote. Its result was already in Event 7: it is read, not run.",
+          },
+          {
+            say: "createQuote and the wait",
+            verdict:
+              "You said createQuote and the wait. The code starts from line 1, but what is saved is read: nothing repeats.",
+          },
+        ],
+      },
+      quote: {
+        ask: "When Worker B starts, what will run again?",
+        answers: [
+          {
+            say: "Nothing: it was requested",
+            verdict:
+              "You said “nothing”. Event 5 keeps the request, not the result. With no result, it runs again.",
+          },
+          {
+            say: "createQuote",
+            verdict: "You said createQuote, and so it was: attempt 1 left no result.",
+          },
+          {
+            say: "Nothing: it ends in error",
+            verdict:
+              "You said an error. The Worker died, not the repair: the service scheduled another attempt.",
+          },
+        ],
+      },
+      reminder: {
+        ask: "When Worker B starts, what will run again?",
+        answers: [
+          {
+            say: "createQuote and remindCustomer",
+            verdict:
+              "You said both. remindCustomer, yes. createQuote, no: its result was already in Event 7.",
+          },
+          {
+            say: "Nothing: it was requested",
+            verdict:
+              "You said “nothing”. Event 16 keeps the request, not the result. With no result, it runs again.",
+          },
+          {
+            say: "remindCustomer",
+            verdict:
+              "You said remindCustomer, and so it was: it was the only one with no saved result.",
+          },
+        ],
+      },
+    },
+    predicted: "You predicted: “{answer}”.",
     memory: "Memory:",
     stories: {
       wait: [
-        "Nothing has run yet. Worker A is on and the history is empty.",
-        "Worker A is running createQuote. The result is not saved yet.",
-        "The quote was saved and the 3-day wait started.",
-        "You killed Worker A during the wait. The history did not change.",
-        "The 3 days went by and the Timer fired, with no Worker on.",
-        "Worker B starts from the first line. It does not run createQuote: it takes the result from Event 7.",
-        "The wait does not repeat either: Event 12 says it is over.",
-        "Worker B runs remindCustomer for the first time.",
-        "Finished, and nothing ran twice: createQuote was already saved when the Worker died.",
+        {
+          did: "Nothing has run yet.",
+          changed: ["Worker: A, waiting.", "History: empty."],
+        },
+        {
+          did: "You started the repair.",
+          changed: [
+            "Code: Worker A runs line 1, createQuote.",
+            "History: new Events 1 and 5, “A quote was requested”.",
+          ],
+          why: "The request was saved; the result was not, yet.",
+        },
+        {
+          did: "createQuote finished.",
+          changed: [
+            "History: new Event 7, 'quote-17'.",
+            "Memory: quote = 'quote-17'.",
+            "Code: it went on to line 2, the wait. New Event 11.",
+          ],
+          why: "First the result is saved; then the code goes on.",
+        },
+        {
+          did: "You killed Worker A.",
+          changed: [
+            "Worker: A died on line 2, the wait.",
+            "Memory: lost quote = 'quote-17'.",
+            "History: no change.",
+          ],
+          why: "The history lives in the service, not in the Worker.",
+        },
+        {
+          did: "3 days went by.",
+          changed: [
+            "Clock: the 3-day wait is over.",
+            "Code: nobody is running it.",
+            "History: new Event 12, “The 3 days went by”.",
+          ],
+          why: "The service counts the wait, not a Worker.",
+        },
+        {
+          did: "Worker B started.",
+          changed: [
+            "Code: B starts from line 1.",
+            "History: Event 7 is being read.",
+            "Memory: quote = 'quote-17', again.",
+          ],
+          why: "createQuote does not run: its result was already saved.",
+        },
+        {
+          did: "The code reached the wait.",
+          changed: ["Code: line 2, read from the history.", "History: Event 12 is being read."],
+          why: "The wait is already over: another one does not start.",
+        },
+        {
+          did: "The code reached remindCustomer.",
+          changed: [
+            "Code: Worker B runs line 3.",
+            "History: new Event 16, “A reminder was requested”.",
+          ],
+          why: "It was not in the history: it is new work.",
+        },
+        {
+          did: "remindCustomer finished.",
+          changed: [
+            "History: new Events 18 and 22, “The repair finished”.",
+            "Code: line 3, the last one, is done.",
+          ],
+          why: "Each step was done only once.",
+        },
       ],
       quote: [
-        "Nothing has run yet. Worker A is on and the history is empty.",
-        "Worker A is running createQuote. The result is not saved yet.",
-        "You killed Worker A while it was running createQuote. The service only sees that it does not answer.",
-        "10 seconds went by with no answer. The service scheduled attempt 2 and is waiting for a Worker.",
-        "Worker B runs createQuote again, because the first result was never saved.",
-        "Attempt 2 finished and the service saved the result in Event 7. It can no longer be lost.",
-        "The code starts from the first line. This time createQuote does not run: its result is in Event 7.",
-        "The 3-day wait started.",
-        "The 3 days went by. Worker B runs remindCustomer.",
-        "Finished, but createQuote ran twice. That is why an Activity must be repeatable.",
+        {
+          did: "Nothing has run yet.",
+          changed: ["Worker: A, waiting.", "History: empty."],
+        },
+        {
+          did: "You started the repair.",
+          changed: [
+            "Code: Worker A runs line 1, createQuote.",
+            "History: new Events 1 and 5, “A quote was requested”.",
+          ],
+          why: "The request was saved; the result was not, yet.",
+        },
+        {
+          did: "You killed Worker A.",
+          changed: [
+            "Worker: A died on line 1, halfway through createQuote.",
+            "History: no change. Attempt 1 got no answer.",
+          ],
+          why: "The service does not know whether the quote was created.",
+        },
+        {
+          did: "10 seconds went by with no answer.",
+          changed: [
+            "Clock: the 10-second timeout ran out.",
+            "Service: it scheduled attempt 2.",
+            "History: no change.",
+          ],
+          why: "An attempt is written in the history when it ends.",
+        },
+        {
+          did: "Worker B started.",
+          changed: [
+            "Worker: B runs createQuote, attempt 2.",
+            "Code: the Activity runs alone; the Workflow does not, yet.",
+            "History: no change.",
+          ],
+          why: "Attempt 1 left no result: there is nothing to read.",
+        },
+        {
+          did: "createQuote finished.",
+          changed: ["History: new Event 7, 'quote-17'.", "Memory: nothing yet."],
+          why: "The result goes to the history first; the Workflow has not read it yet.",
+        },
+        {
+          did: "Worker B picked up the Workflow.",
+          changed: [
+            "Code: it starts from line 1.",
+            "History: Event 7 is being read.",
+            "Memory: quote = 'quote-17'.",
+          ],
+          why: "Until now, B had only run the Activity.",
+        },
+        {
+          did: "The code reached the wait.",
+          changed: [
+            "Code: Worker B runs line 2.",
+            "History: new Event 11, “The 3-day wait started”.",
+          ],
+          why: "It was not in the history: it is new work.",
+        },
+        {
+          did: "3 days went by.",
+          changed: [
+            "Clock: the 3-day wait is over.",
+            "History: new Events 12 and 16, “A reminder was requested”.",
+            "Code: Worker B runs line 3, remindCustomer.",
+          ],
+        },
+        {
+          did: "remindCustomer finished.",
+          changed: [
+            "History: new Events 18 and 22, “The repair finished”.",
+            "Code: line 3, the last one, is done.",
+          ],
+          why: "createQuote started twice; the wait and the reminder, once.",
+        },
       ],
       reminder: [
-        "Nothing has run yet. Worker A is on and the history is empty.",
-        "Worker A is running createQuote. The result is not saved yet.",
-        "The quote was saved and the 3-day wait started.",
-        "The 3 days went by. Worker A runs remindCustomer.",
-        "You killed Worker A while it was running remindCustomer. The service only sees that it does not answer.",
-        "10 seconds went by with no answer. The service scheduled attempt 2 and is waiting for a Worker.",
-        "Worker B runs remindCustomer again, because the first result was never saved.",
-        "Attempt 2 finished and the service saved the result in Event 18. It can no longer be lost.",
-        "The code starts from the first line. It does not run createQuote: it takes the result from Event 7.",
-        "The wait does not repeat either: Event 12 says it is over.",
-        "remindCustomer already has a result, in Event 18. Nothing is left to do.",
-        "Finished, but remindCustomer ran twice. That is why an Activity must be repeatable.",
+        {
+          did: "Nothing has run yet.",
+          changed: ["Worker: A, waiting.", "History: empty."],
+        },
+        {
+          did: "You started the repair.",
+          changed: [
+            "Code: Worker A runs line 1, createQuote.",
+            "History: new Events 1 and 5, “A quote was requested”.",
+          ],
+          why: "The request was saved; the result was not, yet.",
+        },
+        {
+          did: "createQuote finished.",
+          changed: [
+            "History: new Event 7, 'quote-17'.",
+            "Memory: quote = 'quote-17'.",
+            "Code: it went on to line 2, the wait. New Event 11.",
+          ],
+          why: "First the result is saved; then the code goes on.",
+        },
+        {
+          did: "3 days went by.",
+          changed: [
+            "Clock: the 3-day wait is over.",
+            "History: new Events 12 and 16, “A reminder was requested”.",
+            "Code: Worker A runs line 3, remindCustomer.",
+          ],
+        },
+        {
+          did: "You killed Worker A.",
+          changed: [
+            "Worker: A died on line 3, halfway through remindCustomer.",
+            "Memory: lost quote = 'quote-17'.",
+            "History: no change. Attempt 1 got no answer.",
+          ],
+          why: "The service does not know whether the reminder went out.",
+        },
+        {
+          did: "10 seconds went by with no answer.",
+          changed: [
+            "Clock: the 10-second timeout ran out.",
+            "Service: it scheduled attempt 2.",
+            "History: no change.",
+          ],
+          why: "An attempt is written in the history when it ends.",
+        },
+        {
+          did: "Worker B started.",
+          changed: [
+            "Worker: B runs remindCustomer, attempt 2.",
+            "Code: the Activity runs alone; the Workflow does not, yet.",
+            "History: no change.",
+          ],
+          why: "Attempt 1 left no result: there is nothing to read.",
+        },
+        {
+          did: "remindCustomer finished.",
+          changed: ["History: new Event 18, “The customer was reminded”.", "Memory: nothing yet."],
+          why: "It is saved now: it does not run again.",
+        },
+        {
+          did: "Worker B picked up the Workflow.",
+          changed: [
+            "Code: it starts from line 1.",
+            "History: Event 7 is being read.",
+            "Memory: quote = 'quote-17', again.",
+          ],
+          why: "Until now, B had only run the Activity. createQuote does not repeat.",
+        },
+        {
+          did: "The code reached the wait.",
+          changed: ["Code: line 2, read from the history.", "History: Event 12 is being read."],
+          why: "The wait does not repeat either.",
+        },
+        {
+          did: "The code reached remindCustomer.",
+          changed: ["Code: line 3, read from the history.", "History: Event 18 is being read."],
+          why: "Attempt 2 had already completed it.",
+        },
+        {
+          did: "The code finished.",
+          changed: ["History: new Event 22, “The repair finished”."],
+          why: "remindCustomer started twice; createQuote and the wait, once.",
+        },
       ],
     },
     result: "Result:",
     retried: "Attempt {attempt}.",
     failed: "The one before failed:",
-    historyTitle: "History, kept by the service",
+    historyTitle: "History saved by the service",
+    news: {
+      saved: ["New: Event {last}", "New: Events {first} and {last}", "New: Events {first} to {last}"],
+      reading: "Event {id} is being read",
+      same: "Event {id} matches",
+      different: "Event {id} does not match",
+      none: "No new Events",
+    },
+    fresh: { new: "New", updated: "Changed" },
     columns: { id: "ID", event: "What happened", state: "State" },
     states: { Started: "Started", Scheduled: "Scheduled", Completed: "Completed", Fired: "Fired", Failed: "Failed" },
     events: {
@@ -475,20 +792,13 @@ export const en: Dictionary = {
         label: "Let the 3\u00a0days pass",
         hint: "The service will give the repair to Worker B.",
       },
-      follow: {
-        label: "Let the code go on",
-        compare: "It will ask for the next step, to be compared with the history.",
-        fresh: "The next step is not in the history: it is new work.",
-      },
-      mismatch: {
-        label: "Let Worker B report it",
-        hint: "A step that does not match cannot be skipped.",
-      },
+      follow: "Let the code reach line {line}",
+      mismatch: { label: "Let Worker B report it" },
       failed: {
         label: "Go back to the previous code",
         hint: "Worker C starts, with the code this repair knows.",
       },
-      finish: { label: "Let {activity} finish", hint: "The Worker will report the result." },
+      finish: { label: "Let {activity} finish" },
       again: {
         reorder: "Try the change of order",
         "longer-wait": "Try a longer wait",
@@ -501,36 +811,254 @@ export const en: Dictionary = {
       },
     },
     marks: { now: "running", ran: "ran", read: "matches", died: "does not match" },
+    read: "matches",
     changed: "changed line",
-    question: "When Worker B picks up this repair, will it be able to go on?",
+    predictions: {
+      reorder: {
+        ask: "When Worker B picks up this repair, what will happen?",
+        answers: [
+          {
+            say: "It goes on with the rest",
+            verdict:
+              "You said it goes on. It cannot: the code asks for remindCustomer and, in that place, the history has a wait.",
+          },
+          {
+            say: "It gets stuck",
+            verdict:
+              "You said it gets stuck, and so it was: it is still open, and every attempt will fail the same way.",
+          },
+          {
+            say: "It fails and closes",
+            verdict:
+              "You said it fails and closes. It stays open: when the code does not match, the service tries again.",
+          },
+        ],
+      },
+      "longer-wait": {
+        ask: "When Worker B picks up this repair, what will happen?",
+        answers: [
+          {
+            say: "It goes on with the rest",
+            verdict:
+              "You said it goes on, and so it was: both ask for a wait. Its length is not compared.",
+          },
+          {
+            say: "It gets stuck",
+            verdict:
+              "You said it gets stuck. No: both ask for a wait, and its length is not compared.",
+          },
+          {
+            say: "It fails and closes",
+            verdict:
+              "You said it fails and closes. There is no error: both ask for a wait, and its length is not compared.",
+          },
+        ],
+      },
+      "new-step": {
+        ask: "When Worker B picks up this repair, what will happen?",
+        answers: [
+          {
+            say: "It goes on with the rest",
+            verdict:
+              "You said it goes on, and so it was: what is saved matches, and the new step comes after it.",
+          },
+          {
+            say: "It gets stuck",
+            verdict:
+              "You said it gets stuck. No: what is saved matches, and the new step comes after it.",
+          },
+          {
+            say: "It fails and closes",
+            verdict:
+              "You said it fails and closes. There is no error: what is saved matches, and the new step comes after it.",
+          },
+        ],
+      },
+    },
     stories: {
       reorder: [
-        "The quote is saved and the 3-day wait is running. Worker A started it.",
-        "Worker B has the new code: it reminds the customer before waiting. There is no error so far.",
-        "The 3 days passed. Worker B starts from the first line: createQuote matches Event 5.",
-        "The code asks for remindCustomer, but in that place the history has a wait: Event 11.",
-        "The repair is still open, but stuck. The service tries again, and it will fail again.",
-        "Worker C has the previous code. It starts from the first line and createQuote matches.",
-        "Now the wait matches too. Event 12 says it is already over.",
-        "Worker C runs remindCustomer for the first time.",
-        "It finished, and the customer got one reminder. The change of order does not work for open repairs.",
+        {
+          did: "An open repair is halfway through its wait.",
+          changed: [
+            "Code: A is on line 2, the wait.",
+            "Memory: quote = 'quote-17'.",
+            "History: it already has Events 1, 5, 7 and 11.",
+          ],
+        },
+        {
+          did: "You deployed the change.",
+          changed: [
+            "Code: lines 2 and 3 swapped places.",
+            "Worker: A stopped and B started, with no memory.",
+            "History: no change.",
+          ],
+          why: "B has not picked up this repair yet: that is why there is no error.",
+        },
+        {
+          did: "After 3 days, B picked up the repair.",
+          changed: [
+            "Clock: the wait is over. New Event 12.",
+            "Code: line 1 matches Event 5.",
+            "Memory: quote = 'quote-17'. Event 7 is being read.",
+          ],
+          why: "The code asks for what is already saved.",
+        },
+        {
+          did: "The code reached line 2.",
+          changed: [
+            "Code: line 2 asks for remindCustomer.",
+            "History: it has a wait there. Event 11 does not match.",
+          ],
+          why: "A step that does not match cannot be skipped.",
+        },
+        {
+          did: "Worker B reported that it does not match.",
+          changed: [
+            "History: new Event 15, “The code did not match”.",
+            "Memory: lost quote = 'quote-17'.",
+            "Service: it scheduled another attempt, which will fail too.",
+          ],
+          why: "The repair does not fail: it stays open, and stuck.",
+        },
+        {
+          did: "You went back to the previous code.",
+          changed: [
+            "Worker: C started, with the code from before.",
+            "Code: line 1 matches Event 5.",
+            "Memory: quote = 'quote-17'. Event 7 is being read.",
+          ],
+          why: "The error did not break what was already saved.",
+        },
+        {
+          did: "The code reached line 2.",
+          changed: ["Code: line 2 matches Event 11.", "History: Event 12 is being read."],
+          why: "The wait is already over: another one does not start.",
+        },
+        {
+          did: "The code reached line 3.",
+          changed: [
+            "Code: Worker C runs line 3, remindCustomer.",
+            "History: new Event 19, “A reminder was requested”.",
+          ],
+          why: "It was not in the history: it is new work.",
+        },
+        {
+          did: "remindCustomer finished.",
+          changed: [
+            "History: new Events 21 and 25, “The repair finished”.",
+            "Code: line 3, the last one, is done.",
+          ],
+          why: "There was only one reminder: B never got to run remindCustomer.",
+        },
       ],
       "longer-wait": [
-        "The quote is saved and the 3-day wait is running. Worker A started it.",
-        "Worker B has the new code: it waits 5 days instead of 3. There is no error so far.",
-        "The 3 days passed. Worker B starts from the first line: createQuote matches Event 5.",
-        "The code asks for a wait and the history has a wait. It matches, even with another duration.",
-        "Worker B runs remindCustomer for the first time.",
-        "It finished, and waited 3 days. The 5 days apply to repairs that start from now on.",
+        {
+          did: "An open repair is halfway through its wait.",
+          changed: [
+            "Code: A is on line 2, the wait.",
+            "Memory: quote = 'quote-17'.",
+            "History: it already has Events 1, 5, 7 and 11.",
+          ],
+        },
+        {
+          did: "You deployed the change.",
+          changed: [
+            "Code: line 2 now says '5 days'.",
+            "Worker: A stopped and B started, with no memory.",
+            "History: no change.",
+          ],
+          why: "B has not picked up this repair yet.",
+        },
+        {
+          did: "After 3 days, B picked up the repair.",
+          changed: [
+            "Clock: the wait is over. New Event 12.",
+            "Code: line 1 matches Event 5.",
+            "Memory: quote = 'quote-17'. Event 7 is being read.",
+          ],
+          why: "The code asks for what is already saved.",
+        },
+        {
+          did: "The code reached line 2.",
+          changed: [
+            "Code: line 2 asks for a wait, and matches Event 11.",
+            "History: Event 12 is being read.",
+          ],
+          why: "What is compared is which step it is, not how long it takes.",
+        },
+        {
+          did: "The code reached line 3.",
+          changed: [
+            "Code: Worker B runs line 3, remindCustomer.",
+            "History: new Event 16, “A reminder was requested”.",
+          ],
+          why: "It was not in the history: it is new work.",
+        },
+        {
+          did: "remindCustomer finished.",
+          changed: [
+            "History: new Events 18 and 22, “The repair finished”.",
+            "Code: line 3, the last one, is done.",
+          ],
+          why: "It waited 3 days: that wait had already been requested.",
+        },
       ],
       "new-step": [
-        "The quote is saved and the 3-day wait is running. Worker A started it.",
-        "Worker B has the new code: at the end it tells the shop. There is no error so far.",
-        "The 3 days passed. Worker B starts from the first line: createQuote matches Event 5.",
-        "The wait matches too. Event 12 says it is already over.",
-        "Worker B runs remindCustomer for the first time.",
-        "Worker B runs notifyShop, the new step.",
-        "It finished, with the new step. The history had not reached that place yet.",
+        {
+          did: "An open repair is halfway through its wait.",
+          changed: [
+            "Code: A is on line 2, the wait.",
+            "Memory: quote = 'quote-17'.",
+            "History: it already has Events 1, 5, 7 and 11.",
+          ],
+        },
+        {
+          did: "You deployed the change.",
+          changed: [
+            "Code: line 4 is new, notifyShop.",
+            "Worker: A stopped and B started, with no memory.",
+            "History: no change.",
+          ],
+          why: "B has not picked up this repair yet.",
+        },
+        {
+          did: "After 3 days, B picked up the repair.",
+          changed: [
+            "Clock: the wait is over. New Event 12.",
+            "Code: line 1 matches Event 5.",
+            "Memory: quote = 'quote-17'. Event 7 is being read.",
+          ],
+          why: "The code asks for what is already saved.",
+        },
+        {
+          did: "The code reached line 2.",
+          changed: ["Code: line 2 matches Event 11.", "History: Event 12 is being read."],
+          why: "The wait is already over: another one does not start.",
+        },
+        {
+          did: "The code reached line 3.",
+          changed: [
+            "Code: Worker B runs line 3, remindCustomer.",
+            "History: new Event 16, “A reminder was requested”.",
+          ],
+          why: "It was not in the history: it is new work.",
+        },
+        {
+          did: "remindCustomer finished.",
+          changed: [
+            "History: new Events 18 and 22, “Asked to tell the shop”.",
+            "Code: Worker B runs line 4, notifyShop.",
+          ],
+          why: "The history had not got that far: there is nothing to compare with.",
+        },
+        {
+          did: "notifyShop finished.",
+          changed: [
+            "History: new Events 24 and 28, “The repair finished”.",
+            "Code: line 4, the last one, is done.",
+          ],
+          why: "The new step ran because it comes after what was saved.",
+        },
       ],
     },
   },
@@ -540,7 +1068,7 @@ export const en: Dictionary = {
     moments: {
       "lost-answer": "The answer to the charge",
       "lost-request": "The charge request",
-      "with-key": "The answer, with a key",
+      "with-key": "The answer, with an idempotency key",
     },
     results: {
       "lost-answer": "2 charges",
@@ -567,10 +1095,7 @@ export const en: Dictionary = {
         hint: "This Retry Policy waits 5 seconds before attempt 2. The service counts that time.",
       },
       retry: { label: "Let chargeCard finish", hint: "This time the connection holds." },
-      answered: {
-        label: "Let the code go on",
-        hint: "The Workflow gets the result of chargeCard and finishes.",
-      },
+      answered: { label: "Let the Workflow finish" },
       again: {
         "lost-answer": "Try losing the answer",
         "lost-request": "Try losing the request",
@@ -586,7 +1111,67 @@ export const en: Dictionary = {
     column: "Attempt {attempt}",
     attempts: "1 and 2: attempts",
     changed: "changed line",
-    question: "Temporal will retry {activity}. When it is over, will the customer have one charge only?",
+    predictions: {
+      "lost-answer": {
+        ask: "Temporal will retry chargeCard. When it is over, how many charges will the customer have?",
+        answers: [
+          {
+            say: "None",
+            verdict:
+              "You said none. The answer was lost, not the charge: charge-1 was already made, and the retry added another.",
+          },
+          {
+            say: "1 charge",
+            verdict:
+              "You said 1. The payment system has no way to know that both requests are the same charge.",
+          },
+          {
+            say: "2 charges",
+            verdict:
+              "You said 2, and so it was: charge-1 was already made, and the retry asked for another.",
+          },
+        ],
+      },
+      "lost-request": {
+        ask: "Temporal will retry chargeCard. When it is over, how many charges will the customer have?",
+        answers: [
+          {
+            say: "None",
+            verdict: "You said none. The retry did arrive: this is the first charge.",
+          },
+          {
+            say: "1 charge",
+            verdict:
+              "You said 1, and so it was: attempt 1 never arrived, so this one is the first.",
+          },
+          {
+            say: "2 charges",
+            verdict:
+              "You said 2. Attempt 1 never reached the payment system: there was no charge before.",
+          },
+        ],
+      },
+      "with-key": {
+        ask: "Temporal will retry chargeCard. When it is over, how many charges will the customer have?",
+        answers: [
+          {
+            say: "None",
+            verdict:
+              "You said none. The answer was lost, not the charge: charge-1 was made before the cut.",
+          },
+          {
+            say: "1 charge",
+            verdict:
+              "You said 1, and so it was: the payment system recognized the idempotency key and returned charge-1.",
+          },
+          {
+            say: "2 charges",
+            verdict:
+              "You said 2. Both attempts carry the same idempotency key: the payment system recognized it and returned charge-1.",
+          },
+        ],
+      },
+    },
     memory: "Got:",
     pending: { running: "In progress", backoff: "In 5\u00a0seconds" },
     events: {
@@ -604,33 +1189,158 @@ export const en: Dictionary = {
       note: "Another company's, over the network. Not saved by Temporal.",
       charges: "Registered charges",
       empty: "No charges yet.",
-      key: "key",
+      key: "idempotency key",
       total: "Charged to the card: {total}\u00a0USD",
     },
     stories: {
       "lost-answer": [
-        "Repair 17 is done. The Workflow will charge the customer 85 USD with chargeCard.",
-        "Worker A runs chargeCard: it sends the request to the payment system.",
-        "The payment system charged the card, but its answer was lost. The Worker only sees an error: fetch failed.",
-        "The 5 seconds went by. Worker A runs chargeCard again, with the same request.",
-        "The payment system charged again, and this answer arrived. The history saves charge-2.",
-        "Finished. The history has one completed chargeCard, and the customer has 2 charges.",
+        {
+          did: "Repair 17 still has to be charged.",
+          changed: ["Payment system: no charges, 0 USD.", "History: empty."],
+          why: "chargeCard will charge the customer 85 USD.",
+        },
+        {
+          did: "You started the charge.",
+          changed: [
+            "Code: Worker A sends the request, attempt 1.",
+            "History: new Events 1 and 5, “Card charge requested”.",
+            "Payment system: no charges yet.",
+          ],
+        },
+        {
+          did: "You cut the connection after the charge.",
+          changed: [
+            "Payment system: new charge, charge-1, 85 USD.",
+            "Worker: it got an error, fetch failed.",
+            "History: no change. Attempt 2 in 5 seconds.",
+          ],
+          why: "The charge was made, and nobody on your side knows.",
+        },
+        {
+          did: "5 seconds went by.",
+          changed: [
+            "Clock: the pause between attempts is over.",
+            "Code: A sends the same request, attempt 2.",
+            "History: no change.",
+          ],
+        },
+        {
+          did: "chargeCard finished.",
+          changed: [
+            "Payment system: new charge, charge-2. The total is now 170 USD.",
+            "Worker: it got charge-2.",
+            "History: new Events 6 and 7, 'charge-2'.",
+          ],
+          why: "To the payment system, they are two different requests.",
+        },
+        {
+          did: "The Workflow finished.",
+          changed: [
+            "History: new Event 11, “Charge finished”.",
+            "Payment system: no change, 2 charges.",
+          ],
+          why: "The history keeps one result; it does not count charges.",
+        },
       ],
       "lost-request": [
-        "Repair 17 is done. The Workflow will charge the customer 85 USD with chargeCard.",
-        "Worker A runs chargeCard: it sends the request to the payment system.",
-        "The connection dropped before the request arrived: nothing was charged. The Worker sees fetch failed.",
-        "The 5 seconds went by. Worker A runs chargeCard again, with the same request.",
-        "This time the request arrived. The payment system charged the card, and the history saves charge-1.",
-        "Finished, with one charge. To the Worker, this failure looked just like losing the answer.",
+        {
+          did: "Repair 17 still has to be charged.",
+          changed: ["Payment system: no charges, 0 USD.", "History: empty."],
+          why: "chargeCard will charge the customer 85 USD.",
+        },
+        {
+          did: "You started the charge.",
+          changed: [
+            "Code: Worker A sends the request, attempt 1.",
+            "History: new Events 1 and 5, “Card charge requested”.",
+            "Payment system: no charges yet.",
+          ],
+        },
+        {
+          did: "You cut the connection: the request never arrived.",
+          changed: [
+            "Payment system: no change, no charges.",
+            "Worker: it got an error, fetch failed.",
+            "History: no change. Attempt 2 in 5 seconds.",
+          ],
+          why: "To the Worker, it is the same error as losing the answer.",
+        },
+        {
+          did: "5 seconds went by.",
+          changed: [
+            "Clock: the pause between attempts is over.",
+            "Code: A sends the same request, attempt 2.",
+            "History: no change.",
+          ],
+        },
+        {
+          did: "chargeCard finished.",
+          changed: [
+            "Payment system: new charge, charge-1, 85 USD.",
+            "Worker: it got charge-1.",
+            "History: new Events 6 and 7, 'charge-1'.",
+          ],
+          why: "It is the first charge: attempt 1 never arrived.",
+        },
+        {
+          did: "The Workflow finished.",
+          changed: [
+            "History: new Event 11, “Charge finished”.",
+            "Payment system: no change, 1 charge.",
+          ],
+        },
       ],
       "with-key": [
-        "Now chargeCard sends a key made from the repair: repair-17-charge. It does not change between attempts.",
-        "Worker A runs chargeCard: it sends the request with the key repair-17-charge.",
-        "The payment system charged the card and kept the key, but its answer was lost. The Worker sees fetch failed.",
-        "The 5 seconds went by. Worker A runs chargeCard again, with the same key.",
-        "The payment system recognized the key and answered with charge-1, the charge it already had.",
-        "Finished, with one charge. Because of the key, the second attempt did not charge again.",
+        {
+          did: "Repair 17 still has to be charged.",
+          changed: [
+            "Code: it makes an idempotency key and sends it.",
+            "Payment system: no charges, 0 USD.",
+            "History: empty.",
+          ],
+          why: "The key comes from the repair: it is the same in every attempt.",
+        },
+        {
+          did: "You started the charge.",
+          changed: [
+            "Code: A sends the idempotency key repair-17-charge with the request.",
+            "History: new Events 1 and 5, “Card charge requested”.",
+            "Payment system: no charges yet.",
+          ],
+        },
+        {
+          did: "You cut the connection after the charge.",
+          changed: [
+            "Payment system: new charge, charge-1, with its idempotency key.",
+            "Worker: it got an error, fetch failed.",
+            "History: no change. Attempt 2 in 5 seconds.",
+          ],
+          why: "The charge was made, and nobody on your side knows.",
+        },
+        {
+          did: "5 seconds went by.",
+          changed: [
+            "Clock: the pause between attempts is over.",
+            "Code: the same request, with the same idempotency key, attempt 2.",
+            "History: no change.",
+          ],
+        },
+        {
+          did: "chargeCard finished.",
+          changed: [
+            "Payment system: no change, 1 charge.",
+            "Worker: it got charge-1.",
+            "History: new Events 6 and 7, 'charge-1'.",
+          ],
+          why: "The payment system recognized the idempotency key and returned charge-1.",
+        },
+        {
+          did: "The Workflow finished.",
+          changed: [
+            "History: new Event 11, “Charge finished”.",
+            "Payment system: no change, 1 charge, 85 USD.",
+          ],
+        },
       ],
     },
   },

@@ -7,6 +7,7 @@ import charges from "../src/simulator/histories/charges.json";
 import lostAnswer from "../src/simulator/histories/lost-answer.json";
 import lostRequest from "../src/simulator/histories/lost-request.json";
 import withKey from "../src/simulator/histories/with-key.json";
+import { said } from "./story";
 import { expect, phoneCode, test } from "./test";
 
 type Event = {
@@ -217,7 +218,7 @@ for (const loss of losses)
       }
       // Where the charge is saved, the prediction is judged: "No" was right only once.
       const verdict = index === 4 ? (loss === "lost-answer" ? "Acertaste. " : "No fue así. ") : "";
-      await expect(narration(page)).toHaveText(verdict + s.stories[loss][index]);
+      await expect(narration(page)).toHaveText(verdict + said(s.stories[loss][index]));
       await expect(page.getByText(`Paso ${index} de 5`)).toBeVisible();
       await expect(simulator(page).getByText(step.status, { exact: true })).toBeVisible();
 
@@ -531,7 +532,7 @@ test("a broken URL starts at step 0", async ({ page }) => {
   ]) {
     await page.goto(practice + search);
     await expect(page.getByText("Paso 0 de 5")).toBeVisible();
-    await expect(narration(page)).toHaveText(s.stories["lost-answer"][0]);
+    await expect(narration(page)).toHaveText(said(s.stories["lost-answer"][0]));
   }
 });
 
@@ -556,7 +557,7 @@ test("speaks English, and keeps the step when the language changes", async ({ pa
   await page.goto(at("with-key", 4));
   await page.getByRole("link", { name: "EN, English" }).click();
   await expect(page).toHaveURL(/\/en\/learn\/idempotency\/practice\/\?cut=with-key&step=4$/);
-  await expect(narration(page)).toHaveText(en.lostAnswer.stories["with-key"][4]);
+  await expect(narration(page)).toHaveText(said(en.lostAnswer.stories["with-key"][4]));
   await expect(page.getByText("Step 4 of 5")).toBeVisible();
   await expect(page.getByText("Got:")).toHaveText("Got: charge-1");
   await expect(page.getByRole("list", { name: "Registered charges" }).getByRole("listitem")).toHaveText([
@@ -612,7 +613,7 @@ test.describe(() => {
     await expect(page.getByText(s.world.empty)).toBeVisible();
     await expect(page.getByText(plain[1].trim())).toBeVisible();
     await page.getByText(s.transcript).click();
-    await expect(page.getByRole("group").getByRole("listitem")).toHaveText(s.stories["lost-answer"]);
+    await expect(page.getByRole("group").getByRole("listitem")).toHaveText(s.stories["lost-answer"].map(said));
   });
 });
 

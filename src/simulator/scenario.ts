@@ -33,12 +33,21 @@ export type Frame = {
   } | null;
   // The variable of the workflow: in the Worker's memory, gone with it, or not there yet.
   quote: "known" | "lost" | null;
-  // Here the reader predicts, and here they learn the right answer.
+  // Here the reader predicts, and here they learn whether it was so: one step
+  // of each kind in every run.
   asks?: boolean;
-  answer?: boolean;
+  resolves?: boolean;
 };
 
-export type Action = { label: string; hint: string };
+// A press. Its hint says what its label cannot, if anything.
+export type Action = { label: string; hint?: string };
+
+// What the page says of a step: the press in the past, up to three places it
+// changed, each before a colon, and why. Eight words, thirteen and sixteen.
+export type Told = { did: string; changed: string[]; why?: string };
+
+// What the reader is asked, and what each answer is told.
+export type Prediction = { ask: string; answers: { say: string; verdict: string }[] };
 
 // What the reader can choose, and how each choice goes.
 export type Scenario<Choice extends string, F extends Frame> = {
@@ -48,6 +57,12 @@ export type Scenario<Choice extends string, F extends Frame> = {
   // In the order the simulator suggests trying them.
   histories: Record<Choice, RecordedEvent[]>;
   simulate: (choice: Choice) => F[];
+  // The kind of step where what was chosen happens, and the lines of the code
+  // where it will, from 0.
+  turn: F["kind"];
+  preview?: Record<Choice, number[]>;
+  // The lines that do nothing here, from 0: a phone can leave them out.
+  quiet: (frame: F) => number[];
   // The only way forward from each step but the last.
   actionFor: (frames: F[], step: number) => Action;
   code: (frame: F) => ReactNode[];
@@ -60,11 +75,12 @@ export type Scenario<Choice extends string, F extends Frame> = {
   source?: (frame: F) => number;
   // Explains something else about the code, after the marks.
   legend?: ReactNode;
-  // What the Worker knows, when it is not the variable of the workflow.
-  memory?: (frame: F) => ReactNode;
-  // Outside of Temporal, what the code changed. With the frame before it, when
-  // a press led here.
-  world?: (frame: F, previous: F | null) => ReactNode;
+  // What the Worker knows, when it is not the variable of the workflow. With
+  // the frame before it, to mark what is new.
+  memory?: (frame: F, before?: F) => ReactNode;
+  // Outside of Temporal, what the code changed. It moves only when a press led
+  // here.
+  world?: (frame: F, before: F | undefined, moving: boolean) => ReactNode;
 };
 
 export type Note = { key: string; mark?: Mark; label?: string; text?: string } | null;

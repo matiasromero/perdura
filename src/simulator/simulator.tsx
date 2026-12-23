@@ -10,13 +10,23 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type Ref,
   type RefObject,
 } from "react";
 import { breakable } from "@/components/code";
 import { withUnits } from "@/components/units";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import type { Action, Frame, Mark, RecordedEvent, Scenario } from "./scenario";
+import { changes, inSight, retry } from "./changes";
+import type {
+  Action,
+  Frame,
+  Mark,
+  Prediction,
+  RecordedEvent,
+  Scenario,
+  Told,
+} from "./scenario";
 import styles from "./simulator.module.css";
 import { usePosition } from "./use-position";
 
@@ -26,28 +36,83 @@ type EventState = keyof Common["states"];
 // What every scenario says in its own words.
 type Texts = Omit<
   Common,
-  "moments" | "results" | "status" | "stories" | "actions" | "events" | "pending"
+  "moments" | "results" | "status" | "stories" | "predictions" | "actions" | "events" | "pending"
 > & {
   moments: Record<string, string>;
   results: Record<string, string>;
   status: Record<string, string>;
-  stories: Record<string, string[]>;
+  stories: Record<string, Told[]>;
+  predictions: Record<string, Prediction>;
   actions: { again: Record<string, string>; explain: Action };
   events: Record<string, string>;
   pending: Record<string, string>;
 };
 
-// Events that only matter to the service. Shown on request.
-const internal = /WorkflowTask(?!Failed)|ActivityTaskStarted/;
+const names =
+  /(quote = 'quote-17'|'(?:quote-17|charge-\d|\d days)'|createQuote|remindCustomer|notifyShop|chargeCard|fetch failed|charge-\d|repair-17-charge)/;
+
+// The letter or the number that says which one it is, on the same line as its name.
+const which = /(?<=\b(?:Events?|Worker|líneas?|lines?|intento|attempt)) (?=(?:[ABC]|\d+)\b)/g;
 
 // Sets Activity names, and what they send and get, in the code font. The words
 // around them keep each number with its unit.
 function WithCode({ text }: { text: string }) {
   return text
-    .split(/(createQuote|remindCustomer|notifyShop|chargeCard|fetch failed|charge-\d|repair-17-charge)/)
+    .split(names)
     .map((part, index) =>
-      index % 2 ? <code key={index}>{breakable(part)}</code> : withUnits(part),
+      index % 2 ? (
+        <code key={index}>{breakable(part)}</code>
+      ) : (
+        withUnits(part).replace(which, "\u00a0")
+      ),
     );
+}
+
+// What a step did: the press, what changed in each place, and why.
+function Story({ did, changed, why }: Told) {
+  return (
+    <>
+      <p className={styles.did}>
+        <WithCode text={did} />
+      </p>
+      <ul>
+        {changed.map((line) => {
+          const [place] = line.split(": ", 1);
+          return (
+            <li key={place}>
+              <strong>{place}:</strong>
+              <WithCode text={line.slice(place.length + 1)} />
+            </li>
+          );
+        })}
+      </ul>
+      {why && (
+        <p>
+          <WithCode text={why} />
+        </p>
+      )}
+    </>
+  );
+}
+
+function Question({
+  ask,
+  answers,
+  predict,
+  ref,
+}: Prediction & { predict: (answer: number) => void; ref?: Ref<HTMLFieldSetElement> }) {
+  return (
+    <fieldset ref={ref} tabIndex={-1}>
+      <legend>
+        <WithCode text={ask} />
+      </legend>
+      {answers.map(({ say }, index) => (
+        <button key={say} type="button" onClick={() => predict(index)}>
+          <WithCode text={say} />
+        </button>
+      ))}
+    </fieldset>
+  );
 }
 
 // Lets long event names wrap between words on narrow screens.
@@ -98,14 +163,27 @@ const shapes: Record<Mark, ReactNode> = {
   died: <path d="m3.5 3.5 9 9m0-9-9 9" stroke="currentColor" strokeWidth="2.5" />,
 };
 
-function MarkIcon({ mark, label, fresh }: { mark: Mark; label?: string; fresh?: boolean }) {
+// What is fresh stays marked until the next step. What is new also arrives, when
+// a press led here.
+function MarkIcon({
+  mark,
+  label,
+  fresh,
+  moving,
+}: {
+  mark: Mark;
+  label?: string;
+  fresh?: boolean;
+  moving?: boolean;
+}) {
   return (
     <svg
       viewBox="0 0 16 16"
       width="16"
       height="16"
       data-mark={mark}
-      data-new={fresh || undefined}
+      data-fresh={fresh || undefined}
+      data-new={(moving && fresh) || undefined}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
       {shapes[mark]}
@@ -113,9 +191,8 @@ function MarkIcon({ mark, label, fresh }: { mark: Mark; label?: string; fresh?: 
   );
 }
 
-// An attempt after one that failed. A failure alone, like a Workflow Task that
-// failed, is not a retry.
-const retry = (event: RecordedEvent) => Boolean(event.attempt && event.failure);
+const longest = (texts: string[]) =>
+  texts.reduce((one, other) => (other.length > one.length ? other : one));
 
 // The Event that keeps what createQuote returned.
 const quoteOf = (history: RecordedEvent[]) => history.find((event) => event.result)!;
@@ -125,21 +202,37 @@ function History({
   history,
   frame,
   before,
+  moving,
   settle,
+  news,
 }: {
   t: Texts;
   history: RecordedEvent[];
   frame: Frame;
-  // How many Events there were, when the rest must be seen arriving.
-  before: number;
+  before: Frame | undefined;
+  // The rows that the step brought have to be seen arriving.
+  moving: boolean;
   // Ends any motion: rows that are asked for do not arrive, they were there.
   settle: () => void;
+  // The words beside the title.
+  news: Ref<HTMLSpanElement>;
 }) {
   const [showAll, setShowAll] = useState(false);
   const saved = history.slice(0, frame.saved);
-  // A later attempt is the only trace of a retry: it stays in sight.
-  const rows = saved.filter((event) => showAll || !internal.test(event.type) || retry(event));
-  const { pending, compared } = frame;
+  const rows = saved.filter((event) => showAll || inSight(event));
+  const { pending, compared, reading } = frame;
+  const changed = changes(rows, before, frame);
+  // What the step did to the history, for whoever looks down at it.
+  const told = changed && [
+    changed.saved.length &&
+      fill(t.news.saved[Math.min(changed.saved.length, 3) - 1], {
+        first: changed.saved[0],
+        last: changed.saved.at(-1)!,
+      }),
+    compared
+      ? fill(t.news[compared.same ? "same" : "different"], { id: compared.id })
+      : reading && fill(t.news.reading, { id: reading }),
+  ].filter(Boolean);
   const toggle = () => {
     settle();
     setShowAll(!showAll);
@@ -149,7 +242,17 @@ function History({
     <div className={styles.saved}>
       <div className={styles.inner}>
         <table data-all={showAll}>
-          <caption>{t.historyTitle}</caption>
+          <caption>
+            <div>
+              {t.historyTitle}
+              {/* The story already said it, and the name of the table stays the
+                  same. On a phone it has a line of its own, that is there when
+                  it says nothing: the rows below stay where they are. */}
+              <span className={styles.news} ref={news} aria-hidden="true">
+                {told ? told.join(". ") || t.news.none : "\u00a0"}
+              </span>
+            </div>
+          </caption>
           <thead>
             <tr>
               <th scope="col">{t.columns.id}</th>
@@ -162,12 +265,15 @@ function History({
               const { id, type } = event;
               const same = id === compared?.id ? compared.same : undefined;
               const state = type.split(/(?=[A-Z])/).at(-1) as EventState;
+              const fresh = changed?.saved.includes(id);
+              const arrives = id > quoteOf(history).id ? "next" : "saved";
               return (
                 <tr
                   key={id}
-                  data-reading={id === frame.reading}
+                  data-reading={id === reading}
                   data-same={same}
-                  data-new={id <= before ? undefined : id > quoteOf(history).id ? "next" : "saved"}
+                  data-fresh={fresh || undefined}
+                  data-new={moving && fresh ? arrives : undefined}
                 >
                   <td>{id}</td>
                   <td>
@@ -176,7 +282,13 @@ function History({
                       <EventType name={type} />
                       {event.result && (
                         <span>
-                          {t.result} <code data-stop="stored">&apos;{event.result}&apos;</code>
+                          {t.result}{" "}
+                          <code
+                            data-stop="stored"
+                            data-fresh={fresh || id === reading || undefined}
+                          >
+                            &apos;{event.result}&apos;
+                          </code>
                         </span>
                       )}
                       {retry(event) && (
@@ -194,10 +306,11 @@ function History({
                       <StateIcon state={same === false ? "Failed" : state} />
                       {same !== undefined
                         ? t.compared[same ? "same" : "different"]
-                        : id === frame.reading
+                        : id === reading
                           ? t.reading
                           : t.states[state]}
                     </span>
+                    {fresh && <strong className={styles.new}>{t.fresh.new}</strong>}
                   </td>
                 </tr>
               );
@@ -206,7 +319,7 @@ function History({
               <tr
                 key={`${pending.activity} ${pending.state}`}
                 className={styles.pending}
-                data-new={before < Infinity ? "next" : undefined}
+                data-new={moving ? "next" : undefined}
               >
                 <td />
                 <td>
@@ -217,6 +330,9 @@ function History({
                     <StateIcon state="Pending" />
                     {t.pending[pending.state]}
                   </span>
+                  {changed && (
+                    <strong className={styles.new}>{t.fresh[changed.pending]}</strong>
+                  )}
                 </td>
               </tr>
             )}
@@ -262,21 +378,22 @@ export function Simulator<Choice extends string, F extends Frame>({
 }) {
   const choices = Object.keys(scenario.histories) as Choice[];
   const [{ choice, step }, go] = usePosition(scenario);
-  const [prediction, setPrediction] = useState<boolean | null>(null);
+  // Which of the answers the reader gave.
+  const [prediction, setPrediction] = useState<number | null>(null);
   const [tried, setTried] = useState(() => [...finished]);
   const id = useId();
 
   const history = scenario.histories[choice];
   const frames = scenario.simulate(choice);
   const frame = frames[step];
+  // What is marked comes from the step before, whichever way led here.
+  const before = frames[step - 1] as F | undefined;
   const { kind, worker, line, quote } = frame;
   const last = frames.length - 1;
   const asks = frame.asks && prediction === null;
   // Until the script runs, as without JavaScript, no button would answer.
   // Stryker disable next-line ArrowFunction: for the server, undefined says no as false does.
   const live = useSyncExternalStore(unchanging, () => true, () => false);
-  const activity = frame.pending?.activity ?? "createQuote";
-  const question = <WithCode text={fill(t.question, { activity })} />;
   const seen: string[] = step === last ? [...tried, choice] : tried;
   // After the end, the next choice nobody tried yet, in order. Then, the explanation.
   const following = [...choices.slice(choices.indexOf(choice)), ...choices].find(
@@ -290,20 +407,44 @@ export function Simulator<Choice extends string, F extends Frame>({
         ? { label: again[following], hint: again.hint }
         : explain;
 
+  const settles = (all: Frame[]) => all.findIndex(({ resolves }) => resolves);
+  // What goes over the button. From the question to the step that settles it,
+  // the answer stays in sight.
+  const hintOf = (all: Frame[], at: number, { hint }: Action, answer?: string) => {
+    const open = at >= all.findIndex(({ asks }) => asks) && at < settles(all);
+    return [answer && open && fill(t.predicted, { answer }), hint].filter(Boolean).join(" ");
+  };
+  const predicted = prediction === null ? undefined : t.predictions[choice].answers[prediction];
+  const hint = hintOf(frames, step, action, predicted?.say);
+  const told = t.stories[choice][step];
+  // Every text the story may have, and every one the button may, whatever is
+  // chosen and answered.
+  const runs = choices.map((other) => {
+    const all = scenario.simulate(other);
+    const { answers } = t.predictions[other];
+    const answer = longest(answers.map(({ say }) => say));
+    const actions = all.slice(1).map((_, at) => scenario.actionFor(all, at));
+    return {
+      stories: [
+        ...t.stories[other],
+        ...answers.map(({ verdict }) => ({ ...t.stories[other][settles(all)], why: verdict })),
+      ],
+      hints: actions.map((action, at) => hintOf(all, at, action, answer)),
+      labels: actions.map(({ label }) => label),
+    };
+  });
+
   // Only a press that goes forward moves anything. The page already shows the
   // result of the step: the motion, all in CSS, tells how it came to be.
   const [moving, setMoving] = useState(false);
-  const previous = moving ? frames[step - 1] : null;
   const stored = quoteOf(history);
   const value = `'${stored.result}'`;
   const source = scenario.source?.(frame) ?? 1;
   // The value goes down when it is saved, and up when a Worker gets it.
+  const recalled = before && before.quote !== "known" && quote === "known";
   const flight =
-    previous &&
-    [
-      previous.saved < stored.id && frame.saved >= stored.id && "save",
-      previous.quote !== "known" && quote === "known" && "recall",
-    ]
+    moving &&
+    [before!.saved < stored.id && frame.saved >= stored.id && "save", recalled && "recall"]
       .filter(Boolean)
       .join(" ");
   const root = useRef<HTMLDivElement>(null);
@@ -318,51 +459,55 @@ export function Simulator<Choice extends string, F extends Frame>({
     }
   }, [flight]);
 
-  // A press can remove the control that had the focus: it moves to the next one.
   const main = useRef<HTMLElement>(null);
-  const story = useRef<HTMLParagraphElement>(null);
-  const pressed = useRef(false);
+  const story = useRef<HTMLDivElement>(null);
+  const news = useRef<HTMLSpanElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const pressed = useRef<"on" | "back">(null);
   useEffect(() => {
-    if (pressed.current) main.current!.focus();
-    pressed.current = false;
+    if (!pressed.current) return;
+    // A press can remove the control that had the focus: it moves to the next one.
+    main.current!.focus({ preventScroll: true });
+    // What a step did is told from the story to the title of the history. If a
+    // part of it is out of sight, the story goes to the top.
+    const { top } = controls.current!.getBoundingClientRect();
+    const end = getComputedStyle(controls.current!).position === "sticky" ? top : innerHeight;
+    const inView = [story.current, news.current].every((element) => {
+      const box = element?.getBoundingClientRect();
+      return !box || (box.top >= 0 && box.bottom <= end);
+    });
+    if (pressed.current === "on" && !inView) {
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      story.current!.scrollIntoView({ behavior: still ? "instant" : "smooth" });
+    }
+    pressed.current = null;
   });
 
-  // From here on, the code and the history have to be seen together.
-  const show = () => {
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    story.current!.scrollIntoView({ behavior: still ? "instant" : "smooth" });
-  };
   const choose = (other: Choice) => {
     setPrediction(null);
     setMoving(false);
     go({ choice: other, step: 0 });
   };
   const forward = () => {
-    pressed.current = true;
+    pressed.current = "on";
     if (step === last) return choose(following!);
     if (step + 1 === last) {
       finished.add(choice);
       setTried([...finished]);
     }
-    // The home page asks first, and was brought into view then: nothing may
-    // move when its Worker dies.
-    if (step === 0 && scenario.param) show();
     setMoving(true);
     go({ choice, step: step + 1 });
   };
   const back = () => {
-    pressed.current = step === 1;
+    if (step === 1) pressed.current = "back";
     setMoving(false);
     go({ choice, step: step - 1 });
   };
-  const predict = (answer: boolean) => {
-    pressed.current = true;
-    // In one column the code is below the question: the answer brings the
-    // story, the code and the buttons together. In two, they already are.
-    // Stryker disable next-line StringLiteral: the empty query matches too, as one column.
-    if (matchMedia("(max-width: 52rem)").matches) show();
+  const predict = (answer: number) => {
+    pressed.current = "on";
     setPrediction(answer);
   };
+  const status = ({ kind, worker }: Frame) => fill(t.status[kind], { worker: String(worker) });
 
   return (
     <div
@@ -407,60 +552,77 @@ export function Simulator<Choice extends string, F extends Frame>({
 
         <div className={styles.stage}>
           <div className={styles.guide}>
-            <p className={styles.narration} aria-live="polite" ref={story}>
-              {prediction !== null && frame.answer !== undefined && (
-                <strong>{prediction === frame.answer ? t.right : t.wrong} </strong>
-              )}
-              <WithCode text={t.stories[choice][step]} />
-            </p>
-            <div className={styles.controls}>
+            {/* The tallest text makes the room for all of them, and so does
+                what is asked or said below: the line does not move, at any width. */}
+            <div className={styles.story} ref={story}>
+              {runs
+                .flatMap(({ stories }) => stories)
+                .map((other, index) => (
+                  <div key={index} className={styles.room} aria-hidden="true">
+                    <Story {...other} />
+                  </div>
+                ))}
+              <div aria-live="polite" aria-atomic="true">
+                <span className={styles.hidden}>{fill(t.step, { step, total: last })}. </span>
+                <Story {...told} why={(frame.resolves && predicted?.verdict) || told.why} />
+              </div>
+            </div>
+            <div className={styles.controls} ref={controls}>
               <div className={styles.action}>
-                {asks && !live ? (
-                  // Without a script, the question leads to where it can be answered.
-                  <>
-                    <p>
-                      {question}
-                    </p>
-                    <Link href={explanation}>{explain.label}</Link>
-                  </>
-                ) : asks ? (
-                  <fieldset ref={main as RefObject<HTMLFieldSetElement>} tabIndex={-1}>
-                    <legend>
-                      {question}
-                    </legend>
-                    <button type="button" onClick={() => predict(true)}>
-                      {t.yes}
-                    </button>
-                    <button type="button" onClick={() => predict(false)}>
-                      {t.no}
-                    </button>
-                  </fieldset>
-                ) : (
-                  <>
-                    <p id={`${id}-hint`}>
-                      {frame.asks && `${prediction ? t.predicted.yes : t.predicted.no} `}
-                      <WithCode text={action.hint} />
-                    </p>
-                    {action === explain ? (
-                      <Link
-                        href={explanation}
-                        ref={main as RefObject<HTMLAnchorElement>}
-                        aria-describedby={`${id}-hint`}
-                      >
-                        {action.label}
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        ref={main as RefObject<HTMLButtonElement>}
-                        aria-describedby={`${id}-hint`}
-                        onClick={forward}
-                      >
-                        {action.label}
-                      </button>
-                    )}
-                  </>
-                )}
+                {choices.map((other) => (
+                  <div key={other} className={styles.room} aria-hidden="true">
+                    <Question {...t.predictions[other]} predict={predict} />
+                  </div>
+                ))}
+                <div className={styles.room} aria-hidden="true">
+                  <p>
+                    <WithCode text={longest(runs.flatMap(({ hints }) => hints))} />
+                  </p>
+                  <button type="button">{longest(runs.flatMap(({ labels }) => labels))}</button>
+                </div>
+                <div>
+                  {asks && !live ? (
+                    // Without a script, the question leads to where it can be answered.
+                    <>
+                      <p>
+                        <WithCode text={t.predictions[choice].ask} />
+                      </p>
+                      <Link href={explanation}>{explain.label}</Link>
+                    </>
+                  ) : asks ? (
+                    <Question
+                      {...t.predictions[choice]}
+                      predict={predict}
+                      ref={main as RefObject<HTMLFieldSetElement>}
+                    />
+                  ) : (
+                    <>
+                      {hint && (
+                        <p id={`${id}-hint`}>
+                          <WithCode text={hint} />
+                        </p>
+                      )}
+                      {action === explain ? (
+                        <Link
+                          href={explanation}
+                          ref={main as RefObject<HTMLAnchorElement>}
+                          aria-describedby={`${id}-hint`}
+                        >
+                          {action.label}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          ref={main as RefObject<HTMLButtonElement>}
+                          aria-describedby={hint ? `${id}-hint` : undefined}
+                          onClick={forward}
+                        >
+                          {action.label}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
               <p className={styles.position}>
                 <span>{fill(t.step, { step, total: last })}</span>
@@ -476,7 +638,9 @@ export function Simulator<Choice extends string, F extends Frame>({
           <div className={styles.panel} data-empty={worker === null}>
             <div className={styles.bar}>
               <code>{scenario.file}</code>
-              <span>{fill(t.status[kind], { worker: String(worker) })}</span>
+              <span data-fresh={(before && status(before) !== status(frame)) || undefined}>
+                {status(frame)}
+              </span>
             </div>
             <p className={styles.workers} aria-hidden="true">
               {scenario.heads.map((head) => (
@@ -485,30 +649,43 @@ export function Simulator<Choice extends string, F extends Frame>({
             </p>
             <pre aria-label={scenario.file}>
               <code>
-                {scenario.code(frame).map((content, index) => (
-                  <span
-                    key={index}
-                    className={styles.line}
-                    data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
-                  >
-                    {scenario.gutter(frames, step, index).map((note, column) =>
-                      note?.mark ? (
-                        <MarkIcon
-                          key={note.key}
-                          mark={note.mark}
-                          label={note.label}
-                          fresh={
-                            moving &&
-                            note.key !== scenario.gutter(frames, step - 1, index)[column]?.key
-                          }
-                        />
-                      ) : (
-                        <span key={column}>{note?.text}</span>
-                      ),
-                    )}
-                    <span data-stop={index === source ? "source" : undefined}>{content}</span>
-                  </span>
-                ))}
+                {scenario.code(frame).map((content, index) => {
+                  const notes = scenario.gutter(frames, step, index);
+                  const were = before && scenario.gutter(frames, step - 1, index);
+                  const fresh = notes.find(
+                    (note, column) => note?.mark && were && note.key !== were[column]?.key,
+                  );
+                  // The mark of a line that a Worker ran stays when it is read.
+                  const read = fresh?.mark === "read" || (index === line && frame.reading);
+                  return (
+                    <span
+                      key={index}
+                      className={styles.line}
+                      data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
+                    >
+                      {notes.map((note, column) =>
+                        note?.mark ? (
+                          <MarkIcon
+                            key={note.key}
+                            mark={note.mark}
+                            label={note.label}
+                            fresh={note === fresh}
+                            moving={moving}
+                          />
+                        ) : (
+                          <span key={column}>{note?.text}</span>
+                        ),
+                      )}
+                      <span data-stop={index === source ? "source" : undefined}>{content}</span>
+                      {/* The mark has it as its name, and the story said it. */}
+                      {(read || fresh) && (
+                        <span className={styles.tag} aria-hidden="true">
+                          {read ? t.read : t.marks[fresh!.mark!]}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
               </code>
             </pre>
             <p className={styles.legend} aria-hidden="true">
@@ -522,22 +699,25 @@ export function Simulator<Choice extends string, F extends Frame>({
             <p className={styles.memory}>
               {t.memory}{" "}
               {scenario.memory ? (
-                scenario.memory(frame)
+                scenario.memory(frame, before)
               ) : (
                 <>
+                  {quote === null && t.nothing}
                   {quote === "lost" && (
                     <>
                       <s>
                         <code>quote = {value}</code>
                       </s>{" "}
+                      <span>{t.lost}</span>
                     </>
                   )}
-                  {(worker === null || quote === "lost") && <span>{t.lost}</span>}
-                  {worker !== null && quote === null && t.nothing}
                   {quote === "known" && (
                     <>
                       <code>
-                        quote = <span data-stop="memory">{value}</span>
+                        quote ={" "}
+                        <span data-stop="memory" data-fresh={recalled || undefined}>
+                          {value}
+                        </span>
                       </code>{" "}
                       <small>{fill(t.from, { id: stored.id })}</small>
                     </>
@@ -547,7 +727,7 @@ export function Simulator<Choice extends string, F extends Frame>({
             </p>
           </div>
 
-          {scenario.world?.(frame, previous)}
+          {scenario.world?.(frame, before, moving)}
         </div>
       </div>
 
@@ -555,8 +735,10 @@ export function Simulator<Choice extends string, F extends Frame>({
         t={t}
         history={history}
         frame={frame}
-        before={previous?.saved ?? Infinity}
+        before={before}
+        moving={moving}
         settle={() => setMoving(false)}
+        news={news}
       />
 
       {flight && (
@@ -567,10 +749,10 @@ export function Simulator<Choice extends string, F extends Frame>({
 
       <details className={styles.transcript}>
         <summary>{t.transcript}</summary>
-        <ol>
-          {t.stories[choice].map((text, index) => (
+        <ol start={0}>
+          {t.stories[choice].map((told, index) => (
             <li key={index}>
-              <WithCode text={text} />
+              <Story {...told} />
             </li>
           ))}
         </ol>

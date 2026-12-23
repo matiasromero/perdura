@@ -5,6 +5,7 @@ import { es } from "../src/i18n/es";
 import longerWait from "../src/simulator/histories/longer-wait.json";
 import newStep from "../src/simulator/histories/new-step.json";
 import reorder from "../src/simulator/histories/reorder.json";
+import { said } from "./story";
 import { expect, test } from "./test";
 
 const histories = { reorder, "longer-wait": longerWait, "new-step": newStep };
@@ -212,7 +213,7 @@ for (const change of changes)
         await expect(buttons(page)).toHaveText(["Sí", "No", s.back]);
         await button(page, "No").click();
       }
-      await expect(narration(page)).toContainText(s.stories[change][index]);
+      await expect(narration(page)).toContainText(said(s.stories[change][index]));
       await expect(page.getByText(`Paso ${index} de ${steps.length - 1}`)).toBeVisible();
       await expect(simulator(page).getByText(step.status, { exact: true })).toBeVisible();
 

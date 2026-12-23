@@ -4,6 +4,7 @@ import { es } from "../src/i18n/es";
 import quote from "../src/simulator/histories/quote.json";
 import reminder from "../src/simulator/histories/reminder.json";
 import wait from "../src/simulator/histories/wait.json";
+import { said } from "./story";
 import { expect, phoneCode, test } from "./test";
 
 const histories = { wait, quote, reminder };
@@ -293,7 +294,7 @@ for (const crash of crashes) {
         await button(page, "No").click();
       }
 
-      await expect(narration(page)).toContainText(s.stories[crash][index]);
+      await expect(narration(page)).toContainText(said(s.stories[crash][index]));
       await expect(page.getByText(`Paso ${index} de ${steps.length - 1}`)).toBeVisible();
       await expect(simulator(page).getByText(step.status, { exact: true })).toBeVisible();
       // Running and reading a saved result do not look the same.
@@ -368,7 +369,7 @@ test("each run leaves its result, and after the last one comes the explanation",
 
   // The next run starts clean, and what was learned stays.
   await expect(page).toHaveURL(/crash=reminder&step=0$/);
-  await expect(narration(page)).toHaveText(s.stories.reminder[0]);
+  await expect(narration(page)).toHaveText(said(s.stories.reminder[0]));
   await run(page, "reminder");
   const all = ["Nada se repitió", "createQuote: 2 veces", "remindCustomer: 2 veces"];
   await expect(results).toHaveText(all);
@@ -452,7 +453,7 @@ test.describe("prediction", () => {
 
       // Nobody is judged without an answer.
       await page.goto(at(crash, crashedAt[crash] + 2));
-      await expect(narration(page)).toHaveText(s.stories[crash][crashedAt[crash] + 2]);
+      await expect(narration(page)).toHaveText(said(s.stories[crash][crashedAt[crash] + 2]));
     });
   }
 });
@@ -697,7 +698,7 @@ test("starts at step 0 with nothing done, and ignores a broken URL", async ({ pa
     "?crash=wait&step=9",
   ]) {
     await page.goto(practice + query);
-    await expect(narration(page)).toHaveText(s.stories.wait[0]);
+    await expect(narration(page)).toHaveText(said(s.stories.wait[0]));
     await expect(page.getByText("Paso 0 de 8")).toBeVisible();
     await expect(page.getByText(s.emptyHistory)).toBeVisible();
     await expect(button(page, s.showAll)).toHaveCount(0);
@@ -725,12 +726,12 @@ test("the prediction is not asked again once Worker B retries", async ({ page })
   await page.goto(at("reminder", 6));
   await expect(page.getByText("Worker B, reintentando")).toBeVisible();
   await expect(button(page, s.back)).toBeVisible();
-  await expect(button(page, s.yes)).toHaveCount(0);
+  await expect(button(page, "Sí")).toHaveCount(0);
 });
 
 test("speaks English too", async ({ page }) => {
   await page.goto("/en/learn/durable-execution/practice/?crash=reminder&step=6");
-  await expect(narration(page)).toHaveText(en.simulator.stories.reminder[6]);
+  await expect(narration(page)).toHaveText(said(en.simulator.stories.reminder[6]));
   await expect(page.getByText("Worker B, retrying")).toBeVisible();
   await expect(page.getByText("remindCustomer, attempt 2")).toBeVisible();
   await expect(page.getByText("Step 6 of 11")).toBeVisible();
@@ -821,9 +822,9 @@ test("can be read as text", async ({ page }) => {
   await page.goto(practice);
   const transcript = page.getByRole("group").filter({ hasText: s.transcript });
   await transcript.getByText(s.transcript).click();
-  await expect(transcript.getByRole("listitem")).toHaveText(s.stories.wait);
+  await expect(transcript.getByRole("listitem")).toHaveText(s.stories.wait.map(said));
   await moments(page).getByRole("radio", { name: "Durante remindCustomer" }).check();
-  await expect(transcript.getByRole("listitem")).toHaveText(s.stories.reminder);
+  await expect(transcript.getByRole("listitem")).toHaveText(s.stories.reminder.map(said));
 });
 
 test("on a phone, a line of the Workflow that does not fit goes on below, beside its marks", async ({

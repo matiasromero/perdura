@@ -15,15 +15,11 @@ import styles from "./simulator.module.css";
 
 type Texts = Omit<Dictionary["simulator"], keyof Dictionary["change"]> & Dictionary["change"];
 
-function actionFor(t: Texts, frames: ChangeFrame[], step: number) {
+function actionFor({ actions }: Texts, frames: ChangeFrame[], step: number) {
   const { kind, pending } = frames[step];
-  const { actions } = t;
-  if (kind === "running")
-    return { label: fill(actions.finish.label, pending!), hint: actions.finish.hint };
-  if (kind === "replay") {
-    const { label, compare, fresh } = actions.follow;
-    return { label, hint: frames[step + 1].kind === "running" ? fresh : compare };
-  }
+  if (kind === "running") return { label: fill(actions.finish.label, pending!) };
+  // By its number: the code and the history are compared place by place.
+  if (kind === "replay") return { label: fill(actions.follow, { line: frames[step + 1].line! }) };
   return actions[kind as "ready" | "deployed" | "mismatch" | "failed"];
 }
 
@@ -48,6 +44,11 @@ export function ChangeSimulator({
         param: "change",
         histories,
         simulate,
+        turn: "deployed",
+        preview: changedLines,
+        // The first line of the function and its closing brace, which the new
+        // step moves down.
+        quiet: ({ code }) => [0, code === "new-step" ? 5 : 4],
         actionFor: (frames, step) => actionFor(t, frames, step),
         file: "workflows.ts",
         // Always as tall: the line below must not move.
