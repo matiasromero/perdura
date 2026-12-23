@@ -9,9 +9,9 @@ for (const file of await readdir(folder)) {
   histories.push({ workflowId: file, history: JSON.parse(json) });
 }
 
-const workflows = new URL('./workflows.ts', import.meta.url);
+const code = process.argv[2] ?? 'workflows.ts';
 const results = Worker.runReplayHistories(
-  { workflowsPath: fileURLToPath(workflows) },
+  { workflowsPath: fileURLToPath(new URL(code, import.meta.url)) },
   histories,
 );
 

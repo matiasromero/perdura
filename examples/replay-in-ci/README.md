@@ -2,15 +2,21 @@
 
 El proyecto de la lección 4.2 de [Perdura](../../README.md): un script que ejecuta el código nuevo de `repairWorkflow` contra historiales guardados, y falla si alguno no coincide.
 
-Requiere Node 24. Instala las dependencias con `npm install`. `replay.ts` no necesita servidor: prueba `workflows.ts` contra los historiales de `histories/` y termina con código 1 si alguno falla.
+Requiere Node 24. Instalá las dependencias con `npm install`. `replay.ts` no necesita servidor: prueba `workflows.ts` contra los historiales de `histories/` y termina con código 1 si alguno falla.
 
 ```bash
 node replay.ts
 ```
 
+En `changes/` están los tres cambios que muestra el simulador. Para probar uno, pasale el archivo:
+
+```bash
+node replay.ts changes/order-first.ts
+```
+
 `repair-17` espera la aprobación del cliente. `repair-18` ya terminó: se aprobó, se pidió el repuesto y se cobró.
 
-Los tests, el Worker y `replay-open.ts` necesitan el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli) y un servidor local. Ejecuta cada comando en su propia terminal:
+Los tests, el Worker y `replay-open.ts` necesitan el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli) y un servidor local. Ejecutá cada comando en su propia terminal:
 
 ```bash
 temporal server start-dev
@@ -20,7 +26,7 @@ temporal server start-dev
 npm test
 ```
 
-Para guardar un historial nuevo, inicia el Worker, inicia una reparación y aprueba o no su presupuesto:
+Para guardar un historial nuevo, iniciá el Worker, iniciá una reparación y aprobá o no su presupuesto:
 
 ```bash
 node worker.ts
