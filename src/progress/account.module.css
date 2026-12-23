@@ -145,7 +145,8 @@
   padding-block: 0.625rem;
   border-bottom: 1px solid var(--hairline);
   font-size: 1rem;
-  line-height: 1.4;
+  /* The link is 24 px tall, as anything to press has to be. */
+  line-height: 1.5;
 }
 
 .levels a {

@@ -720,6 +720,13 @@ test("the account page signed in is accessible and fits", async ({ page, baseURL
   await signIn(page, baseURL!, { ...someone(), image: photo });
   await page.request.post("/api/progress", { data: { lessons: dated(slugs.slice(0, 6)) } });
   await fits(page, "/en/account/", (page) => page.getByRole("button", { name: "Sign out" }).waitFor());
+  // Everything there is to press is at least 24 px tall.
+  const heights = await page
+    .getByRole("main")
+    .locator("a, button")
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
+  expect(heights).toHaveLength(17);
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(24);
   await expect(page.getByText("Mar 4, 2026")).toHaveCount(6);
   await expect(page.getByRole("main").locator("img")).toHaveAttribute("src", photo);
   await page.getByRole("button", { name: "Delete my account" }).click();

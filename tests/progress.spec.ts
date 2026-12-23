@@ -172,6 +172,12 @@ test("the path shows the state of each lesson and where progress is kept", async
   await expect(rows.first()).toContainText("Not completed");
 });
 
+for (const path of ["/es/path/", "/en/"])
+  test(`${path} with progress is accessible and fits`, async ({ page }) => {
+    await alreadyDone(page, slugs.slice(0, 6));
+    await fits(page, path, (page) => page.getByText(/^6 (de|of) 35 /).waitFor());
+  });
+
 test("the path shows how far the reader is, level by level, and what comes next", async ({ page }) => {
   // The first six, and one further on.
   await alreadyDone(page, [...slugs.slice(0, 6), "timeouts"]);
