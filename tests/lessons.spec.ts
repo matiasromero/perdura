@@ -1804,7 +1804,7 @@ test("the histories of a group of options keep their columns where the others ha
   let first = 0;
   for (const [path, ask] of [
     ["/es/learn/signal-query-update/practice/", "¿Qué le enviás a la reparación 17?"],
-    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
+    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo detenés la reparación 17?"],
     ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
     ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué historial de la 18 quieres ver?"],
     ["/es/learn/saga/explanation/", "¿Cuándo se anota releasePart?"],
@@ -2175,7 +2175,7 @@ test("in a table, the name of each Event of a group of options is on one line, a
 }) => {
   // The first has the longest name of the site, WorkflowExecutionCancelRequested.
   for (const [path, ask] of [
-    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
+    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo detenés la reparación 17?"],
     ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
   ]) {
     await page.goto(path);
@@ -2371,8 +2371,8 @@ test("the caption of a history, or a sentence with no value, does not end in a l
   // leave the sentence less room.
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [lang, ask, option, last] of [
-    ["es", "¿Cómo se detiene la reparación 17?", "Terminar", "afuera"],
-    ["en", "How is repair 17 stopped?", "Terminate", "outside"],
+    ["es", "¿Cómo detenés la reparación 17?", "Cerrar a la fuerza", "afuera"],
+    ["en", "How do you stop repair 17?", "Terminate", "outside"],
   ]) {
     await page.goto(`/${lang}/learn/cancel-or-terminate/practice/`);
     const group = page.getByRole("group", { name: ask });

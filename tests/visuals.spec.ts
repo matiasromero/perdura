@@ -1375,13 +1375,13 @@ test.describe(() => {
     for (const [lang, ask, count, hint] of [
       [
         "es",
-        "¿Cómo se detiene la reparación 17?",
+        "¿Cómo detenés la reparación 17?",
         "Hay 3 casos. Abrilos todos y compará.",
         "Elegí un caso para ver qué pasó.",
       ],
       [
         "en",
-        "How is repair 17 stopped?",
+        "How do you stop repair 17?",
         "There are 3 cases. Open them all and compare.",
         "Choose a case to see what happened.",
       ],

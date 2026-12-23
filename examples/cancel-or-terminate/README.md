@@ -1,8 +1,8 @@
-# Cancelar no es terminar
+# Cancelar no es cerrar a la fuerza
 
-El proyecto de la lección 3.3 de [Perdura](../../README.md): la reparación 17 reserva el repuesto con el proveedor y espera 3 días a que llegue. Muestra qué pasa con la reserva cuando la ejecución se cancela y el código la atiende, cuando se cancela sin código que la atienda, y cuando se termina.
+El proyecto de la lección 3.3 de [Perdura](../../README.md): la reparación 17 reserva el repuesto con el proveedor y espera 3 días a que llegue. Muestra qué pasa con la reserva cuando la ejecución se cancela y el código atiende la solicitud, cuando se cancela sin código que la atienda, y cuando se cierra a la fuerza (Terminate).
 
-Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instala las dependencias con `npm install` y ejecuta cada comando en su propia terminal:
+Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instalá las dependencias con `npm install` y ejecutá cada comando en su propia terminal:
 
 ```bash
 temporal server start-dev
@@ -22,7 +22,7 @@ node client.ts start
 node client.ts cancel
 ```
 
-Para terminarla, inicia otra vez `repair-17` y usa el CLI:
+Para cerrarla a la fuerza, iniciá otra vez `repair-17` y usá el CLI:
 
 ```bash
 node client.ts start
