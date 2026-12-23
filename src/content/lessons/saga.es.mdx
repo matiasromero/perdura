@@ -2,17 +2,17 @@
 
 <h2 id="stays-reserved">El repuesto queda reservado para siempre</h2>
 
-La reparación 17 tiene tres pasos: reserva el repuesto con el proveedor, agenda una cita con el técnico y cobra la tarjeta. El banco rechaza la tarjeta y el Workflow falla. El repuesto sigue reservado, y el técnico tiene una cita para una reparación que no va a ocurrir. Nadie se acuerda de deshacer esos pasos.
+La reparación 17 tiene tres pasos: reserva el repuesto con el proveedor, agenda la visita del técnico y cobra la tarjeta. El sistema de pagos rechaza la tarjeta, y el Workflow falla. El repuesto sigue reservado, y el técnico tiene agendada una visita para una reparación que no va a ocurrir. Nadie se acuerda de deshacer esos pasos.
 
-Entre sistemas que no comparten una transacción no hay rollback. El proveedor y el calendario del técnico ya guardaron su cambio. Un `catch` atrapa el error, pero no deshace nada. Hay que pedirle a cada sistema la acción contraria: liberar el repuesto, cancelar la cita, devolver el cobro. Esa acción es una **compensación**.
+Entre sistemas que no comparten una transacción no hay un rollback que vuelva todo atrás. El proveedor y el calendario del técnico ya guardaron su cambio. Un `catch` atrapa el error, pero no deshace nada. Hay que pedirle a cada sistema la acción contraria: liberar el repuesto, cancelar la visita, devolver el cobro. Esa acción es una **compensación**.
 
 <h2 id="undo-list">Cada paso anota cómo deshacerse antes de actuar</h2>
 
 <ExampleCode file="saga/workflows.ts" only="repairWorkflow" />
 
-- **Antes de cada paso,** el Workflow agrega su compensación a `undo`.
-- **Si algo falla,** el `catch` recorre `undo` al revés: empieza por la última compensación que anotó.
-- **Al terminar, relanza el error,** y la reparación figura como fallida.
+- **Antes de cada paso,** el Workflow agrega a la lista `undo` la compensación de ese paso.
+- **Si algo falla,** el `catch` recorre `undo` al revés: empieza por la última compensación que se anotó.
+- **Al terminar, vuelve a lanzar el error,** y la reparación figura como fallida.
 
 Las compensaciones son Activities, igual que los pasos. Este patrón se llama **saga**.
 
@@ -20,32 +20,11 @@ Las compensaciones son Activities, igual que los pasos. Este patrón se llama **
 
 <Stage name="practice">
 
-<h2 id="predict">El banco rechaza, el proveedor no contesta</h2>
+<h2 id="predict">Hacé fallar un paso de la reparación</h2>
 
-Las dos versiones ejecutan los mismos pasos. Cambia cuándo anotan cada compensación: `repairWorkflow`, antes del paso; `registerAfterWorkflow`, después.
+Probá los tres casos y compará la lista `undo` con lo que queda en cada sistema.
 
-<Compare>
-  <ExampleCode file="saga/workflows.ts" only="repairWorkflow" />
-  <ExampleCode file="saga/workflows.ts" only="registerAfterWorkflow" />
-</Compare>
-
-<Question
-  ask="1. En `repairWorkflow`, el banco rechaza `chargeCard`. ¿Qué Activity se ejecuta justo después?"
-  options={["`refundCard`.", "`cancelTechnician`.", "`releasePart`."]}
-  right={1}
->
-  `refundCard` entró en `undo` antes del cobro, y la lista se recorre desde lo último que entró. No encuentra nada que devolver. Después vienen `cancelTechnician` y `releasePart`.
-</Question>
-
-Otro día, el banco funciona, pero la red con el proveedor no. El proveedor guarda la reserva y la conexión se corta antes de que llegue su respuesta. Pasa en cada intento, hasta que el siguiente ya no cabe en el plazo de 10 s que tienen los pasos (`scheduleToCloseTimeout`).
-
-<Question
-  ask="2. Esto le pasa a `registerAfterWorkflow`. ¿Qué tiene el proveedor al final?"
-  options={["Nada: `reservePart` falló.", "Nada: el `catch` la libera.", "Una reserva: nadie la libera."]}
-  right={3}
->
-  `releasePart` entra en `undo` cuando `reservePart` termina bien, y nunca terminó bien. El `catch` encuentra la lista vacía. Para el proveedor, en cambio, la reserva existe.
-</Question>
+<SagaSimulator />
 
 </Stage>
 
@@ -55,16 +34,25 @@ Otro día, el banco funciona, pero la red con el proveedor no. El proveedor guar
 
 <EventHistory of="saga/card-declined" brief caption="La reparación 17, con la tarjeta rechazada" />
 
-`refundCard` se ejecutó aunque el cobro falló: ya estaba en la lista. Aun así, la ejecución termina en `WorkflowExecutionFailed`: el `catch` relanza el error.
+`refundCard` se ejecutó aunque el cobro falló: ya estaba en la lista. La ejecución igual termina en `WorkflowExecutionFailed`, porque el `catch` vuelve a lanzar el error.
 
-<h2 id="before">Anota la compensación antes del paso</h2>
+Se deshace al revés porque un paso puede depender de los anteriores. Acá, la visita se cancela antes de liberar el repuesto: nunca queda agendada una visita sin repuesto.
 
-Así terminó cada versión en el caso de la pregunta 2. Hubo cuatro intentos y una sola reserva, porque `reservePart` envía siempre la misma clave (<Lesson to="idempotency" />).
+<h2 id="before">Anotá la compensación antes del paso</h2>
+
+Estas son las dos versiones del simulador. En la segunda cambian de lugar tres líneas: cada compensación se anota después del paso, y solo si terminó bien.
+
+<Compare>
+  <ExampleCode file="saga/workflows.ts" only="repairWorkflow" />
+  <ExampleCode file="saga/workflows.ts" only="registerAfterWorkflow" moved={["releasePart(id)", "cancelTechnician(id)", "refundCard(id)"]} />
+</Compare>
+
+Cuando se perdió la respuesta del proveedor, las dos hicieron cuatro intentos y dejaron una sola reserva, porque `reservePart` envía siempre la misma clave de idempotencia (<Lesson to="idempotency" />). El final fue distinto:
 
 <Options ask="¿Cuándo se anota `releasePart`?">
   <Option name="Antes de reservar">
 
-    El proveedor libera la reserva. La terminal del proveedor mostró:
+    El proveedor libera la reserva. Su terminal mostró:
 
     ```text
     repair-17-part: reserved
@@ -79,7 +67,7 @@ Así terminó cada versión en el caso de la pregunta 2. Hubo cuatro intentos y 
   </Option>
   <Option name="Después de reservar">
 
-    El proveedor conserva la reserva. La terminal del proveedor mostró:
+    El proveedor conserva la reserva. Su terminal mostró:
 
     ```text
     repair-17-part: reserved
@@ -93,91 +81,128 @@ Así terminó cada versión en el caso de la pregunta 2. Hubo cuatro intentos y 
   </Option>
 </Options>
 
-Un paso que falló puede haber ocurrido: lo que se perdió fue la respuesta. Por eso la compensación se anota antes, y tiene que soportar dos cosas:
+Un paso que falló puede haber ocurrido: lo que se perdió fue la respuesta. Por eso la compensación se anota antes, y tiene que poder con dos situaciones:
 
-- **Que no haya nada que deshacer.** Si la reserva no está, el proveedor responde 404, y `releasePart` lo toma como un éxito. Un intento colgado todavía puede llegar después del 404 y reservar el repuesto. Por eso el proveedor recuerda la clave liberada y rechaza una reserva posterior con ella.
-- **Repetirse.** Es una Activity y se reintenta. Liberar una reserva ya liberada no cambia nada.
+- **No hay nada que deshacer.** Si la reserva no está, el proveedor responde 404, y `releasePart` lo toma como un éxito. Un intento colgado todavía puede llegar después del 404 y reservar el repuesto. Por eso el proveedor anota la clave de idempotencia como liberada y rechaza una reserva posterior con ella.
+- **Se ejecuta más de una vez.** Es una Activity, y el servicio la reintenta: tiene que poder repetirse sin daño. Liberar una reserva ya liberada no cambia nada.
 
 <ExampleCode file="saga/activities.ts" only="releasePart" />
 
 <h2 id="new-action">Compensar es otra acción, no volver atrás</h2>
 
-Un reembolso deja dos movimientos en la cuenta del cliente. Entre el paso y su compensación, otros ven el estado intermedio: en esta prueba, con la respuesta perdida, el repuesto figuró reservado unos 7 s.
+Devolver un cobro deja dos movimientos en la cuenta del cliente: el cobro y la devolución. Entre un paso y su compensación, otros ven el estado intermedio: cuando se perdió la respuesta, el repuesto figuró reservado unos 7 s.
 
 Por eso el orden de los pasos es una decisión. **Lo que no se puede deshacer va al final:** un repuesto reservado se libera; uno cortado a medida, no.
 
 <h2 id="durable">Un `catch` alcanza porque el Workflow sobrevive</h2>
 
-Si un proceso común muere a mitad de las compensaciones, la lista muere con él. Un Workflow la reconstruye en el replay.
+Si un proceso común muere a mitad de las compensaciones, la lista muere con él. Un Workflow la vuelve a armar en el replay (<Lesson to="replay-and-determinism" />).
 
 A diferencia de los pasos, las compensaciones no tienen `scheduleToCloseTimeout`: la Retry Policy por defecto las reintenta sin límite de intentos ni de tiempo (<Lesson to="retries" />).
 
 Si una compensación falla:
 
-- **Por un rato,** se reintenta y las que siguen esperan.
-- **Con un error `nonRetryable`,** llega al `catch` interno: queda en el log como `Compensation failed` y las demás siguen.
+- **Por un rato,** se reintenta, y las que siguen esperan.
+- **Con un error `nonRetryable`,** no se reintenta: el `catch` de adentro escribe `Compensation failed` en el log, y las demás siguen.
 
 <h2 id="production">En producción</h2>
 
-- **Si la reparación se puede cancelar, compensa dentro de `CancellationScope.nonCancellable`.** Con este código, cancelar la reparación 17 dejó la reserva: `releasePart` nunca se pidió, y el log mostró `Compensation failed` con `CancelledFailure` (<Lesson to="cancel-or-terminate" />). Ni terminar la ejecución ni un `workflowExecutionTimeout` ejecutan el `catch`: no le pongas plazo a la ejecución.
+- **Si la reparación se puede cancelar, compensá dentro de `CancellationScope.nonCancellable`.** Con este código, cancelar la reparación 17 dejó el repuesto reservado: `releasePart` nunca se pidió, y el log mostró `Compensation failed` con `CancelledFailure` (<Lesson to="cancel-or-terminate" />).
+- **No le pongas un timeout a la ejecución (`workflowExecutionTimeout`).** Cuando vence, el servicio cierra la ejecución sin que el `catch` se ejecute. Lo mismo pasa si alguien la cierra a la fuerza (<Term id="terminate">Terminate</Term>).
 - **No llames a `continueAsNew` dentro de este `try`.** Funciona lanzando un error (<Lesson to="continue-as-new" />), y el `catch` compensaría todo antes de pasar a la ejecución nueva.
-- **Alerta cuando una compensación se reintenta mucho o registra `Compensation failed`.** Lo que no pudo hacer lo termina una persona.
-- **Si todos los pasos escriben en la misma base de datos, usa una transacción.** La saga es para cuando cada sistema guarda por su cuenta.
+- **Alertá cuando una compensación se reintenta mucho, o cuando el log muestra `Compensation failed`.** Lo que no se pudo deshacer lo completa una persona.
+- **Si todos los pasos escriben en la misma base de datos, usá una transacción.** La saga es para cuando cada sistema guarda por su cuenta.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="El Worker muere mientras se ejecuta `cancelTechnician`. Otro Worker toma la reparación. ¿Qué compensaciones ejecuta?"
-  options={["Ninguna: `undo` estaba en memoria.", "Las tres: empieza de cero.", "Dos: `refundCard` ya terminó."]}
+  ask="El sistema de pagos rechazó la tarjeta. `refundCard` ya terminó, y el Worker muere mientras ejecuta `cancelTechnician`. Otro Worker toma la reparación. ¿Qué compensaciones ejecuta?"
+  options={["Ninguna: `undo` estaba en la memoria del que murió.", "Las tres: el código empieza de cero.", "Dos: `cancelTechnician` y `releasePart`."]}
   right={3}
+  why={[
+    "La lista estaba en esa memoria, pero el replay la vuelve a armar con las tres compensaciones. Como el resultado de `refundCard` ya está en el historial, quedan dos.",
+    "El código empieza de cero, pero no repite lo que ya terminó: toma del historial el resultado de `refundCard`.",
+    "El resultado de `refundCard` ya está en el historial. Quedan `cancelTechnician`, que se intenta otra vez, y `releasePart`.",
+  ]}
 >
-  El replay reconstruye `undo` y toma del historial el resultado de `refundCard`. `cancelTechnician` no tiene resultado, así que se intenta otra vez después de que vence su Start-To-Close.
+  `cancelTechnician` no tiene resultado en el historial: el servicio la reintenta después de que vence su Start-To-Close (<Lesson to="timeouts" />). Por eso tiene que poder repetirse sin daño.
 </Question>
 
 <Question
-  ask="El taller quiere avisarle al cliente con `textCustomer` que la reparación está confirmada. ¿Dónde va?"
+  ask="El taller quiere avisarle al cliente, con `textCustomer`, que la reparación está confirmada. ¿Dónde va esa Activity?"
   options={["Después de `chargeCard`, fuera del `try`.", "Antes de `chargeCard`, con su compensación.", "En el `catch`, antes de compensar."]}
   right={1}
->
-  Un mensaje enviado no se retira: su compensación sería otro mensaje. Fuera del `try`, si el mensaje falla, el `catch` no devuelve un cobro que estaba bien.
-</Question>
+  why={[
+    "Ahí el cobro ya está hecho. Y si el mensaje falla, ningún `catch` devuelve un cobro que estaba bien.",
+    "Un mensaje enviado no se retira: su compensación sería otro mensaje. Y antes del cobro, la tarjeta todavía puede ser rechazada.",
+    "El `catch` se ejecuta solo si algo falló: el cliente recibiría la confirmación de una reparación que no se va a hacer.",
+  ]}
+/>
 
-<h2 id="run">Deja una reserva colgada en tu máquina</h2>
+<h2 id="run">Dejá una reserva colgada en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/saga">examples/saga</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/saga">examples/saga</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, inicia el proveedor con `node supplier.ts`. Escucha en `localhost:4343`.
-3. En una tercera, inicia el Worker con `node worker.ts`.
-4. En una cuarta, ejecuta `node client.ts`. Muestra `The repair failed: Card declined`. El Worker muestra el aviso `Activity failed` y después `refundCard`, `cancelTechnician` y `releasePart`.
-5. Detén el proveedor e inícialo con `CUT=after node supplier.ts`. Ejecuta `node client.ts`: unos 7 s después muestra `The repair failed: other side closed`, y `curl localhost:4343/reservations` muestra la reserva con `"status":"released"`.
-6. Reinicia el proveedor de la misma forma y ejecuta `node client.ts registerAfterWorkflow`. Ahora `curl` muestra `"status":"reserved"`.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, iniciá el proveedor con `node supplier.ts`. Escucha en `localhost:4343`.
+3. En una tercera, iniciá el Worker con `node worker.ts`.
+4. En una cuarta, ejecutá `node client.ts`. Muestra `The repair failed: Card declined`. El Worker muestra el warning `Activity failed` y después `refundCard`, `cancelTechnician` y `releasePart`.
+5. Detené el proveedor e inicialo con `CUT=after node supplier.ts`: guarda cada reserva y corta la conexión antes de responder. Ejecutá `node client.ts`: unos 7 s después muestra `The repair failed: other side closed`. Pedí las reservas con `curl localhost:4343/reservations`: ¿cómo quedó el repuesto?
 
-<h2 id="extend">Agrega un paso</h2>
+   <Reveal title="Ver el resultado">
 
-El taller también agenda al mensajero que devuelve el equipo. `activities.ts` ya tiene `bookCourier` y `cancelCourier`. En `workflows.ts`, agrega `bookCourier` al primer `proxyActivities` y `cancelCourier` al segundo. En `repairWorkflow`, pon estas dos líneas antes de la que anota `refundCard`:
+   La reserva figura con `"status":"released"`: `releasePart` ya estaba anotada cuando `reservePart` falló.
 
-```ts
-undo.push(() => cancelCourier(id));
-await bookCourier(id);
-```
+   </Reveal>
 
-Reinicia el Worker, inicia el proveedor sin `CUT` y ejecuta `node client.ts`. Después:
+6. Reiniciá el proveedor de la misma forma y ejecutá `node client.ts registerAfterWorkflow`. ¿Qué muestra ahora `curl`?
+
+   <Reveal title="Ver el resultado">
+
+   `"status":"reserved"`: `releasePart` nunca se anotó, y el repuesto sigue reservado.
+
+   </Reveal>
+
+<h2 id="extend">Agendá también al cadete</h2>
+
+El taller también agenda al cadete que devuelve el equipo. `activities.ts` ya tiene `bookCourier` y `cancelCourier`.
+
+1. En `workflows.ts`, agregá `bookCourier` al primer `proxyActivities` y `cancelCourier` al segundo.
+2. En `repairWorkflow`, el cadete se agenda después del técnico y antes del cobro. ¿Qué dos líneas agregás, y en qué orden?
+
+   <Reveal title="Ver una solución">
+
+   Van antes de la línea que anota `refundCard`:
+
+   ```ts
+   undo.push(() => cancelCourier(id));
+   await bookCourier(id);
+   ```
+
+   </Reveal>
+
+3. Reiniciá el Worker. Reiniciá también el proveedor, esta vez sin `CUT`, y ejecutá `node client.ts`.
+
+El próximo comando muestra las Activities en el orden en que se pidieron. Antes de ejecutarlo, pensá: ¿con cuáles termina la lista?
 
 ```bash
 temporal workflow show -w repair-17 --detailed | grep ^activityType
 ```
 
-La lista termina con `refundCard`, `cancelCourier`, `cancelTechnician` y `releasePart`. El `catch` no cambió.
+<Reveal title="Ver el resultado">
 
-<h2 id="takeaway">Para llevar</h2>
+Con `refundCard`, `cancelCourier`, `cancelTechnician` y `releasePart`. El `catch` no cambió.
+
+</Reveal>
+
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. Entre sistemas que no comparten una transacción no hay rollback: cada paso con efecto necesita una compensación, que es otra acción en ese sistema.
-2. Anota la compensación antes del paso, porque un paso que falló puede haber ocurrido. Por eso tiene que soportar no encontrar nada y repetirse.
+2. Anotá la compensación antes del paso, porque un paso que falló puede haber ocurrido. Tiene que poder no encontrar nada, y repetirse sin daño.
 3. Si algo falla, el Workflow compensa del último paso al primero. Un `catch` alcanza porque el Workflow sobrevive a la caída del Worker.
 
 </Stage>

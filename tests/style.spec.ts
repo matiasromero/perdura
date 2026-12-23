@@ -6,9 +6,9 @@ import { expect, test } from "./test";
 // that is also a noun or a third person ("usa", "copias", "aviso") is left to
 // whoever reads the text.
 
-// NOT CONVERTED YET: two lessons, which are being rewritten around a new
-// simulator each. Whoever joins the branches empties the list.
-const PENDING_FILES = ["src/content/lessons/saga", "src/content/lessons/replay-in-ci", "examples/saga/", "examples/replay-in-ci/"];
+// NOT CONVERTED YET: one lesson, which is being rewritten around a new
+// simulator. Whoever joins the branches empties the list.
+const PENDING_FILES = ["src/content/lessons/replay-in-ci", "examples/replay-in-ci/"];
 
 // Whole words only. \b does not know that "á" is a letter.
 const word = (source: string, flags = "giu") =>

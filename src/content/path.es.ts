@@ -78,7 +78,7 @@ export const pathEs: PathText = {
     },
     saga: {
       title: "Saga: deshacer en orden",
-      summary: "Cada paso con efecto anota cómo compensarse.",
+      summary: "Cada paso anota cómo deshacerse antes de ejecutarse.",
       outcome: "deshacer un flujo que falló a la mitad.",
     },
     "durable-timers": {

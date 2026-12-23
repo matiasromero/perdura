@@ -4,9 +4,11 @@ import type { Frame, RecordedEvent } from "./scenario";
 const internal = /WorkflowTask(?!Failed)|ActivityTaskStarted/;
 
 // What the history shows at a step, until all of it is asked for. The attempt after
-// one that failed is the only Event with that error: it stays in sight.
+// one that failed is the only Event that tells it: it stays in sight.
 export const rowsOf = (history: RecordedEvent[], { saved }: Frame, all = false) =>
-  history.slice(0, saved).filter(({ type, failure }) => all || !internal.test(type) || failure);
+  history
+    .slice(0, saved)
+    .filter(({ type, failure, retried }) => all || !internal.test(type) || failure || retried);
 
 // The Events that a step brought, among those in sight, against the step before
 // it. They are the same after a press, going back, from a link, in the other

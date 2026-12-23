@@ -49,8 +49,9 @@ function StateIcon({ state }: { state: EventState | "Pending" }) {
   );
 }
 
-// The Event that keeps what createQuote returned.
-export const quoteOf = (history: RecordedEvent[]) => history.find((event) => event.result)!;
+// The Event that keeps what createQuote returned. In some runs, nothing returns
+// a value.
+export const quoteOf = (history: RecordedEvent[]) => history.find((event) => event.result);
 
 // What a step did to the history, in a few words, if it did anything.
 export const newsOf = ({ news }: Texts, brought: number[] | undefined, frame: Frame) =>
@@ -155,7 +156,7 @@ export function History({
               const same = id === compared?.id ? compared.same : undefined;
               const state = type.split(/(?=[A-Z])/).at(-1) as EventState;
               const fresh = brought?.includes(id);
-              const arrives = id > quoteOf(history).id ? "next" : "saved";
+              const arrives = id > (quoteOf(history)?.id ?? 0) ? "next" : "saved";
               return (
                 <tr
                   key={id}

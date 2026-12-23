@@ -13,3 +13,4 @@ export const ChangeSimulator = dynamic(() =>
 export const LostAnswerSimulator = dynamic(() =>
   import("./lost-answer").then((file) => file.LostAnswerSimulator),
 );
+export const SagaSimulator = dynamic(() => import("./saga").then((file) => file.SagaSimulator));

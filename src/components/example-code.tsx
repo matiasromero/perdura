@@ -46,6 +46,20 @@ export const repairVersions = {
   "new-step": linesFor("replay-and-determinism/changes/new-step.ts"),
 };
 
+// The Workflow that undoes its steps when one fails, each written down before it
+// runs or after. What it does when undoing one fails too is the same in both:
+// it goes on one line, whose "…" the simulator explains.
+const sagaLines = (name: string) =>
+  declarationIn("saga/workflows.ts", name)
+    .join("\n")
+    .replace(/( +)try {\n +(await compensate.+)\n\1} catch[^]+?\n\1}/, "$1try { $2 } …")
+    .split("\n")
+    .map((line, index) => <CodeLine key={index} text={line} colour room={25} />);
+export const sagaVersions = {
+  before: sagaLines("repairWorkflow"),
+  after: sagaLines("registerAfterWorkflow"),
+};
+
 // The Activity that charges a repair, without and with an idempotency key.
 export const chargeVersions = {
   plain: linesFor("idempotency/activities.ts", "chargeCard"),
