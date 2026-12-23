@@ -108,6 +108,7 @@ export const es = {
     failed: "Falló o se cortó",
     done: "Terminó",
     lost: "Se ejecutó, pero el servicio no recibió su resultado",
+    cut: "Se cortó a la mitad: el Worker murió antes de terminar",
     skipped: "No empezó",
     saved: "en el Temporal Service",
     // The decimal mark of a time: 12,3 or 12.3.

@@ -21,7 +21,7 @@ In this run, Worker A died at 3 s. Worker B had been up since second 4.
 
 <Timeline title="`orderPart`, with a Worker that dies" end={20} ticks={["0 s", "5 s", "10 s", "15 s", "20 s"]} unit="s">
   <Track name="Worker A">
-    <Span from={0} to={3} as="lost">attempt 1</Span>
+    <Span from={0} to={3} as="cut">attempt 1</Span>
   </Track>
   <Moment at={3}>Worker A dies</Moment>
   <Track name="Worker B">
@@ -65,7 +65,7 @@ Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow su
 
     <Timeline title="The Worker dies at 3 s" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
       <Track name="Worker A">
-        <Span from={0} to={3} as="lost">attempt 1</Span>
+        <Span from={0} to={3} as="cut">attempt 1</Span>
       </Track>
       <Moment at={3}>Worker A dies</Moment>
       <Track name="Worker B">
@@ -85,7 +85,7 @@ Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow su
 
     <Timeline title="The Worker dies at 3 s" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
       <Track name="Worker A">
-        <Span from={0} to={3} as="lost">attempt 1</Span>
+        <Span from={0} to={3} as="cut">attempt 1</Span>
       </Track>
       <Moment at={3}>Worker A dies</Moment>
       <Track name="Worker B">

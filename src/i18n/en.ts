@@ -102,6 +102,7 @@ export const en: Dictionary = {
     failed: "Failed or was cut short",
     done: "Finished",
     lost: "It ran, but the service did not get its result",
+    cut: "It was cut off halfway: the Worker died before it finished",
     skipped: "Did not start",
     saved: "in the Temporal Service",
     // The decimal mark of a time: 12,3 or 12.3.

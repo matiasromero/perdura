@@ -21,7 +21,7 @@ En esta ejecución, el Worker A murió a los 3 s. El Worker B estaba encendido d
 
 <Timeline title="`orderPart`, con un Worker que muere" end={20} ticks={["0 s", "5 s", "10 s", "15 s", "20 s"]} unit="s">
   <Track name="Worker A">
-    <Span from={0} to={3} as="lost">intento 1</Span>
+    <Span from={0} to={3} as="cut">intento 1</Span>
   </Track>
   <Moment at={3}>muere el Worker A</Moment>
   <Track name="Worker B">
@@ -65,7 +65,7 @@ Alguien sube `startToCloseTimeout` a 1 minuto, para no cortar a un proveedor len
 
     <Timeline title="El Worker muere a los 3 s" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
       <Track name="Worker A">
-        <Span from={0} to={3} as="lost">intento 1</Span>
+        <Span from={0} to={3} as="cut">intento 1</Span>
       </Track>
       <Moment at={3}>muere el Worker A</Moment>
       <Track name="Worker B">
@@ -85,7 +85,7 @@ Alguien sube `startToCloseTimeout` a 1 minuto, para no cortar a un proveedor len
 
     <Timeline title="El Worker muere a los 3 s" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
       <Track name="Worker A">
-        <Span from={0} to={3} as="lost">intento 1</Span>
+        <Span from={0} to={3} as="cut">intento 1</Span>
       </Track>
       <Moment at={3}>muere el Worker A</Moment>
       <Track name="Worker B">

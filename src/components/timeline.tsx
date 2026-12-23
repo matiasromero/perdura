@@ -5,9 +5,9 @@ import styles from "./timeline.module.css";
 import { keepUnits } from "./units";
 
 type Texts = Dictionary["timeline"];
-type Kind = "wait" | "failed" | "done" | "lost" | "skipped";
+type Kind = "wait" | "failed" | "done" | "lost" | "cut" | "skipped";
 
-const kinds: Kind[] = ["wait", "failed", "done", "lost", "skipped"];
+const kinds: Kind[] = ["wait", "failed", "done", "lost", "cut", "skipped"];
 
 // Waiting has no icon: its bar is dashed and empty.
 export const shapes: Record<Kind, ReactNode> = {
@@ -29,6 +29,13 @@ export const shapes: Record<Kind, ReactNode> = {
     <>
       <circle cx="8" cy="8" r="6" strokeDasharray="3 2.3" />
       <path d="m5 8.2 2.1 2.1L11 6.2" />
+    </>
+  ),
+  // Its Worker died halfway: half of the disc, and the outline of what is missing.
+  cut: (
+    <>
+      <path d="M8 2a6 6 0 0 0 0 12Z" data-fill="" />
+      <path d="M8 2a6 6 0 0 1 0 12" strokeDasharray="3 2.3" />
     </>
   ),
   // It never began, and nothing went wrong: a closed circle with a bar across.
