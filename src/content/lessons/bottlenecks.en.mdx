@@ -6,7 +6,7 @@ After a promotion, the repairs wait for their quotes. The workshop doubles the W
 
 <h2 id="chain">A task goes through four links</h2>
 
-For `findPrice` to move, it needs a poller that asks for the task, a slot that runs it, a machine that keeps up and a supplier that answers. Each one has a signal when it is narrow:
+For `findPrice` to move, it needs a **poller** that asks for the task, a free **slot** to run it in, a machine that keeps up and a supplier that answers. Each link gives a signal when it is the narrowest:
 
 <Diagram>
   <Programs>
@@ -47,25 +47,37 @@ The example starts 60 repairs together. Each one calls `findPrice` once, and the
 
 <ExampleCode file="bottlenecks/worker.ts" />
 
-With `node worker.ts 5`, the 60 prices took 24.2 s, and the Worker's CPU never went above 7%.
+With 5 slots (`node worker.ts 5`), the 60 prices took 24.2 s, and the Worker's CPU never went above 7%.
 
 <Question
-  ask="1. What cuts those 24.2 s the most?"
+  ask="1. Which change cuts those 24.2 s the most?"
   options={["A second identical Worker.", "20 slots in the same Worker.", "20 pollers in the same Worker."]}
   right={2}
+  why={[
+    "It helps, but it adds only 5 slots: with 10 between the two Workers, the 60 prices took 12.4 s.",
+    "With 20 at a time, the 60 prices took 6.2 s. And the machine had room to spare: the Worker's CPU never went above 7%.",
+    "Pollers ask for tasks, and asking more is not enough if the 5 slots are still taken. With 20 pollers it took the same time.",
+  ]}
 >
-  The 5 slots were the narrow link, and the machine had room to spare. A second Worker adds only 5 slots: 12.4 s. With 20 pollers, it took the same time: without a free slot, the Worker does not ask for tasks.
+  The 5 slots were the narrow link: without a free one, the Worker does not ask for tasks.
 </Question>
+
+Now the supplier takes 5 requests at a time and turns the rest away with a 429, and `findPrice` fails. Temporal retries it after 1 s, 2, 4, 8, up to 100 s.
 
 <Question
-  ask="2. Now the supplier takes 5 at a time and turns the rest away with a 429, which makes `findPrice` fail. What about 20 slots?"
-  options={["The same as with no limit: nothing waits.", "About 24 s: the extra is turned away.", "Several minutes: each rejection waits."]}
+  ask="2. With that limit and 20 slots, how long do the 60 prices take?"
+  options={["Less than 24 s: they go 20 at a time.", "About 24 s: they go 5 at a time and the rest wait in line.", "More than 10 minutes: each rejection waits for its retry."]}
   right={3}
+  why={[
+    "That is how it was with no limit: 6.2 s. With the limit, out of the 20 requests that leave together, the supplier takes 5 and turns the others away.",
+    "That would happen if the supplier kept the rest in line. It does not keep what is left over: it turns it away at once, and `findPrice` fails.",
+    "Each round lets 5 through. The others fail and come back after a longer wait: the last 5 waited more than 10 minutes.",
+  ]}
 >
-  With 20 slots or with two Workers of 5: 629.4 s and 385 rejected requests. Each rejection waits for its retry.
+  With 20 slots: 629.4 s and 385 rejected requests. Each rejection adds another wait, of up to 100 s.
 </Question>
 
-Answer before you open each case:
+Answer first. Then open each case and check.
 
 <Options ask="What do you change?">
   <Option name="Nothing: 5 slots">
@@ -108,6 +120,11 @@ Answer before you open each case:
     ```
 
   </Option>
+  <Option name="5 slots, limit of 5">
+
+    The Client shows about 24 s again, the same as with no limit. The supplier turns no request away: with 5 slots, it never gets more than 5 at a time.
+
+  </Option>
 </Options>
 
 </Stage>
@@ -118,7 +135,7 @@ Answer before you open each case:
 
 With the limit, no change in the Worker could go below 24 s: that is 60 prices, 5 at a time, 2 s each.
 
-Each rejection made an attempt fail, and the default Retry Policy waits 1 s, then 2, 4, 8, up to 100 s (<Lesson to="retries" />). In the first round, the 55 left over came back 1 s later and were turned away again: 110. After that, 5 got in per round, and the rest waited twice as long.
+Each rejection made an attempt fail, and the default Retry Policy waits 1 s, 2, 4, 8, up to 100 s (<Lesson to="retries" />). In the first round, the 55 left over came back 1 s later and were turned away again: 110. After that, 5 got in per round, and the rest waited twice as long.
 
 <h2 id="signals">Each link has its signal</h2>
 
@@ -154,7 +171,7 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
     </tr>
     <tr>
       <th scope="row">Slow Workflow Tasks, few `sticky_cache_hit`</th>
-      <td>The machine: its cache</td>
+      <td>The machine: its cache, the executions the Worker keeps in memory</td>
       <td>More cache</td>
     </tr>
     <tr>
@@ -167,11 +184,11 @@ Each rejection made an attempt fail, and the default Retry Policy waits 1 s, the
 
 <h2 id="defaults">What a TypeScript Worker comes with</h2>
 
-In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities; the documentation recommends setting them yourself, after measuring. Left unset, the pollers are 5 per task type, never more than the slots. Poller Autoscaling moves them between 1 and 100: on your own server you set `type: 'autoscaling'` in `activityTaskPollerBehavior`, and Temporal Cloud is turning it on per Namespace; the Workers tab shows if it is&nbsp;on.
+In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities. The documentation recommends setting them yourself, after measuring. If you do not set the pollers, there are 5 per task type, never more than the slots. Poller Autoscaling moves them between 1 and 100. On a self-hosted Temporal, you set `type: 'autoscaling'` in `activityTaskPollerBehavior`. Temporal Cloud is turning it on per Namespace, and the Workers tab shows if it is&nbsp;on.
 
 <h2 id="thread">Node runs your Activities on one thread</h2>
 
-In another test, ten Activities that computed for 2 s each took 20 s with 20 slots, and a Workflow on the same Worker waited 18 s: its first Workflow Task timed out at 10 s. The Worker used one core at 100% and the machine was almost idle: more slots do not add threads. Heavy computing goes to another process, or to its own Task Queue.
+In another test, ten Activities that computed for 2 s each took 20 s with 20 slots. A Workflow on the same Worker waited 18 s: its first Workflow Task timed out at 10 s. The Worker used one core at 100% and the machine was almost idle: more slots do not add threads. Heavy computing goes to another process, or to its own Task Queue.
 
 <h2 id="cache">Without the cache, every step repeats the history</h2>
 
@@ -180,8 +197,8 @@ With the execution in the Worker's cache, each Workflow Task goes on where the p
 <h2 id="production">In production</h2>
 
 - **Change one thing at a time, and measure.**
-- **Cross the wait in the queue with slots, CPU and errors.** `activity_schedule_to_start_latency` (<Lesson to="first-five-alerts" />) says something is narrow; they say what.
-- **Put the limit on your side.** Give the Workers that call the supplier, together, as many slots as the requests it accepts, on their own Task Queue and with a fixed number of Workers: one more, or a deploy with two versions, goes over the limit. Sharing that capacity is the topic of <Lesson to="volume" />.
+- **Compare the wait in the queue with slots, CPU and errors.** `activity_schedule_to_start_latency` (<Lesson to="first-five-alerts" />) says something is narrow; they say what.
+- **Put the limit on your side.** The Workers that call the supplier should have, in total, as many slots as the requests it accepts. Put them on their own Task Queue, and keep their number fixed: one more Worker, or a deploy with two versions, goes over the limit. Sharing that capacity is the topic of <Lesson to="volume" />.
 
 </Stage>
 
@@ -193,26 +210,43 @@ With the execution in the Worker's cache, each Workflow Task goes on where the p
   ask="The diagnosis Workers' machines are at 95% CPU and tasks are waiting in the queue. What do you change first?"
   options={["More slots in each Worker.", "A second Worker on each machine.", "New machines for more Workers."]}
   right={3}
+  why={[
+    "More slots take more tasks at a time, but they all use the same CPU, which is already at 95%.",
+    "It is another process on the same machine: it shares the same CPU, which is already at 95%.",
+    "Each new machine brings its own CPU, which is what is missing. The Workers there also add their pollers and their slots.",
+  ]}
 >
-  The narrow link is the machine. Another Worker on the same machine shares its CPU, and so do more slots.
+  The narrow link is the machine.
 </Question>
 
 <Question
   ask="The shipping API takes 10 requests at a time. Three Workers of 5 slots call it, and you see 429 errors. What do you do?"
   options={["Bring the total down to 10 slots.", "Add a fourth Worker.", "Raise each Worker to 20 slots."]}
   right={1}
+  why={[
+    "With 10 slots in total, no more than 10 requests ever leave at a time, and the API takes them all.",
+    "A fourth Worker adds 5 slots: 20 requests at a time could reach an API that takes 10.",
+    "More slots do not widen the API: with three Workers of 20, 60 requests at a time could reach it, and it takes 10.",
+  ]}
 >
   With 15 slots, 15 requests reach a link of 10.
 </Question>
 
-<h2 id="run">Try it on your machine</h2>
+<h2 id="run">Change the slots and measure on your machine</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/bottlenecks">examples/bottlenecks</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In two more terminals, start the supplier with `node supplier.ts` and the Worker with `node worker.ts 5`.
 3. In a fourth one, run `node client.ts`: about 24 s.
-4. Stop the Worker with Ctrl+C, start it with `node worker.ts 20` and repeat step 3: about 6 s.
+4. Stop the Worker with Ctrl+C and start it with `node worker.ts 20`. Write down how long you expect it to take, and repeat step 3. How long did it take?
+
+   <Reveal title="See the result">
+
+   About 6 s.
+
+   </Reveal>
+
 5. Restart the supplier with `node supplier.ts 5` and repeat step 3: about 10 minutes, and the supplier shows the rejections of each round.
 6. Restart the Worker with `node worker.ts 5` and repeat step 3: 24 s, with no rejections.
 
