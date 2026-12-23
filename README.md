@@ -2,7 +2,7 @@
 
 Sitio web para aprender [Temporal.io](https://temporal.io) de cero a producción, en español e inglés, con ejemplos en TypeScript.
 
-**Estado:** en construcción. Se pueden leer las 35 lecciones del camino, usar tres simuladores, consultar la referencia y buscar, en los dos idiomas, y marcar las lecciones completadas: en el navegador o, entrando con Google, en una cuenta. Al completar las 35 hay un diploma, sin validez legal.
+**Estado:** en construcción. Se pueden leer las 35 lecciones del camino, usar cinco simuladores, consultar la referencia y buscar, en los dos idiomas, y marcar las lecciones completadas: en el navegador o, entrando con Google, en una cuenta. Al completar las 35 hay un diploma, sin validez legal.
 
 - [PRD.md](PRD.md): qué se construye y por qué
 - [PRODUCT.md](PRODUCT.md): resumen del producto para el trabajo de diseño
@@ -73,7 +73,7 @@ El CI corre en una [PC propia](.github/runner/README.md). Un test que falla porq
 
 Para publicar una lección, reemplazá sus dos archivos MDX, uno por idioma, y poné su código en `examples/`. No hace falta tocar nada más. `<ExampleCode file="typescript/src/workflows.ts" only="repairWorkflow" />` muestra un archivo de `examples/`, o solo una de sus declaraciones de primer nivel. Si el archivo o la declaración no existen, el build se detiene y dice cuál falta. La fecha de revisión y si el código está probado van en `src/content/lessons.ts`.
 
-Los historiales se graban en un servidor real de Temporal, nunca se escriben a mano. Si cambia el Workflow del ejemplo, hay que [grabar de nuevo](examples/typescript/README.md#grabar-los-historiales) los del simulador. Los de los simuladores de las lecciones 2.1 y 2.4 tienen su propio script, en [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md) y [`examples/idempotency/`](examples/idempotency/README.md). Los que una lección muestra en su texto se guardan con `node examples/record-history.ts <workflow-id> <slug>/<nombre>`, que le pide el historial al CLI de Temporal y le quita las horas, los Run Ids, el nombre de la máquina y tu nombre de usuario. La lección lo muestra con `<EventHistory of="<slug>/<nombre>" />`.
+Los historiales se graban en un servidor real de Temporal, nunca se escriben a mano. Si cambia el Workflow del ejemplo, hay que [grabar de nuevo](examples/typescript/README.md#grabar-los-historiales) los del simulador. Los de los simuladores de las lecciones 2.1 y 2.4 tienen su propio script, en [`examples/replay-and-determinism/`](examples/replay-and-determinism/README.md) y [`examples/idempotency/`](examples/idempotency/README.md). El de la 2.6 usa los historiales que muestra la lección, y el de la 4.2, los de [`examples/replay-in-ci/histories/`](examples/replay-in-ci/README.md). Los que una lección muestra en su texto se guardan con `node examples/record-history.ts <workflow-id> <slug>/<nombre>`, que le pide el historial al CLI de Temporal y le quita las horas, los Run Ids, el nombre de la máquina y tu nombre de usuario. La lección lo muestra con `<EventHistory of="<slug>/<nombre>" />`.
 
 ### Ejemplos
 

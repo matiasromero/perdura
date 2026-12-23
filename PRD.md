@@ -81,7 +81,7 @@ Al completar las 35 lecciones hay un diploma (sección 5). Dice que la persona t
 | 2.3 | Reintentar o rendirse | Lo transitorio se reintenta, lo permanente se corta. | Línea de tiempo, Historial grabado, Comparación |
 | 2.4 | Idempotencia: el efecto que no se repite | Una Activity puede ejecutarse más de una vez aunque su efecto ya haya ocurrido. | Simulador D, Línea de tiempo, Comparación |
 | 2.5 | Heartbeat: trabajo largo con señales de vida | Con su timeout, un Heartbeat detecta caídas pronto; con un argumento, guarda el progreso. | Línea de tiempo, Historial grabado, Opciones |
-| 2.6 | Saga: deshacer en orden | Cada paso con efecto anota cómo compensarse. | Historial grabado, Comparación, Opciones |
+| 2.6 | Saga: deshacer en orden | Cada paso con efecto anota cómo compensarse. | Simulador E, Historial grabado, Comparación |
 | 3.1 | Dormir tres días | Un Timer durable no ocupa un proceso mientras espera. | Línea de tiempo, Comparación, Código |
 | 3.2 | Signal, Query y Update | Se elige según si escribís, leés o necesitás una respuesta. | Historial grabado, Opciones, Código |
 | 3.3 | Cancelar no es cerrar a la fuerza | Cancelar permite limpiar; Terminate cierra sin avisarle al código. | Historial grabado, Opciones, Código |
@@ -89,7 +89,7 @@ Al completar las 35 lecciones hay un diploma (sección 5). Dice que la persona t
 | 3.5 | Paralelo primero, Child Workflow después | Un Child Workflow se justifica por límites, ciclo de vida u otro responsable. | Línea de tiempo, Historial grabado, Comparación |
 | 3.6 | Workflows sin final | Continue-As-New sigue con el mismo Id y un historial nuevo. | Diagrama, Historial grabado, Código |
 | 4.1 | Probar tres días en segundos | El ambiente de test puede saltar el tiempo. | Línea de tiempo, Código |
-| 4.2 | Replay en CI | Los historiales reales detectan cambios incompatibles antes de desplegar. | Historial grabado, Opciones, Código |
+| 4.2 | Replay en CI | Los historiales reales detectan cambios incompatibles antes de desplegar. | Simulador F, Opciones, Código |
 | 4.3 | Patching: dos caminos en un código | Un patch separa las ejecuciones que ya pasaron por un lugar de las que no, y después se retira. | Historial grabado, Opciones, Código |
 | 4.4 | Worker Versioning | Cada ejecución puede quedar asociada a una versión del Worker. | Línea de tiempo, Comparación, Opciones |
 | 4.5 | Volver de un mal despliegue | Primero se frena el daño; después se elige volver atrás, corregir o hacer un Reset. | Historial grabado, Comparación, Opciones |
@@ -104,7 +104,7 @@ Al completar las 35 lecciones hay un diploma (sección 5). Dice que la persona t
 | 6.3 | Volumen sin saturar a nadie | Un límite protege al proveedor, Fairness a cada cliente y Priority a lo urgente. | Línea de tiempo, Opciones, Código |
 | 6.4 | Revisar una arquitectura | Un diseño se defiende diciendo qué falla, cuánto cuesta y quién responde. | Diagrama |
 
-Se siguen en orden: ninguna depende de una lección posterior. "Qué muestra" nombra los recursos principales de cada una. Los simuladores A, C y D son los tres escenarios de la sección 5. La 6.4 cierra el camino con la revisión de una arquitectura y el mapa de todo lo aprendido.
+Se siguen en orden: ninguna depende de una lección posterior. "Qué muestra" nombra los recursos principales de cada una. Los simuladores A, C, D, E y F son los cinco escenarios de la sección 5. La 6.4 cierra el camino con la revisión de una arquitectura y el mapa de todo lo aprendido.
 
 ### Dónde vive cada tema pedido
 
@@ -152,13 +152,13 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 | **Ejemplos ejecutables** en el mismo repositorio | Pasar de leer a programar |
 | **Reportar un error**, con un issue prellenado | Corregir contenido |
 
-**Hecho hasta hoy:** el camino con el estado de cada lección, las 35 lecciones, el simulador con sus tres escenarios, las preguntas, los ejemplos, el glosario, la búsqueda, la hoja de timeouts y retries, la página de versiones, el progreso en el navegador y en la cuenta, la cuenta con Google, el diploma y la página de privacidad. Lo demás está pendiente (sección 12).
+**Hecho hasta hoy:** el camino con el estado de cada lección, las 35 lecciones, el simulador con sus cinco escenarios, las preguntas, los ejemplos, el glosario, la búsqueda, la hoja de timeouts y retries, la página de versiones, el progreso en el navegador y en la cuenta, la cuenta con Google, el diploma y la página de privacidad. Lo demás está pendiente (sección 12).
 
 ### Simulador
 
 Un solo componente con cuatro zonas: código, Worker, Event History y mundo exterior. La persona decide cuándo falla, predice qué va a pasar y lo comprueba.
 
-**Cómo se maneja.** Estas reglas valen para los tres escenarios:
+**Cómo se maneja.** Estas reglas valen para los cinco escenarios:
 
 1. Primero se elige la falla y después se recorre. Cambiarla empieza otra ejecución.
 2. Hay un solo botón para avanzar, y su texto dice qué va a pasar. "Matar" e "Iniciar" son acciones de la persona. "Dejar que…" y "Dejar pasar…" son cosas que hacen el código, el tiempo o el servicio. Dos botones seguidos nunca dicen lo mismo.
@@ -174,8 +174,10 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 | A. Matar el Worker | Elige el momento de la caída y levanta otro | 0.2 |
 | C. Cambiar el código | Despliega uno de tres cambios con una ejecución abierta. Solo cambiar el orden la deja trabada | 2.1 |
 | D. Perder la respuesta | Corta la red después del cobro, con y sin clave de idempotencia | 2.4 |
+| E. Hacer fallar un paso | Elige qué sale mal en una reparación de tres pasos y mira qué deshace el código. Si anota cómo deshacer recién después de cada paso, el repuesto queda reservado y nadie lo sabe | 2.6 |
+| F. Probar un cambio antes de desplegarlo | Pasa tres cambios por `npm test` y por el replay de dos historiales. Cada test ve algo que el otro no | 4.2 |
 
-- **Orden de construcción:** A, C, D. Los tres comparten controles, movimiento e historial, y cada uno agrega su modelo y sus textos. D no se recorta: muestra que Temporal no elimina la necesidad de idempotencia.
+- **Orden de construcción:** A, C, D, F, E. Los cinco comparten controles, movimiento e historial, y cada uno agrega su modelo y sus textos. D no se recorta: muestra que Temporal no elimina la necesidad de idempotencia.
 - **Predecir el siguiente Event**, que iba a ser el escenario B, se hace en la 1.3 con historiales grabados y preguntas. No hay nada que animar y la página no suma JavaScript.
 - Es una función pura en el navegador: sin red, sin azar y sin reloj real.
 - **Los historiales se graban, no se inventan.** Cada escenario se ejecuta contra un servidor local de Temporal, y un test comprueba que el simulador muestre los mismos Events, en el mismo orden. Volver a grabarlos en CI queda pendiente, porque necesita el CLI de Temporal en la PC. Las demás lecciones muestran historiales grabados del mismo modo, con `examples/record-history.ts`.
@@ -379,12 +381,12 @@ Se usa Vercel Web Analytics, sin cookies de terceros. El plan gratuito no mide e
 | 1. Base | Proyecto, dos idiomas, tokens de diseño, CI, repositorio y primer deploy | Una página de prueba está publicada en los dos idiomas |
 | 2. Prueba de la idea | Portada, camino, simulador A y lecciones 0.1 y 0.2 | Se entiende sin ayuda en celular y escritorio |
 | 3. Cuentas | Login con Google, progreso, borrado de cuenta y privacidad | Pasan los tests de cuentas |
-| 4. Contenido | Las otras 33 lecciones, simuladores C y D, ejemplos y referencia | Los ejemplos compilan en CI y todo está en dos idiomas |
+| 4. Contenido | Las otras 33 lecciones, los demás simuladores, ejemplos y referencia | Los ejemplos compilan en CI y todo está en dos idiomas |
 | 5. Lanzamiento | Revisión con cinco personas, accesibilidad y rendimiento | Se cumplen las secciones 10 y 11 |
 
 La fase 2 va antes que las cuentas y el contenido porque valida lo más incierto: si el simulador enseña.
 
-**Al 2026-12-23:** están hechas las fases 1 a 4: las 35 lecciones con sus ejemplos, los simuladores C y D, la referencia, la búsqueda y las cuentas. Después se revisó todo lo publicado con un equipo de agentes en los roles de alumnos, profesores, diseño, redacción y desarrollo: simuladores que dicen qué cambió en cada paso, una respuesta para cada opción de las preguntas, español rioplatense, progreso a la vista y diploma. Esa revisión no reemplaza a la de cinco personas. Falta la fase 5.
+**Al 2026-12-23:** están hechas las fases 1 a 4: las 35 lecciones con sus ejemplos, los cinco simuladores, la referencia, la búsqueda y las cuentas. Después se revisó todo lo publicado con un equipo de agentes en los roles de alumnos, profesores, diseño, redacción y desarrollo: simuladores que dicen qué cambió en cada paso, una respuesta para cada opción de las preguntas, español rioplatense, progreso a la vista y diploma. Esa revisión no reemplaza a la de cinco personas. Falta la fase 5.
 
 **Siguientes entregas:** revisión con cinco personas y lanzamiento.
 
