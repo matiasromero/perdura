@@ -1131,7 +1131,8 @@ test("the practices of 2.2 and 2.3 show what a question is answered with before 
       "startToCloseTimeout: '10 seconds'",
       "scheduleToCloseTimeout: '2 minutes'",
       "1. Con 1 minuto",
-      // The cases answer the first question, so they come after it.
+      // The cases answer the first question, so they come after it, and say so.
+      "Primero respondé. Después abrí cada caso y comprobá.",
       "Ahora probá: cambiá el plazo",
       "¿Cuánto le ponés a startToCloseTimeout?",
       "2. Con el código de arriba",

@@ -59,7 +59,7 @@ The Workflow calls `orderPart` with no retry options, so the default Retry Polic
   If there is no Worker at 7 s, attempt 4 waits in the queue until one starts.
 </Question>
 
-Look again at the two Activities from the Idea, which are called with no retry options. See what each one does with a 404:
+Look again at the two Activities the lesson started with. Both are called with no retry options. See what each one does with a 404:
 
 <Compare>
   <ExampleCode file="retries/activities.ts" only="orderPartByHand" />
