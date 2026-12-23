@@ -1783,14 +1783,14 @@ test("the histories of a group of options keep their columns where the others ha
 }) => {
   const main = page.getByRole("main");
   // Where the names and what they say start in each option of a group. Its
-  // options are radio buttons and CSS: checking one shows its history. One can
-  // show what a program printed instead.
+  // options are radio buttons and CSS: checking one shows its history. One that
+  // holds none, but what a program printed, is left out.
   const options = (group: Locator) =>
     group.evaluate((fieldset) =>
-      [...fieldset.querySelectorAll("input")].flatMap((radio) => {
+      [...fieldset.querySelectorAll("input")].flatMap((radio, index) => {
         radio.checked = true;
-        const figure = [...fieldset.querySelectorAll("figure")].find((each) => each.getClientRects().length);
-        if (!figure) return [];
+        if (!fieldset.querySelectorAll("[data-name]")[index].querySelector("figure")) return [];
+        const figure = [...fieldset.querySelectorAll("figure")].find((each) => each.getClientRects().length)!;
         const { left } = figure.getBoundingClientRect();
         const { cells } = figure.querySelector("tbody tr[data-turn]") as HTMLTableRowElement;
         return [[cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left]];
