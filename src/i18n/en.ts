@@ -1210,7 +1210,7 @@ export const en: Dictionary = {
       },
       explain: {
         label: "Read the explanation",
-        hint: "The Worker always sees the same error, so the Activity is repeated; the idempotency key is what keeps the charge from being repeated.",
+        hint: "The Worker always sees the same error, so the Activity is repeated; the idempotency key is what prevents a second charge.",
       },
     },
     marks: { now: "in progress", ran: "ran", read: "read from the history", died: "failed" },
@@ -1292,7 +1292,7 @@ export const en: Dictionary = {
     },
     world: {
       title: "Payment system",
-      note: "Another company's. Temporal does not save what happens here.",
+      note: "Another company's. Temporal does not save what it does.",
       charges: "Charges the payment system made",
       empty: "No charges yet.",
       key: "idempotency key",
