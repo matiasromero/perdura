@@ -741,7 +741,7 @@ test("the practice of 0.3 shows the two programs that run", async ({ page }) => 
     await page.goto(`/${lang}/learn/who-does-what/practice/`);
     await expect(page.locator("figcaption")).toHaveText(["client.ts", "worker.ts"]);
     for (const file of ["client.ts", "worker.ts"]) {
-      const listing = page.locator(`pre[aria-label="${file}"]`);
+      const listing = page.getByRole("figure", { name: file }).locator("pre");
       expect(await listing.textContent()).toBe(
         readFileSync(`examples/typescript/src/${file}`, "utf8"),
       );
@@ -760,7 +760,7 @@ test("lesson 1.1 shows the four files of its project", async ({ page }) => {
       await page.goto(`/${lang}/learn/first-workflow/${stage}`);
       await expect(page.locator("figcaption")).toHaveText([...files]);
       for (const file of files)
-        expect(await page.locator(`pre[aria-label="${file}"]`).textContent()).toBe(
+        expect(await page.getByRole("figure", { name: file }).locator("pre").textContent()).toBe(
           readFileSync(`examples/first-workflow/${file}`, "utf8"),
         );
     }
@@ -867,7 +867,7 @@ test("lesson 1.2 compares two functions that only differ in their name", async (
 
   await page.goto("/es/learn/workflows-and-activities/practice/");
   for (const file of ["activities.ts", "workflows.ts"])
-    expect(await page.locator(`pre[aria-label="${file}"]`).textContent()).toBe(
+    expect(await page.getByRole("figure", { name: file }).locator("pre").textContent()).toBe(
       readFileSync(`${folder}/${file}`, "utf8"),
     );
 });
