@@ -92,11 +92,11 @@ Three facts for the review:
   right={1}
   why={[
     "The photo goes past the 2 MB a start accepts. In one run, the start failed with `Blob data size exceeds limit`.",
-    "F does not fail: it leaves the data in plain sight. In one run with a Payload Codec, the arguments were encoded and the phone readable.",
-    "G works until that computer shuts down. And that day there is no error either: the repairs wait on the queue.",
+    "F does not fail: it leaves the data in plain sight.",
+    "G works until that computer shuts down. And that day there is no error either.",
   ]}
 >
-  The photo goes to your storage, and the Workflow gets its address (<Lesson to="data-size-and-privacy" />).
+  The photo goes to your storage, and the Workflow gets its address (<Lesson to="data-size-and-privacy" />). F and G give no error, but they are not ready for production either. In one run with a Payload Codec, the arguments were encoded, but F's phone number stayed readable. And if G's computer shuts down, the repairs wait on the queue.
 </Question>
 
 </Stage>
