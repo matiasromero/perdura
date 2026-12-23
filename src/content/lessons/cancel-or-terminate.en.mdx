@@ -180,14 +180,14 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
   why={[
     "With `TRY_CANCEL`, the `await` fails at once and the `catch` releases the part. The Activity finds out in the answer to the next Heartbeat the SDK sends.",
     "That happens with `WAIT_CANCELLATION_COMPLETED`. With `TRY_CANCEL`, the `await` fails at once, even if the Activity is still working.",
-    "That happens to an Activity that sends no Heartbeats. This one calls `heartbeat` every second, and finds out in the answer to the next one the SDK sends.",
+    "An Activity that sends no Heartbeats never finds out, not even when its work is done. This one calls `heartbeat` every second, and finds out in the answer to the next one the SDK sends.",
   ]}
 >
   The `heartbeatTimeout` counts too: without it, the SDK sends only one Heartbeat every 30 s.
 </Question>
 
 <Question
-  ask="The `catch` releases the part and returns `'released'`. Tomorrow you filter by `ExecutionStatus = 'Canceled'`. Does this repair show up?"
+  ask="You cancel a repair. Its `catch` releases the part and returns `'released'` instead of throwing the error again. Tomorrow you filter by `ExecutionStatus = 'Canceled'`. Does this repair show up?"
   options={["Yes: someone asked to cancel it.", "No: it closed as Completed.", "Yes: it shows up with the result `'released'`."]}
   right={2}
   why={[

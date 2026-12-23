@@ -180,14 +180,14 @@ Un `CancellationScope` también sirve para cancelar solo una parte: por ejemplo,
   why={[
     "Con `TRY_CANCEL`, el `await` falla enseguida y el `catch` libera el repuesto. La Activity se entera en la respuesta al siguiente Heartbeat que envía el SDK.",
     "Eso pasa con `WAIT_CANCELLATION_COMPLETED`. Con `TRY_CANCEL`, el `await` falla enseguida, aunque la Activity siga trabajando.",
-    "Eso le pasa a una Activity que no envía Heartbeats. Esta llama a `heartbeat` cada segundo, y se entera en la respuesta al siguiente que envía el SDK.",
+    "Una Activity que no envía Heartbeats no se entera nunca, ni al terminar. Esta llama a `heartbeat` cada segundo, y se entera en la respuesta al siguiente que envía el SDK.",
   ]}
 >
   El `heartbeatTimeout` también cuenta: sin él, el SDK solo envía un Heartbeat cada 30 s.
 </Question>
 
 <Question
-  ask="El `catch` libera el repuesto y devuelve `'released'`. Mañana filtrás por `ExecutionStatus = 'Canceled'`. ¿Aparece esta reparación?"
+  ask="Cancelás una reparación. Su `catch` libera el repuesto y devuelve `'released'`, en lugar de volver a lanzar el error. Mañana filtrás por `ExecutionStatus = 'Canceled'`. ¿Aparece esta reparación?"
   options={["Sí: alguien pidió cancelarla.", "No: cerró como Completed.", "Sí: aparece con el resultado `'released'`."]}
   right={2}
   why={[
