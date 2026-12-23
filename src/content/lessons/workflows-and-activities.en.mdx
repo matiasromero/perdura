@@ -33,6 +33,8 @@ To place a line of code, ask yourself: **does it touch anything outside my progr
 
 The texting API is having a bad day: `textCustomer` fails on the first two attempts and works on the third. When an Activity fails, the service tries it again.
 
+Read these two files and predict what runs again:
+
 <ExampleCode file="workflows-and-activities/activities.ts" />
 
 <ExampleCode file="workflows-and-activities/workflows.ts" />
@@ -41,24 +43,41 @@ The texting API is having a bad day: `textCustomer` fails on the first two attem
   ask="1. You run `oneStepWorkflow`, which calls `handleRepair`. How many times is the part ordered?"
   options={["Once.", "Twice.", "Three times."]}
   right={3}
+  why={[
+    "That would be true if the service retried only the message. Here the Activity is `handleRepair`, and `orderPart` is inside it.",
+    "Two is the number of attempts that failed. The third one, the one that works, orders the part too.",
+    "The message fails while `attempt < 3`: only the third attempt of `handleRepair` gets to the end.",
+  ]}
 >
   A retry starts at the first line of the Activity. Three attempts of `handleRepair` mean three parts, even though only the message was failing.
 </Question>
 
 <Question
-  ask="2. Now you run `repairWorkflow`. How many times is the part ordered?"
+  ask="2. Now you run `repairWorkflow`, where each function is a separate Activity. How many times is the part ordered?"
   options={["Once.", "Three times.", "Never, until the message goes out."]}
   right={1}
+  why={[
+    "Only `textCustomer` fails, and the attempts belong to it, not to the whole Workflow.",
+    "`handleRepair` ordered it three times because everything was a single Activity. Here a different Activity fails, the one for the message.",
+    "`orderPart` comes before `textCustomer`: when the message starts failing, the part has already been ordered.",
+  ]}
 >
   `orderPart` finished and its result was saved. The service only tries `textCustomer` again.
 </Question>
+
+The last one is about the code of a Workflow, which runs in isolation: no network and no disk. If that code throws an unexpected error, the service tries it again too.
 
 <Question
   ask="3. In `repairWorkflow`, you replace `orderPart(device)` with a `fetch` to the supplier's API. What happens when you run it?"
   options={["It works as before.", "It stops there until you fix the code.", "The execution ends with an error."]}
   right={2}
+  why={[
+    "It would work in `activities.ts`, which is ordinary Node.js code. The code of a Workflow runs without a network.",
+    "Trying again does not fix it: that line fails on every attempt, until you change it.",
+    "That is how an ordinary program ends when nobody catches the error. Here the service keeps trying that code, waiting for you to fix it.",
+  ]}
 >
-  The Workflow runs in isolation, and `fetch` does not exist there. The Worker shows `fetch is not defined` and the execution stays open. If you fix the code and restart the Worker, it goes on from where it was, without finding the price again.
+  Inside a Workflow, `fetch` does not exist. The Worker shows `fetch is not defined` and the execution stays open. If you fix the code and restart the Worker, it goes on from where it was, without finding the price again.
 </Question>
 
 </Stage>
@@ -108,7 +127,7 @@ The message is still failing and someone asks whether the part has been ordered.
 When a Worker dies, the next one runs the Workflow function from its first line: this is replay (<Lesson to="replay-and-determinism" />). If that function ordered the part itself, it would order it again. So the SDK gives it no access to the outside:
 
 - **No network and no disk.** `fetch` does not exist.
-- **No Node.js modules.** If the file imports one, the Worker does not start. From the Activities, only the types are imported, with `import type`.
+- **Almost no Node.js modules.** If the file imports `fs`, `http` or `crypto`, the Worker does not start. Only `assert`, `url` and `util` are allowed, without the `node:` prefix. From the Activities, only the types are imported, with `import type`.
 
 <Note>You can use `Date` and `Math.random()`. Inside a Workflow, the SDK swaps them for versions that give the same values if the code runs again.</Note>
 
@@ -116,9 +135,10 @@ When a Worker dies, the next one runs the Workflow function from its first line:
 
 - **Separate what you do not want to repeat.** If two actions share an Activity and the second one fails, the first one happens again.
 - **Do not write an Activity per line.** Each one adds Events and trips to the service. Simple calculations stay in the Workflow, and several reads in a row can go together: repeating them changes nothing.
-- **Move heavy computing to an Activity,** even if it touches nothing outside. A Workflow that computes for seconds delays the others. After 5 s (the TypeScript SDK's limit), the Worker cuts its turn and the service repeats it: the execution stays open, without moving on.
+- **Move heavy computing to an Activity,** even if it touches nothing outside. A Workflow that computes for seconds delays the others. After 5 s (the TypeScript SDK's limit), the Worker cuts that Workflow's <Term id="workflow-task">turn</Term>: the stretch of code it runs until the next wait. The service repeats it, and the execution stays open, without moving on.
 - **Separating does not prevent every duplicate.** If the Worker dies after ordering the part and before reporting it, `orderPart` runs again too. <Lesson to="idempotency">Lesson 2.4</Lesson> is about solving that.
-- **Pass plain data.** By default, arguments and results travel through the service as JSON (a `Uint8Array` as bytes). A `Date` arrives as a string, and a class instance as a plain object without its methods. If the Workflow passes a `BigInt` to an Activity, the Worker shows an `Unable to convert` error and the execution stays open. To send those types, configure a Payload Converter of your own, the piece that converts each value, in both the Client and the Worker.
+- **Pass plain data.** By default, arguments and results travel through the service as JSON (a `Uint8Array` as bytes). A `Date` arrives as a string, and a class instance as a plain object without its methods.
+- **For other types, use a Payload Converter of your own,** the piece that converts each value. You configure it in both the Client and the Worker. Without it, if the Workflow passes a `BigInt` to an Activity, the Worker shows an `Unable to convert` error and the execution stays open.
 
 </Stage>
 
@@ -130,14 +150,24 @@ When a Worker dies, the next one runs the Workflow function from its first line:
   ask="You want to round the price to the nearest ten before using it. Where does that go?"
   options={["In a new Activity.", "In the Workflow.", "In the Client."]}
   right={2}
+  why={[
+    "It would give the same price, but an Activity would only add Events and a trip to the service.",
+    "The Workflow already has the price, and using it to decide is its job.",
+    "The Client starts the Workflow and gets the result. The price shows up in between, when `findPrice` finishes.",
+  ]}
 >
-  It touches nothing outside the program and takes no time. An Activity would only add a trip to the service.
+  Rounding touches nothing outside the program and takes no time.
 </Question>
 
 <Question
   ask="An Activity charges for the repair and then sends the receipt. Sending it fails. What does the retry do?"
   options={["It charges again.", "It only sends the receipt.", "Nothing: the charge is already saved."]}
   right={1}
+  why={[
+    "A retry starts at the first line of the Activity, and that is where the charge is.",
+    "That would happen with two Activities. In a single one, the retry cannot start halfway.",
+    "The service saves the result of an Activity when it finishes, and this one stopped while sending.",
+  ]}
 >
   The service does not know the charge went through: as far as it can tell, the Activity did not finish. Charging and sending the receipt should be two Activities.
 </Question>
@@ -146,6 +176,11 @@ When a Worker dies, the next one runs the Workflow function from its first line:
   ask="The Workflow calls a helper function, `formatPrice`, that formats the price. Does the history keep that call?"
   options={["Yes, with its result: it is a step like any Activity.", "Yes, only its name: it records each function, not the value.", "No: it runs inside the Workflow and is not an Activity."]}
   right={3}
+  why={[
+    "It would be a step if `formatPrice` were an Activity and the Workflow requested it from the service. Here it is an ordinary function.",
+    "The history does not follow the code function by function: not even the name of `formatPrice` is there.",
+    "`formatPrice` is an ordinary function, and the service never finds out that the Workflow called it.",
+  ]}
 >
   The history records what the Workflow asks of the service, such as an Activity, not the functions it calls inside. If the Workflow function runs again, it calls `formatPrice` again, which is harmless: it touches nothing outside.
 </Question>
@@ -167,6 +202,25 @@ The workshop wants to text the customer even when the repair is not worth it.
 2. Restart the Worker and run `node client.ts repairWorkflow laptop`.
 
 It should show `not worth it`. At `http://localhost:8233`, the execution has 17 Events; without the change there would be 11. You did not touch any Activity: the decision changed, not the actions.
+
+<Reveal title="See a solution">
+
+In `workflows.ts`, the whole function:
+
+```ts
+export async function repairWorkflow(device: string) {
+  const price = await findPrice(device);
+  if (price > 200) {
+    await textCustomer(device);
+    return 'not worth it';
+  }
+  await orderPart(device);
+  await textCustomer(device);
+  return `${price} USD`;
+}
+```
+
+</Reveal>
 
 <h2 id="takeaway">Takeaways</h2>
 

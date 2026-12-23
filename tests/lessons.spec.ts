@@ -704,6 +704,18 @@ test("lesson 1.2 counts what ran in each version", async ({ page }) => {
   }
 });
 
+test("the solution of lesson 1.2 is its Workflow with one more message", async ({ page }) => {
+  const file = readFileSync("examples/workflows-and-activities/workflows.ts", "utf8");
+  const block =
+    /if \(price > 200\) \{\n {4}await textCustomer\(device\);\n {4}return 'not worth it';\n {2}\}/;
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/workflows-and-activities/recap/`);
+    const solved = (await page.locator("main details pre").textContent())!;
+    expect(solved).toMatch(block);
+    expect(file).toContain(solved.replace(block, "if (price > 200) return 'not worth it';"));
+  }
+});
+
 const historyOf = (name: string): { id: number; type: string }[] =>
   JSON.parse(readFileSync(`src/content/histories/read-an-event-history/${name}.json`, "utf8"));
 
@@ -1680,7 +1692,7 @@ test("a name in code moves to the next line in one piece, and one longer than th
   // fits in that row at 320 px: it takes a screen narrower than that.
   await page.setViewportSize({ width: 280, height: 900 });
   await page.goto("/es/learn/workflow-id/practice/");
-  const [shown, bold] = await code("'TERMINATE_EXISTING'").all();
+  const [shown, bold] = await main.locator("label code", { hasText: "'TERMINATE_EXISTING'" }).all();
   await expect(shown).toBeVisible();
   await expect(bold).toBeHidden();
   expect(await linesOf(shown)).toEqual(["'TERMINATE_", "EXISTING'"]);
@@ -3110,7 +3122,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
     [
       "/es/learn/first-workflow/recap/",
       [
-        "Un servidor de desarrollo, un Worker y un Client.",
+        "El servidor de desarrollo, el Worker y el Client, los tres en tu máquina.",
         "Porque pide que se ejecute la Activity en vez de ejecutarla.",
         "Unas veces 85 USD y otras 95 USD: depende del Worker.",
       ],
@@ -3140,7 +3152,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
       [
         "Nada: está esperando.",
         "Tres intentos no salieron bien y el cuarto sí.",
-        "Que haya un Worker encendido en esa Task Queue.",
+        "Que haya un Worker corriendo en esa Task Queue.",
       ],
     ],
     [
