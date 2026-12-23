@@ -56,7 +56,7 @@ With 5 slots (`node worker.ts 5`), the 60 prices took 24.2 s, and the Worker's C
   why={[
     "It helps, but it adds only 5 slots: with 10 between the two Workers, the 60 prices took 12.4 s.",
     "With 20 at a time, the 60 prices took 6.2 s. And the machine had room to spare: the Worker's CPU never went above 7%.",
-    "Pollers ask for tasks, and asking more is not enough if the 5 slots are still taken. With 20 pollers it took the same time.",
+    "Pollers ask for tasks, and asking for more does not help while the 5 slots are still taken. With 20 pollers it took the same time.",
   ]}
 >
   The 5 slots were the narrow link: without a free one, the Worker does not ask for tasks.

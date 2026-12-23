@@ -43,15 +43,15 @@ The Client set the repair's Search Attribute `CustomerId` to `c-2291`.
 
 <Question
   ask="1. Someone without the encryption key opens the history. What do they see of the error of the first attempt?"
-  options={["The message: `The phone rejected the code 4321`.", "Nothing: a failed attempt leaves no Event of its own.", "Bytes: the codec encrypts all that leaves the Worker."]}
+  options={["The message: `The phone rejected the code 4321`.", "Nothing: a failed attempt leaves no Event of its own.", "Bytes: the codec encrypts everything that leaves the Worker."]}
   right={1}
   why={[
     "`testDevice` puts the code in the error's message. That message is neither an argument nor a result, so it does not go through the codec.",
     "It is true that the failed attempt leaves no Event of its own. But its error is not lost: the next attempt's Event keeps it.",
-    "The codec encrypts the Payloads, not all that leaves the Worker. An error's message is neither an argument nor a result.",
+    "The codec encrypts the Payloads, not everything that leaves the Worker. An error's message is neither an argument nor a result.",
   ]}
 >
-  The error of the first attempt stays, unencrypted, in the `ActivityTaskStarted` of the second one.
+  The first attempt's error stays, unencrypted, in the second attempt's `ActivityTaskStarted`.
 </Question>
 
 <Question

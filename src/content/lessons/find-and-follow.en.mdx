@@ -34,7 +34,7 @@ The Worker's logs answer neither question. Each line says what one process did a
   </tbody>
 </Table>
 
-A **Search Attribute** is a field with a name and a type that the service indexes, in one row per execution. When it starts the repair, the Client gives it `Branch` and `CustomerId`. At each change of stage, the Workflow writes `Stage` and `StageSince` (since when):
+A **Search Attribute** is a field with a name and a type that the service indexes, in one row per execution. When it starts the repair, the Client gives it `Branch` and `CustomerId`. At each change of stage, the Workflow writes `Stage` and `StageSince` (when the stage began):
 
 <ExampleCode file="find-and-follow/workflows.ts" only="moveTo" />
 
@@ -71,9 +71,9 @@ The tablet supplier is down, and the console's part is no longer made. For the t
   options={["Two.", "Three.", "Four."]}
   right={3}
   why={[
-    "Those are the laptops, 22 and 24. The tablet 23 and the console 25 wrote `waiting-part` too, before they called `orderPart`.",
-    "The console 25 is missing. It failed, but it had already written `waiting-part`, and nobody changed its `Stage` after that.",
-    "The laptops 22 and 24, the tablet 23, and also the console 25, which has already failed: nobody changed its `Stage` after the failure.",
+    "Those are the laptops, 22 and 24. Tablet 23 and console 25 wrote `waiting-part` too, before they called `orderPart`.",
+    "Console 25 is missing. It failed, but it had already written `waiting-part`, and nobody changed its `Stage` after that.",
+    "Laptops 22 and 24, tablet 23, and also console 25, which has already failed: nobody changed its `Stage` after the failure.",
   ]}
 >
   The index keeps the last value written, even when the execution has already failed.
@@ -97,7 +97,7 @@ The tablet supplier is down, and the console's part is no longer made. For the t
   options={["The `Failed` ones, by execution status.", "The ones with `TemporalReportedProblems`, the mark the service sets when the Workflow code fails again and again.", "The `Running` ones that have been in `waiting-part` for more than 3 days."]}
   right={3}
   why={[
-    "That finds the console 25, which failed and closed. With the tablets, `orderPart` is retried with no limit, and the execution stays `Running`.",
+    "That finds console 25, which failed and closed. With the tablets, `orderPart` is retried with no limit, and the execution stays `Running`.",
     "The code of these Workflows does not fail: it waits for `orderPart`. What fails is the Activity, so the service does not set the mark.",
     "`orderPart` is retried with no limit: the execution stays `Running` and does not get to `moveTo('ready')`, so its `Stage` stays at `waiting-part`.",
   ]}
