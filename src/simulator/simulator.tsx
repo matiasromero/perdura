@@ -14,7 +14,8 @@ import {
   type RefObject,
 } from "react";
 import { fill } from "@/i18n/fill";
-import { History, quoteOf } from "./history";
+import { arrived, rowsOf } from "./changes";
+import { History, newsOf, quoteOf } from "./history";
 import type { Action, Answer, Frame, Mark, Scenario } from "./scenario";
 import styles from "./simulator.module.css";
 import { keep, unchanging, useRuns } from "./runs";
@@ -278,6 +279,21 @@ export function Simulator<Choice extends string, F extends Frame>({
   const story = useRef<HTMLDivElement>(null);
   const news = useRef<HTMLSpanElement>(null);
   const controls = useRef<HTMLDivElement>(null);
+  // On a phone, while the title of the history is under the buttons, or further
+  // down, what it says beside it is over them too.
+  const [under, setUnder] = useState<boolean>();
+  const headline = under && newsOf(t, arrived(rowsOf(history, frame), before), frame);
+  useEffect(() => {
+    const watch = new IntersectionObserver(
+      // Stryker disable next-line EqualityOperator: exactly a tenth of it covered is as well one thing as the other. The comment turns off >= too, which the tests detect.
+      ([{ intersectionRatio }]) => setUnder(intersectionRatio < 0.9),
+      // Over the window it was already read: only what is below counts.
+      { rootMargin: `99999px 0px -${controls.current!.offsetHeight}px`, threshold: 0.9 },
+    );
+    watch.observe(news.current!);
+    return () => watch.disconnect();
+    // Each step can change how tall the buttons are, with what goes over them.
+  }, [choice, step, asks]);
   const pressed = useRef<"start" | "on" | "back">(null);
   useEffect(() => {
     if (!pressed.current) return;
@@ -300,7 +316,8 @@ export function Simulator<Choice extends string, F extends Frame>({
       show((!short && run.current) || story.current!);
     }
     pressed.current = null;
-  });
+    // A press changes one of these. Any other render is not its result.
+  }, [choice, step, predicted]);
 
   const choose = (other: Choice) => {
     setPredicted(undefined);
@@ -516,6 +533,12 @@ export function Simulator<Choice extends string, F extends Frame>({
                     })}
                   </fieldset>
                 </div>
+                {headline && (
+                  // The story said it to whoever listens.
+                  <p className={styles.headline} aria-hidden="true">
+                    <strong>{t.news.title}</strong> {together(headline)}
+                  </p>
+                )}
               </div>
             </div>
 

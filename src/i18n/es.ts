@@ -826,7 +826,9 @@ export const es = {
     historyTitle: "Historial guardado por el servicio",
     historyShort: "Historial guardado",
     // Beside its title, what the step did to it: one Event, two, or all of a row.
+    // The short title goes with it where the buttons of a phone cover the other one.
     news: {
+      title: "Historial",
       saved: [
         "Nuevo: Event {last}",
         "Nuevos: Events {first} y {last}",

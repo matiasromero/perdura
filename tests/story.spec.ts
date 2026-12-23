@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { buttons, events, moved, places, press, story } from "./story";
 import { expect, test } from "./test";
 
@@ -433,6 +433,57 @@ test("a lesson opens with its choices and its first button in sight", async ({ p
         await expect(first).toBeInViewport({ ratio: 1 });
       }
     }
+});
+
+test("on a phone, the phrase of the history is over the button until the history is in sight", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, "es", "crash");
+  const strip = page.locator("[data-scenario] p", { hasText: /^Historial [NS]/ });
+  const show = (part: Locator) =>
+    part.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(strip).toHaveText("Historial Nuevos: Events 1 y 5");
+  // The story already said it.
+  await expect(strip).toHaveAttribute("aria-hidden", "true");
+  const title = page.locator("[data-all] caption");
+  await show(title);
+  await expect(strip).toHaveCount(0);
+  await show(story(page));
+  await expect(strip).toBeVisible();
+  // Further down than the history, there is nothing to announce.
+  await show(page.locator("[data-scenario] summary").last());
+  await expect(strip).toHaveCount(0);
+
+  // The next press brings back the story, and says its own.
+  await press(page, 0);
+  await expect(strip).toHaveText("Historial Nuevos: Events 7 y 11");
+  // This step has a hint, and the one before had none. Behind it, the title is as
+  // hidden as behind the button.
+  await page.evaluate(async () => {
+    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+    const under = top("caption span:last-child") - top("p[id$=-hint]");
+    scrollBy({ top: under, behavior: "instant" });
+    for (let turn = 0; turn < 2; turn++)
+      await new Promise((drawn) => requestAnimationFrame(() => setTimeout(drawn)));
+  });
+  await expect(strip).toBeVisible();
+  // Nor is there anything when a step leaves the history as it was, though its
+  // title is under what goes with the button.
+  await press(page, 0);
+  await press(page, 0);
+  await expect(story(page)).toContainText("Historial: igual.");
+  const top = async (part: Locator) => (await part.boundingBox())!.y;
+  expect(await top(title)).toBeGreaterThan(await top(page.locator("p[id$=-hint]")));
+  await expect(strip).toHaveCount(0);
+
+  // With the buttons in their place, nothing covers it.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await go(page, "crash", "wait", 1);
+  await show(story(page));
+  await expect(title).not.toBeInViewport();
+  await expect(strip.filter({ visible: true })).toHaveCount(0);
 });
 
 for (const lang of languages)

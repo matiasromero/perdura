@@ -940,7 +940,8 @@
   font-weight: 600;
 }
 
-.short {
+.short,
+.headline {
   display: none;
 }
 
@@ -1642,12 +1643,45 @@
     display: none;
   }
 
+  /* The colour of the history, whose title is further down. */
+  .headline {
+    position: absolute;
+    inset: auto 0 100%;
+    display: block;
+    padding-inline: var(--gutter);
+    background: var(--saved);
+    color: var(--saved-text);
+    font-size: 0.875rem;
+    font-weight: 450;
+    line-height: 1.375rem;
+  }
+
+  .headline strong {
+    margin-right: 0.25rem;
+    font-family: var(--font-heading), sans-serif;
+  }
+
   .transcript {
     order: 2;
   }
 
   .toggle {
     scroll-margin-bottom: 14rem;
+  }
+
+  /* The room it leaves is for what the step changed in the code. */
+  @media (max-height: 44rem) {
+    .controls {
+      padding-top: 0.25rem;
+    }
+
+    .rail {
+      margin-top: 0.5rem;
+    }
+
+    .rail > :is(label, span) {
+      line-height: 1.5rem;
+    }
   }
 }
 

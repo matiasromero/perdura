@@ -785,6 +785,7 @@ export const en: Dictionary = {
     historyTitle: "History saved by the service",
     historyShort: "Saved history",
     news: {
+      title: "History",
       saved: ["New: Event {last}", "New: Events {first} and {last}", "New: Events {first} to {last}"],
       reading: "Event {id} is being read",
       same: "Event {id} matches",
