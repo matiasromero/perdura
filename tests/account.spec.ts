@@ -823,6 +823,13 @@ test("whoever does not want the account whose session expired goes on without it
   await expect(other.getByText("0 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
   for (const tab of [page, other]) await expect(tab.getByText(notice, { exact: true })).toHaveCount(0);
   expect(await stored(page)).toEqual(nothing);
+
+  // Also while the server does not answer, which is then what the page says first.
+  await page.evaluate((progress) => localStorage.setItem("perdura.progress", progress), JSON.stringify(expired));
+  await page.route("**/api/progress", (route) => route.abort());
+  await page.reload();
+  await page.getByRole("button", { name: "Seguir sin cuenta" }).click();
+  await expect(page.locator(":focus")).toHaveText(/^No se pudo cargar tu cuenta\./);
 });
 
 test("back from Google after a session that expired, nothing says so while the server answers", async ({ page, baseURL }) => {

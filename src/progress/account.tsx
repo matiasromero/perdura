@@ -31,6 +31,7 @@ const focus = (node: HTMLElement | null) => node?.focus();
 // What was pressed goes away: the focus goes to what there is instead, by the
 // next frame.
 const focusNext = (to: RefObject<HTMLElement | null>) =>
+  // Stryker disable next-line OptionalChaining: it is there by then, unless the reader has left the page.
   requestAnimationFrame(() => to.current?.focus());
 
 // The account page, filled in the browser: who is signed in, their progress,
@@ -138,7 +139,9 @@ export function AccountPanel({
           )}
           {offline ? (
             <>
-              <p role="alert">{t.unavailable}</p>
+              <p role="alert" ref={line} tabIndex={-1}>
+                {t.unavailable}
+              </p>
               <div className={shared.actions}>
                 <button type="button" className={shared.secondary} onClick={() => attempt(retry, t.stillUnavailable)}>
                   {t.retry}
