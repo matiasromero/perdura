@@ -32,10 +32,11 @@ export type Texts = Omit<
 };
 
 const names =
-  /(quote = 'quote-17'|'(?:quote-17|charge-\d|\d days)'|createQuote|remindCustomer|notifyShop|chargeCard|fetch failed|charge-\d|repair-17-charge)/;
+  /(quote = 'quote-17'|'(?:quote-17|charge-\d|\d days)'|createQuote|remindCustomer|notifyShop|orderPart|chargeCard|fetch failed|charge-\d|repair-17-charge|npm test|replay\.ts|(?:(?:FAIL|ok) )?repair-1[78](?:\.json)?|price(?: = 120| \+ 15)?|\bapprove\b)/;
 
 // The letter or the number that says which one it is, on the same line as its name.
-const which = /(?<=\b(?:Events?|Worker|líneas?|lines?|intento|attempt)) (?=(?:[ABC]|\d+)\b)/g;
+const which =
+  /(?<=\b(?:Events?|Worker|líneas?|lines?|intento|attempt|[Cc]ambio|[Cc]hange|salida|code)) (?=(?:[ABC]|\d+)\b)/g;
 
 // Sets Activity names, and what they send and get, in the code font. The words
 // around them keep each number with its unit.

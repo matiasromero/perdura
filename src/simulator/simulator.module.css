@@ -495,7 +495,7 @@
 .workers,
 .line {
   display: grid;
-  grid-template-columns: 1.125rem var(--second, 1.125rem) minmax(0, 1fr);
+  grid-template-columns: var(--first, 1.125rem) var(--second, 1.125rem) minmax(0, 1fr);
   padding-inline: 0.75rem 1.25rem;
 }
 
@@ -572,7 +572,7 @@
   position: absolute;
   top: 0.125em;
   bottom: 0.125em;
-  left: calc(0.75rem + 1.125rem + var(--second));
+  left: calc(0.75rem + var(--first, 1.125rem) + var(--second));
 }
 
 .legend .changed {
@@ -903,6 +903,12 @@
   gap: 0 1rem;
 }
 
+/* The name of a file in it, with room for its box when the step goes on to
+   another. */
+.inner caption div > span:first-child > span {
+  margin-left: 0.1875rem;
+}
+
 /* What the step did to it. */
 .news {
   font-family: var(--font-body), sans-serif;
@@ -1068,7 +1074,7 @@
   color: var(--saved-started);
 }
 
-.state svg:is([data-state="Completed"], [data-state="Fired"]) {
+.state svg:is([data-state="Completed"], [data-state="Fired"], [data-state="Signaled"]) {
   color: var(--saved-completed);
 }
 
@@ -1446,7 +1452,7 @@
 
     .bar code,
     .line[data-quiet],
-    .inner caption span:first-child {
+    .inner caption div > span:first-child {
       display: none;
     }
 

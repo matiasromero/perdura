@@ -772,7 +772,15 @@ export const en: Dictionary = {
     },
     fresh: { new: "New", updated: "Changed" },
     columns: { id: "ID", event: "What happened", state: "State" },
-    states: { Started: "Started", Scheduled: "Scheduled", Completed: "Completed", Fired: "Fired", Failed: "Failed" },
+    states: {
+      Started: "Started",
+      Scheduled: "Scheduled",
+      Completed: "Completed",
+      Fired: "Fired",
+      Failed: "Failed",
+      Signaled: "Received",
+      Canceled: "Canceled",
+    },
     events: {
       WorkflowExecutionStarted: "The repair started",
       WorkflowTaskScheduled: "The service asked for a Worker",

@@ -7,7 +7,7 @@ export type RecordedEvent = {
   type: string;
   activity?: string;
   // What an Activity returned.
-  result?: string;
+  result?: string | number;
   // The attempt an ActivityTaskStarted is about and, when it is not the
   // first, how the one before it ended.
   attempt?: number;
@@ -56,6 +56,8 @@ export type Scenario<Choice extends string, F extends Frame> = {
   param?: string;
   // In the order the simulator suggests trying them.
   histories: Record<Choice, RecordedEvent[]>;
+  // When a run goes through more than one: the one each step is on, by its file.
+  history?: (frame: F) => { file: string; events: RecordedEvent[] };
   simulate: (choice: Choice) => F[];
   // The kind of step where what was chosen happens, how it is drawn when it is
   // not a cross, and the lines of the code where it will, from 0.
@@ -76,6 +78,8 @@ export type Scenario<Choice extends string, F extends Frame> = {
   source?: (frame: F) => number;
   // Explains something else about the code, after the marks.
   legend?: ReactNode;
+  // The name of the variable of the workflow, when it is not quote.
+  variable?: string;
   // What the Worker knows, when it is not the variable of the workflow. With
   // the frame before it, to mark what is new.
   memory?: (frame: F, before?: F) => ReactNode;

@@ -824,6 +824,8 @@ export const es = {
       Completed: "Completado",
       Fired: "Cumplido",
       Failed: "Falló",
+      Signaled: "Recibido",
+      Canceled: "Cancelado",
     },
     events: {
       WorkflowExecutionStarted: "Empezó la reparación",
