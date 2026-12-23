@@ -150,6 +150,7 @@ export const en: Dictionary = {
   backTo: ["Back to the idea", "Back to practice", "Back to the explanation"],
   question: { right: "That's right.", wrong: "Not quite.", correct: "The right one is: {option}" },
   options: {
+    two: "There are 2 cases. Open both and compare.",
     count: "There are {count} cases. Open them all and compare.",
     closed: "Choose a case to see what happened.",
     seen: "seen",

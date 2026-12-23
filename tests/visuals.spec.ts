@@ -1471,6 +1471,11 @@ test.describe(() => {
       await expect(group.getByText(hint)).toBeHidden();
       await expect(panels.locator("figure:visible")).toHaveCount(1);
     }
+    // Of two, nobody says "all".
+    await page.goto("/es/learn/recover-from-a-bad-deploy/practice/");
+    await expect(
+      page.getByRole("group", { name: "¿Qué hacés con la 18?" }),
+    ).toHaveAccessibleDescription("Hay 2 casos. Abrí los dos y compará.");
     // One that is not closed has no hint to show.
     await page.goto(explanation("es"));
     await expect(options(page).locator("[aria-live=polite] > p")).toHaveCount(0);

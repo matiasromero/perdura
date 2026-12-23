@@ -30,7 +30,7 @@ export function Options({
     <fieldset className={styles.options} data-ask={ask} aria-describedby={id}>
       <legend>{withCode(ask)}</legend>
       <p id={id} className={styles.count} data-pagefind-ignore="">
-        {fill(t.count, { count })}
+        {fill(count === 2 ? t.two : t.count, { count })}
       </p>
       <div className={styles.choices}>
         {Children.map(options, ({ props: { name } }, index) => (
