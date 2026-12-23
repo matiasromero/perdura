@@ -45,3 +45,5 @@ Para ver en qué orden se ejecutaron las Activities de la última reparación:
 ```bash
 temporal workflow show -w repair-17 --detailed | grep ^activityType
 ```
+
+El simulador de la lección muestra tres reparaciones grabadas: sus historiales, de `src/content/histories/saga/`, y lo que escribió `supplier.ts` en cada una, una línea por pedido, en `src/simulator/histories/supplier.json`. Si cambia el Workflow o el proveedor, hay que grabar de nuevo los dos.
