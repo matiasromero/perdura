@@ -10,7 +10,7 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
 
 Un Worker le pide tareas a la cola con sus <Term id="poller">pollers</Term> y ejecuta cada una en un <Term id="slot">slot</Term>, un lugar para una tarea en curso. Con todos los slots ocupados deja de pedir, y sus pollers bajan a 0 (<Lesson to="bottlenecks" />).
 
-La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de alertas de Temporal</a> propone empezar por estas cinco, sobre métricas que exponen tus procesos y no el servicio. En la tabla, p99 es el tiempo que 99 de cada 100 tareas no superan, y gRPC, el protocolo entre el Worker y el servicio, con un límite de 4 MB por mensaje.
+La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de alertas de Temporal</a> propone empezar por estas cinco, sobre métricas que exponen tus procesos y no el servicio. En la tabla, p99 es el tiempo que 99 de cada 100 tareas no superan. gRPC es el protocolo entre el Worker y el servicio, y admite hasta 4 MB por mensaje.
 
 <Table>
   <caption>Las primeras cinco alertas</caption>
@@ -56,7 +56,7 @@ La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de al
 
 <h2 id="diagnose">Qué alerta suena</h2>
 
-El Worker del ejemplo tiene 2 slots de Activity y expone sus métricas en `localhost:9464/metrics`. Cada presupuesto es una Activity de 30 s. Cuando todo anda bien, hay 1 poller de Workflow Tasks, 2 de Activities, 2 slots libres y ninguna línea de fallas. Estos son sus valores reales en otros dos momentos:
+El Worker del ejemplo tiene 2 slots de Activity y expone sus métricas en `localhost:9464/metrics`. Cada presupuesto es una Activity que espera 30 s el precio del proveedor. Cuando todo anda bien, hay 1 poller de Workflow Tasks, 2 de Activities, 2 slots libres y ninguna línea de fallas. Estos son sus valores reales en otros dos momentos:
 
 <Table>
   <caption>Líneas del endpoint en los momentos A y B, sin el prefijo temporal_</caption>

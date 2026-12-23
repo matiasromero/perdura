@@ -10,7 +10,7 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
 
 A Worker asks the queue for tasks with its <Term id="poller">pollers</Term> and runs each one in a <Term id="slot">slot</Term>, a place for one task in progress. With every slot taken it stops asking, and its pollers drop to 0 (<Lesson to="bottlenecks" />).
 
-Temporal's <a href="https://docs.temporal.io/best-practices/worker-alerting">alerting guide</a> suggests starting with these five, on metrics that your processes expose, not the service. In the table, p99 is the time that 99 of every 100 tasks do not go over, and gRPC is the protocol between the Worker and the service, with a limit of 4 MB per message.
+Temporal's <a href="https://docs.temporal.io/best-practices/worker-alerting">alerting guide</a> suggests starting with these five, on metrics that your processes expose, not the service. In the table, p99 is the time that 99 of every 100 tasks do not go over. gRPC is the protocol between the Worker and the service, and it takes up to 4 MB per message.
 
 <Table>
   <caption>The first five alerts</caption>
@@ -56,7 +56,7 @@ Temporal's <a href="https://docs.temporal.io/best-practices/worker-alerting">ale
 
 <h2 id="diagnose">Which alert goes off</h2>
 
-The example's Worker has 2 Activity slots and exposes its metrics at `localhost:9464/metrics`. Each quote is an Activity that takes 30 s. When all is well, it shows 1 Workflow Task poller, 2 Activity pollers, 2 free slots and no failure line. These are its real values at two other moments:
+The example's Worker has 2 Activity slots and exposes its metrics at `localhost:9464/metrics`. Each quote is an Activity that waits 30 s for the supplier's price. When all is well, it shows 1 Workflow Task poller, 2 Activity pollers, 2 free slots and no failure line. These are its real values at two other moments:
 
 <Table>
   <caption>Endpoint lines at moments A and B, without the temporal_ prefix</caption>
