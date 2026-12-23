@@ -179,6 +179,11 @@ const look = (page: Page) =>
         same: events("[data-same=true]"),
         different: events("[data-same=false]"),
       },
+      // The rows that stand out from the rest.
+      lit: [...document.querySelectorAll("table[data-all] tbody tr")]
+        .filter((row) => getComputedStyle(row).backgroundColor !== "rgba(0, 0, 0, 0)")
+        .map((row) => plain(row.firstElementChild!))
+        .filter(Boolean),
       news: texts("caption span").at(-1),
       // The word of each new row or attempt, and of each line of the code.
       words: [...texts("tbody strong"), ...texts("[data-word]")],
@@ -225,6 +230,8 @@ function agree(lang: Language, where: string, fact: Fact, seen: Look, before?: L
     different: different ? [different] : [],
   };
   expect(seen.events, `${where}: rows`).toEqual(events);
+  const about = Object.values(events).flat().sort((one, other) => one - other);
+  expect(seen.lit, `${where}: rows that stand out`).toEqual(about.map(String));
   expect(seen.crowded, `${where}: rows`).toEqual([]);
   expect(
     {
@@ -443,6 +450,16 @@ test("a press brings back to view the story, when it or the news of the history 
   expect(await top()).toBeGreaterThan(30);
   await page.getByRole("button", { name: "Matar el Worker A" }).click();
   expect(await top()).toBeLessThan(30);
+
+  // Going back leaves the page where it is.
+  await go(page, "crash", "wait", 1);
+  await story(page).evaluate((element) =>
+    scrollBy({ top: element.getBoundingClientRect().top + 20, behavior: "instant" }),
+  );
+  const left = await top();
+  await page.getByRole("button", { name: "Paso anterior" }).click();
+  await expect(story(page)).toHaveText(/^Paso 0 /);
+  expect(await top()).toBe(left);
 
   // With the story in view and the title of the history below the screen.
   await page.setViewportSize({ width: 1280, height: 800 });

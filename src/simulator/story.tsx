@@ -2,7 +2,7 @@ import type { Ref } from "react";
 import { breakable } from "@/components/code";
 import { withUnits } from "@/components/units";
 import type { Dictionary } from "@/i18n";
-import type { Action, Prediction, Told } from "./scenario";
+import type { Action, Answer, Prediction, Told } from "./scenario";
 import styles from "./simulator.module.css";
 
 type Common = Dictionary["simulator"];
@@ -83,21 +83,25 @@ export function Question({
   answers,
   predict,
   ref,
-}: Prediction & { predict?: (answer: number) => void; ref?: Ref<HTMLFieldSetElement> }) {
+}: Prediction & {
+  // Not in the copies that make room: nobody can press them.
+  predict?: (answer: Answer) => void;
+  ref?: Ref<HTMLFieldSetElement>;
+}) {
   return (
     <fieldset ref={ref} tabIndex={-1}>
       <legend>
         <WithCode text={ask} />
       </legend>
-      {answers.map(({ say }, index) => (
+      {answers.map((answer) => (
         // The answers come up where the last button was: pressing it twice, by
         // habit, answers nothing.
         <button
-          key={say}
+          key={answer.say}
           type="button"
-          onClick={({ detail }) => detail < 2 && predict?.(index)}
+          onClick={({ detail }) => detail < 2 && predict!(answer)}
         >
-          <WithCode text={say} />
+          <WithCode text={answer.say} />
         </button>
       ))}
     </fieldset>

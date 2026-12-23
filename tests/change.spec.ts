@@ -471,6 +471,16 @@ test("keeps a wait with its number, in its choices, its story and its button", a
   expect(await choice.evaluate((name) => name.firstChild!.textContent)).toBe(
     `Esperar 5${nbsp}días, no 3`,
   );
+  // A line keeps its number, and what the code says is set as code.
+  for (const [path, words] of [
+    [at("longer-wait", 0), `Vas a cambiar la línea${nbsp}2: '3 days' pasa a ser '5 days'.`],
+    [at("longer-wait", 0).replace("es", "en"), `You will change line${nbsp}2: '3 days' becomes '5 days'.`],
+  ]) {
+    await page.goto(path);
+    const why = narration(page).locator("p").last();
+    await expect(why.locator("code")).toHaveText(["'3 days'", "'5 days'"]);
+    expect(await why.textContent()).toBe(words);
+  }
   await page.goto(at("longer-wait", 1));
   await button(page, answers[0]).click();
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 3${nbsp}días`);

@@ -222,6 +222,8 @@ test.describe(() => {
       const root = page.locator("[data-scenario]");
       for (const role of ["button", "radio"] as const)
         await expect(root.getByRole(role)).toHaveCount(0);
+      // It has one run: nothing sends the reader to the other two.
+      await expect(root.locator("noscript")).toHaveCount(0);
       // Nothing puts rows together that no button could take apart.
       await expect(events(page).filter({ visible: true })).toHaveCount(4);
       await expect(code(page)).toContainText("await sleep('3 days');");
