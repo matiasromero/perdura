@@ -20,7 +20,7 @@ Iniciá un Worker con 5 slots de Activity:
 node worker.ts 5
 ```
 
-Iniciá las 60 reparaciones y esperá sus precios. Muestra cuánto tardaron, alrededor de 24 segundos:
+Iniciá las 60 reparaciones. El Client espera sus precios y muestra cuánto tardaron: alrededor de 24 segundos.
 
 ```bash
 node client.ts
