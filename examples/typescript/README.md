@@ -23,7 +23,7 @@ node src/client.ts
 
 ## Grabar los historiales
 
-El simulador del sitio muestra historiales grabados en un servidor real: tres ejecuciones, con el Worker muerto en momentos distintos. Este comando inicia su propio servidor, los graba en `src/simulator/histories/` y tarda alrededor de un minuto:
+El simulador del sitio muestra historiales grabados en un servidor real: tres ejecuciones, con el Worker muerto en momentos distintos. Este comando inicia un servidor aparte, los graba en `src/simulator/histories/` y tarda alrededor de un minuto:
 
 ```bash
 npm run record
