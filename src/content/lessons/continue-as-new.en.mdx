@@ -4,7 +4,9 @@
 
 The workshop opens a file for each device: `device-17` is Ana's phone. It records every visit and every change of owner, for years. It is a Workflow that receives Signals (<Lesson to="signal-query-update" />) and never ends.
 
-In this example, each visit left four Events: the Signal and a Worker turn. A busy file, one for a device that comes in every day, gets 30 Signals a week: 120 Events. In about six years it reaches 10,000 Signals, the limit from <Lesson to="signal-query-update" />, and **the service rejects the rest**. Past 51,200 Events, **the service terminates the execution** (<Lesson to="read-an-event-history" />). Long before that, every Worker that picks it up replays all those Events.
+In this example, each visit left four Events in the history: the Signal and the three of a Worker turn. A busy file gets 30 Signals a week: 120 Events. In about six years it reaches 10,000 Signals, the limit from <Lesson to="signal-query-update" />, and **the service rejects the rest**.
+
+Past 51,200 Events, **the service terminates the run** (<Lesson to="read-an-event-history" />). And long before that, every Worker that picks it up already has thousands of Events to replay.
 
 <h2 id="chain">One Workflow&nbsp;Id, several runs</h2>
 
@@ -16,7 +18,7 @@ In this example, each visit left four Events: the Signal and a Worker turn. A bu
 2. `allHandlersFinished`: wait until the handlers, the functions that answer each Signal, finish.
 3. `continueAsNew(file)`: close this run and ask for another one, with `file` as its argument.
 
-The service after 15 visits, on a server that suggests the change at 30 Events:
+The example's server suggests the change at 30 Events. The first run only closed at 55, when the last handler finished. This is the service after 15 visits:
 
 <Diagram>
   <Programs>
@@ -30,8 +32,8 @@ The service after 15 visits, on a server that suggests the change at 30 Events:
   </Programs>
   <Service name="Temporal Service">
     One Workflow Id, `device-17`. Only one open run.
-    <Piece name="Run 1, closed">55 Events. It ends by handing over Bruno's file, with 10 visits.</Piece>
-    <Piece name="Run 2, open">It starts with a single Event, which carries that file.</Piece>
+    <Piece name="Run 1, closed">55 Events. When it closed, it handed over the file: Bruno and 10 visits.</Piece>
+    <Piece name="Run 2, open">It started with one Event, which carries that file. Then, 5 visits.</Piece>
   </Service>
 </Diagram>
 
@@ -41,40 +43,57 @@ The service after 15 visits, on a server that suggests the change at 30 Events:
 
 <h2 id="two-runs">The file moves to a new run</h2>
 
-The file opens in Ana's name, Ana gives the phone to Bruno, and he brings it in 15 times. The text to Bruno takes 2 seconds to go out, and visits arrive every 200 ms. This is the first run, without the Worker's turns:
+The file opens in Ana's name. She gives the phone to Bruno, and he brings it in 15 times. The text to Bruno takes 2 seconds to go out, and visits arrive every 200 ms. This is the first run, without the Worker's turns:
 
 <EventHistory of="continue-as-new/run-1" explained brief caption="device-17, first run" />
 
+Watch out for Event 50: the service writes `ActivityTaskStarted` only when the Activity closes (<Lesson to="read-an-event-history" />). While the 10 visits came in, the Worker was already sending the text.
+
 <Question
-  ask="1. A new Worker picks up the second run, which has already had 5 visits. Which Events does it replay?"
-  options={["The 55 of the first run and those of the second.", "Only those of the second, from the one that carries the file.", "Only those of the 5 visits, without the one that carries the file."]}
-  right={2}
+  ask="1. Event 55 closed this run and opened the second one, which has already had 5 visits. A new Worker picks up the second run. Which Events does it replay?"
+  options={["Only those of the second, from the one that carries the file.", "The 55 of the first run and those of the second.", "Only those of the 5 visits, without the one that carries the file."]}
+  right={1}
+  why={[
+    "The replay starts at the first Event of this run, `WorkflowExecutionStarted`, which carries the file with Bruno and 10 visits. Then come the 5 visits.",
+    "The 55 stay in the closed run. What the new run needs from them is already in the file: Bruno and 10 visits.",
+    "With only the 5 visits, the Worker would not know that the file is Bruno's or that it already had another 10. The first Event, `WorkflowExecutionStarted`, carries that, and the replay starts there.",
+  ]}
 >
-  Each run has its own history. The replay starts at `WorkflowExecutionStarted`, which carries the file with Bruno and 10 visits, and goes on through the 5 visits. The 55 Events stay in the closed run.
+  Each run has its own history. This is the second run's history:
 
   <EventHistory of="continue-as-new/run-2" explained brief caption="device-17, second run" />
 
 </Question>
 
+The two runs share the Workflow Id, `device-17`, and each one has its own Run Id (<Lesson to="workflow-id" />).
+
 <Question
-  ask="2. The front desk asks for the file with only the Workflow Id. Billing saved the Run Id of the first run and sends a visit with it. What happens?"
-  options={["Both reach the second run.", "The desk sees the second run; the visit fails.", "The desk sees the first run; the visit reaches the second."]}
-  right={2}
+  ask="2. The front desk asks for the file with only the Workflow Id. Billing saved the Run Id of the first run and uses it to send a visit. What happens to each one?"
+  options={["Both reach the second run.", "The desk sees the first run; the visit reaches the second.", "The desk sees the second run; the visit fails."]}
+  right={3}
+  why={[
+    "The desk does: the Workflow Id leads to the latest run. But the Run Id names a single run, the first, and that one is already closed.",
+    "The Workflow Id is not tied to the first run: it leads to the latest one. The Run Id is, and that run is already closed.",
+    "The Workflow Id leads to the latest run. The Run Id names a single run, the first, and a closed run does not take Signals.",
+  ]}
 >
-  The Workflow Id leads to the latest run: the desk sees the file with Bruno and 15 visits. The Run Id names one run, already closed (<Lesson to="workflow-id" />), and the Signal ends in `workflow execution already completed`.
+  The desk sees the file with Bruno and 15 visits. Billing's Signal fails with `workflow execution already completed` (<Lesson to="workflow-id" />).
 </Question>
 
-Now someone deletes the line `await condition(allHandlersFinished)` from this code:
+Now someone removes the line that waits for the handlers to finish:
 
-<ExampleCode file="continue-as-new/workflows.ts" only="deviceFileWorkflow" />
+<ExampleCode file="continue-as-new/workflows.ts" only="deviceFileWorkflow" removed="condition(allHandlersFinished)" />
 
 <Question
   ask="3. `newOwner('Bruno')` arrives, and while the text to Bruno goes out, the service suggests the change. What does the file of the next run say?"
   options={["Bruno, who got the text.", "Ana, although Bruno got the text.", "Ana, and Bruno got nothing."]}
   right={2}
->
-  The run closed with the handler stopped at its `await`, so `file.owner = owner` never ran. The Activity was already running in the Worker, and the text went out anyway.
-</Question>
+  why={[
+    "He got the text, but `file.owner = owner` comes after `await textCustomer(owner)`. The run closed with the handler stopped there, and that line never ran.",
+    "The Activity was already running in the Worker, and the text went out anyway. But the run closed with the handler stopped at its `await`, and `file.owner = owner` never ran.",
+    "The file is still in Ana's name, but the text went out anyway: `textCustomer` was already running in the Worker, and closing the run does not stop it.",
+  ]}
+/>
 
 </Stage>
 
@@ -86,18 +105,20 @@ Now someone deletes the line `await condition(allHandlersFinished)` from this co
 
 <h2 id="handlers">Let the handlers finish before closing</h2>
 
-In the first run, the suggestion came with the visit at Event 30, and the close at 55: `allHandlersFinished` waited for the text to Bruno. Without that line, the Worker warns with `[TMPRL1102] Workflow finished while a signal handler was still running`. A handler cannot wait for all handlers to finish, since it is one of them: that is why Continue-As-New is called from the main function.
+In the first run, the suggestion came with the visit at Event 30, and the close at 55: `allHandlersFinished` waited for the text to Bruno. Without that line, the Worker logs the warning `[TMPRL1102] Workflow finished while a signal handler was still running`.
 
-A Signal that arrives during the close is not lost: the service rejects the close with `UnhandledCommand`, and the Worker gets another turn with it.
+A handler cannot wait for all of them to finish, because it is one of them. That is why Continue-As-New is called from the main function.
+
+A Signal that arrives during the close is not lost. The service rejects the close with `UnhandledCommand`, which says that something arrived and nobody handled it, and gives the Worker another turn with that Signal.
 
 <h2 id="argument">Only the argument goes across</h2>
 
 <Table>
-  <caption>What happened to work in progress when the run changed</caption>
+  <caption>What happens to work in progress when the run changes</caption>
   <thead>
     <tr>
       <th scope="col">In&nbsp;progress</th>
-      <th scope="col">What happened to it</th>
+      <th scope="col">What happens to it</th>
     </tr>
   </thead>
   <tbody>
@@ -120,7 +141,7 @@ A Signal that arrives during the close is not lost: the service rejects the clos
   </tbody>
 </Table>
 
-The argument has the 2 MB limit of a start. With 3 MB, the change failed with `PAYLOADS_TOO_LARGE`, and the run stayed open, repeating the turn that failed.
+The argument has the same limit as when you start a Workflow: 2 MB. With 3 MB, the change failed with `PAYLOADS_TOO_LARGE`, and the run got stuck: open, repeating the turn that failed.
 
 <h2 id="normal">Closing this way is not an error</h2>
 
@@ -133,11 +154,11 @@ $ temporal workflow list
   ContinuedAsNew  device-17   deviceFileWorkflow
 ```
 
-Each closed run keeps its history for the Retention Period. The new one starts with no history to replay, so it can move to new code even if the steps change. If Worker Versioning pins it to a version, it moves only on request (Public Preview, <Lesson to="worker-versioning" />).
+Each closed run keeps its history for the Retention Period. The new one starts with no history to replay, so it can move to new code even if the steps change. If <Term id="worker-versioning">Worker Versioning</Term> pins it to a version, it moves only on request (Public Preview, <Lesson to="worker-versioning" />).
 
 <h2 id="production">In production</h2>
 
-- **If the process has an end and few Events, let it end.** A two-week repair does not need it.
+- **If the Workflow has an end and few Events, let it end.** A two-week repair does not need Continue-As-New.
 - **The file is not a database.** Hand over counters and references. The list of visits goes in your database, through an Activity.
 - **Call `continueAsNew` outside a `try`, or rethrow its error.** It works by throwing a special error. A `catch` that does not rethrow it, or a `finally` with a `return`, cancels the Continue-As-New without a warning: no new run starts.
 
@@ -148,26 +169,34 @@ Each closed run keeps its history for the Retention Period. The new one starts w
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="A Workflow goes through 200,000 old repairs for a report, with one Activity per repair. How do you build it?"
-  options={["In a single run, with a loop that awaits each Activity.", "In several runs, one page per run.", "In a single run, with all 200,000 Activities in parallel."]}
-  right={2}
->
-  Each Activity leaves several Events, in sequence or in parallel, and 200,000 go far past 51,200. The page number is the state that goes from one run to the next.
-</Question>
+  ask="A Workflow goes through 200,000 old repairs for a report, with one Activity per repair. A history holds up to 51,200 Events. How do you build it?"
+  options={["In a single run, with a loop that awaits each Activity.", "In a single run, with all 200,000 Activities in parallel.", "In several runs, one page per run."]}
+  right={3}
+  why={[
+    "Each Activity leaves at least 3 Events. With 200,000, the history goes far past 51,200, and the service terminates the run.",
+    "In parallel, each Activity still leaves at least 3 Events in the same history. And a run accepts 2,000 pending Activities, not 200,000.",
+    "Each page starts with a fresh history, so none of them reaches the limit. The page number is the state that goes from one run to the next.",
+  ]}
+/>
 
 <Question
   ask="The file waits on `sleep('365 days')` to send the yearly check-up reminder. Halfway through the year, it moves to a new run. What happens to the reminder?"
-  options={["It arrives on its date.", "It arrives if the new run asks for it.", "It arrives at the moment of the change."]}
-  right={2}
+  options={["It arrives if the new run asks for it.", "It arrives on its date.", "It arrives at the moment of the change."]}
+  right={1}
+  why={[
+    "The Timer belonged to the run that closed, and it does not go across. The new run has to create its own.",
+    "That Timer belonged to the run that closed, and it never fires. Only the argument reaches the new run.",
+    "Closing the run does not bring its Timers forward: it drops them, and they never fire.",
+  ]}
 >
-  The Timer belonged to the run that closed. Hand over the date in the argument, and let the new run wait for what is left.
+  Hand over the date in the argument, and let the new run wait for what is left.
 </Question>
 
-<h2 id="run">Try it on your machine</h2>
+<h2 id="run">Make the file move to a new run</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/continue-as-new">examples/continue-as-new</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-Clone the repository, go to that folder and run `npm install`. Start the server with the threshold at 30 Events, so the change happens in seconds:
+Clone the repository, go to that folder and run `npm install`. Then start the server with the threshold at 30 Events, so the change happens in seconds:
 
 ```bash
 temporal server start-dev \
@@ -183,11 +212,12 @@ temporal server start-dev \
 ```
 
 3. Run `temporal workflow list`. `device-17` shows up twice: `ContinuedAsNew` and `Running`.
+4. Now try question 3 of the practice: remove `await condition(allHandlersFinished);` from `workflows.ts`, restart the Worker and run `node client.ts 18`. The file of `device-18` ends with `owner: 'Ana'`, although the Worker sent the text to Bruno.
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. At the history limit, the service terminates the execution. Continue-As-New closes it first and opens another with the same Workflow Id and a fresh history.
+1. At the history limit, the service terminates the run. Continue-As-New closes it first and opens another with the same Workflow Id and a fresh history.
 2. Only the argument reaches the new run. Whatever was in progress stays in the old one.
-3. Change when the service suggests it, and after the handlers finish.
+3. Move to a new run when the service suggests it, and after the handlers finish.
 
 </Stage>

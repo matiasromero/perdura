@@ -3260,6 +3260,13 @@ test("a question leaves no word alone on its last line, and a history stands apa
   const paragraph = (await answer.locator(":scope > p").boundingBox())!;
   const figure = (await answer.locator(":scope > figure").boundingBox())!;
   expect(figure.y - (paragraph.y + paragraph.height)).toBe(20);
+
+  // The line that question 3 says someone deletes is pointed out in its code.
+  const deleted = page
+    .getByRole("figure", { name: "workflows.ts deviceFileWorkflow", exact: true })
+    .locator("pre code > span:has([role=img])");
+  expect(await deleted.allTextContents()).toEqual(["  await condition(allHandlersFinished);\n"]);
+  await expect(deleted.getByRole("img")).toHaveAccessibleName("borrada");
 });
 
 test("the pieces sit on the side of the line where they live", async ({ page }) => {
