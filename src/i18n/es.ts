@@ -1513,7 +1513,7 @@ export const es = {
     choose: "¿Qué sale mal?",
     compare:
       "En las dos primeras, cada paso anota cómo deshacerse antes de ejecutarse; en la tercera, después. Al final se comparan.",
-    chooseHint: "Si lo cambiás, empieza otra reparación.",
+    chooseHint: "Si elegís otra falla, empieza otra reparación.",
     moments: {
       "card-declined": "Tarjeta rechazada",
       "lost-answer-before": "Respuesta\u00a0perdida, anotando\u00a0antes",

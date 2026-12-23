@@ -1451,7 +1451,7 @@ export const en: Dictionary = {
     choose: "What goes wrong?",
     compare:
       "In the first two, each step writes down how to undo itself before it runs; in the third, afterwards. They are compared at the end.",
-    chooseHint: "If you switch, another repair starts.",
+    chooseHint: "If you choose another failure, another repair starts.",
     moments: {
       "card-declined": "Card declined",
       "lost-answer-before": "Answer lost, undo written\u00a0before",
@@ -1524,7 +1524,7 @@ export const en: Dictionary = {
           {
             say: "`refundCard`",
             verdict:
-              "You said `refundCard`, and so it was: it is in the list even though the charge failed, because it was written down first.",
+              "You said `refundCard`, and you were right: it is in the list even though the charge failed, because it was written down first.",
           },
           {
             say: "`cancelTechnician`",
@@ -1554,7 +1554,7 @@ export const en: Dictionary = {
           {
             say: "Reserved, then released",
             verdict:
-              "You said “reserved, then released”, and so it was: `releasePart` was already written down when `reservePart` failed.",
+              "You said “reserved, then released”, and you were right: `releasePart` was already written down when `reservePart` failed.",
           },
         ],
       },
@@ -1568,7 +1568,7 @@ export const en: Dictionary = {
           },
           {
             say: "Reserved",
-            verdict: "You said “reserved”, and so it was: `releasePart` never got into the list.",
+            verdict: "You said “reserved”, and you were right: `releasePart` never got into the list.",
           },
           {
             say: "Reserved, then released",
@@ -1583,26 +1583,26 @@ export const en: Dictionary = {
     events: {
       WorkflowExecutionStarted: "Repair started",
       WorkflowTaskScheduled: "The service asked for a Worker",
-      WorkflowTaskStarted: "A Worker took the code",
+      WorkflowTaskStarted: "A Worker picked up the code",
       WorkflowTaskCompleted: "The Worker said what comes next",
       "ActivityTaskScheduled reservePart": "Reservation requested",
-      "ActivityTaskStarted reservePart": "A Worker took the reservation",
+      "ActivityTaskStarted reservePart": "A Worker picked up the reservation",
       "ActivityTaskCompleted reservePart": "The part was reserved",
       "ActivityTaskFailed reservePart": "The reservation failed",
       "ActivityTaskScheduled bookTechnician": "Visit requested",
-      "ActivityTaskStarted bookTechnician": "A Worker took the visit",
+      "ActivityTaskStarted bookTechnician": "A Worker picked up the visit",
       "ActivityTaskCompleted bookTechnician": "The visit was booked",
       "ActivityTaskScheduled chargeCard": "Card charge requested",
-      "ActivityTaskStarted chargeCard": "A Worker took the charge",
+      "ActivityTaskStarted chargeCard": "A Worker picked up the charge",
       "ActivityTaskFailed chargeCard": "The charge failed",
       "ActivityTaskScheduled refundCard": "Refund requested",
-      "ActivityTaskStarted refundCard": "A Worker took the refund",
+      "ActivityTaskStarted refundCard": "A Worker picked up the refund",
       "ActivityTaskCompleted refundCard": "The refund finished",
       "ActivityTaskScheduled cancelTechnician": "Cancellation requested",
-      "ActivityTaskStarted cancelTechnician": "A Worker took the cancellation",
+      "ActivityTaskStarted cancelTechnician": "A Worker picked up the cancellation",
       "ActivityTaskCompleted cancelTechnician": "The visit was canceled",
       "ActivityTaskScheduled releasePart": "Release requested",
-      "ActivityTaskStarted releasePart": "A Worker took the release",
+      "ActivityTaskStarted releasePart": "A Worker picked up the release",
       "ActivityTaskCompleted releasePart": "The part was released",
       WorkflowExecutionFailed: "The repair failed",
     },
