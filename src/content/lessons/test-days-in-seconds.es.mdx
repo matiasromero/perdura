@@ -101,11 +101,16 @@ Decide qué prueba falla con cada error.
 El servidor de pruebas adelanta su reloj de dos maneras:
 
 - **Por sí solo, mientras esperas el resultado.** `execute()` y `result()` activan el salto hasta que el Workflow termina. Cuando no queda nada por ejecutar, el reloj va a lo próximo programado: un `sleep`, el plazo de un `condition` o el reintento de una Activity.
-- **A mano, con `env.sleep()`.** Si inicias el Workflow con `start()`, el reloj avanza a velocidad normal hasta que lo adelantas. Así llega `approved.test.ts` al día 2:
+- **A mano, con `env.sleep()`.** Si inicias el Workflow con `start()`, el reloj avanza a velocidad normal hasta que lo adelantas. Así llega `approved.test.ts` al día 2. Las marcas lo comparan con `expired.test.ts`:
 
-<ExampleCode file="test-days-in-seconds/approved.test.ts" />
+<ExampleCode
+  file="test-days-in-seconds/approved.test.ts"
+  from="const result ="
+  added={["env.sleep(", "quote.signal(", "quote.result("]}
+  changed={["runUntil(", "workflow.start(", "taskQueue:", "result, 'approved'", "expired, []"]}
+/>
 
-Lo nuevo está dentro de `runUntil`: `start()`, `env.sleep('2 days')` y la Signal.
+Lo nuevo está dentro de `runUntil`: `start()`, `env.sleep('2 days')` y la Signal. Más arriba solo cambian el nombre, la Task Queue y el `import` de `approve`.
 
 **Mientras una Activity se ejecuta, el tiempo es real**, aunque sea falsa. Y el reloj es del entorno, no de cada prueba. Por eso cada archivo crea el suyo, y `node --test` ejecuta cada archivo en un proceso aparte.
 

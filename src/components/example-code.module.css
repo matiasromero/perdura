@@ -77,6 +77,35 @@
   font-style: normal;
 }
 
+/* A line that a lesson points out: a stroke beside it, in the padding of the
+   block, and its word after it, or below when it has no room. Neither takes any
+   from the code. */
+.figure code > span:has(> .mark) {
+  position: relative;
+}
+
+.figure code > span:has(> .mark)::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5rem;
+  border-left: 3px solid var(--link);
+  content: "";
+}
+
+.mark {
+  display: inline-block;
+  margin-left: 0.75rem;
+  color: var(--text-secondary);
+  font-family: var(--font-body), sans-serif;
+  font-weight: 600;
+  text-indent: 0;
+}
+
+.mark::before {
+  content: "← " attr(aria-label);
+}
+
 /* Side by side, each as tall as its own code. */
 .compare {
   display: grid;

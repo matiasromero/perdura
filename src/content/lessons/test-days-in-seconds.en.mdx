@@ -101,11 +101,16 @@ Decide which test fails with each bug.
 The test server moves its clock forward in two ways:
 
 - **On its own, while you wait for the result.** `execute()` and `result()` turn skipping on until the Workflow finishes. When nothing is left to run, the clock goes to the next thing scheduled: a `sleep`, the deadline of a `condition`, or an Activity retry.
-- **By hand, with `env.sleep()`.** If you start the Workflow with `start()`, the clock runs at normal speed until you move it. That is how `approved.test.ts` gets to day 2:
+- **By hand, with `env.sleep()`.** If you start the Workflow with `start()`, the clock runs at normal speed until you move it. That is how `approved.test.ts` gets to day 2. The marks compare it with `expired.test.ts`:
 
-<ExampleCode file="test-days-in-seconds/approved.test.ts" />
+<ExampleCode
+  file="test-days-in-seconds/approved.test.ts"
+  from="const result ="
+  added={["env.sleep(", "quote.signal(", "quote.result("]}
+  changed={["runUntil(", "workflow.start(", "taskQueue:", "result, 'approved'", "expired, []"]}
+/>
 
-What is new is inside `runUntil`: `start()`, `env.sleep('2 days')` and the Signal.
+What is new is inside `runUntil`: `start()`, `env.sleep('2 days')` and the Signal. Above that, only the name, the Task Queue and the `import` of `approve` change.
 
 **While an Activity runs, time is real**, even for a fake one. And the clock belongs to the environment, not to each test. That is why each file creates its own, and `node --test` runs each file in a separate process.
 

@@ -264,7 +264,7 @@ test("a line breaks at a space, but not after a keyword nor inside a short strin
 
   // A keyword and what follows it that would not fit on a line below either:
   // the line breaks after the keyword, and the next starts where the others do.
-  await page.goto("/en/learn/test-days-in-seconds/explanation/");
+  await page.goto("/en/learn/test-days-in-seconds/");
   expect(await rowsOf(line(page, "env = await TestWorkflowEnvironment"))).toEqual([
     { text: "  env = await ", left: 0 },
     { text: "TestWorkflowEnvironment", left: 5 },
@@ -668,6 +668,87 @@ test("a block has no button on paper", async ({ page }) => {
   await expect(page.locator("[data-copy]:visible")).not.toHaveCount(0);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("[data-copy]:visible")).toHaveCount(0);
+});
+
+test("a listing points out what is new in a file, with a stroke and a word that are no part of its code", async ({
+  page,
+}) => {
+  const words = {
+    es: { added: "agregada", changed: "cambiada", from: "desde la línea" },
+    en: { added: "added", changed: "changed", from: "from line" },
+  };
+  const linesOf = (file: string) => readFileSync(`examples/${file}`, "utf8").split(/(?<=\n)/);
+  for (const [lang, t] of Object.entries(words))
+    for (const { path, file, other, first, marks } of [
+      {
+        path: "test-days-in-seconds/explanation/",
+        file: "test-days-in-seconds/approved.test.ts",
+        other: "test-days-in-seconds/expired.test.ts",
+        first: "  const result =",
+        marks: [t.changed, t.changed, t.changed, t.added, t.added, t.added, t.changed, t.changed],
+      },
+      {
+        path: "worker-versioning/practice/",
+        file: "worker-versioning/workflows-2.0.ts",
+        other: "worker-versioning/workflows-1.0.ts",
+        first: "export async function repairWorkflow",
+        marks: [t.added],
+      },
+    ]) {
+      await page.goto(`/${lang}/learn/${path}`);
+      const [all, before] = [linesOf(file), linesOf(other)];
+      const start = all.findIndex((line) => line.startsWith(first));
+      const shown = all.slice(start);
+      const caption = first.includes("repairWorkflow") ? "repairWorkflow" : `${t.from} ${start + 1}`;
+      const listing = page.getByRole("figure", { name: `${file.split("/")[1]} ${caption}`, exact: true });
+      await expect(listing).toBeVisible();
+      // The code is that of the file, from where the caption says, and each line
+      // the other file does not have is marked, but for one of brackets alone.
+      expect(await listing.locator("pre").textContent()).toBe(shown.join(""));
+      const marked = listing.locator("pre code > span:has([role=img])");
+      expect(await marked.allTextContents()).toEqual(
+        shown.filter((line) => /\w/.test(line) && !before.includes(line)),
+      );
+      const named = marked.getByRole("img");
+      await expect(named).toHaveCount(marks.length);
+      for (const [index, name] of marks.entries())
+        await expect(named.nth(index)).toHaveAccessibleName(name);
+
+      // How it is drawn, with the longer words.
+      for (const width of lang === "es" ? [320, 1280] : []) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const line of await marked.all()) {
+          const where = `${await line.textContent()} at ${width}px`;
+          expect(
+            await line.evaluate((line) => {
+              const [mark, block] = [line.lastElementChild!, line.closest("pre")!];
+              const text = document.createRange();
+              text.selectNodeContents(line);
+              text.setEndBefore(mark);
+              const code = [...text.getClientRects()].at(-1)!;
+              const word = mark.getBoundingClientRect();
+              const box = getComputedStyle(block);
+              const stroke = getComputedStyle(line, "::before");
+              const end = parseFloat(stroke.left) + parseFloat(stroke.borderLeftWidth);
+              return {
+                // After the code or, with no room there, on a row below it.
+                after: word.left > code.right || word.top >= code.bottom - 4,
+                inside: word.right <= block.getBoundingClientRect().right - parseFloat(box.paddingRight),
+                drawn: word.width > 40,
+                // In the padding of the block, on its left.
+                stroke: stroke.borderLeftStyle === "solid" && end < 0 && end > -parseFloat(box.paddingLeft),
+              };
+            }),
+            where,
+          ).toEqual({ after: true, inside: true, drawn: true, stroke: true });
+          // The word makes no line of code break where it did not.
+          const rows = await textsOf(line);
+          await line.locator("[role=img]").evaluate((mark) => (mark.style.display = "none"));
+          expect(rows, where).toEqual(await textsOf(line));
+          await line.locator("[role=img]").evaluate((mark) => (mark.style.display = ""));
+        }
+      }
+    }
 });
 
 test("two listings side by side start at the same height, each as tall as its code", async ({

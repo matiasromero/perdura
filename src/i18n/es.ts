@@ -324,8 +324,18 @@ export const es = {
     // Under a history without the Worker's turns.
     left: "Events WorkflowTask omitidos:\u00a0{count}",
   },
-  // The button that copies a block of code, before and after.
-  code: { copy: "Copiar", copied: "Copiado" },
+  code: {
+    // The button that copies a block, before and after.
+    copy: "Copiar",
+    copied: "Copiado",
+    // What a listing says of a line it points out.
+    added: "agregada",
+    moved: "movida",
+    changed: "cambiada",
+    removed: "borrada",
+    // Beside the name of a file that is not shown from its start.
+    from: "desde la línea\u00a0{line}",
+  },
   simulator: {
     label: "Simulador",
     choose: "¿Cuándo muere el Worker?",

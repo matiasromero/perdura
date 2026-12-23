@@ -47,7 +47,7 @@ Version 2.0 adds `inspectSafety` before `repairDevice`, without `patched`. With 
 
 <Compare>
   <ExampleCode file="worker-versioning/workflows-1.0.ts" only="repairWorkflow" />
-  <ExampleCode file="worker-versioning/workflows-2.0.ts" only="repairWorkflow" />
+  <ExampleCode file="worker-versioning/workflows-2.0.ts" only="repairWorkflow" added="inspectSafety(id)" />
 </Compare>
 
 With 1.0 as the Current Version, **repair-17** waits for approval and **repair-18**, already repaired, waits to be picked up. Then 2.0 becomes Current and **repair-19** starts. Worker 1.0 keeps running.

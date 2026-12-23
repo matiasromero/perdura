@@ -306,7 +306,15 @@ export const en: Dictionary = {
     deployed: "The new code was deployed here",
     left: "WorkflowTask Events left out:\u00a0{count}",
   },
-  code: { copy: "Copy", copied: "Copied" },
+  code: {
+    copy: "Copy",
+    copied: "Copied",
+    added: "added",
+    moved: "moved",
+    changed: "changed",
+    removed: "removed",
+    from: "from line\u00a0{line}",
+  },
   simulator: {
     label: "Simulator",
     choose: "When does the Worker die?",
