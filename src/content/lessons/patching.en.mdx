@@ -2,9 +2,9 @@
 
 <h2 id="new-step">A new step, with repairs halfway through</h2>
 
-A tablet's battery swelled during a repair. Now the shop checks the safety of every device before repairing it: a new step, `inspectSafety`, before `repairDevice`.
+A tablet's battery swelled during a repair. Now the workshop checks the safety of every device before repairing it: a new step, `inspectSafety`, before `repairDevice`.
 
-Some repairs are open. If you add a step at a point that an open execution has already passed, that execution gets stuck (<Lesson to="replay-and-determinism" />). So the shop does not replace the old path: it puts the new one next to it.
+Some repairs are open. If you add a step at a point that an open execution has already passed, that execution gets stuck (<Lesson to="replay-and-determinism" />). So the workshop does not replace the old path: it puts the new one next to it.
 
 <ExampleCode file="patching/workflows.ts" only="repairWorkflow" />
 
@@ -53,7 +53,7 @@ The marker is an Event like the others: code without that `patched` call no long
 
 <h2 id="three-repairs">Three repairs, one deploy</h2>
 
-The shop replaces the old Worker with one that runs this code:
+The workshop replaces the old Worker with one that runs this code:
 
 <ExampleCode file="patching/workflows.ts" only="repairWorkflow" />
 
@@ -91,7 +91,7 @@ Two rules are enough to answer:
 />
 
 <Question
-  ask="3. All three are repaired and wait to be picked up. The shop deletes the old path: `inspectSafety` is left without an `if`. Which ones get stuck?"
+  ask="3. All three are repaired and wait to be picked up. The workshop deletes the old path: `inspectSafety` is left without an `if`. Which ones get stuck?"
   options={["None.", "Only repair 18.", "All three."]}
   right={3}
   why={[

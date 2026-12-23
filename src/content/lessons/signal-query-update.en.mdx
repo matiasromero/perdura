@@ -39,9 +39,9 @@ With `setHandler`, the Workflow declares a **handler** for each message: the fun
 - `getStatus` is the Query, `partShipped` the Signal and `answerQuote` the Update.
 - `condition` waits until the function you give it returns `true` or three days pass. If the three days passed, it returns `false`.
 
-In the morning, the customer approves the quote by phone and the shop orders the part. In the afternoon the customer changes their mind and rejects it on the website, which says “Done”. Did the shop get the answer, or did it accept it? It depends on the message the website uses:
+In the morning, the customer approves the quote by phone and the workshop orders the part. In the afternoon the customer changes their mind and rejects it on the website, which says “Done”. Did the workshop get the answer, or did it accept it? It depends on the message the website uses:
 
-- **With a Signal, the shop only got the answer.** The website says “Done” before your code sees it.
+- **With a Signal, the workshop only got the answer.** The website says “Done” before your code sees it.
 - **With an Update, the website knows what happened.** The **validator** rejects the second answer before the handler sees it, and the website gets `Quote already approved`.
 
 There is one rule: **choose by what you need. Sending data with no answer needed is a Signal, reading is a Query, and changing something and knowing how it went is an Update.**

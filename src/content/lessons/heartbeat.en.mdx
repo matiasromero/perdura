@@ -2,7 +2,7 @@
 
 <h2 id="block-48">The copy stops at block 48</h2>
 
-Before repairing a laptop, the shop copies its data with the `copyData` Activity. The real copy takes an hour; this example shortens it to 60 blocks of one second.
+Before repairing a laptop, the workshop copies its data with the `copyData` Activity. The real copy takes an hour; this example shortens it to 60 blocks of one second.
 
 After block 48, the Worker dies. The service does not see it die (<Lesson to="timeouts" />). It waits for the whole `startToCloseTimeout`, which is 90 s so that the slowest copy fits. Only then does attempt 2 start, and from zero.
 

@@ -2,7 +2,7 @@
 
 <h2 id="pile">Two deploys a day and nine patches</h2>
 
-The shop deploys twice a day and already carries nine `if (patched(…))` (<Lesson to="patching" />). Every repair takes days and spans several deploys.
+The workshop deploys twice a day and already carries nine `if (patched(…))` (<Lesson to="patching" />). Every repair takes days and spans several deploys.
 
 There is another way out, the one the documentation recommends by default: Worker Versioning. Each Worker states which version of the code it has, and a repair can finish with the version it started with:
 
@@ -37,7 +37,7 @@ Version 2.0 adds `inspectSafety` before `repairDevice`, without `patched`. With 
   </Track>
 </Timeline>
 
-Repair 17 stayed on 1.0, where it started: your change cannot break it. But the shop's repairs take days, and Pinned would mean keeping the version of every deploy running. That is why the shop uses Auto-Upgrade, with patches.
+Repair 17 stayed on 1.0, where it started: your change cannot break it. But the workshop's repairs take days, and Pinned would mean keeping the version of every deploy running. That is why the workshop uses Auto-Upgrade, with patches.
 
 **Each Worker states which version of the code it has, and the service decides which one serves each execution. Pinned fits when the Workflow takes less than the time between deploys. If it spans several, Auto-Upgrade and patches.**
 
@@ -239,7 +239,7 @@ The **Current Version** gets new executions and Auto-Upgrade ones. If you did no
   </tbody>
 </Table>
 
-The shop deploys twice a day. If a repair takes ten days, Pinned means twenty versions running at the same time. That is why the shop uses Auto-Upgrade, and the patches stay.
+The workshop deploys twice a day. If a repair takes ten days, Pinned means twenty versions running at the same time. That is why the workshop uses Auto-Upgrade, and the patches stay.
 
 <h2 id="infra">Both versions run at the same time</h2>
 
@@ -290,7 +290,7 @@ Going back means choosing another Current Version. How to move Pinned executions
 </Question>
 
 <Question
-  ask="Diagnosing a device is another Workflow, and it takes 20 minutes. The shop deploys twice a day. Which behavior do you give it?"
+  ask="Diagnosing a device is another Workflow, and it takes 20 minutes. The workshop deploys twice a day. Which behavior do you give it?"
   options={["Pinned: each one finishes on its version, with no patches.", "Auto-Upgrade: that way the newest code always runs.", "Either one: both replay with the new code."]}
   right={1}
   why={[
@@ -299,7 +299,7 @@ Going back means choosing another Current Version. How to move Pinned executions
     "Only Auto-Upgrade does that. A Pinned one finishes with the code it started with, and that is why it needs no patches.",
   ]}
 >
-  The shop's repairs are the opposite: they take days and span several deploys. They go with Auto-Upgrade and patches.
+  The workshop's repairs are the opposite: they take days and span several deploys. They go with Auto-Upgrade and patches.
 </Question>
 
 <h2 id="run">Deploy two versions at once</h2>
