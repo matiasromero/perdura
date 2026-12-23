@@ -52,7 +52,7 @@ export const repairVersions = {
 const sagaLines = (name: string) =>
   declarationIn("saga/workflows.ts", name)
     .join("\n")
-    .replace(/^( +)try {\n +(await compensate.+)\n\1} catch[^]+?\n\1}$/m, "$1try { $2 } …")
+    .replace(/( +)try {\n +(await compensate.+)\n\1} catch[^]+?\n\1}/, "$1try { $2 } …")
     .split("\n")
     .map((line, index) => <CodeLine key={index} text={line} colour room={25} />);
 export const sagaVersions = {
