@@ -453,6 +453,12 @@ const durable = {
   },
 };
 
+// The crashes that its explanation compares, in the order of its table.
+const crashes = ["wait", "quote", "reminder"].map(
+  (name): { id: number; type: string; activity?: string; attempt?: number }[] =>
+    JSON.parse(readFileSync(`src/simulator/histories/${name}.json`, "utf8")),
+);
+
 for (const [lang, texts] of Object.entries(durable)) {
   const path = `/${lang}/learn/durable-execution/`;
 
@@ -483,6 +489,34 @@ for (const [lang, texts] of Object.entries(durable)) {
         "background-color",
         stage === "practice/" ? "rgb(224, 239, 250)" : "rgba(0, 0, 0, 0)",
       );
+
+      if (stage !== "explanation/") continue;
+      // The numbers it gives of the three crashes are those of the recordings:
+      // the same Events in each, and in two of them a second attempt.
+      const [events, ...others] = crashes.map((history) =>
+        history.map(({ id, type, activity }) => ({ id, type, activity })),
+      );
+      for (const other of others) expect(other).toEqual(events);
+      const idOf = (type: string, activity?: string) =>
+        events.find((event) => event.type === type && event.activity === activity)!.id;
+      const cited = async (part: Locator) =>
+        (await part.innerText()).match(/(?<=Event\s)\d+|\d+(?=\sEvents)/g)!.map(Number);
+      const table = page.getByRole("table");
+      expect(await cited(table)).toEqual([
+        idOf("ActivityTaskCompleted", "createQuote"),
+        idOf("TimerFired"),
+        idOf("ActivityTaskScheduled", "createQuote"),
+      ]);
+      const again = crashes.map((history) => history.filter(({ attempt = 1 }) => attempt > 1));
+      await expect(table.locator("strong")).toHaveText(
+        again.map(([event]) =>
+          event ? new RegExp(`^${event.activity}: ${event.attempt} `) : /^\w+\.$/,
+        ),
+      );
+      expect(await cited(page.getByText(/\d+ Events/))).toEqual([
+        events.length,
+        ...again.flat().map(({ id }) => id),
+      ]);
     }
   });
 
