@@ -640,15 +640,6 @@
   font-weight: 400;
 }
 
-/* A line as it is and as it will be, in the room of the longer one. */
-.both {
-  display: grid;
-}
-
-.both > * {
-  grid-area: 1 / 1;
-}
-
 /* What a changed line said before, after what it says. */
 .line > span:has(> .was) {
   display: flex;

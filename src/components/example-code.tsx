@@ -54,13 +54,18 @@ export const chargeVersions = {
 
 // The Workflow that a replay tests, with what the two blocks inside it hold left
 // out, as an editor closes them: no change touches it. Two columns with a number
-// each leave the code less room.
+// each leave the code less room. The line that one of the changes makes longer
+// breaks where the longer one does, so that all of them are as tall.
 const closedFor = (file: string) =>
   declarationIn(file, "repairWorkflow")
     .join("\n")
     .replace(/\{\n {4}.*\n {2}\}/g, "{…}")
     .split("\n")
-    .map((line, index) => <CodeLine key={index} text={line} colour room={22} />);
+    .map((line, index) => (
+      <CodeLine key={index} text={line} colour room={22}>
+        {line.endsWith(" price);") && <span className={styles.longer} />}
+      </CodeLine>
+    ));
 
 export const testedVersions = {
   current: closedFor("replay-in-ci/workflows.ts"),

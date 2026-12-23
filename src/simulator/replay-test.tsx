@@ -60,29 +60,15 @@ export function ReplayTestSimulator({
         quiet: () => [0, 1, 2, 7, 8],
         actionFor: (frames, step) => actionFor(t, frames, step),
         file: "workflows.ts",
-        code: ({ kind, change }) => {
-          const changed = kind !== "ready";
-          const { from, to } = changedLine[change];
-          return code[changed ? change : "current"].map((line, index) => (
+        code: ({ kind, change }) =>
+          code[kind === "ready" ? "current" : change].map((line, index) => (
             <>
-              {changed && index === to && (
+              {kind !== "ready" && index === changedLine[change].to && (
                 <span className={styles.changed} role="img" aria-label={t.changed} />
               )}
-              {/* One that will say more, in the same place, is already as tall as
-                  it will be, however it wraps: the line below must not move. */}
-              {!changed && index === to && from === to ? (
-                <span className={styles.both}>
-                  <span>{line}</span>
-                  <span className={styles.room} aria-hidden="true">
-                    {code[change][index]}
-                  </span>
-                </span>
-              ) : (
-                line
-              )}
+              {line}
             </>
-          ));
-        },
+          )),
         heads: ["17", "18"],
         gutter: (frames, step, line) =>
           (["repair-17", "repair-18"] as const).map((repair) => {

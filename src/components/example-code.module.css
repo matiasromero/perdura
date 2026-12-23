@@ -128,3 +128,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* As wide as " + 15", and glued to the end of a line that could be that much
+   longer: it breaks where that one does. Nothing is added to its text. */
+.longer::after {
+  content: "\a0\a0\a0\a0\a0" / "";
+}
