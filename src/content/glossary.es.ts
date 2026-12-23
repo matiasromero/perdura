@@ -298,7 +298,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
       "Un campo con nombre y tipo que el Temporal Service indexa por cada ejecución, para encontrarlas con un List Filter. Los propios deben existir antes; el Client los pone al iniciar y el Workflow puede cambiarlos. Se guardan sin cifrar: no pongas datos personales.",
   },
   "self-hosted": {
-    spanish: ["servidor propio", "autoalojado"],
+    spanish: ["autoalojado", "servidor propio"],
     definition:
       "Forma de usar Temporal en la que tu equipo opera el Temporal Service y su base de datos (PostgreSQL, MySQL o Cassandra; SQLite solo para desarrollo). Lo despliega, le hace backup, lo actualiza y lo protege. Es open source. La alternativa es Temporal Cloud.",
   },
