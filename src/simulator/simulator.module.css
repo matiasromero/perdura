@@ -1846,6 +1846,11 @@
     padding-top: 0.5rem;
   }
 
+  .simulator[data-scenario="undo"] .world li {
+    padding-block: 0.125rem;
+    line-height: 1.35;
+  }
+
   .simulator[data-scenario="undo"] .memory {
     padding-top: 0.75rem;
   }
