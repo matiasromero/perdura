@@ -25,7 +25,8 @@ export function Header({
       <a className={styles.skip} href="#content">
         {t.skip}
       </a>
-      <Link className={styles.wordmark} href={`/${lang}/`}>
+      {/* Every page shows this link too: the home page brings a simulator. */}
+      <Link className={styles.wordmark} href={`/${lang}/`} prefetch={false}>
         Perdura
       </Link>
       <nav aria-label={t.mainNav} className={styles.main}>

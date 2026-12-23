@@ -124,6 +124,15 @@ test("switching language without a section does not load the page again", async 
   expect(await page.evaluate(() => "stayed" in window)).toBe(true);
 });
 
+test("no page fetches the home page ahead, which brings a simulator", async ({ page }) => {
+  const ahead: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/es/") ahead.push(request.url());
+  });
+  await page.goto("/es/path/", { waitUntil: "networkidle" });
+  expect(ahead).toEqual([]);
+});
+
 test("the header leads to the content, the home page and the path", async ({ page }) => {
   await page.goto("/es/learn/saga/");
   const skip = page.getByRole("link", { name: "Ir al contenido" });
