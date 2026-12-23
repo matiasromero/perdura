@@ -2,8 +2,8 @@
 
 Sitio web independiente para aprender Temporal.io, de cero a producción, con ejemplos que se pueden romper.
 
-- **Estado:** en construcción. Las 35 lecciones, la referencia, la búsqueda y las cuentas están hechas; falta el lanzamiento (sección 12)
-- **Fecha:** 2026-12-20
+- **Estado:** en construcción. Las 35 lecciones, la referencia, la búsqueda, las cuentas y el diploma están hechos; falta el lanzamiento (sección 12)
+- **Fecha:** 2026-12-23
 - **Detalle y fuentes:** [docs/research/](docs/research/). Si un informe contradice este documento, vale este documento. En particular, el informe de UX recomendaba Astro y rechazaba las cuentas; las dos cosas cambiaron después.
 
 ## 1. Resumen
@@ -13,8 +13,8 @@ Un desarrollador backend entiende Temporal cuando ve que un Worker muere, otro v
 | Decisión | Definición |
 |---|---|
 | Nombre | Perdura |
-| Audiencia | Desarrolladores backend que no conocen Temporal, pero ya usan APIs, colas o cron |
-| Idiomas | Español neutro (tú) e inglés desde el lanzamiento. Términos de Temporal y código en inglés |
+| Audiencia | Desarrolladores backend que no conocen Temporal, pero ya usan APIs, colas o cron. En español, sobre todo de Argentina |
+| Idiomas | Español rioplatense, con voseo, e inglés desde el lanzamiento. Términos de Temporal y código en inglés. La guía de palabras está en [docs/estilo.md](docs/estilo.md) |
 | Código | Solo TypeScript |
 | Alcance de la v1 | Camino completo de 35 lecciones, en los dos idiomas |
 | Cuentas | Opcionales, con Google. Todo se lee sin cuenta |
@@ -44,7 +44,7 @@ Al terminar el camino, la persona puede:
 6. Operar un sistema con Temporal: Workers, alertas, búsqueda de una ejecución, cuellos de botella y datos.
 7. Revisar una arquitectura con varios equipos y defender sus decisiones.
 
-**Fuera de alcance en la v1:** ejecutar código en el navegador, tutor de IA, comentarios, certificados, puntos o rachas, otros SDKs, otros proveedores de login, modo oscuro, aplicación móvil y pagos.
+**Fuera de alcance en la v1:** ejecutar código en el navegador, tutor de IA, comentarios, certificaciones, puntos o rachas, otros SDKs, otros proveedores de login, modo oscuro, aplicación móvil y pagos.
 
 ## 4. El camino
 
@@ -54,13 +54,15 @@ Siete niveles, 35 lecciones y unas 27,5 horas. Las horas son una estimación sin
 |---|---|---|
 | 0. Orientarse | Decidir si un problema necesita Temporal | 4 |
 | 1. Construir | Ejecutar un Workflow y explicar qué hizo | 4 |
-| 2. Resistir | Soportar fallos sin duplicar efectos | 6 |
-| 3. Esperar | Modelar procesos de días, con personas y mensajes | 6 |
+| 2. Resistir | Sobrevivir a las fallas sin duplicar efectos | 6 |
+| 3. Esperar | Modelar flujos de días, con personas y mensajes | 6 |
 | 4. Cambiar | Modificar código con ejecuciones en curso | 5 |
 | 5. Operar | Desplegar, monitorear y recuperar en producción | 6 |
 | 6. Diseñar | Definir la arquitectura para varios equipos | 4 |
 
 Cada nivel va a cerrar con un ejercicio y una prueba de salida, que se muestran como "nivel completado", nunca como certificación. Todavía no se publicó ninguno.
+
+Al completar las 35 lecciones hay un diploma (sección 5). Dice que la persona terminó la capacitación, y también que no tiene validez legal ni académica.
 
 ### Las 35 lecciones
 
@@ -139,8 +141,9 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 | **Camino visible**, en su propia página, con el estado de cada lección | "No sé por dónde empezar ni cuánto falta" |
 | **35 lecciones** en dos idiomas, cada una en cuatro etapas | Aprender en orden, sin mezclar teoría y práctica |
 | **Simulador** con Event History y fallas | "No entiendo qué significa que el código sobreviva" |
-| **Preguntas de predicción**, sin puntaje | Creer que se entendió |
-| **Progreso** en el navegador, y en la cuenta si la hay | "¿Dónde había quedado?" |
+| **Preguntas de predicción**, sin puntaje, con una respuesta para cada opción | Creer que se entendió, y no saber por qué uno se equivocó |
+| **Progreso** en el navegador, y en la cuenta si la hay, con una línea de 35 segmentos | "¿Dónde había quedado?", "¿cuánto me falta?" |
+| **Diploma** al completar las 35, con el nombre de la persona y una firma generada | Cerrar el recorrido y tener algo para mostrar |
 | **Cuenta con Google**, opcional | Seguir en otro dispositivo |
 | **Glosario** | Vocabulario nuevo en cadena |
 | **Búsqueda** por idioma | Encontrar una respuesta puntual |
@@ -149,7 +152,7 @@ Dura días, espera a personas, depende de un proveedor y a veces hay que deshace
 | **Ejemplos ejecutables** en el mismo repositorio | Pasar de leer a programar |
 | **Reportar un error**, con un issue prellenado | Corregir contenido |
 
-**Hecho hasta hoy:** el camino con el estado de cada lección, las 35 lecciones, el simulador con sus tres escenarios, las preguntas, los ejemplos, el glosario, la búsqueda, la hoja de timeouts y retries, la página de versiones, el progreso en el navegador y en la cuenta, la cuenta con Google y la página de privacidad. Lo demás está pendiente (sección 12).
+**Hecho hasta hoy:** el camino con el estado de cada lección, las 35 lecciones, el simulador con sus tres escenarios, las preguntas, los ejemplos, el glosario, la búsqueda, la hoja de timeouts y retries, la página de versiones, el progreso en el navegador y en la cuenta, la cuenta con Google, el diploma y la página de privacidad. Lo demás está pendiente (sección 12).
 
 ### Simulador
 
@@ -158,16 +161,18 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 **Cómo se maneja.** Estas reglas valen para los tres escenarios:
 
 1. Primero se elige la falla y después se recorre. Cambiarla empieza otra ejecución.
-2. Hay un solo botón para avanzar, y su texto dice qué va a pasar. "Matar" e "Iniciar" son acciones de la persona. "Dejar que…" y "Dejar pasar…" son cosas que hacen el código, el tiempo o el servicio.
+2. Hay un solo botón para avanzar, y su texto dice qué va a pasar. "Matar" e "Iniciar" son acciones de la persona. "Dejar que…" y "Dejar pasar…" son cosas que hacen el código, el tiempo o el servicio. Dos botones seguidos nunca dicen lo mismo.
 3. Una frase sobre el botón agrega lo que el texto no alcanza a decir: qué se pierde, quién cuenta el tiempo, qué es un timeout.
-4. Retroceder solo muestra el paso anterior. Nunca deshace la falla ni cambia el total de pasos.
-5. Al ocurrir la falla, la pregunta ocupa el lugar del botón. Cualquier respuesta deja seguir.
-6. Al terminar, el resultado queda anotado junto a la falla elegida y el botón propone una que falte probar. Después de la última lleva a la explicación. La lección está en comparar.
+4. Se puede volver a cualquier paso ya visto, de a uno o desde el recorrido. Nunca deshace la falla ni cambia el total de pasos. A un paso que todavía no ocurrió no se salta.
+5. Al ocurrir la falla, la pregunta ocupa el lugar del botón. Cualquier respuesta deja seguir, queda a la vista y se contesta en el paso que la resuelve.
+6. Al terminar, el resultado entra en una tabla con las demás opciones. El botón propone una que falte probar, y las otras se pueden elegir ahí mismo. Con las tres probadas aparece la conclusión, y el botón lleva a la explicación. La lección está en comparar.
+7. Después de cada paso quedan a la vista qué se hizo, qué cambió y dónde, y si hace falta, por qué. Cada lugar de la pantalla (la línea de código, la memoria, el historial) marca lo suyo hasta el paso siguiente. No depende del movimiento: se ve igual al volver, al abrir un enlace o con movimiento reducido.
+8. Antes de empezar, el código muestra dónde va a pasar lo elegido. Mientras se recorre, la pantalla dice qué opción se está probando y cuántas hay.
 
 | Escenario | Qué hace la persona | Lección |
 |---|---|---|
 | A. Matar el Worker | Elige el momento de la caída y levanta otro | 0.2 |
-| C. Cambiar el código | Publica uno de tres cambios con una ejecución abierta. Solo cambiar el orden la deja trabada | 2.1 |
+| C. Cambiar el código | Despliega uno de tres cambios con una ejecución abierta. Solo cambiar el orden la deja trabada | 2.1 |
 | D. Perder la respuesta | Corta la red después del cobro, con y sin clave de idempotencia | 2.4 |
 
 - **Orden de construcción:** A, C, D. Los tres comparten controles, movimiento e historial, y cada uno agrega su modelo y sus textos. D no se recorta: muestra que Temporal no elimina la necesidad de idempotencia.
@@ -185,6 +190,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 4. El progreso se guarda por id de lección, no por idioma ni por URL.
 5. Si la base de datos no responde, las lecciones se leen igual y el cambio se conserva en el navegador hasta poder guardarlo.
 6. Al cerrar sesión se borra la copia local de esa cuenta, porque el dispositivo puede ser compartido.
+7. Las respuestas a las preguntas y los pasos vistos en los simuladores se recuerdan solo mientras la pestaña está abierta. No son progreso y no salen del navegador.
 
 **Privacidad**
 
@@ -193,6 +199,15 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 - Better Auth guarda por defecto la IP y el navegador de cada sesión, y los tokens de Google sin cifrar. El sitio no los necesita: hay que configurarlo para no guardarlos y comprobarlo con un test.
 - La persona puede borrar su cuenta desde el sitio, con todos sus datos.
 - Hay una página de privacidad en los dos idiomas antes de activar el login.
+
+### Diploma
+
+1. Aparece al completar las 35 lecciones, en cualquier orden. Antes, la misma página muestra la hoja sin firmar, con lo que falta.
+2. Dice que la persona completó la capacitación, con su nombre, la fecha y la línea de 35 segmentos. Nunca dice certificado ni que aprobó algo.
+3. Una línea siempre visible, también impresa, aclara que no tiene validez legal ni académica y que Perdura no está afiliado a Temporal Technologies.
+4. La firma es un trazo generado a partir del nombre: el mismo nombre da siempre la misma. Firma "Worker B", el que sigue desde el último paso guardado. No imita a una persona ni a una institución.
+5. El nombre queda en el navegador: no va en la dirección, no se manda al servidor y se borra al cerrar sesión. No hay páginas públicas de diplomas ni nada que verificar.
+6. Se imprime o se guarda como PDF en una hoja A4 apaisada, desde el navegador.
 
 ### Lecciones próximas
 
@@ -214,11 +229,12 @@ Hoy no hay ninguna: las 35 están escritas. Una lección nueva se publica comple
 /{lang}/reference/versions/
 /{lang}/search/                        búsqueda en la referencia y las lecciones
 /{lang}/account/                       progreso, cerrar sesión, borrar cuenta
+/{lang}/diploma/                       al completar las 35; fuera de los buscadores
 /{lang}/about/                         autoría, independencia y mantenimiento
 /{lang}/privacy/
 ```
 
-- **Hoy existen** la portada, el camino, las lecciones, la referencia, la búsqueda, la cuenta y la privacidad. La página de autoría llega con su fase.
+- **Hoy existen** la portada, el camino, las lecciones, la referencia, la búsqueda, la cuenta, el diploma y la privacidad. La página de autoría llega con su fase.
 - **Navegación:** Camino, Referencia, Buscar, ES / EN, Entrar. Con sesión iniciada, Entrar pasa a ser Cuenta.
 - **Idiomas:** el slug es el mismo en inglés para los dos. Cambiar de idioma conserva la lección, la etapa y el paso del simulador. Solo `/` redirige. Cada página declara su par con `hreflang`.
 - **Traducciones:** una lección lista existe en los dos idiomas o el build falla.
@@ -231,6 +247,7 @@ Hoy no hay ninguna: las 35 están escritas. Una lección nueva se publica comple
 | Busca un dato | Búsqueda → hoja de referencia en la sección exacta → fuente oficial |
 | Viene de Google a mitad del camino | Etapa con el título de la lección y el índice de las cuatro |
 | Completa una lección sin cuenta | Se guarda en el navegador → invitación discreta a entrar, que se puede descartar |
+| Completa la última que le faltaba | Fin de la lección → diploma |
 
 **Anatomía de una lección** (8 a 12 minutos, de 800 a 1.250 palabras por idioma). Todas tienen las mismas cuatro etapas, cada una en su página:
 
@@ -250,7 +267,7 @@ Hoy no hay ninguna: las 35 están escritas. Una lección nueva se publica comple
 
 **La línea.** Una línea horizontal divide la pantalla. Arriba, en claro, está lo que muere con el Worker. Abajo, en azul oscuro, lo que el servicio guardó.
 
-**Regla central: una superficie azul oscura significa "guardado" y nada más.** No se usa en banners, encabezados, pie de página ni secciones de relleno. La única excepción son los botones principales. El progreso sigue la misma regla: una lección completada se vuelve azul porque quedó guardada.
+**Regla central: una superficie azul oscura significa "guardado" y nada más.** No se usa en banners, encabezados, pie de página ni secciones de relleno. La única excepción son los botones principales. El progreso sigue la misma regla: una lección completada se vuelve azul porque quedó guardada, en el camino y en la línea de 35 segmentos. La hoja del diploma también es azul oscuro, por lo mismo.
 
 **El celeste significa "te toca".** Es el fondo de la etapa de práctica y de ninguna otra. El mapa de piezas tiene la misma forma que el simulador: lo que puede morir arriba, lo guardado abajo. El simulador empieza en el paso 0, sin nada ejecutado, y su parte guardada no se mueve mientras se recorre.
 
@@ -303,6 +320,7 @@ src/simulator/           modelo puro, textos por idioma, historiales grabados
 src/db/                  esquema y migraciones
 examples/typescript/     Taller, el proyecto del simulador y de las lecciones 0.2 y 0.3
 examples/<slug>/         el proyecto de cada una de las demás lecciones que tienen uno
+docs/estilo.md           cómo se escribe el español del sitio, y qué palabra se usa para cada cosa
 docs/research/           informes que respaldan este PRD
 ```
 
@@ -366,7 +384,7 @@ Se usa Vercel Web Analytics, sin cookies de terceros. El plan gratuito no mide e
 
 La fase 2 va antes que las cuentas y el contenido porque valida lo más incierto: si el simulador enseña.
 
-**Al 2026-12-21:** están hechas las fases 1 a 4: las 35 lecciones con sus ejemplos, los simuladores C y D, la referencia, la búsqueda y las cuentas. Falta la fase 5.
+**Al 2026-12-23:** están hechas las fases 1 a 4: las 35 lecciones con sus ejemplos, los simuladores C y D, la referencia, la búsqueda y las cuentas. Después se revisó todo lo publicado con un equipo de agentes en los roles de alumnos, profesores, diseño, redacción y desarrollo: simuladores que dicen qué cambió en cada paso, una respuesta para cada opción de las preguntas, español rioplatense, progreso a la vista y diploma. Esa revisión no reemplaza a la de cinco personas. Falta la fase 5.
 
 **Siguientes entregas:** revisión con cinco personas y lanzamiento.
 

@@ -12,7 +12,7 @@ Delegated, with one constraint from the owner: user accounts through Google and 
 
 ## Users
 
-Backend developers who do not know Temporal yet but already work with APIs, queues or cron. They want to decide whether Temporal fits their problem, and then use it well in production. They read in Spanish or English.
+Backend developers who do not know Temporal yet but already work with APIs, queues or cron. They want to decide whether Temporal fits their problem, and then use it well in production. They read in Spanish or English; most of the Spanish readers are in Argentina.
 
 ## Product Purpose
 
@@ -31,11 +31,12 @@ The reader chooses when the Worker dies, predicts what happens and checks it aga
 ## Capabilities and Constraints
 
 - First release: the full path of 35 lessons, in both languages.
-- Spanish (neutral, "tú") and English launch together. Temporal terms and all code identifiers stay in English.
+- Spanish (Rioplatense, "vos") and English launch together. Temporal terms and all code identifiers stay in English. The words of the Spanish side are in [docs/estilo.md](docs/estilo.md).
 - TypeScript examples only, tested against a stated SDK version.
 - Everything is readable without an account. Signing in with Google is optional and syncs progress.
+- Completing the 35 lessons gives a diploma with the reader's name and a generated signature. It says that the training was completed, and that it has no legal or academic validity.
 - Lessons link to the official documentation for detail; the site does not replace it.
-- Out of scope for the first release: code execution in the browser, AI tutor, comments, certificates, other SDKs.
+- Out of scope for the first release: code execution in the browser, AI tutor, comments, certifications, other SDKs.
 
 ## Brand Commitments
 
