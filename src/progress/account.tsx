@@ -62,7 +62,7 @@ export function AccountPanel({
 
   if (progress.expired)
     return (
-      <div className={styles.panel}>
+      <div className={`${styles.panel} ${shared.tall}`}>
         <div className={styles.way}>
           {refused}
           <Expired lang={lang} className={shared.primary} t={t}>

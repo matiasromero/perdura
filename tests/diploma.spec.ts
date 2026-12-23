@@ -400,6 +400,8 @@ test("the diploma waits for the name of the account, unless the server cannot sa
   await page.goto("/es/diploma/");
   await expect(page.getByRole("status")).toHaveText("Buscando tu progreso…");
   await expect(sheet(page)).toHaveCount(0);
+  // The foot of the page waits out of sight: it does not jump when it comes.
+  await expect(page.getByRole("contentinfo")).not.toBeInViewport();
   answer();
   await expect(sheet(page).getByRole("definition").nth(1)).toHaveText("En curso: 1 de 35 lecciones");
   await expect(field(page)).toHaveAccessibleDescription(help);

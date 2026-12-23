@@ -749,12 +749,16 @@ test("a session that expires leaves this browser what it had not saved, and ever
   await expect(google).toBeVisible();
   await expect(main.getByRole("article")).toHaveCount(0);
   await expect(counts).toHaveCount(0);
+  // Short as it is, the foot of the page does not come up when it is drawn.
+  const foot = page.getByRole("contentinfo");
+  await expect(foot).not.toBeInViewport();
   await page.route("**/api/progress", (route) => route.abort(), { times: 1 });
   await page.goto("/es/account/");
   await expect(says).toBeVisible();
   await expect(google).toBeVisible();
   await expect(main.getByRole("region")).toHaveCount(0);
   await expect(counts).toHaveCount(0);
+  await expect(foot).not.toBeInViewport();
 
   // Signing in again brings it all back, with what was waiting here.
   await signIn(page, baseURL!, person);
@@ -901,6 +905,8 @@ test("the account page waits for the server, and says when it cannot answer", as
   // Nothing to choose until the server says who is signed in.
   await expect(page.getByRole("status")).toHaveText("Buscando tu cuenta…");
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toHaveCount(0);
+  // The foot of the page waits out of sight: it does not jump when it comes.
+  await expect(page.getByRole("contentinfo")).not.toBeInViewport();
   answer();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "No se pudo cargar tu cuenta. Tu progreso sigue guardado en este navegador.",

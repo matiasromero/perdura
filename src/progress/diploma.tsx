@@ -40,7 +40,7 @@ export function Diploma({
   const { account, progress } = state;
   if (progress.expired)
     return (
-      <div className={`${styles.controls} ${styles.lead}`}>
+      <div className={`${styles.controls} ${styles.lead} ${shared.tall}`}>
         <Expired lang={lang} className={shared.primary} t={t} />
       </div>
     );

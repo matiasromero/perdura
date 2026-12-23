@@ -300,6 +300,13 @@
   margin-top: 0.875rem;
 }
 
+/* As tall as the screen, as what comes next is, or taller: the foot of the page
+   stays under it, and does not jump. */
+.loading,
+.tall {
+  min-height: 100vh;
+}
+
 /* Known only in the browser: meanwhile, the place is kept. */
 :is(.whole, .level, .state)[data-unknown] {
   visibility: hidden;
