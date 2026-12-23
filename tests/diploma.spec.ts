@@ -184,7 +184,8 @@ test("with every lesson done, no page says that a diploma without a name is sign
 test("without a name nobody signs, and the button to print asks for it", async ({ page }) => {
   await alreadyDone(page, slugs);
   await page.addInitScript(() => {
-    window.print = () => void document.documentElement.setAttribute("data-printed", "");
+    // A browser offers the title as the name of the file.
+    window.print = () => document.documentElement.setAttribute("data-printed", document.title);
   });
   const printed = page.locator("html[data-printed]");
   await page.goto("/es/diploma/");
@@ -215,7 +216,7 @@ test("without a name nobody signs, and the button to print asks for it", async (
     "Va en una hoja A4 horizontal. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
   );
   await printButton(page).click();
-  await expect(printed).toHaveCount(1);
+  await expect(printed).toHaveAttribute("data-printed", "Tu diploma · Perdura");
 
   // Taken out, it stays out.
   await field(page).fill("");
@@ -239,6 +240,8 @@ test("the name stays in this browser: no request, address or title carries it", 
   await field(page).fill("Grace Prueba");
   await field(page).press("Enter");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Grace Prueba");
+  // Now, not after a while: a title that had the name for a moment is in the history.
+  expect(await page.title()).toBe("Tu diploma · Perdura");
   expect(await kept(page)).toBe('{"name":"Grace Prueba"}');
   await page.reload();
   await expect(field(page)).toHaveValue("Grace Prueba");
