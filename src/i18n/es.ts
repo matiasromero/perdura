@@ -141,6 +141,7 @@ export const es = {
   pathEnd: {
     title: "Al final, tu diploma",
     text: "Con las {total} lecciones completadas, Worker\u00a0B firma un diploma con tu nombre, para imprimir o guardar como PDF. No tiene validez legal.",
+    link: "Ir al diploma",
   },
   level: "Nivel {number}",
   levelCount: "{total} lecciones",

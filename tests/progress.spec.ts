@@ -440,13 +440,13 @@ test("the path ends with the diploma, from the first day to the last, and does n
       "es",
       "Al final, tu diploma",
       "Con las 35 lecciones completadas, Worker\u00a0B firma un diploma con tu nombre, para imprimir o guardar como PDF. No tiene validez legal.",
-      "Ver cómo viene",
+      "Ir al diploma",
     ],
     [
       "en",
       "At the end, your diploma",
-      "With all 35 lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal value.",
-      "See how it is coming along",
+      "With all 35 lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal standing.",
+      "Go to the diploma",
     ],
   ]) {
     // Once it has loaded the last lesson, it has loaded all it was going to.
@@ -591,7 +591,7 @@ test.describe("without JavaScript", () => {
     const main = page.getByRole("main");
     await expect(main.getByText("Nivel 1 · 4 lecciones", { exact: true })).toBeVisible();
     await expect(main.getByRole("listitem")).toHaveCount(35);
-    await expect(main.getByRole("link", { name: "Ver cómo viene" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Ir al diploma" })).toBeVisible();
     for (const known of [main.getByText("Sin completar"), main.locator("i"), main.getByText(/^Sigue/)])
       await expect(known.filter({ visible: true })).toHaveCount(0);
     // Nor in what the page brings, which is drawn before the progress is known.

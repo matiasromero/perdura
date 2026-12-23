@@ -134,7 +134,8 @@ export const en: Dictionary = {
   pathCount: "{total} lessons in {levels} levels.",
   pathEnd: {
     title: "At the end, your diploma",
-    text: "With all {total} lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal value.",
+    text: "With all {total} lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal standing.",
+    link: "Go to the diploma",
   },
   level: "Level {number}",
   levelCount: "{total} lessons",
