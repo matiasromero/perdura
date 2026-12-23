@@ -2,7 +2,7 @@
 
 <h2 id="unlock-code">The phone's code ended up in the history</h2>
 
-A customer leaves her phone and its unlock code, so the technician can test it. The front desk starts the repair with that code as Workflow data. Days later, someone who only handles shipping opens the repair in the Web UI and sees the code. The CLI shows it in the first Event:
+A customer leaves her phone and its unlock code, so the technician can test it. The front desk starts the repair with that code as an argument of the Workflow. Days later, someone who only handles shipping opens the repair in the Web UI and sees the code. The CLI shows it in the first Event:
 
 ```text
 --------------- [1] WorkflowExecutionStarted ---------------
@@ -11,11 +11,11 @@ input[0].unlockCode: 4321
 workflowId: repair-16
 ```
 
-The Worker did not leak it: the Client sent it when it started the execution, and the service saved it. **Everything a Workflow receives, returns or passes to an Activity stays in the history**: it takes up space, outlives the repair, and anyone with access to the Namespace can read it.
+The Worker did not leak it: the Client sent it when it started the execution, and the service saved it. **Everything a Workflow receives, returns or passes to an Activity stays in the history**: it takes up space, it is still there when the repair is closed, and anyone with access to the Namespace can read it.
 
 <h2 id="encrypt">Encrypted before it leaves your process</h2>
 
-A **Payload Codec** is a pair of functions of yours, `encode` and `decode`, that the SDK applies to each value on its way to the service and back. An identical repair, with a codec that encrypts with AES-GCM from `node:crypto`:
+Arguments and results travel to the service as **Payloads**. A **Payload Codec** is a pair of functions of yours: the SDK applies `encode` to each Payload it sends and `decode` to each one it receives. This is an identical repair, with a codec that encrypts with AES-GCM from `node:crypto`:
 
 ```text
 --------------- [1] WorkflowExecutionStarted ---------------
@@ -25,7 +25,7 @@ input.payloads[0].metadata.encryption-key-id: a2V5LTE=
 workflowId: repair-17
 ```
 
-The service keeps bytes it cannot read. The metadata says, in base64, `binary/encrypted` and `key-1`: how it was encrypted and the name of the key, not the key.
+The service keeps bytes it cannot read. The metadata says, in base64, `binary/encrypted` and `key-1`: how it was encrypted and the name of the encryption key, not the key itself.
 
 **Whatever goes into the history, encrypt it in your process or keep it out.**
 
@@ -35,34 +35,49 @@ The service keeps bytes it cannot read. The metadata says, in base64, `binary/en
 
 <h2 id="predict">With the codec on, what can still be read?</h2>
 
-`repair-17` ran with the codec in the Client and the Worker. Its Activity fails on the first attempt and works on the second:
+`repair-17` ran with the codec in the Client and in the Worker. The codec encrypts the Payloads: arguments and results. The Activity fails on the first attempt and works on the second:
 
 <ExampleCode file="data-size-and-privacy/activities.ts" />
 
-The Client set the Search Attribute `CustomerId` to `c-2291`. Someone without the key opens the history. What do they see?
+The Client set the repair's Search Attribute `CustomerId` to `c-2291`.
 
 <Question
-  ask="1. What do they see of the error of the first attempt?"
-  options={["The message: `The phone rejected the code 4321`.", "Nothing: a failed attempt leaves no Event of its own.", "Bytes: the codec encrypts all that leaves the Worker."]}
+  ask="1. Someone without the encryption key opens the history. What do they see of the error of the first attempt?"
+  options={["The message: `The phone rejected the code 4321`.", "Nothing: a failed attempt leaves no Event of its own.", "Bytes: the codec encrypts everything that leaves the Worker."]}
   right={1}
+  why={[
+    "`testDevice` puts the code in the error's message. That message is neither an argument nor a result, so it does not go through the codec.",
+    "It is true that the failed attempt leaves no Event of its own. But its error is not lost: the next attempt's Event keeps it.",
+    "The codec encrypts the Payloads, not everything that leaves the Worker. An error's message is neither an argument nor a result.",
+  ]}
 >
-  A failed attempt leaves no Event of its own, but the next attempt's `ActivityTaskStarted` keeps its error in plain text. The codec only encrypts Payloads, and an error's message is not one.
+  The first attempt's error stays, unencrypted, in the second attempt's `ActivityTaskStarted`.
 </Question>
 
 <Question
-  ask="2. What do they see of the result of `testDevice`?"
+  ask="2. What does that person see of the result of `testDevice`?"
   options={["Nothing: the result stays in the Worker.", "The text: the Worker returned it, not the Client.", "Bytes: the Worker encrypts it before reporting it."]}
   right={3}
+  why={[
+    "The Worker does not keep the result: it sends it to the service, which saves it in `ActivityTaskCompleted`. It is there, but encrypted.",
+    "The Worker did return it, but the Worker has the codec too. The Client is not the only one that encrypts.",
+    "A result is a Payload, and the Worker has the codec: what the service saves in `ActivityTaskCompleted` is bytes.",
+  ]}
 >
-  The service saves the result in `ActivityTaskCompleted`. Each process with the codec encrypts what it sends.
+  Each process with the codec encrypts what it sends.
 </Question>
 
 <Question
-  ask="3. And the value of `CustomerId`?"
+  ask="3. And what does that person see of the value of `CustomerId`?"
   options={["Bytes: the Client sent it, and it has the codec.", "`c-2291`: it does not go through the codec.", "Nothing: the service keeps it only in its index."]}
   right={2}
+  why={[
+    "The Client has the codec, but the codec encrypts arguments and results, and a Search Attribute is neither.",
+    "Event 1 keeps it unencrypted, next to the encrypted argument.",
+    "It is not only in the index: Event 1 keeps it too, unencrypted.",
+  ]}
 >
-  Event 1 keeps it unencrypted, next to the encrypted input: the service needs it readable to search with `CustomerId = 'c-2291'`.
+  The service needs it readable to search with `CustomerId = 'c-2291'`.
 </Question>
 
 </Stage>
@@ -83,41 +98,41 @@ result.payloads[0].data: RacUH3Ifn79PVH34uZmC8+7H+GXswODi07aZd0o…
 result.payloads[0].metadata.encoding: YmluYXJ5L2VuY3J5cHRlZA==
 ```
 
-The codec transforms **Payloads**, Temporal's name for those values: inputs and results of Workflows, Activities, Signals, Updates and Queries (these are not saved). What the service uses to hand out work and search (ids, names, Task Queue, Search Attributes) stays readable, and so does an error's message. **Do not put a person's data in an Id, a name or a Search Attribute.** Errors are encrypted only on request, with `encodeCommonAttributes: true`.
+The codec only encrypts Payloads: arguments and results of Workflows, Activities, Signals, Updates and Queries (these are not saved). What the service uses to hand out tasks and search (ids, names, Task Queue, Search Attributes) stays readable, and so does an error's message. **Do not put a person's data in an Id, a name or a Search Attribute.** Errors are encrypted only on request, with `encodeCommonAttributes: true`.
 
 <h2 id="where">The codec goes in the Client and in the Worker</h2>
 
 <Diagram>
   <Programs>
     <Program name="Client">
-      Has the key. Encrypts the input.
+      Has the encryption key. Encrypts the argument.
       <Call>“Start repair 17 with these bytes.”</Call>
     </Program>
     <Program name="Worker">
-      Has the key. Decrypts what it receives and encrypts what it returns.
+      Has the encryption key. Decrypts what it receives and encrypts what it returns.
     </Program>
   </Programs>
   <Service name="Temporal Service">
-    Stores and hands out bytes. Does not have the key.
+    Stores and hands out bytes. Does not have the encryption key.
     <Piece name="Event History">Encrypted values. Ids, names, Search Attributes and errors, readable.</Piece>
   </Service>
 </Diagram>
 
 With the codec only in the Client, the Workflow Task failed with `Unknown encoding: binary/encrypted`, and the repair waited for a Worker with the codec.
 
-Each value carries the name of its key:
+Each Payload carries the name of its encryption key:
 
 <ExampleCode file="data-size-and-privacy/codec.ts" only="encrypt" />
 
-When you change keys, keep the old ones while histories still use them: a Worker without `key-1` left a repair stuck with `Cannot decrypt this payload`.
+Keep the old encryption keys while histories still use them: a Worker without `key-1` left a repair stuck with `Cannot decrypt this payload`.
 
-With the codec, the Web UI shows bytes. A **Codec Server** of yours decrypts them: it checks who is asking and, with the `X-Namespace` header, whether they may read that Namespace.
+With the codec, the Web UI shows bytes. To read them you need a **Codec Server**: a server of yours that decrypts them. It must check who is asking and, with the `X-Namespace` header, whether they may read that Namespace.
 
 <h2 id="size">Size has a limit</h2>
 
 The default limits:
 
-- **2 MB per call:** all the arguments of a start together, or the result of an Activity. A 3 MB argument made the start fail with `Blob data size exceeds limit`, and so did two of 1.2 MB.
+- **2 MB per call:** all the arguments of a start together, or the result of an Activity. A 3 MB argument made the start fail with `Blob data size exceeds limit`. So did two of 1.2 MB.
 - **4 MB per Workflow Task:** its whole response counts, such as the Payloads of several Activities scheduled at once. Past that, the service terminated the execution.
 - **50 MB or 51,200 Events per history** (<Lesson to="read-an-event-history" />). Past that, the service terminates the execution.
 
@@ -125,13 +140,13 @@ A photo of the phone, taken at intake, goes to your object store, and the Workfl
 
 <h2 id="retention">How long it lasts, and how it is deleted</h2>
 
-A history lasts while the execution is open, plus the Namespace's Retention Period: 24 hours on the development server, 30 days by default on Temporal Cloud. It cannot be edited: to delete a person's data, you delete their executions and their archived or exported copies. `temporal workflow delete --query "CustomerId = 'c-2291'"` deleted all of that customer's.
+A history lasts while the execution is open, plus the Namespace's Retention Period: 24 hours on the development server, 30 days by default on Temporal Cloud. It cannot be edited: to delete a person's data, you delete their executions and also the archived or exported copies. `temporal workflow delete --query "CustomerId = 'c-2291'"` deleted all of that customer's.
 
 **The best protection is not to save it:** pass an id, and let the Activity fetch the code.
 
 <h2 id="production">In production</h2>
 
-- **Encrypt from the first day.** Turned on later, it leaves old histories in plain text until they are deleted.
+- **Encrypt from the first day.** If you turn the codec on later, the old histories stay unencrypted until they are deleted.
 - **Compress before you encrypt.** Encrypted bytes do not compress: in `payloadCodecs`, compression goes first.
 - **Test replay with the codec.** Without it, the replay of an encrypted repair failed (<Lesson to="replay-in-ci" />).
 - **Without touching the code,** Temporal Proxy (Public Preview) encrypts between your processes and the service.
@@ -143,26 +158,36 @@ A history lasts while the execution is open, plus the Namespace's Retention Peri
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="The codec compresses and then encrypts a 3 MB diagnostic report, which comes out at 640 KB. What happens at the start?"
+  ask="The service takes up to 2 MB per call. Your codec compresses and then encrypts a 3 MB diagnostic report, which comes out at 640 KB. What happens when you start the repair with that report?"
   options={["The service rejects the start: the report is 3 MB.", "It starts: the service measures what leaves the codec.", "It fails later: the Worker receives the 3 MB."]}
   right={2}
+  why={[
+    "The 3 MB never leave your process. The service gets 640 KB, less than its 2 MB limit.",
+    "640 KB leave the codec, and that is what the service compares with its 2 MB limit. In a test, the compressed report got in.",
+    "The limit is the service's, not the Worker's. In a test, the Worker decompressed the report and read the 3 MB.",
+  ]}
 >
-  In this run, the compressed report got in and the Worker read the 3 MB. A 3 MB photo barely compresses: it does not fit.
+  A 3 MB photo barely compresses: it does not fit.
 </Question>
 
 <Question
-  ask="An old script without the codec starts a repair. The Worker does have the codec. What does the first Event show someone without the key?"
-  options={["The code: the Client sent it unencrypted.", "Bytes: the Worker encrypts the input when it gets it.", "An error: the Worker cannot read the input."]}
+  ask="An old script without the codec starts a repair with the phone's code. The Worker does have the codec. What does the first Event show to someone without the encryption key?"
+  options={["The code: the script sent it unencrypted.", "Bytes: the Worker encrypts the argument when it gets it.", "An error: the Worker cannot read the argument."]}
   right={1}
+  why={[
+    "The script does not have the codec, so the code was sent unencrypted. The first Event showed `unlockCode: 4321`.",
+    "When the Worker gets the argument, the service has already saved it in the first Event. And the codec decrypts what the Worker receives.",
+    "The Worker reads it with no problem. And the first Event was already saved before the Worker read anything.",
+  ]}
 >
-  Each process encrypts only what it sends, and this codec accepts what arrives unencrypted. The first Event showed `unlockCode: 4321`.
+  Each process encrypts only what it sends. This codec accepts what arrives unencrypted, so the Worker could read that argument.
 </Question>
 
 <h2 id="run">Look at the history on your machine</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/data-size-and-privacy">examples/data-size-and-privacy</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
-1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev --search-attribute CustomerId=Keyword`.
+1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev --search-attribute CustomerId=Keyword`.
 2. In another terminal, start a Worker without the codec: `node worker.ts plain`.
 3. In a third one, run `node client.ts plain` and then `temporal workflow show -w repair-16 --detailed`. Event 1 shows `input[0].unlockCode: 4321`.
 4. Stop the Worker and start it with the codec: `node worker.ts`.
@@ -170,7 +195,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 <h2 id="extend">Encrypt the errors too</h2>
 
-In `codec.ts`, add `failureConverterPath` to `dataConverter`. It loads `failure-converter.ts`, which turns on `encodeCommonAttributes`:
+In `codec.ts`, add `failureConverterPath` to `dataConverter`. That option loads `failure-converter.ts`, which turns on `encodeCommonAttributes`:
 
 ```ts
 export const dataConverter = {
