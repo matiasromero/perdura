@@ -840,8 +840,8 @@ export const en: Dictionary = {
     },
     results: {
       reorder: "It got stuck",
-      "longer-wait": "It went on, and waited 3 days",
-      "new-step": "It went on, with the new step",
+      "longer-wait": "It went on, after 3 days",
+      "new-step": "It ran, with the new step",
     },
     preview: {
       reorder: "Changes place",

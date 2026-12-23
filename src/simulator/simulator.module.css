@@ -1372,6 +1372,14 @@
     margin-bottom: 0.375rem;
   }
 
+  /* The end is over the code too: as low as it can be. */
+  .results,
+  .action > .results + p {
+    margin-bottom: 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
   .action > :is(button, a),
   .action fieldset button {
     min-height: 2.75rem;

@@ -688,7 +688,7 @@ test.describe(() => {
     for (const [path, stories, first, last, told] of [
       [practice, s.stories, "Falla 1 de 3: la respuesta", "Resultado: 1 cobro", s.noScript],
       [crash, es.simulator.stories, "Caída 1 de 3: durante la espera", "Resultado: remindCustomer: 2 intentos", s.noScript],
-      [change, en.change.stories, "Change 1 of 3: remind before waiting", "Result: it went on, with the new step", en.simulator.noScript],
+      [change, en.change.stories, "Change 1 of 3: remind before waiting", "Result: it ran, with the new step", en.simulator.noScript],
     ] as const) {
       await page.goto(path);
       const root = page.locator("[data-scenario]");
