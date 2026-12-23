@@ -203,6 +203,13 @@
   scroll-margin-top: 0.75rem;
 }
 
+/* A low window has no room for the line above it: not even for half of it. */
+@media (max-height: 44rem) {
+  .story > [aria-live] {
+    scroll-margin-top: 0.25rem;
+  }
+}
+
 .did {
   font-weight: 600;
 }
