@@ -143,11 +143,15 @@ export function ReferenceBlock({ lang, slug }: { lang: Locale; slug: Slug }) {
       title: t.lesson.newTerms,
       count: words.length,
       items: list(
-        words.map(({ id, name }) => (
-          <a key={id} href={`/${lang}/reference/glossary/#${id}`}>
-            {name}
-          </a>
-        )),
+        words.map(({ id, name }) => {
+          const word = glossaryTexts[lang][id].spanish?.[0];
+          return (
+            <Fragment key={id}>
+              <a href={`/${lang}/reference/glossary/#${id}`}>{name}</a>
+              {word && ` (${word})`}
+            </Fragment>
+          );
+        }),
       ),
     },
     {
