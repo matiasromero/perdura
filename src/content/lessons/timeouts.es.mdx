@@ -2,9 +2,9 @@
 
 <h2 id="forty-minutes">Lleva 40&nbsp;minutos y nadie sabe por qué</h2>
 
-La reparación 17 lleva 40 minutos esperando a `orderPart`. Puede estar en la cola. Puede que su Worker haya muerto, que el proveedor tarde o que falle desde la mañana.
+La reparación 17 lleva 40 minutos esperando a `orderPart`. ¿Sigue en la cola? ¿Murió su Worker? ¿El proveedor tarda, o falla desde la mañana?
 
-El Temporal Service sabe si la Activity sigue en la cola, **pero no ve tu proceso: si el Worker murió o el proveedor tarda, solo sabe que la respuesta no llegó.** Por eso una Activity tiene cuatro timeouts, y cada uno pone un plazo a algo distinto:
+El Temporal Service sabe si la Activity sigue en la cola, **pero no ve tu proceso. Si el Worker murió o el proveedor tarda, solo sabe que la respuesta no llegó.** Por eso una Activity tiene cuatro timeouts, y cada uno pone un plazo a algo distinto:
 
 - **Schedule-To-Start:** cuánto puede esperar en la cola a que un Worker la tome.
 - **Start-To-Close:** cuánto puede durar un intento.
@@ -17,7 +17,7 @@ Este Workflow usa dos:
 
 <h2 id="life">La vida de una Activity</h2>
 
-En esta ejecución, el Worker A murió a los 3 s. El Worker B estaba encendido desde el segundo 4.
+En esta ejecución, el Worker A murió a los 3 s. El Worker B estaba corriendo desde el segundo 4.
 
 <Timeline title="`orderPart`, con un Worker que muere" end={20} ticks={["0 s", "5 s", "10 s", "15 s", "20 s"]} unit="s">
   <Track name="Worker A">
@@ -40,7 +40,7 @@ En esta ejecución, el Worker A murió a los 3 s. El Worker B estaba encendido d
   </Track>
 </Timeline>
 
-El servicio no vio morir al Worker A: vio pasar 10 segundos sin respuesta. Esperó 1 segundo más, la pausa antes de reintentar, y le dio el trabajo al Worker B.
+El servicio no vio morir al Worker A: vio pasar 10 segundos sin respuesta. Esperó 1 segundo más, la pausa antes de reintentar, y le dio la tarea al Worker B.
 
 </Stage>
 
@@ -48,17 +48,28 @@ El servicio no vio morir al Worker A: vio pasar 10 segundos sin respuesta. Esper
 
 <h2 id="longer">Un plazo más largo, el mismo Worker caído</h2>
 
-Alguien sube `startToCloseTimeout` a 1 minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3 s.
+`orderPart` tiene estos dos plazos:
+
+<ExampleCode file="timeouts/workflows.ts" only="orderPart" />
+
+Alguien sube `startToCloseTimeout` a 1 minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3 s, y el Worker B está corriendo desde el segundo 4.
 
 <Question
   ask="1. Con 1 minuto, ¿cuándo empieza el intento 2?"
   options={["A los 4 s, cuando hay otro Worker.", "A los 11 s, igual que con 10 segundos.", "A los 61 s, cuando vence el minuto."]}
   right={3}
->
-  El servicio no sabe que el Worker A murió. Espera el plazo completo, aunque el B esté libre.
-</Question>
+  why={[
+    "El Worker B está libre desde el segundo 4, pero el servicio no sabe que el A murió. Hasta que venza el plazo, para él el intento 1 sigue en curso.",
+    "Con 10 segundos, el plazo vence a los 10 s y el reintento sale 1 s después. Ahora el plazo es de 1 minuto, y el servicio lo espera entero.",
+    "El servicio no sabe que el Worker A murió. Espera el minuto entero, aunque el B esté libre, y 1 s más antes de reintentar.",
+  ]}
+/>
 
-<Options ask="¿Cuánto vale `startToCloseTimeout`?">
+Primero respondé. Después abrí cada caso y comprobá.
+
+**Ahora probá:** cambiá el plazo y mirá cuándo empieza el intento 2.
+
+<Options ask="¿Cuánto le ponés a `startToCloseTimeout`?">
   <Option name="10 segundos">
 
     El Worker B pasa 7 s sin trabajo.
@@ -102,20 +113,39 @@ Alguien sube `startToCloseTimeout` a 1 minuto, para no cortar a un proveedor len
 </Options>
 
 <Question
-  ask="2. Con el código de la idea, el Worker muere a los 3 s y nadie enciende otro en una hora. ¿Qué termina la Activity, y cuándo?"
-  options={["Start-To-Close, a los 10 s.", "Schedule-To-Close, a los 2 min.", "Nada, mientras no vuelva un Worker."]}
+  ask="2. Con el código de arriba (10 segundos por intento, 2 minutos en total), el Worker muere a los 3 s y nadie inicia otro en una hora. ¿Qué timeout hace que la Activity termine, y cuándo?"
+  options={["Start-To-Close, a los 10 s.", "Schedule-To-Close, a los 2 minutos.", "Ninguno: sin Workers, nadie cuenta el tiempo."]}
   right={2}
+  why={[
+    "Start-To-Close corta solo el intento 1. El servicio programa el intento 2, que espera en la cola a un Worker que no hay.",
+    "El servicio cuenta el tiempo aunque no haya Workers. Cuando se cumplen los 2 minutos, el intento 2 sigue en la cola y la Activity termina.",
+    "El tiempo lo cuenta el servicio, no el Worker. El intento 2 espera en la cola, y a los 2 minutos la Activity termina.",
+  ]}
 >
-  Start-To-Close termina solo el intento 1. El intento 2 espera en la cola, y el servicio cuenta el tiempo aunque no haya Workers. El Workflow se entera cuando vuelve uno.
+  El Workflow se entera recién cuando vuelve un Worker: su código corre ahí.
 </Question>
 
 <Question
-  ask="3. Con el mismo código, el proveedor falla todo el día. ¿Qué corta los reintentos?"
-  options={["Start-To-Close: cada intento falla.", "Schedule-To-Close: limita la suma.", "Ninguno: un error no es un timeout."]}
-  right={2}
->
-  Cada intento falla al instante: Start-To-Close nunca vence. Schedule-To-Close limita los intentos y las esperas entre ellos.
-</Question>
+  ask="3. Con los mismos plazos, el proveedor está caído todo el día y cada intento falla al instante. ¿Qué corta los reintentos?"
+  options={["Schedule-To-Close, que limita el total.", "Start-To-Close, que limita cada intento.", "Ninguno: un error no es un timeout."]}
+  right={1}
+  why={[
+    "El total suma los intentos y las esperas entre ellos. Cuando el próximo intento ya no entra en los 2 minutos, el servicio deja de reintentar.",
+    "Cada intento falla al instante, así que Start-To-Close nunca vence: ninguno llega a los 10 s.",
+    "Un error no es un timeout, pero el tiempo corre igual: Schedule-To-Close limita los intentos y las esperas entre ellos.",
+  ]}
+/>
+
+<Question
+  ask="4. `bookTechnician` llama a la agenda de los técnicos, que contesta en 1 s pero a veces se cuelga 10 minutos. Querés dejar de esperarla a los 5 segundos y reintentar. ¿Qué timeout ponés en 5 segundos?"
+  options={["Start-To-Close.", "Schedule-To-Close.", "Schedule-To-Start."]}
+  right={1}
+  why={[
+    "Lo que se cuelga es un intento. Start-To-Close lo corta a los 5 s, y el servicio programa otro.",
+    "También corta a los 5 s, pero ese plazo es el de toda la Activity: no queda tiempo para otro intento.",
+    "Ese mide la espera en la cola. Cuando la agenda se cuelga, la tarea ya salió de la cola: la tiene un Worker.",
+  ]}
+/>
 
 </Stage>
 
@@ -129,34 +159,34 @@ Alguien sube `startToCloseTimeout` a 1 minuto, para no cortar a un proveedor len
     <tr>
       <th scope="col">Timeout</th>
       <th scope="col">Al vencer</th>
-      <th scope="col">Si no lo pones</th>
+      <th scope="col">Si no lo ponés</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <th scope="row">Schedule-To-Start</th>
-      <td>Termina la Activity, sin reintentos</td>
+      <td>La Activity termina, sin reintentos</td>
       <td>Sin límite</td>
     </tr>
     <tr>
       <th scope="row">Start-To-Close</th>
-      <td>Termina el intento; puede haber otro</td>
+      <td>El intento termina; puede haber otro</td>
       <td>Toma el valor de Schedule-To-Close</td>
     </tr>
     <tr>
       <th scope="row">Schedule-To-Close</th>
-      <td>Termina la Activity, sin reintentos</td>
+      <td>La Activity termina, sin reintentos</td>
       <td>Sin límite</td>
     </tr>
     <tr>
       <th scope="row">Heartbeat</th>
-      <td>Termina el intento; puede haber otro</td>
+      <td>El intento termina; puede haber otro</td>
       <td>Desactivado</td>
     </tr>
   </tbody>
 </Table>
 
-Start-To-Close o Schedule-To-Close: una de las dos es obligatoria. Sin ninguna, el SDK de TypeScript lanza un error, y la ejecución queda atascada hasta que corrijas el código.
+Start-To-Close o Schedule-To-Close: uno de los dos es obligatorio. Sin ninguno, el SDK de TypeScript lanza un error, y la ejecución queda trabada hasta que corrijas el código.
 
 <h2 id="workflow">El Workflow recibe la causa</h2>
 
@@ -171,11 +201,16 @@ no part (TIMEOUT): SCHEDULE_TO_CLOSE
 no part (TIMEOUT): Supplier down
 ```
 
-En los dos, `retryState` es `TIMEOUT`: el plazo cortó los reintentos. En el caso 2, la Activity seguía en la cola, y la causa es un `TimeoutFailure` de tipo `SCHEDULE_TO_CLOSE`. En el 3, la causa es el último error: las esperas entre intentos se duplican (<Lesson to="retries" />), y a los 63 s el servicio paró: el siguiente empezaría pasados los 2 minutos.
+En los dos, `retryState` es `TIMEOUT`: Schedule-To-Close cortó los reintentos.
+
+- **Sin Workers (pregunta 2),** la Activity seguía en la cola, y la causa es un `TimeoutFailure` de tipo `SCHEDULE_TO_CLOSE`.
+- **Con el proveedor caído (pregunta 3),** la causa es su último error. Las esperas entre intentos se duplican (<Lesson to="retries" />), y a los 63 s el servicio paró: el siguiente empezaría pasados los 2 minutos.
+
+Con estos plazos, la reparación 17 no habría esperado 40 minutos. A los 2 minutos, como mucho, la Activity termina, y el Workflow recibe la causa apenas hay un Worker.
 
 <h2 id="still-running">Un timeout no detiene tu código</h2>
 
-Con `node client.ts laptop`, el proveedor tarda 20 s en el intento 1:
+En otra ejecución, `node client.ts laptop`, el proveedor tarda 20 s en el intento 1. Esto muestra el Worker:
 
 ```text
 laptop: attempt 1 starts at 0 s
@@ -184,53 +219,68 @@ laptop: attempt 2 ordered at 16 s
 laptop: attempt 1 ordered at 20 s
 ```
 
-El intento 1 siguió y pidió el repuesto otra vez: el servicio descartó su resultado, pero el proveedor recibió dos pedidos. Evitarlo es el tema de la <Lesson to="idempotency" />.
+El intento 1 siguió y pidió el repuesto otra vez. El servicio descartó su resultado, pero el proveedor recibió dos pedidos. Evitarlo es el tema de la <Lesson to="idempotency" />.
 
-<Note>En TypeScript, el Worker también avisa al intento vencido con una cancelación, unos 5 s después del plazo. Solo se detiene el código que la escucha, como un `fetch` que recibe `cancellationSignal`.</Note>
+<Note>En TypeScript, el Worker también le avisa al intento vencido con una cancelación (<Lesson to="cancel-or-terminate" />), unos 5 s después del plazo. Solo se detiene el código que la escucha, como un `fetch` que recibe `cancellationSignal`.</Note>
 
 <h2 id="production">En producción</h2>
 
-- **Pon siempre `startToCloseTimeout`,** algo mayor que el intento normal más lento.
-- **Dale a tu cliente HTTP un timeout menor,** para que el intento termine con un error claro y no se solape con el siguiente en tu Worker.
-- **Pon `scheduleToCloseTimeout` si el negocio tiene un límite.** Sin él, un proveedor caído se reintenta sin fin. `scheduleToStartTimeout`, casi nunca: conviene vigilar esa espera con una métrica (<Lesson to="first-five-alerts" />). La excepción es una cola en la que solo pregunta el Worker de una máquina, porque el trabajo usa los archivos de esa máquina: si ese Worker muere, `scheduleToStartTimeout` permite que el Workflow lo empiece de nuevo en otra máquina.
-- **Para un plazo del negocio, usa un Timer** (<Lesson to="durable-timers" />). Un `workflowExecutionTimeout` cierra la ejecución sin dejar que tu código avise al cliente.
+- **Poné siempre `startToCloseTimeout`,** algo mayor que el intento normal más lento.
+- **Dale a tu cliente HTTP un timeout menor,** para que el intento termine con un error claro y no se superponga con el siguiente en tu Worker.
+- **Poné `scheduleToCloseTimeout` si el negocio tiene un límite.** Sin él, los reintentos a un proveedor caído no terminan nunca.
+- **`scheduleToStartTimeout`, casi nunca.** Conviene vigilar la espera en la cola con una métrica (<Lesson to="first-five-alerts" />). La excepción es una cola en la que pregunta un solo Worker, porque el trabajo usa los archivos de su máquina. Si ese Worker muere, este timeout permite que el Workflow empiece el trabajo de nuevo en otra máquina.
+- **Para un plazo del negocio, usá un Timer** (<Lesson to="durable-timers" />). Un `workflowExecutionTimeout` cierra la ejecución sin dejar que tu código avise al cliente.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="`chargeCard` usa un cliente HTTP de 30 s que no escucha la cancelación, y su `startToCloseTimeout` es de 10 s. Hoy, una llamada al sistema de cobros tarda 20 s. ¿Qué pasa?"
+  ask="`chargeCard` tiene un `startToCloseTimeout` de 10 s. Su cliente HTTP espera hasta 30 s y no escucha la cancelación. Hoy, una llamada al sistema de pagos tarda 20 s. ¿Qué pasa con el intento y con la llamada?"
   options={["El intento termina a los 20 s, cuando responde la llamada.", "A los 10 s vence el intento, y se corta la llamada.", "A los 10 s vence el intento, pero la llamada sigue."]}
   right={3}
+  why={[
+    "Eso pasaría si valiera el plazo del cliente HTTP, de 30 s. El del intento es de 10 s: cuando la llamada responde, ya venció, y el resultado se descarta.",
+    "El timeout vence en el servicio, y no detiene tu código. La cancelación llega después, pero este cliente HTTP no la escucha.",
+    "El servicio deja de esperar a los 10 s. Tu código no se entera: la llamada responde a los 20 s, y ese resultado se descarta.",
+  ]}
 >
-  Empieza otro intento mientras la llamada sigue, y puede haber dos cobros. Lo evita la idempotencia (<Lesson to="idempotency" />), no un timeout menor: el sistema de cobros ya recibió la solicitud.
+  Empieza otro intento mientras la llamada sigue, y puede haber dos cobros. Lo evita la idempotencia (<Lesson to="idempotency" />), no un timeout menor: el sistema de pagos ya recibió la solicitud.
 </Question>
 
 <Question
   ask="`copyData` tarda hasta 3 horas y envía Heartbeats. El Worker muere en el minuto 5. ¿Qué detecta antes la caída?"
   options={["Un `startToCloseTimeout` de 3 horas y media.", "Un `heartbeatTimeout` de 1 minuto.", "Un `scheduleToStartTimeout` de 1 minuto."]}
   right={2}
->
-  La copia ya salió de la cola: Schedule-To-Start no cuenta. Start-To-Close nota la caída a las 3 horas y media. Los Heartbeats dejan de llegar cuando el Worker muere, y el servicio lo nota en un minuto.
-</Question>
+  why={[
+    "La detecta, pero recién a las 3 horas y media: el servicio espera el plazo entero antes de dar por perdido el intento.",
+    "Cuando el Worker muere, los Heartbeats dejan de llegar, y el servicio lo nota en un minuto.",
+    "Ese mide la espera en la cola, y la copia ya salió de la cola. En el minuto 5 no cuenta nada.",
+  ]}
+/>
 
-<h2 id="run">Compruébalo en tu máquina</h2>
+<h2 id="run">Comprobalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/timeouts">examples/timeouts</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/timeouts">examples/timeouts</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, inicia el Worker con `node worker.ts`.
-3. En una tercera, ejecuta `node client.ts phone`. El Worker muere a los 3 s. Reinícialo antes del segundo 11: el intento 2 empieza a los 11 s, no antes.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, iniciá el Worker con `node worker.ts`.
+3. En una tercera, ejecutá `node client.ts phone`. El Worker muere a los 3 s. Reinicialo antes del segundo 11: el intento 2 empieza a los 11 s, no antes.
 4. Con `node client.ts console`, a los 63 s el Client muestra `no part (TIMEOUT): Supplier down`.
-5. Cambia `'10 seconds'` por `'1 minute'` en `workflows.ts`, reinicia el Worker y repite el paso 3. El intento 2 empieza a los 61 s.
+5. Cambiá `'10 seconds'` por `'1 minute'` en `workflows.ts` y reiniciá el Worker. Antes de repetir el paso 3, anotá tu predicción: ¿cuándo va a empezar el intento 2?
 
-<h2 id="takeaway">Para llevar</h2>
+   <Reveal title="Ver el resultado">
+
+   A los 61 s, aunque el Worker haya vuelto enseguida. El servicio espera a que venza Start-To-Close, y 1 s más.
+
+   </Reveal>
+
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. El servicio no ve tu proceso: cada timeout limita una espera distinta.
-2. Start-To-Close detecta un intento sin respuesta; Schedule-To-Close limita todo. Un plazo excesivo solo demora la recuperación.
+2. Start-To-Close detecta un intento sin respuesta; Schedule-To-Close limita todo. Un plazo más largo de lo necesario solo demora la recuperación.
 3. Un timeout no detiene tu código: el intento viejo puede seguir mientras empieza el nuevo.
 
 </Stage>

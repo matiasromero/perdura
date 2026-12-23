@@ -2,9 +2,9 @@
 
 <h2 id="forty-minutes">Running for 40&nbsp;minutes, and nobody knows why</h2>
 
-Repair 17 has been waiting on `orderPart` for 40 minutes. It may be in the queue. Its Worker may have died, the supplier may be slow, or it may have been failing since the morning.
+Repair 17 has been waiting on `orderPart` for 40 minutes. Is it still in the queue? Did its Worker die? Is the supplier slow, or has it been failing since the morning?
 
-The Temporal Service knows whether the Activity is still in the queue, **but it does not see your process: if the Worker died or the supplier is slow, it only knows that the answer has not arrived.** So an Activity has four timeouts, each one a limit on something different:
+The Temporal Service knows whether the Activity is still in the queue, **but it does not see your process. If the Worker died or the supplier is slow, it only knows that the answer has not arrived.** So an Activity has four timeouts, each one a limit on something different:
 
 - **Schedule-To-Start:** how long it may wait in the queue for a Worker to take it.
 - **Start-To-Close:** how long one attempt may take.
@@ -40,7 +40,7 @@ In this run, Worker A died at 3 s. Worker B had been up since second 4.
   </Track>
 </Timeline>
 
-The service did not see Worker A die: it saw 10 seconds go by with no answer. It waited 1 more second, the pause before a retry, and gave the work to Worker B.
+The service did not see Worker A die: it saw 10 seconds go by with no answer. It waited 1 more second, the pause before a retry, and gave the task to Worker B.
 
 </Stage>
 
@@ -48,17 +48,28 @@ The service did not see Worker A die: it saw 10 seconds go by with no answer. It
 
 <h2 id="longer">A longer limit, the same dead Worker</h2>
 
-Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow supplier. Worker A dies again at 3 s.
+`orderPart` has these two limits:
+
+<ExampleCode file="timeouts/workflows.ts" only="orderPart" />
+
+Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow supplier. Worker A dies again at 3 s, and Worker B has been up since second 4.
 
 <Question
   ask="1. With 1 minute, when does attempt 2 start?"
   options={["At 4 s, when there is another Worker.", "At 11 s, the same as with 10 seconds.", "At 61 s, when the minute runs out."]}
   right={3}
->
-  The service does not know that Worker A died. It waits for the whole limit, even though B is free.
-</Question>
+  why={[
+    "Worker B has been free since second 4, but the service does not know that A died. Until the limit runs out, attempt 1 is still running as far as it knows.",
+    "With 10 seconds, the limit runs out at 10 s and the retry starts 1 s later. Now the limit is 1 minute, and the service waits for all of it.",
+    "The service does not know that Worker A died. It waits for the whole minute, even though B is free, and 1 more second before the retry.",
+  ]}
+/>
 
-<Options ask="How long is `startToCloseTimeout`?">
+Answer first. Then open each case and check.
+
+**Now try it:** change the limit and see when attempt 2 starts.
+
+<Options ask="What do you set `startToCloseTimeout` to?">
   <Option name="10 seconds">
 
     Worker B spends 7 s with no work.
@@ -102,20 +113,39 @@ Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow su
 </Options>
 
 <Question
-  ask="2. With the code from the idea, the Worker dies at 3 s and nobody starts another one for an hour. What ends the Activity, and when?"
-  options={["Start-To-Close, at 10 s.", "Schedule-To-Close, at 2 min.", "Nothing, until a Worker comes back."]}
+  ask="2. With the code above (10 seconds per attempt, 2 minutes in all), the Worker dies at 3 s and nobody starts another one for an hour. Which timeout makes the Activity end, and when?"
+  options={["Start-To-Close, at 10 s.", "Schedule-To-Close, at 2 minutes.", "Neither: with no Workers, nobody counts the time."]}
   right={2}
+  why={[
+    "Start-To-Close cuts off only attempt 1. The service schedules attempt 2, which waits in the queue for a Worker that is not there.",
+    "The service counts the time even with no Workers. When the 2 minutes are up, attempt 2 is still in the queue and the Activity ends.",
+    "The service counts the time, not the Worker. Attempt 2 waits in the queue, and at 2 minutes the Activity ends.",
+  ]}
 >
-  Start-To-Close ends only attempt 1. Attempt 2 waits in the queue, and the service counts time even with no Workers. The Workflow learns it when one comes back.
+  The Workflow finds out only when a Worker comes back: its code runs there.
 </Question>
 
 <Question
-  ask="3. With the same code, the supplier fails all day long. What stops the retries?"
-  options={["Start-To-Close: each attempt fails.", "Schedule-To-Close: it limits the sum.", "Nothing: an error is not a timeout."]}
-  right={2}
->
-  Each attempt fails at once: Start-To-Close never expires. Schedule-To-Close limits the attempts and the waits between them.
-</Question>
+  ask="3. With the same limits, the supplier is down all day and each attempt fails at once. What stops the retries?"
+  options={["Schedule-To-Close, which limits the total.", "Start-To-Close, which limits each attempt.", "Neither: an error is not a timeout."]}
+  right={1}
+  why={[
+    "The total adds up the attempts and the waits between them. When the next attempt no longer fits in the 2 minutes, the service stops retrying.",
+    "Each attempt fails at once, so Start-To-Close never expires: none of them gets to 10 s.",
+    "An error is not a timeout, but the clock keeps running: Schedule-To-Close limits the attempts and the waits between them.",
+  ]}
+/>
+
+<Question
+  ask="4. `bookTechnician` calls the technicians' calendar, which answers in 1 s but sometimes hangs for 10 minutes. You want to stop waiting after 5 seconds and retry. Which timeout do you set to 5 seconds?"
+  options={["Start-To-Close.", "Schedule-To-Close.", "Schedule-To-Start."]}
+  right={1}
+  why={[
+    "What hangs is one attempt. Start-To-Close cuts it off at 5 s, and the service schedules another one.",
+    "It also cuts off at 5 s, but that limit is for the whole Activity: there is no time left for another attempt.",
+    "That one measures the wait in the queue. When the calendar hangs, the task has already left the queue: a Worker has it.",
+  ]}
+/>
 
 </Stage>
 
@@ -171,11 +201,16 @@ no part (TIMEOUT): SCHEDULE_TO_CLOSE
 no part (TIMEOUT): Supplier down
 ```
 
-In both, `retryState` is `TIMEOUT`: the limit stopped the retries. In case 2, the Activity was still in the queue, and the cause is a `TimeoutFailure` of type `SCHEDULE_TO_CLOSE`. In case 3, the cause is the last error: the waits between attempts double (<Lesson to="retries" />), and at 63 s the service stopped, because the next one would start past the 2 minutes.
+In both, `retryState` is `TIMEOUT`: Schedule-To-Close stopped the retries.
+
+- **With no Workers (question 2),** the Activity was still in the queue, and the cause is a `TimeoutFailure` of type `SCHEDULE_TO_CLOSE`.
+- **With the supplier down (question 3),** the cause is its last error. The waits between attempts double (<Lesson to="retries" />), and at 63 s the service stopped: the next one would start past the 2 minutes.
+
+With these limits, repair 17 would not have waited 40 minutes. The Activity ends at 2 minutes at the latest, and the Workflow gets the cause as soon as there is a Worker.
 
 <h2 id="still-running">A timeout does not stop your code</h2>
 
-With `node client.ts laptop`, the supplier takes 20 s on attempt 1:
+In another run, `node client.ts laptop`, the supplier takes 20 s on attempt 1. This is what the Worker shows:
 
 ```text
 laptop: attempt 1 starts at 0 s
@@ -184,15 +219,16 @@ laptop: attempt 2 ordered at 16 s
 laptop: attempt 1 ordered at 20 s
 ```
 
-Attempt 1 kept going and ordered the part again: the service discarded its result, but the supplier got two orders. Preventing that is the topic of <Lesson to="idempotency" />.
+Attempt 1 kept going and ordered the part again. The service discarded its result, but the supplier got two orders. Preventing that is the topic of <Lesson to="idempotency" />.
 
-<Note>In TypeScript, the Worker also sends the expired attempt a cancellation, about 5 s after the limit. Only code that listens to it stops, such as a `fetch` that receives `cancellationSignal`.</Note>
+<Note>In TypeScript, the Worker also sends the expired attempt a cancellation (<Lesson to="cancel-or-terminate" />), about 5 s after the limit. Only code that listens to it stops, such as a `fetch` that receives `cancellationSignal`.</Note>
 
 <h2 id="production">In production</h2>
 
 - **Always set `startToCloseTimeout`,** somewhat above the slowest normal attempt.
 - **Give your HTTP client a shorter timeout,** so that the attempt ends with a clear error and does not overlap with the next one in your Worker.
-- **Set `scheduleToCloseTimeout` if the business has a limit.** Without it, a down supplier is retried forever. `scheduleToStartTimeout`, almost never: watching that wait with a metric is better (<Lesson to="first-five-alerts" />). The exception is a queue that only one machine's Worker polls, because the work uses that machine's files: if that Worker dies, `scheduleToStartTimeout` lets the Workflow start the work again on another machine.
+- **Set `scheduleToCloseTimeout` if the business has a limit.** Without it, the retries to a supplier that is down never end.
+- **`scheduleToStartTimeout`, almost never.** It is better to watch the wait in the queue with a metric (<Lesson to="first-five-alerts" />). The exception is a queue that a single Worker polls, because the work uses the files on its machine. If that Worker dies, this timeout lets the Workflow start the work again on another machine.
 - **For a business deadline, use a Timer** (<Lesson to="durable-timers" />). A `workflowExecutionTimeout` closes the execution without letting your code tell the customer.
 
 </Stage>
@@ -202,9 +238,14 @@ Attempt 1 kept going and ordered the part again: the service discarded its resul
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="`chargeCard` uses a 30 s HTTP client that does not listen to cancellation, and its `startToCloseTimeout` is 10 s. Today, one call to the payment system takes 20 s. What happens?"
+  ask="`chargeCard` has a `startToCloseTimeout` of 10 s. Its HTTP client waits up to 30 s and does not listen to cancellation. Today, one call to the payment system takes 20 s. What happens to the attempt and to the call?"
   options={["The attempt ends at 20 s, when the call answers.", "At 10 s the attempt expires, and the call is cut.", "At 10 s the attempt expires, but the call goes on."]}
   right={3}
+  why={[
+    "That would happen if the HTTP client's limit of 30 s were in charge. The attempt has 10 s: by the time the call answers it has expired, and the result is discarded.",
+    "The timeout expires in the service, and it does not stop your code. The cancellation comes later, but this HTTP client does not listen to it.",
+    "The service stops waiting at 10 s. Your code does not find out: the call answers at 20 s, and that result is discarded.",
+  ]}
 >
   Another attempt starts while the call goes on, and there can be two charges. Idempotency prevents it (<Lesson to="idempotency" />), not a shorter timeout: the payment system already got the request.
 </Question>
@@ -213,9 +254,12 @@ Attempt 1 kept going and ordered the part again: the service discarded its resul
   ask="`copyData` takes up to 3 hours and sends Heartbeats. The Worker dies at minute 5. What detects the crash sooner?"
   options={["A `startToCloseTimeout` of 3 and a half hours.", "A `heartbeatTimeout` of 1 minute.", "A `scheduleToStartTimeout` of 1 minute."]}
   right={2}
->
-  The copy has already left the queue, so Schedule-To-Start does not count. Start-To-Close notices the crash at 3 and a half hours. Heartbeats stop arriving when the Worker dies, and the service notices within a minute.
-</Question>
+  why={[
+    "It does detect it, but only after 3 and a half hours: the service waits for the whole limit before it gives the attempt up for lost.",
+    "When the Worker dies, the Heartbeats stop arriving, and the service notices within a minute.",
+    "That one measures the wait in the queue, and the copy has already left the queue. At minute 5 it is not counting anything.",
+  ]}
+/>
 
 <h2 id="run">Try it on your machine</h2>
 
@@ -225,7 +269,13 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 2. In another terminal, start the Worker with `node worker.ts`.
 3. In a third one, run `node client.ts phone`. The Worker dies at 3 s. Start it again before second 11: attempt 2 starts at 11 s, not before.
 4. With `node client.ts console`, at 63 s the Client shows `no part (TIMEOUT): Supplier down`.
-5. Change `'10 seconds'` to `'1 minute'` in `workflows.ts`, restart the Worker and repeat step 3. Attempt 2 starts at 61 s.
+5. Change `'10 seconds'` to `'1 minute'` in `workflows.ts` and restart the Worker. Before you repeat step 3, write down your prediction: when will attempt 2 start?
+
+   <Reveal title="See the result">
+
+   At 61 s, even though the Worker came back at once. The service waits for Start-To-Close to expire, and 1 more second.
+
+   </Reveal>
 
 <h2 id="takeaway">Takeaways</h2>
 
