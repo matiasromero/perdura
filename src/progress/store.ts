@@ -190,6 +190,8 @@ async function ask(always?: boolean): Promise<void> {
       { account: user },
     );
   } catch {
+    // What failed was about whoever was signed in then, as above.
+    if (read().owner !== owner) return ask(always);
     // The change stays in this browser until it can be saved.
     show({ ...getSnapshot(), offline: true });
   }

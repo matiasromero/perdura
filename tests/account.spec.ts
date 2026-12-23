@@ -472,7 +472,13 @@ test("signing out leaves this browser the lessons the account never got", async 
   await page.request.post("/api/progress", { data: { lessons: dated([first]) } });
   await page.goto("/es/account/");
   await saysDone(page, 1);
-  await page.route("**/api/progress", noRoom);
+  // The account cannot take the next one, and is slow to say so.
+  let fail!: () => void;
+  const failing = new Promise<void>((resolve) => (fail = resolve));
+  await page.route("**/api/progress", async (route) => {
+    if (route.request().method() === "POST") await failing;
+    await noRoom(route);
+  });
   await page.goto(`/es/learn/${second}/recap/`);
   await complete(page);
   await expect(
@@ -483,6 +489,13 @@ test("signing out leaves this browser the lessons the account never got", async 
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   await saysDone(page, 1, "Guardado en este navegador");
   await lists(page, [second]);
+  // That failure was about the account: it is no news once signed out.
+  const failure = page.waitForResponse((response) => response.status() === 503);
+  fail();
+  await (await failure).finished();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   await page.goto(`/es/learn/${second}/recap/`);
   await expect(page.getByText("Completaste esta lección. Guardado en este navegador.")).toBeVisible();
   expect(await stored(page)).toMatchObject({ owner: null, pending: [] });
