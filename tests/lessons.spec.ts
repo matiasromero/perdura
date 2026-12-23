@@ -1644,9 +1644,9 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
 
   // A placeholder made of placeholders, before each hyphen that joins two.
   await page.goto("/es/learn/namespaces-and-task-queues/explanation/");
-  expect(await linesOf(code("<caso>-<dominio>-<entorno>"))).toEqual([
+  expect(await linesOf(code("<caso>-<dominio>-<ambiente>"))).toEqual([
     "<caso>-<dominio>",
-    "-<entorno>",
+    "-<ambiente>",
   ]);
   await page.goto("/en/learn/namespaces-and-task-queues/explanation/");
   expect(await linesOf(code("<use-case>-<domain>-<environment>"))).toEqual([
