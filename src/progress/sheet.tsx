@@ -15,6 +15,7 @@ export type SheetTexts = Omit<Dictionary["diploma"], "title" | "description" | "
 // comes from Chinese, Japanese or Korean, or is an emoji, takes a whole one.
 const wide = (text: string) =>
   [...text].reduce(
+    // Stryker disable next-line EqualityOperator: \u2e7f is no letter, so >= changes no name. The comment turns off <= and !== too, which the tests detect.
     (sum, letter) => sum + (letter > "\u2e7f" ? 1 : letter === letter.toLowerCase() ? 0.6 : 0.75),
     0,
   );

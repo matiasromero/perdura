@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { lessons, path } from "../src/content/path";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
@@ -45,6 +45,11 @@ test("with the 35 lessons done, Worker B signs a diploma that says what was comp
   // gets it in words.
   await expect(spanish.locator("[aria-hidden] i[data-done]")).toHaveCount(35);
   await expect(spanish.getByText(/^7 niveles: Orientarse, .* y Diseñar\.$/)).toBeAttached();
+  // Under each piece of it, the number and the name of its level.
+  const under = spanish.getByText(/^\d \p{Lu}/u);
+  await expect(under).toHaveText(path.map(({ id, number }) => `${number} ${pathEs.levels[id].name}`));
+  const starts = (parts: Locator) => parts.evaluateAll((all) => all.map((part) => Math.round(part.getBoundingClientRect().x)));
+  expect(await starts(under)).toEqual(await starts(spanish.locator("[aria-hidden]:has(i) > span")));
   // It never says it certifies, but to say that it does not.
   expect((await spanish.innerText()).match(/certific|aprob/gi)).toEqual(["certific"]);
   // Nothing left to do.
@@ -165,6 +170,8 @@ test("without a name nobody signs, and the button to print asks for it", async (
   const unsigned = async () => {
     await expect(sheet(page)).toHaveAccessibleName("Diploma");
     await expect(sheet(page).getByText("Diploma · sin firmar", { exact: true })).toBeVisible();
+    // Where the name goes, a line to fill in.
+    await expect(sheet(page).locator("p[aria-hidden]")).toHaveCSS("border-bottom-style", "dashed");
     await expect(sheet(page).getByRole("definition").nth(2)).toHaveText("Worker B firma cuando esté tu nombre");
     await expect(signature(page)).toHaveCount(0);
     await expect(printButton(page)).toHaveAttribute("aria-disabled", "true");
@@ -204,6 +211,8 @@ test("the name stays in this browser: no request, address or title carries it", 
   await page.goto("/es/diploma/");
   // The account's name is already there.
   await expect(field(page)).toHaveValue(person.name);
+  // Checking the spelling, some browsers send what is written.
+  await expect(field(page)).toHaveAttribute("spellcheck", "false");
   await field(page).fill("Grace Prueba");
   await field(page).press("Enter");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Grace Prueba");
@@ -263,8 +272,10 @@ test("anything else in the place of the name counts as none, and a browser that 
   }
   await keep(page, '{"name":"Ada Prueba"}');
   await page.addInitScript(() => {
-    Storage.prototype.setItem = () => {
-      throw new Error("QuotaExceededError");
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = function (key, value) {
+      if (value.includes("Grace")) throw new Error("QuotaExceededError");
+      setItem.call(this, key, value);
     };
   });
   await page.reload();
@@ -273,21 +284,26 @@ test("anything else in the place of the name counts as none, and a browser that 
   await expect(field(page)).toHaveValue("Grace Prueba");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Grace Prueba");
   await expect(signature(page)).toBeVisible();
+  // One that it does keep takes the place of the one it refused.
+  await field(page).fill("Zoë");
+  await expect(sheet(page)).toHaveAccessibleName("Diploma: Zoë");
 });
 
-test("signing out takes the name away, also from a diploma open in another tab", async ({ page, context, baseURL }) => {
+test("a diploma left open follows the name written in another tab, and signing out there takes it away", async ({ page, context, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/es/diploma/");
   await field(page).fill("Grace Prueba");
   const other = await context.newPage();
   await other.goto("/es/diploma/");
   await expect(field(other)).toHaveValue("Grace Prueba");
-  await page.goto("/es/account/");
-  await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
-  expect(await kept(page)).toBeNull();
-  await expect(field(other)).toHaveValue("");
-  await expect(sheet(other)).toHaveAccessibleName("Diploma");
+  await field(other).fill("Zoë");
+  await expect(sheet(page)).toHaveAccessibleName("Diploma: Zoë");
+  await other.goto("/es/account/");
+  await other.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(other.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  expect(await kept(other)).toBeNull();
+  await expect(field(page)).toHaveValue("");
+  await expect(sheet(page)).toHaveAccessibleName("Diploma");
 });
 
 test("a name written before signing in stays, and nobody finds the one of whoever was there before", async ({ page, baseURL }) => {
@@ -398,6 +414,23 @@ test("a long name fits at any width, in words, in one or in another alphabet", a
       expect(above!.y + above!.height, at).toBeLessThan(what!.y);
       expect(what!.y + what!.height, at).toBeLessThan(below!.y);
     }
+  }
+});
+
+test("a name is as large as its line lets it be, in small letters, in capitals and in Japanese", async ({ page }) => {
+  await page.goto("/es/diploma/");
+  for (const name of ["María José Fernández", "MARÍA JOSÉ FERNÁNDEZ", "山田太郎山田太郎山田太郎"]) {
+    await field(page).fill(name);
+    // How much of the line its letters take: on two, about half of each.
+    const taken = await sheet(page)
+      .getByText(name, { exact: true })
+      .evaluate((element) => {
+        const letters = document.createRange();
+        letters.selectNodeContents(element);
+        return letters.getBoundingClientRect().width / element.getBoundingClientRect().width;
+      });
+    expect(taken, name).toBeGreaterThan(0.75);
+    expect(taken, name).toBeLessThanOrEqual(1);
   }
 });
 
