@@ -45,7 +45,7 @@ const shared = [
   },
 ];
 
-const locale = { es: "es_ES", en: "en_US" };
+const locale = { es: "es_AR", en: "en_US" };
 const alt = {
   es: "El proceso muere. El trabajo sigue. Perdura: aprendé Temporal de cero a producción",
   en: "The process dies. The work goes on. Perdura: learn Temporal from zero to production",
