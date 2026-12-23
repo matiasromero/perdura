@@ -693,6 +693,21 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   expect(await (await page.request.get("/api/progress")).json()).toEqual({ user: null });
 });
 
+test("the warning before deleting an account is not there for whoever signs in next", async ({ page, context, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto("/es/account/");
+  await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  await expect(page.getByRole("button", { name: "Sí, borrar mi cuenta" })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/es/account/");
+  await other.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(other.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  const next = await signIn(other, baseURL!);
+  await other.reload();
+  await expect(page.getByText(next.email, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Borrar mi cuenta", exact: true })).toBeVisible();
+});
+
 test("deleting or signing out that fails says so, and keeps everything", async ({ page, baseURL }) => {
   const { id } = await signIn(page, baseURL!);
   await page.goto("/es/account/");

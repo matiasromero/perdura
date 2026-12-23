@@ -39,7 +39,8 @@ export function AccountPanel({
 }) {
   const state = useProgress(true);
   const [failure, setFailure] = useState<string>();
-  const [confirming, setConfirming] = useState(false);
+  // Whose account is about to be deleted: someone else may sign in, in another tab.
+  const [confirming, setConfirming] = useState<string>();
   const [deleted, setDeleted] = useState(false);
 
   if (deleted) return <p role="status">{t.deleted}</p>;
@@ -129,7 +130,7 @@ export function AccountPanel({
             </section>
             <section aria-labelledby="delete">
               <h2 id="delete">{t.deleteTitle}</h2>
-              {confirming ? (
+              {confirming === account.id ? (
                 <div className={styles.warning} ref={focus} tabIndex={-1}>
                   <p>{t.deleteWhat}</p>
                   <div className={shared.actions}>
@@ -140,7 +141,7 @@ export function AccountPanel({
                     >
                       {t.deleteYes}
                     </button>
-                    <button type="button" className={shared.quiet} onClick={() => setConfirming(false)}>
+                    <button type="button" className={shared.quiet} onClick={() => setConfirming(undefined)}>
                       {t.deleteNo}
                     </button>
                   </div>
@@ -151,7 +152,7 @@ export function AccountPanel({
                   <button
                     type="button"
                     className={`${shared.quiet} ${styles.delete}`}
-                    onClick={() => setConfirming(true)}
+                    onClick={() => setConfirming(account.id)}
                   >
                     {t.delete}
                   </button>
