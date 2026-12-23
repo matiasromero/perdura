@@ -110,6 +110,8 @@ export function History({
   );
   const old = rows.filter((row) => !(spoken.length ? spoken : rows.slice(-2)).includes(row));
   const folded = showAll ? [] : old.map(({ id }) => id);
+  // A history that was whole from the start goes on after them: those stay below.
+  const last = spoken.at(-1)?.id ?? Infinity;
   // What the step did, for whoever looks down at it.
   const told = newsOf(t, brought, frame);
   const toggle = () => {
@@ -120,6 +122,21 @@ export function History({
     settle();
     setOpen(unfolded ? undefined : history);
   };
+  const fold = (ids: number[]) =>
+    ids.length > 0 && (
+      <tr className={styles.fold}>
+        <td />
+        <td colSpan={2}>
+          <button type="button" aria-expanded={unfolded} onClick={unfold}>
+            {fill(t.already[Math.min(ids.length, 2) - 1], {
+              first: ids.slice(0, -1).join(", "),
+              last: ids.at(-1)!,
+              count: ids.length,
+            })}
+          </button>
+        </td>
+      </tr>
+    );
 
   return (
     <div className={styles.saved}>
@@ -145,20 +162,7 @@ export function History({
             </tr>
           </thead>
           <tbody>
-            {folded.length > 0 && (
-              <tr className={styles.fold}>
-                <td />
-                <td colSpan={2}>
-                  <button type="button" aria-expanded={unfolded} onClick={unfold}>
-                    {fill(t.already[Math.min(folded.length, 2) - 1], {
-                      first: folded.slice(0, -1).join(", "),
-                      last: folded.at(-1)!,
-                      count: folded.length,
-                    })}
-                  </button>
-                </td>
-              </tr>
-            )}
+            {fold(folded.filter((id) => id < last))}
             {rows.map((event) => {
               const { id, type } = event;
               const same = id === compared?.id ? compared.same : undefined;
@@ -230,6 +234,7 @@ export function History({
                 </tr>
               );
             })}
+            {fold(folded.filter((id) => id > last))}
             {pending && (
               <tr
                 key={`${pending.activity} ${pending.state}`}
@@ -254,7 +259,7 @@ export function History({
           <p>{t.emptyHistory}</p>
         ) : (
           <p>
-            {fill(t.shown, { shown: rows.length, total: saved })}{" "}
+            {fill(t.shown, { shown: rows.length, total: history.slice(0, saved).length })}{" "}
             <button type="button" className={styles.toggle} onClick={toggle}>
               {showAll ? t.showMain : t.showAll}
             </button>

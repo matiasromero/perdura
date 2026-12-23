@@ -2481,6 +2481,8 @@ test("a history says where the new code was deployed, in a row that is no Event"
       expect([rows[at - 1]?.[0], rows[at + 1][0]], repair).toEqual([before, after]);
       expect(rows.filter((cells) => cells.includes(said)), repair).toHaveLength(1);
     }
+    // The tab remembers the case, in the other language too.
+    if (lang === "es") await page.evaluate(() => sessionStorage.clear());
   }
 
   // The page shows through, from one side to the other, between two rows on the

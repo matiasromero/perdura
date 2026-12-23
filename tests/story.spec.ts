@@ -596,10 +596,10 @@ for (const lang of languages)
       await go(page, name, Object.keys(lessons[name].runs)[0], 2);
       // All that a lesson can say, in every step, is there: as text, or making room.
       const said = (await page.locator("[data-scenario]").textContent())!;
-      expect(said).toMatch(/Worker\u00a0A/);
-      expect(said).toMatch(/Events\u00a01/);
+      expect(said).toMatch(/(Worker|[Cc]ambio|[Cc]hange)\u00a0A/);
+      expect(said).toMatch(/Events?\u00a01/);
       const apart =
-        /.{0,20}\b(Events?|Worker|líneas?|lines?|lección|lesson|[Ii]ntento|[Aa]ttempt) ([ABC]|\d+)\b.{0,9}/g;
+        /.{0,20}\b(Events?|Worker|líneas?|lines?|lección|lesson|[Ii]ntento|[Aa]ttempt|[Cc]ambio|[Cc]hange|salida|code) ([ABC]|\d+)\b.{0,9}/g;
       expect(said.match(apart), name).toBeNull();
     }
   });

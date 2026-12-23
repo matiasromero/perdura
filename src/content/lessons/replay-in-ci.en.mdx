@@ -214,12 +214,12 @@ It does not need a server either: for this lesson, `replay.ts` took between 1 an
 />
 
 <Question
-  ask="The workshop adds a wait: if the supplier says that the part will take longer, the Workflow waits for the `partArrived` Signal. The replay passes with both histories, and the change is deployed. Which history do you add to `histories/` to test the next changes to that wait?"
+  ask="The workshop adds a wait: if the supplier says that the part will take longer, the Workflow waits for the `partArrived` Signal. The replay passes with both histories, and the change is deployed. Which history is `histories/` missing now?"
   options={["None: `repair-18` has already ordered its part.", "One from a repair that is waiting for its part.", "One from a repair whose quote expired."]}
   right={2}
   why={[
     "`repair-18` was recorded before that wait existed. It orders the part, but it never goes into the wait: it passes without testing it.",
-    "A history only tests the path it went through, and neither of the two goes through that wait. You need one for each place where an execution can wait.",
+    "Neither of the two goes through that wait, and that is where the open repairs will be when you deploy the next change. You need one for each place where an execution can wait.",
     "That one is missing too, to test that ending. But there the code returns `'expired'` before it orders the part: it never reaches the new wait.",
   ]}
 />

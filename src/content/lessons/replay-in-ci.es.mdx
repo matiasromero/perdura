@@ -214,12 +214,12 @@ Tampoco necesita un servidor: para esta lección, `replay.ts` tardó entre 1 y 2
 />
 
 <Question
-  ask="El taller agrega una espera: si el proveedor avisa que el repuesto va a tardar, el Workflow espera la Signal `partArrived`. El replay pasa con los dos historiales, y el cambio se despliega. ¿Qué historial sumás a `histories/` para probar los próximos cambios en esa espera?"
+  ask="El taller agrega una espera: si el proveedor avisa que el repuesto va a tardar, el Workflow espera la Signal `partArrived`. El replay pasa con los dos historiales, y el cambio se despliega. ¿Qué historial le falta ahora a `histories/`?"
   options={["Ninguno: `repair-18` ya pasó por el pedido del repuesto.", "El de una reparación que está esperando el repuesto.", "El de una reparación con el presupuesto vencido."]}
   right={2}
   why={[
     "`repair-18` se grabó antes de que esa espera existiera. Pide el repuesto, pero nunca entra en la espera: pasa sin probarla.",
-    "Un historial prueba solo el camino que recorrió, y ninguno de los dos pasa por esa espera. Hace falta uno por cada lugar donde una ejecución puede esperar.",
+    "Ninguno de los dos pasa por esa espera, y ahí van a estar las reparaciones abiertas cuando despliegues el próximo cambio. Hace falta uno por cada lugar donde una ejecución puede esperar.",
     "También falta, para probar ese final. Pero ahí el código devuelve `'expired'` antes de pedir el repuesto: nunca llega a la espera nueva.",
   ]}
 />

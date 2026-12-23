@@ -1512,7 +1512,7 @@ export const es = {
   replayTest: {
     choose: "¿Qué cambio probás antes de desplegar?",
     compare: "Los tres se prueban con los mismos historiales. Al final se comparan.",
-    chooseHint: "Si lo cambiás, empieza otra prueba.",
+    chooseHint: "Si elegís otro cambio, empieza otra prueba.",
     moments: {
       "order-first": "Cambio A: pedir el repuesto antes",
       "charge-first": "Cambio B: cobrar antes de pedir",

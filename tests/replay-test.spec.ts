@@ -488,7 +488,7 @@ test("shows the 29 Events of the longer history on request, each with its name a
   }
 });
 
-test("where a step compares, only the rows it speaks of are left, and the others go together", async ({
+test("where a step compares, only the rows it speaks of are left, between how many are before and after", async ({
   page,
 }) => {
   const ids = events(page).filter({ visible: true }).locator("td:first-child");
@@ -508,16 +508,22 @@ test("where a step compares, only the rows it speaks of are left, and the others
       await expect(together).toHaveCount(0);
     }
     for (const [step, seen, others] of [
-      [5, ["11", "12"], "Otros 9 Events"],
-      [6, ["17", "19"], "Otros 9 Events"],
-      [7, ["23"], "Otros 10 Events"],
+      [5, ["11", "12"], ["Otros 3 Events", "Otros 6 Events"]],
+      [6, ["17", "19"], ["Otros 6 Events", "Otros 3 Events"]],
+      [7, ["23"], ["Otros 8 Events", "Otros 2 Events"]],
     ] as const) {
       await page.goto(at("higher-price", step));
-      await expect(together).toHaveText(others);
+      await expect(together).toHaveText([...others]);
+      // The history goes on after what is compared.
+      const places = await page
+        .locator("[data-all] tbody tr")
+        .filter({ visible: true })
+        .evaluateAll((rows) => rows.map((row) => Boolean(row.querySelector("[aria-expanded]"))));
+      expect(places).toEqual([true, ...seen.map(() => false), true]);
       await expect(ids).toHaveText([...seen]);
       await expect(name).toHaveText(called);
     }
-    await together.click();
+    await together.last().click();
     await expect(ids).toHaveCount(11);
   }
 });

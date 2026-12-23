@@ -1450,15 +1450,15 @@ export const en: Dictionary = {
   replayTest: {
     choose: "Which change do you test before deploying?",
     compare: "All three are tested with the same histories. They are compared at the end.",
-    chooseHint: "If you switch, another run starts.",
+    chooseHint: "If you choose another change, another run starts.",
     moments: {
       "order-first": "Change A: order the part sooner",
       "charge-first": "Change B: charge before ordering",
       "higher-price": "Change C: add 15\u00a0USD to the charge",
     },
     results: {
-      "order-first": "The replay of both fails, at Event 11",
-      "charge-first": "The replay of repair-18 fails, at Event 17",
+      "order-first": "The replay fails with both, at Event 11",
+      "charge-first": "The replay fails with repair-18, at Event 17",
       "higher-price": "Only npm test fails",
     },
     preview: {
@@ -1526,7 +1526,7 @@ export const en: Dictionary = {
           {
             say: "Both",
             verdict:
-              "You said both, and so it was: at Event 11 they have the wait, and there the new code asks for orderPart.",
+              "You said both, and you were right: at Event 11 they have the wait, and there the new code asks for orderPart.",
           },
         ],
       },
@@ -1546,7 +1546,7 @@ export const en: Dictionary = {
           {
             say: "Only repair-18",
             verdict:
-              "You said only repair-18, and so it was: its Event 17 is orderPart, and there the new code asks for chargeCard.",
+              "You said only repair-18, and you were right: its Event 17 is orderPart, and there the new code asks for chargeCard.",
           },
           {
             say: "Both",
@@ -1561,7 +1561,7 @@ export const en: Dictionary = {
           {
             say: "Neither",
             verdict:
-              "You said “neither”, and so it was: the replay compares which steps the code asks for and their order, not their data.",
+              "You said “neither”, and you were right: the replay compares which steps the code asks for and their order, not their data.",
           },
           {
             say: "Only repair-17",
@@ -1571,7 +1571,7 @@ export const en: Dictionary = {
           {
             say: "Only repair-18",
             verdict:
-              "You said only repair-18. Its Event 23 keeps 120 and the code asks for 135, but the replay does not compare data.",
+              "You said only repair-18. Its Event 23 has 120 and the code asks for 135, but the replay does not compare data.",
           },
           {
             say: "Both",
@@ -1586,19 +1586,19 @@ export const en: Dictionary = {
     events: {
       WorkflowExecutionStarted: "The repair started",
       WorkflowTaskScheduled: "The service asked for a Worker",
-      WorkflowTaskStarted: "A Worker took the code",
+      WorkflowTaskStarted: "A Worker picked up the code",
       WorkflowTaskCompleted: "The Worker said what comes next",
       "ActivityTaskScheduled createQuote": "createQuote was requested",
-      "ActivityTaskStarted createQuote": "A Worker took createQuote",
+      "ActivityTaskStarted createQuote": "A Worker picked up createQuote",
       "ActivityTaskCompleted createQuote": "createQuote finished",
       TimerStarted: "The 3-day wait started",
       WorkflowExecutionSignaled: "The approve Signal arrived",
       TimerCanceled: "The 3-day wait was canceled",
       "ActivityTaskScheduled orderPart": "orderPart was requested",
-      "ActivityTaskStarted orderPart": "A Worker took orderPart",
+      "ActivityTaskStarted orderPart": "A Worker picked up orderPart",
       "ActivityTaskCompleted orderPart": "orderPart finished",
       "ActivityTaskScheduled chargeCard": "chargeCard was requested, with 120\u00a0USD",
-      "ActivityTaskStarted chargeCard": "A Worker took chargeCard",
+      "ActivityTaskStarted chargeCard": "A Worker picked up chargeCard",
       "ActivityTaskCompleted chargeCard": "chargeCard finished",
       WorkflowExecutionCompleted: "The repair finished",
     },
@@ -1752,7 +1752,7 @@ export const en: Dictionary = {
             "repair-18: finished. chargeCard is Event 23, with 120 USD.",
             "repair-17: the same up to Event 11. It is still in the wait.",
           ],
-          why: "Change C adds a 15 USD diagnosis fee to every charge.",
+          why: "Change C adds a 15 USD diagnostic fee to every charge.",
         },
         {
           did: "You ran npm test and it failed.",
@@ -1821,7 +1821,7 @@ export const en: Dictionary = {
             "replay.ts: both histories passed.",
             "CI: the change is stopped anyway, because npm test failed.",
           ],
-          why: "The test looks at the amount; the replay, at the steps and their order.",
+          why: "The test checks the amount. The replay checks the steps and their order.",
         },
       ],
     },
