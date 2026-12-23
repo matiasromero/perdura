@@ -3029,7 +3029,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
     [
       "/es/learn/first-workflow/recap/",
       [
-        "Un servidor de desarrollo, un Worker y un Client.",
+        "El servidor de desarrollo, el Worker y el Client, los tres en tu máquina.",
         "Porque pide que se ejecute la Activity en vez de ejecutarla.",
         "Unas veces 85 USD y otras 95 USD: depende del Worker.",
       ],
