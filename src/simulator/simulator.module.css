@@ -1802,6 +1802,11 @@
     content: "";
   }
 
+  /* The line over the results is the one of their bar, that covers less so. */
+  .simulator[data-scenario="undo"] .results {
+    margin-top: -0.5625rem;
+  }
+
   /* Any line may be the first in sight: each number says what it is. */
   .simulator[data-scenario="undo"] .workers {
     display: none;
