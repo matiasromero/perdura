@@ -22,11 +22,15 @@ export function Options({
 }) {
   const id = useId();
   const options = children as ReactElement<{ name: string }>[];
+  const count = Children.count(options);
+  // The CSS has a rule for the panel of each case, up to five.
+  // Stryker disable next-line all: only a build that is about to fail gets here.
+  if (count > 5) throw new Error(`Options: ${count} cases, 5 at most, in "${ask}"`);
   return (
     <fieldset className={styles.options} data-ask={ask} aria-describedby={id}>
       <legend>{withCode(ask)}</legend>
       <p id={id} className={styles.count} data-pagefind-ignore="">
-        {fill(t.count, { count: Children.count(options) })}
+        {fill(t.count, { count })}
       </p>
       <div className={styles.choices}>
         {Children.map(options, ({ props: { name } }, index) => (
