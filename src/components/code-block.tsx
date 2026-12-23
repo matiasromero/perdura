@@ -3,8 +3,10 @@ import type { Dictionary } from "@/i18n";
 import { breakable, fits, part, units } from "./code";
 import styles from "./code-block.module.css";
 
-// What a listing colours: some keywords, and strings in single quotes.
-const colours = /\b(import|type|from|const|export|async|function|await|typeof)\b|'[^']*'/g;
+// What a listing colours: some keywords, and strings in single quotes. Not in a
+// comment, whose words are not code: it is found first, and left as it is.
+const colours =
+  /(?:^|\s)(?:#|\/\/) .*|\b(import|type|from|const|export|async|function|await|typeof)\b|('[^']*')/g;
 
 // A string of at most 20 characters, quotes included, never breaks: '10 seconds'
 // keeps its number with its unit. One in double quotes is a string too, after
@@ -128,7 +130,7 @@ export function CodeLine({
 }) {
   const { indent, pieces, longest } = piecesOf(text, room);
   const marks = [...text.matchAll(colours)]
-    .filter(() => colour)
+    .filter(({ 1: keyword, 2: string }) => colour && (keyword || string))
     .map(({ 0: found, 1: keyword, index }) => ({
       from: index,
       to: index + found.length,

@@ -492,6 +492,18 @@ test("a run that would not fit on the line below starts on the line above, and b
   ]);
 });
 
+test("a listing colours its code, and no word of its comments", async ({ page }) => {
+  // The comment of this file says "from" twice, and it has no string in single quotes.
+  await page.goto("/en/learn/cloud-or-self-hosted/explanation/");
+  const file = page.locator('pre[aria-label="temporal.toml"]');
+  await expect(file).toContainText("# The API key comes from TEMPORAL_API_KEY, never from this file.");
+  await expect(file.locator("b, i")).toHaveCount(0);
+  // Code before a comment on the same line keeps its colours.
+  await page.goto("/en/learn/heartbeat/");
+  const line = page.locator("pre code > span").filter({ hasText: "// Copies one block of the disk." });
+  await expect(line.locator("b, i")).toHaveText(["await"]);
+});
+
 // What a whole block gives when it is selected and copied.
 const copied = (block: Locator) =>
   block.evaluate((block) => {
