@@ -161,8 +161,11 @@ async function ask(always?: boolean): Promise<void> {
     // time. One that was sent and not saved is one the site no longer has.
     const kept = mine ? { ...now.done, ...saved } : saved;
     for (const id of send) if (!saved[id]) delete kept[id];
+    // An answer older than the last change may lack a lesson already saved: only
+    // what was waiting still waits.
+    const waiting = owner ? now.pending : Object.keys(kept);
     update(
-      { owner: user.id, done: kept, pending: Object.keys(kept).filter((id) => !saved[id]), signingIn: false },
+      { owner: user.id, done: kept, pending: waiting.filter((id) => kept[id] && !saved[id]), signingIn: false },
       { account: user },
     );
   } catch {

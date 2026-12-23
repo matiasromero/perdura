@@ -30,6 +30,25 @@ const complete = (page: Page) => page.getByRole("button", { name: "Marcar la lec
 const noRoom = (route: Route) =>
   route.request().method() === "POST" ? route.fulfill({ status: 503 }) : route.fallback();
 
+// The server answers this page once, and the answer waits for `arrive`.
+async function late(page: Page) {
+  let arrive!: () => void;
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  let answered!: () => void;
+  const answer = new Promise<void>((resolve) => (answered = resolve));
+  await page.route(
+    "**/api/progress",
+    async (route) => {
+      const response = await route.fetch();
+      answered();
+      await held;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  return { answer, arrive };
+}
+
 // The lessons done, as the account page lists them.
 const listed = (page: Page) => page.getByRole("region", { name: "Lecciones completadas" }).getByRole("listitem");
 // These and no other, in this order.
@@ -500,22 +519,9 @@ test("an answer that arrives after signing out in another tab brings nothing bac
   await other.goto("/es/account/");
   await saysDone(other, 1);
   // The server answers before the sign-out, and the answer arrives after it.
-  let arrive!: () => void;
-  const held = new Promise<void>((resolve) => (arrive = resolve));
-  let answered!: () => void;
-  const old = new Promise<void>((resolve) => (answered = resolve));
-  await page.route(
-    "**/api/progress",
-    async (route) => {
-      const response = await route.fetch();
-      answered();
-      await held;
-      await route.fulfill({ response });
-    },
-    { times: 1 },
-  );
+  const { answer, arrive } = await late(page);
   await page.goto("/es/account/");
-  await old;
+  await answer;
   await other.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(other.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   // Closed: open, that tab would put it right by itself.
@@ -523,6 +529,25 @@ test("an answer that arrives after signing out in another tab brings nothing bac
   arrive();
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   expect(await stored(page)).toEqual(nothing);
+});
+
+test("an answer from before another tab saved a lesson does not leave it waiting", async ({ page, context, baseURL }) => {
+  const { id, email } = await signIn(page, baseURL!);
+  await page.goto("/es/account/");
+  await saysDone(page, 0);
+  const { answer, arrive } = await late(page);
+  await page.reload();
+  await answer;
+  const other = await context.newPage();
+  await other.goto(`/es/learn/${first}/recap/`);
+  await complete(other);
+  await expect(other.getByText("Completaste esta lección. Guardado en tu cuenta.")).toBeVisible();
+  await expect(who(page, email)).toHaveCount(0);
+  arrive();
+  await expect(who(page, email)).toBeVisible();
+  await saysDone(page, 1);
+  expect((await stored(page)).pending).toEqual([]);
+  expect((await rows(page.request, id)).progress).toHaveLength(1);
 });
 
 test("a lesson the browser cannot keep, its storage being full, still reaches the account", async ({ page, baseURL }) => {
