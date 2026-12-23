@@ -4,6 +4,7 @@ import { terms, type TermId } from "@/content/glossary";
 import { lessonPath } from "@/content/stages";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
+import { Popover } from "./popover";
 import { withCode } from "./question";
 import { glossaryTexts, lessonNumber } from "./reference";
 import styles from "./term.module.css";
@@ -33,16 +34,19 @@ export const Definitions = ({ lang, stage }: { lang: Locale; stage: ReactNode })
     // Stryker disable next-line all: only a build that is about to fail gets here.
     if (!term) throw new Error(`Term: the glossary has no term "${id}"`);
     return (
-      <div
+      <Popover
         key={id}
         id={`term-${id}`}
-        popover="auto"
+        aria-labelledby={`term-${id}-name`}
+        aria-describedby={`term-${id}-says`}
         className={styles.definition}
         data-pagefind-ignore=""
       >
-        <strong>{term.name}</strong>
+        <strong id={`term-${id}-name`}>{term.name}</strong>
         {/* Its first sentence says what it is. The others go further. */}
-        <p>{withCode(glossaryTexts[lang][id].definition.split(/(?<=\.) /)[0])}</p>
+        <p id={`term-${id}-says`}>
+          {withCode(glossaryTexts[lang][id].definition.split(/(?<=\.) /)[0])}
+        </p>
         <div className={styles.links}>
           <Link href={`/${lang}/${lessonPath(term.taught)}`}>
             {fill(t.lesson, { number: lessonNumber[term.taught] })}
@@ -50,6 +54,6 @@ export const Definitions = ({ lang, stage }: { lang: Locale; stage: ReactNode })
           {/* A plain link: a client navigation would not mark the target. */}
           <a href={`/${lang}/reference/glossary/#${id}`}>{t.glossary}</a>
         </div>
-      </div>
+      </Popover>
     );
   });
