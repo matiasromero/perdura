@@ -840,3 +840,74 @@ test("on a phone, a line of the Workflow that does not fit goes on below, beside
     expect(all.every(({ marks, inside, behind }) => marks && inside && behind)).toBe(true);
   }
 });
+
+// The rest of the lesson.
+
+test("the explanation marks the three lines that move, and nothing else tells the versions apart", async ({
+  page,
+}) => {
+  for (const [lang, word] of [
+    ["es", "movida"],
+    ["en", "moved"],
+  ]) {
+    await page.goto(`/${lang}/learn/saga/explanation/`);
+    const listing = (name: string) =>
+      page
+        .getByRole("figure")
+        .filter({ hasText: `workflows.ts · ${name}` })
+        .locator("pre code > span");
+    const bar = page.getByRole("img", { name: word, exact: true });
+    await expect(listing("repairWorkflow").filter({ has: bar })).toHaveCount(0);
+    const moves = listing("registerAfterWorkflow").filter({ has: bar });
+    await expect(moves).toHaveText(moved.map((line) => after[line].trim()));
+    // Each one is a line below where it was: back in its place, it is the first version.
+    const [first, second] = await Promise.all(
+      ["repairWorkflow", "registerAfterWorkflow"].map((name) => listing(name).allTextContents()),
+    );
+    for (const text of await moves.allTextContents()) {
+      const line = second.indexOf(text);
+      second.splice(line - 1, 2, text, second[line - 1]);
+    }
+    expect(second.slice(1)).toEqual(first.slice(1));
+  }
+});
+
+test("the recap asks and keeps each answer closed, and its solution undoes the steps in the order it says", async ({
+  page,
+}) => {
+  const file = (name: string) => readFileSync(`examples/saga/${name}`, "utf8");
+  for (const [lang, result, solution, asks] of [
+    ["es", "Ver el resultado", "Ver una solución", ["¿cómo quedó el repuesto?", "¿Qué muestra ahora curl?"]],
+    ["en", "See the result", "See a solution", ["how did the part end up?", "What does curl show now?"]],
+  ] as const) {
+    await page.goto(`/${lang}/learn/saga/recap/`);
+    const closed = page.getByRole("main").locator("details");
+    await expect(closed.locator("summary")).toHaveText([result, result, solution, result]);
+
+    const steps = page.locator("main ol", { hasText: "supplier.ts" }).first().locator(":scope > li");
+    await expect(steps).toHaveCount(6);
+    for (const [index, status] of ["released", "reserved"].entries()) {
+      const step = steps.nth(4 + index);
+      await expect(step.locator("> p")).toContainText(asks[index]);
+      const shown = step.getByText(`"status":"${status}"`, { exact: true });
+      await expect(shown).toBeHidden();
+      await step.locator("summary").click();
+      await expect(shown).toBeVisible();
+    }
+
+    // Two Activities the example already has, where the solution says.
+    const answer = closed.nth(2);
+    const added = (await answer.locator("pre").textContent())!;
+    const [, undoes, books] = added.match(/^undo\.push\(\(\) => (\w+)\(id\)\);\nawait (\w+)\(id\);\s*$/)!;
+    for (const name of [undoes, books])
+      expect(file("activities.ts")).toContain(`export async function ${name}(`);
+    await expect(answer.locator("p code")).toHaveText("refundCard");
+    const solved = file("workflows.ts")
+      .split("export async function ")
+      .find((each) => each.startsWith("repairWorkflow("))!
+      .replace("undo.push(() => refundCard(id));", `${added}$&`);
+    const undone = [...solved.matchAll(/undo\.push\(\(\) => (\w+)/g)].map(([, name]) => name).reverse();
+    expect(undone).toHaveLength(4);
+    await expect(closed.nth(3).locator("p code")).toHaveText([...undone, "catch"]);
+  }
+});

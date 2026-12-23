@@ -78,7 +78,7 @@ export const pathEn: PathText = {
     },
     saga: {
       title: "Saga: undo in order",
-      summary: "Every step with an effect records how to compensate for it.",
+      summary: "Each step writes down how to undo itself before it runs.",
       outcome: "undo a flow that failed halfway.",
     },
     "durable-timers": {
