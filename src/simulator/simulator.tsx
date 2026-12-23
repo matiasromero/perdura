@@ -15,7 +15,7 @@ import {
 } from "react";
 import { fill } from "@/i18n/fill";
 import { History, quoteOf } from "./history";
-import type { Action, Frame, Mark, Scenario } from "./scenario";
+import type { Action, Answer, Frame, Mark, Scenario } from "./scenario";
 import styles from "./simulator.module.css";
 import { keep, unchanging, useRuns } from "./runs";
 import { Question, Story, WithCode, type Texts } from "./story";
@@ -132,10 +132,10 @@ function roomsOf<Choice extends string, F extends Frame>(
   { histories, simulate, actionFor }: Scenario<Choice, F>,
 ) {
   const choices = Object.keys(histories) as Choice[];
-  return choices.flatMap((choice) => {
+  return choices.map((choice) => {
     const frames = simulate(choice);
     const { ask, answers } = t.predictions[choice];
-    return t.stories[choice].flatMap((told, step) => {
+    return t.stories[choice].map((told, step) => {
       const { asks, resolves } = frames[step];
       const last = step === frames.length - 1;
       // The end takes the most once all were tried, with what they say together.
@@ -155,14 +155,10 @@ function roomsOf<Choice extends string, F extends Frame>(
         </>
       );
       const asked = <Question ask={ask} answers={answers} />;
-      const whys = [told.why, ...(resolves ? answers.map(({ verdict }) => verdict) : [])];
-      return whys.flatMap((why, which) =>
+      const whys = resolves ? [told.why, ...answers.map(({ verdict }) => verdict)] : [told.why];
+      return whys.map((why) =>
         (asks ? [offered, asked] : [offered]).map((below, index) => (
-          <div
-            key={`${choice} ${step} ${which} ${index}`}
-            className={styles.room}
-            aria-hidden="true"
-          >
+          <div key={index} className={styles.room} aria-hidden="true">
             <Story {...told} why={why} />
             <div className={styles.action}>{below}</div>
           </div>
@@ -195,9 +191,9 @@ export function Simulator<Choice extends string, F extends Frame>({
 }) {
   const choices = Object.keys(scenario.histories) as Choice[];
   const [{ choice, step }, go] = usePosition(scenario);
-  // Which of the answers the reader gave.
-  const [prediction, setPrediction] = useState<number | null>(null);
+  const [predicted, setPredicted] = useState<Answer>();
   const id = useId();
+  const rail = useId();
 
   const history = scenario.histories[choice];
   const frames = scenario.simulate(choice);
@@ -206,12 +202,12 @@ export function Simulator<Choice extends string, F extends Frame>({
   const before = frames[step - 1] as F | undefined;
   const { kind, worker, line, quote } = frame;
   const last = frames.length - 1;
-  const asks = frame.asks && prediction === null;
+  const asks = frame.asks && !predicted;
   // Until the script runs, as without JavaScript, no button would answer.
   // Stryker disable next-line ArrowFunction: for the server, undefined says no as false does.
   const live = useSyncExternalStore(unchanging, () => true, () => false);
-  // The last step seen of each run. A link to a step has seen the ones before it.
   const name = scenario.param ?? "home";
+  // The last step seen of each run. A link to a step has seen the ones before it.
   const kept = useRuns()[name];
   const reached = (other: Choice) => {
     const at = Number(kept?.[other]);
@@ -234,10 +230,9 @@ export function Simulator<Choice extends string, F extends Frame>({
       : following
         ? { label: again[following] }
         : explain;
-  const predicted = prediction === null ? undefined : t.predictions[choice].answers[prediction];
   const hint = hintOf(t, frames, step, action, predicted?.say);
   const told = t.stories[choice][step];
-  // The page gives both once: no step makes them again.
+  // Stryker disable next-line ArrayDeclaration: the page gives both once, and no step makes the rooms again either way.
   const rooms = useMemo(() => roomsOf(t, scenario), [t, scenario]);
 
   // Only a press that goes forward moves anything. The page already shows the
@@ -285,6 +280,7 @@ export function Simulator<Choice extends string, F extends Frame>({
     const end = covered ? panel.getBoundingClientRect().top : innerHeight;
     const inView = [story, news].every((part) => {
       const { top, bottom } = part.current!.getBoundingClientRect();
+      // Stryker disable next-line EqualityOperator: a part that is exactly at an edge is whole, and it is as well to go to it.
       return top >= 0 && bottom <= end;
     });
     if (pressed.current === "start" || (pressed.current === "on" && !inView)) {
@@ -295,7 +291,7 @@ export function Simulator<Choice extends string, F extends Frame>({
   });
 
   const choose = (other: Choice) => {
-    setPrediction(null);
+    setPredicted(undefined);
     setMoving(false);
     go({ choice: other, step: 0 });
   };
@@ -324,9 +320,9 @@ export function Simulator<Choice extends string, F extends Frame>({
     if (step === 1) pressed.current = "back";
     visit(step - 1);
   };
-  const predict = (answer: number) => {
+  const predict = (answer: Answer) => {
     pressed.current = "on";
-    setPrediction(answer);
+    setPredicted(answer);
   };
   const status = ({ kind, worker }: Frame) => fill(t.status[kind], { worker: String(worker) });
   // What was chosen: where it will happen, in the code, and when, among the steps.
@@ -340,7 +336,7 @@ export function Simulator<Choice extends string, F extends Frame>({
       data-pagefind-ignore=""
       ref={root}
       data-kind={kind}
-      data-scenario={scenario.param ?? "home"}
+      data-scenario={name}
       data-moving={moving || undefined}
       data-flight={flight || undefined}
     >
@@ -496,7 +492,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                       <label key={at}>
                         <input
                           type="radio"
-                          name={`${id}-step`}
+                          name={rail}
                           aria-label={`${t.at} ${at}${turn ? `, ${t.turn}` : ""}`}
                           checked={at === step}
                           onChange={() => visit(at)}
@@ -536,7 +532,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                     (note, column) => note?.mark && were && note.key !== were[column]?.key,
                   );
                   // The mark of a line that a Worker ran stays when it is read.
-                  const read = fresh?.mark === "read" || (index === line && frame.reading);
+                  const read = index === line && frame.reading;
                   return (
                     <span
                       key={index}

@@ -47,7 +47,8 @@ export type Action = { label: string; hint?: string };
 export type Told = { did: string; changed: string[]; why?: string };
 
 // What the reader is asked, and what each answer is told.
-export type Prediction = { ask: string; answers: { say: string; verdict: string }[] };
+export type Answer = { say: string; verdict: string };
+export type Prediction = { ask: string; answers: Answer[] };
 
 // What the reader can choose, and how each choice goes.
 export type Scenario<Choice extends string, F extends Frame> = {
