@@ -202,8 +202,8 @@ const rows = (page: Page) =>
       const [text, kept] = event.querySelectorAll(":scope > div > span");
       return [
         ...(id.textContent
-          ? [id.textContent, text.textContent, kept?.textContent ?? ""]
-          : [event.textContent.replace("\u00a0", " ")]),
+          ? [id.textContent, text.textContent, kept?.textContent.replaceAll("\u00a0", " ") ?? ""]
+          : [event.textContent.replaceAll("\u00a0", " ")]),
         state.querySelector("span")!.textContent,
         state.querySelector("strong")?.textContent ?? "",
       ];

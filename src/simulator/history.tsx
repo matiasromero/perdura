@@ -4,7 +4,7 @@ import { fill } from "@/i18n/fill";
 import { changes, inSight, retry } from "./changes";
 import type { Frame, RecordedEvent } from "./scenario";
 import styles from "./simulator.module.css";
-import { WithCode, type Texts } from "./story";
+import { together, WithCode, type Texts } from "./story";
 
 type EventState = keyof Dictionary["simulator"]["states"];
 
@@ -119,7 +119,7 @@ export function History({
                   same. On a phone it has a line of its own, that is there when
                   it says nothing: the rows below stay where they are. */}
               <span className={styles.news} ref={news} aria-hidden="true">
-                {told ? told.join(". ") || t.news.none : "\u00a0"}
+                {told ? together(told.join(". ") || t.news.none) : "\u00a0"}
               </span>
             </div>
           </caption>
@@ -177,7 +177,7 @@ export function History({
                       )}
                       {retry(event) && (
                         <span>
-                          {fill(t.retried, { attempt: event.attempt! })}{" "}
+                          {together(fill(t.retried, { attempt: event.attempt! }))}{" "}
                           <span className={styles.failure}>
                             {t.failed} <code>{event.failure}</code>
                           </span>

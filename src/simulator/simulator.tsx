@@ -18,7 +18,7 @@ import { History, quoteOf } from "./history";
 import type { Action, Answer, Frame, Mark, Scenario } from "./scenario";
 import styles from "./simulator.module.css";
 import { keep, unchanging, useRuns } from "./runs";
-import { Question, Story, WithCode, type Texts } from "./story";
+import { Question, Story, together, WithCode, type Texts } from "./story";
 import { usePosition } from "./use-position";
 
 const shapes: Record<Mark, ReactNode> = {
@@ -151,7 +151,7 @@ function roomsOf<Choice extends string, F extends Frame>(
               <WithCode text={hint} />
             </p>
           )}
-          <button type="button">{action.label}</button>
+          <button type="button">{together(action.label)}</button>
         </>
       );
       const asked = <Question ask={ask} answers={answers} />;
@@ -324,7 +324,8 @@ export function Simulator<Choice extends string, F extends Frame>({
     pressed.current = "on";
     setPredicted(answer);
   };
-  const status = ({ kind, worker }: Frame) => fill(t.status[kind], { worker: String(worker) });
+  const status = ({ kind, worker }: Frame) =>
+    together(fill(t.status[kind], { worker: String(worker) }));
   // What was chosen: where it will happen, in the code, and when, among the steps.
   const sign = scenario.sign ?? <MarkIcon mark="died" />;
 
@@ -452,7 +453,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                         ref={main as RefObject<HTMLAnchorElement>}
                         aria-describedby={`${id}-hint`}
                       >
-                        {action.label}
+                        {together(action.label)}
                       </Link>
                     ) : (
                       <button
@@ -461,7 +462,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                         aria-describedby={hint ? `${id}-hint` : undefined}
                         onClick={forward}
                       >
-                        {action.label}
+                        {together(action.label)}
                       </button>
                     )}
                   </>
@@ -606,7 +607,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                           {value}
                         </span>
                       </code>{" "}
-                      <small>{fill(t.from, { id: stored.id })}</small>
+                      <small>{together(fill(t.from, { id: stored.id }))}</small>
                     </>
                   )}
                 </>

@@ -288,7 +288,7 @@ const rows = (page: Page) =>
       return [
         ...(type
           ? [id.textContent, event.querySelector("span")?.textContent, type.textContent]
-          : [event.textContent.replace("\u00a0", " ")]),
+          : [event.textContent.replaceAll("\u00a0", " ")]),
         state.querySelector("span")?.textContent,
         state.querySelector("strong")?.textContent ?? "",
       ];

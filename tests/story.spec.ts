@@ -404,6 +404,21 @@ for (const lang of languages) {
     });
 }
 
+for (const lang of languages)
+  test(`${lang}: a letter or a number stays on the line of what it names`, async ({ page }) => {
+    for (const name of names) {
+      await open(page, lang, name);
+      await go(page, name, Object.keys(lessons[name].runs)[0], 2);
+      // All that a lesson can say, in every step, is there: as text, or making room.
+      const said = (await page.locator("[data-scenario]").textContent())!;
+      expect(said).toMatch(/Worker\u00a0A/);
+      expect(said).toMatch(/Events\u00a01/);
+      const apart =
+        /.{0,20}\b(Events?|Worker|líneas?|lines?|lección|lesson|[Ii]ntento|[Aa]ttempt) ([ABC]|\d+)\b.{0,9}/g;
+      expect(said.match(apart), name).toBeNull();
+    }
+  });
+
 test("a step is said whole, in the only live region of the simulator", async ({ page }) => {
   for (const [path, text] of [
     [
