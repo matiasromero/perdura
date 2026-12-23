@@ -256,6 +256,7 @@
 .action > :is(button, a) {
   display: grid;
   place-items: center;
+  text-align: center;
 }
 
 .action > :is(button, a):hover {
@@ -1603,8 +1604,12 @@
   }
 }
 
-/* Twelve steps of 24px, on 320. */
+/* Twelve steps of 24px, on 320. And there both columns have remindCustomer. */
 @media (max-width: 22rem) {
+  .results th {
+    padding-right: 0.5rem;
+  }
+
   .rail {
     margin-inline: -0.25rem;
     font-size: 0.9375rem;
