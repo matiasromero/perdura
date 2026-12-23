@@ -1477,7 +1477,7 @@ export const en: Dictionary = {
     progress: "Your progress",
     figure: "{count} lessons completed",
     count: "{done} of {total}",
-    next: "Next is lesson {number}, in the level {level}.",
+    next: "Next up: lesson {number}, in the {level} level.",
     none: "You have not completed a lesson yet. You mark one at the end of its recap.",
     finished:
       "You completed all {total} lessons on {date}. You can now have your diploma, with your name and the signature of Worker\u00a0B.",
@@ -1492,16 +1492,16 @@ export const en: Dictionary = {
     session: "Session",
     signedIn: "Signed in with Google as {email}.",
     signOut: "Sign out",
-    signOutHelp: "Signing out deletes from this browser the copy of your progress and the name on your diploma.",
+    signOutHelp: "Signing out deletes the copy of your progress and the name on your diploma from this browser.",
     signOutFailed: "Signing out did not work. Try again.",
     out: "You signed out. Your progress is still saved in your account.",
     outExcept:
       "You signed out. Your progress is still saved in your account, except what had not been saved there: that is what you see below.",
     delete: "Delete my account",
     deleteTitle: "Delete your account",
-    deleteLead: "It deletes your name, your email, your sessions and your progress. It cannot be undone.",
+    deleteLead: "This deletes your name, your email, your sessions and your progress. It cannot be undone.",
     deleteWhat:
-      "This deletes your name, your email, the address of your photo, your Google id, your sessions and your progress. Without your progress, your diploma goes back to unsigned. It cannot be undone.",
+      "This deletes your name, your email, the address of your photo, your Google ID, your sessions and your progress. Without your progress, your diploma goes back to unsigned. It cannot be undone.",
     deleteYes: "Yes, delete my account",
     deleteNo: "Cancel",
     deleted: "Your account was deleted, with all its data.",
