@@ -108,7 +108,7 @@ function prose(file: string, source: string) {
     .replace(/`[^`\n]*`/g, blank)
     .replace(/\]\([^)\n]*\)/g, blank)
     .replace(
-      /\b(?:id|to|path|right|as|href|file|only|scope|of|from|at|end|unit|section|docs)=(?:"[^"\n]*"|\{[^}\n]*\})/g,
+      /\b(?:id|to|path|right|as|href|file|only|scope|of|from|at|end|unit|section|docs|deployedAfter)=(?:"[^"\n]*"|\{[^}\n]*\})/g,
       blank,
     )
     .split("\n");

@@ -133,7 +133,7 @@ export const pathEn: PathText = {
     },
     "recover-from-a-bad-deploy": {
       title: "Come back from a bad deploy",
-      summary: "First stop the damage; then choose rollback, fix or Reset.",
+      summary: "First stop the damage; then choose to go back, fix or Reset.",
       outcome: "recover executions after a mistake in production.",
     },
     "cloud-or-self-hosted": {
