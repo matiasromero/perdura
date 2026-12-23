@@ -1044,7 +1044,7 @@ test("on a desktop the words of a timeline fit beside it, and all of them get th
       [
         "cobra, y nadie usa su respuesta",
         "cobra, y su resultado se guarda",
-        "intento 1, se agota el plazo",
+        "intento 1, vence el plazo",
       ],
     ],
     [

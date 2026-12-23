@@ -1112,6 +1112,30 @@ test("lesson 2.1 shows the open repair's code and the error that names its Event
   }
 });
 
+test("lesson 2.4 says what was repeated in each cut, as the runs recorded it", async ({ page }) => {
+  const recorded = (name: string) =>
+    JSON.parse(readFileSync(`src/simulator/histories/${name}.json`, "utf8"));
+  // In the order of the table: the answer lost, the request, and the answer with a key.
+  const names = ["lost-answer", "lost-request", "with-key"];
+  const charges: { id: string; amount: number }[][] = names.map((name) => recorded("charges")[name]);
+  const [events, ...others] = names.map((name) => recorded(name).length);
+  expect(others).toEqual([events, events]);
+  for (const [lang, twice, once, and] of [
+    ["es", "La Activity y el cobro. Hay dos cobros, # USD en total: ", "Solo la Activity. Hay un cobro de # USD: ", " y "],
+    ["en", "The Activity and the charge. There are two charges, # USD in total: ", "Only the Activity. There is one charge of # USD: ", " and "],
+  ]) {
+    await page.goto(`/${lang}/learn/idempotency/explanation/`);
+    await expect(page.locator("#same-history + p")).toContainText(`${events} Events`);
+    await expect(page.getByRole("table").locator("tbody td:nth-child(2)")).toHaveText(
+      charges.map((made) => {
+        const total = made.reduce((sum, { amount }) => sum + amount, 0);
+        const said = made.length > 1 ? twice : once;
+        return said.replace("#", String(total)) + made.map(({ id }) => id).join(and);
+      }),
+    );
+  }
+});
+
 test("a lesson names another one by its number, as a link to it", async ({ page }) => {
   // In the middle of a sentence it has the dictionary's words. At its start, the lesson's own.
   for (const [path, name, target] of [
