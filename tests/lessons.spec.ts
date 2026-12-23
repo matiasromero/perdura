@@ -1137,12 +1137,15 @@ test("lesson 2.4 says what was repeated in each cut, as the runs recorded it", a
 });
 
 test("lesson 2.5 asks first, and shows what happened on request", async ({ page }) => {
-  // The cases answer question 2: they come after it, and the lesson says so.
+  // Each question comes right after the data it asks with. The cases answer
+  // question 2: they come after it, and the lesson says so.
   await page.goto("/es/learn/heartbeat/practice/");
-  await expect(page.locator("main :is(legend, #what-it-sends, #what-it-sends + p)")).toHaveText([
+  await expect(page.locator("main :is(p:has(+ fieldset), legend, fieldset + p)")).toHaveText([
+    /60\sbloques de un segundo .* de 90\ss a 30\ss/,
     /^1\. /,
+    /es de 6\ss, .* en el segundo\s44\. .* espera 1\ss\.$/,
     /^2\. /,
-    "Ahora probá: cambiá lo que envía la copia y mirá desde dónde sigue",
+    "Ahora probá: cambiá lo que envía la copia y mirá desde dónde sigue.",
     "Primero respondé. Después abrí cada caso y comprobá.",
     "¿Qué envía la copia?",
   ]);
