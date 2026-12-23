@@ -1,42 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import type { Dictionary } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
-import { Mark } from "./mark";
+import type { Level } from "./levels";
+import { Overview } from "./overview";
 import { SignIn } from "./sign-in";
-import { deleteAccount, signOut, sync, where } from "./store";
-import type { Lesson } from "./continue-script";
+import { completed, deleteAccount, signOut, sync, where } from "./store";
 import { useProgress } from "./use-progress";
-import styles from "./progress.module.css";
+import styles from "./account.module.css";
+import shared from "./progress.module.css";
 
-export type AccountTexts = {
-  loading: string;
-  signedOut: string;
-  google: string;
-  unreachable: string;
-  privacy: string;
-  privacyLink: string;
-  failed: string;
-  unavailable: string;
-  retry: string;
-  name: string;
-  email: string;
-  progress: string;
-  none: string;
-  summary: string;
-  browser: string;
-  account: string;
-  waiting: string;
-  signOut: string;
-  signOutHelp: string;
-  signOutFailed: string;
-  delete: string;
-  deleteTitle: string;
-  deleteWhat: string;
-  deleteYes: string;
-  deleteNo: string;
-  deleted: string;
-  deleteFailed: string;
+export type AccountTexts = Omit<
+  Dictionary["account"],
+  "signIn" | "yours" | "title" | "description" | "noScript"
+> & {
+  // Where progress is kept.
+  places: Record<ReturnType<typeof where>, string>;
+  start: string;
+  continue: string;
+  diplomaOpen: string;
 };
 
 // What is asked takes the focus as it appears. One function for every render:
@@ -47,11 +30,11 @@ const focus = (node: HTMLElement | null) => node?.focus();
 // and the ways out. Signed out, the way in.
 export function AccountPanel({
   lang,
-  lessons,
+  levels,
   t,
 }: {
   lang: string;
-  lessons: Lesson[];
+  levels: Level[];
   t: AccountTexts;
 }) {
   const state = useProgress(true);
@@ -68,109 +51,104 @@ export function AccountPanel({
   // Google sends the person back here with ?error= when the sign-in failed.
   // Read only now, in the browser: the server's HTML says "loading".
   const refused = new URLSearchParams(location.search).has("error");
-  const completed = lessons.filter(({ id }) => progress.done[id]);
+  const lessons = levels.flatMap((level) => level.lessons);
+  const total = lessons.length;
+  const left = total - completed(lessons, progress.done).length;
   // A failure stays said until another one replaces it, or the page changes.
   const attempt = (action: () => Promise<void>, failed: string) => () => {
     action().catch(() => setFailure(failed));
   };
 
-  const progressPart = (
-    <section className={styles.part} aria-labelledby="progress">
-      <h2 id="progress">{t.progress}</h2>
-      <p>
-        {fill(t.summary, { done: completed.length, total: lessons.length })} · {t[where(state)]}
-      </p>
-      {completed.length ? (
-        <ul className={styles.lessons} role="list">
-          {completed.map(({ id, title, href }) => (
-            <li key={id}>
-              <Mark done />
-              <a href={href}>{title}</a>
-            </li>
-          ))}
-        </ul>
+  return (
+    <div className={styles.panel}>
+      {account ? (
+        <p className={styles.who}>
+          {account.image && (
+            // A small picture from Google: nothing to optimize, and next/image
+            // would need Google's addresses in next.config.ts.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={account.image} alt="" width={32} height={32} referrerPolicy="no-referrer" />
+          )}
+          <strong>{account.name}</strong>
+          <span>{account.email}</span>
+        </p>
       ) : (
-        <p>{t.none}</p>
-      )}
-    </section>
-  );
-
-  if (!account)
-    return (
-      <>
-        {refused && <p role="alert">{t.failed}</p>}
-        {offline ? (
-          <div role="alert">
-            <p>{t.unavailable}</p>
-            <button type="button" className={styles.secondary} onClick={() => void sync(true)}>
-              {t.retry}
-            </button>
-          </div>
-        ) : (
-          <>
-            <p>{t.signedOut}</p>
-            <div className={styles.actions}>
-              <SignIn lang={lang} className={styles.primary} t={t} />
+        <div className={styles.way}>
+          {refused && <p role="alert">{t.failed}</p>}
+          {offline ? (
+            <div role="alert">
+              <p>{t.unavailable}</p>
+              <button type="button" className={shared.secondary} onClick={() => void sync(true)}>
+                {t.retry}
+              </button>
             </div>
-            <p className={styles.note}>
-              {fillNodes(t.privacy, { privacy: <a href={`/${lang}/privacy/`}>{t.privacyLink}</a> })}
-            </p>
+          ) : (
+            <>
+              <p>{t.signedOut}</p>
+              <div className={shared.actions}>
+                <SignIn lang={lang} className={shared.primary} t={t} />
+              </div>
+              <p className={shared.note}>
+                {fillNodes(t.privacy, { privacy: <a href={`/${lang}/privacy/`}>{t.privacyLink}</a> })}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
+      <Overview lang={lang} levels={levels} state={state} t={t} />
+
+      <div className={styles.side}>
+        {/* With every lesson done, the progress leads to the diploma itself. */}
+        {left > 0 && (
+          <section className={styles.diploma} aria-labelledby="diploma">
+            <span className={styles.sheet} aria-hidden="true" />
+            <h2 id="diploma">{t.diploma}</h2>
+            <p>{fill(left === 1 ? t.diplomaLeftOne : t.diplomaLeft, { left, total })}</p>
+            <a href={`/${lang}/diploma/`}>{t.diplomaLink}</a>
+          </section>
+        )}
+        {account && (
+          <>
+            <section aria-labelledby="session">
+              <h2 id="session">{t.session}</h2>
+              <p>{fill(t.signedIn, { email: account.email })}</p>
+              <button type="button" className={shared.secondary} onClick={attempt(signOut, t.signOutFailed)}>
+                {t.signOut}
+              </button>
+              <p className={shared.note}>{t.signOutHelp}</p>
+            </section>
+            <section aria-labelledby="delete">
+              <h2 id="delete">{t.deleteTitle}</h2>
+              {confirming ? (
+                <div className={styles.warning} ref={focus} tabIndex={-1}>
+                  <p>{t.deleteWhat}</p>
+                  <div className={shared.actions}>
+                    <button
+                      type="button"
+                      className={shared.primary}
+                      onClick={attempt(() => deleteAccount().then(() => setDeleted(true)), t.deleteFailed)}
+                    >
+                      {t.deleteYes}
+                    </button>
+                    <button type="button" className={shared.quiet} onClick={() => setConfirming(false)}>
+                      {t.deleteNo}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p>{t.deleteLead}</p>
+                  <button type="button" className={shared.quiet} onClick={() => setConfirming(true)}>
+                    {t.delete}
+                  </button>
+                </>
+              )}
+            </section>
           </>
         )}
-        {progressPart}
-      </>
-    );
-
-  return (
-    <>
-      <div className={styles.person}>
-        {account.image && (
-          // A small picture from Google: nothing to optimize, and next/image
-          // would need Google's addresses in next.config.ts.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={account.image} alt="" width={48} height={48} referrerPolicy="no-referrer" />
-        )}
-        <dl>
-          <dt>{t.name}</dt>
-          <dd>{account.name}</dd>
-          <dt>{t.email}</dt>
-          <dd>{account.email}</dd>
-        </dl>
+        {failure && <p role="alert">{failure}</p>}
       </div>
-      {progressPart}
-      <div className={styles.actions}>
-        <button type="button" className={styles.secondary} onClick={attempt(signOut, t.signOutFailed)}>
-          {t.signOut}
-        </button>
-        <p className={styles.note}>{t.signOutHelp}</p>
-      </div>
-      <section className={styles.part} aria-labelledby="delete">
-        <h2 id="delete">{t.deleteTitle}</h2>
-        {confirming ? (
-          <div className={styles.warning} ref={focus} tabIndex={-1}>
-            <p>{t.deleteWhat}</p>
-            <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.primary}
-                onClick={attempt(() => deleteAccount().then(() => setDeleted(true)), t.deleteFailed)}
-              >
-                {t.deleteYes}
-              </button>
-              <button type="button" className={styles.quiet} onClick={() => setConfirming(false)}>
-                {t.deleteNo}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className={styles.actions}>
-            <button type="button" className={styles.secondary} onClick={() => setConfirming(true)}>
-              {t.delete}
-            </button>
-          </div>
-        )}
-      </section>
-      {failure && <p role="alert">{failure}</p>}
-    </>
+    </div>
   );
 }

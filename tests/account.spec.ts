@@ -1,13 +1,28 @@
 import type { Page } from "@playwright/test";
 import { lessons } from "../src/content/path";
 import { pathEs } from "../src/content/path.es";
-import { rows, signIn, someone, stored } from "./people";
+import { alreadyDone, dated, rows, signIn, someone, stored } from "./people";
 import { expect, fits, test } from "./test";
 
-const [first, second, third] = lessons.map(({ slug }) => slug);
+const slugs = lessons.map(({ slug }) => slug);
+const [first, second, third] = slugs;
 const repository = "https://github.com/matiasromero/perdura";
 
 const accountLink = (page: Page) => page.getByRole("banner").getByRole("link", { name: /^(Entrar|Cuenta|Sign in|Account)$/ });
+
+// Who is signed in: the email by itself. The page says it once more, beside
+// the button that signs out.
+const who = (page: Page, email: string) => page.getByText(email, { exact: true });
+
+// How many lessons the account page says are done, and where that is kept.
+const saysDone = async (page: Page, done: number, kept = "Guardado en tu cuenta") => {
+  const progress = page.getByRole("region", { name: "Tu progreso" });
+  await expect(progress.getByText(`${done} de 35 lecciones completadas`, { exact: true })).toBeVisible();
+  await expect(progress.getByText(kept, { exact: true })).toBeVisible();
+};
+
+// The lessons done, as the account page lists them.
+const listed = (page: Page) => page.getByRole("region", { name: "Lecciones completadas" }).getByRole("listitem");
 
 test("signing in starts at Google with openid, email and profile, and comes back to its callback", async ({
   page,
@@ -71,7 +86,7 @@ test("the header leads to signing in, and to the account once signed in", async 
 
   const person = await signIn(page, baseURL!);
   await page.reload();
-  await expect(page.getByText(person.email)).toBeVisible();
+  await expect(who(page, person.email)).toBeVisible();
   await expect(accountLink(page)).toHaveAccessibleName("Cuenta");
   // The two words take the same place.
   expect((await accountLink(page).boundingBox())!.width).toBe(before);
@@ -99,10 +114,9 @@ test("the first sign-in adds this browser's lessons to the account's", async ({ 
   }
   const { id } = await signIn(page, baseURL!, person);
   await page.goto("/es/account/");
-  await expect(page.getByText("3 de 35 lecciones completadas · Guardado en tu cuenta")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveText(
-    [first, second, third].map((slug) => pathEs.lessons[slug].title),
-  );
+  await saysDone(page, 3);
+  // The last one completed first.
+  await expect(listed(page)).toContainText([second, first, third].map((slug) => pathEs.lessons[slug].title));
   await expect(page.getByRole("main").getByRole("link", { name: pathEs.lessons[second].title })).toHaveAttribute(
     "href",
     `/es/learn/${second}/`,
@@ -122,20 +136,122 @@ test("signed in, a completed lesson is saved in the account", async ({ page, bas
     if (request.method() === "POST" && request.url().includes("/api/progress")) sent++;
   });
   await page.goto("/es/account/");
-  await expect(page.getByText("0 de 35 lecciones completadas · Guardado en tu cuenta")).toBeVisible();
+  await saysDone(page, 0);
   expect(sent).toBe(0);
   await expect(page.getByText(/^Todavía no completaste ninguna lección/)).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: `Empezar: ${pathEs.lessons[first].title}` }),
+  ).toHaveAttribute("href", `/es/learn/${first}/`);
+  await expect(page.getByRole("heading", { name: "Lecciones completadas" })).toHaveCount(0);
 
   await page.goto(`/es/learn/${second}/recap/`);
   await page.getByRole("button", { name: "Marcar la lección como completada" }).click();
   await expect(page.getByText("Completaste esta lección. Guardado en tu cuenta.")).toBeVisible();
   expect(sent).toBe(1);
   // No invitation to sign in: already in.
-  await expect(page.getByText("¿Estudias en más de un dispositivo?")).toHaveCount(0);
+  await expect(page.getByText("¿Estudiás en más de un dispositivo?")).toHaveCount(0);
   expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId)).toEqual([second]);
 
   await page.goto("/en/path/");
   await expect(page.getByText("1 of 35 lessons completed · Saved in your account")).toBeVisible();
+});
+
+test("the account page shows each level, what comes next and when each lesson was done", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  // Lessons are done in any order: the whole first level, and two further on.
+  await page.request.post("/api/progress", {
+    data: { lessons: dated(["idempotency", ...slugs.slice(0, 4), "nexus"]) },
+  });
+  await page.goto("/es/account/");
+  await saysDone(page, 6);
+  const progress = page.getByRole("region", { name: "Tu progreso" });
+  // The line fills the lessons done, not the ones before them, and marks the next.
+  const segments = progress.locator("[aria-hidden] i");
+  await expect(segments).toHaveCount(35);
+  const marked = (mark: string) =>
+    segments.evaluateAll((all, mark) => all.flatMap((segment, index) => (segment.matches(mark) ? [index] : [])), mark);
+  expect(await marked("[data-done]")).toEqual([0, 1, 2, 3, 11, 32]);
+  expect(await marked("[data-next]")).toEqual([4]);
+  await expect(segments.nth(11)).toHaveCSS("background-color", "rgb(4, 41, 92)");
+  await expect(segments.nth(10)).not.toHaveCSS("background-color", "rgb(4, 41, 92)");
+  await expect(progress).toContainText("Sigue la lección 1.1, del nivel Construir.");
+  await expect(progress.getByRole("link")).toHaveText(`Continuar: ${pathEs.lessons["first-workflow"].title}`);
+  await expect(progress.getByRole("link")).toHaveAttribute("href", "/es/learn/first-workflow/");
+
+  const levels = page.getByRole("region", { name: "Por nivel" });
+  await expect(levels.getByRole("listitem")).toHaveText([
+    "0Orientarse4 de 4",
+    "1Construir0 de 4",
+    "2Resistir1 de 6",
+    "3Esperar0 de 6",
+    "4Cambiar0 de 5",
+    "5Operar0 de 6",
+    "6Diseñar1 de 4",
+  ]);
+  // The link's name says the whole row. Only a whole level has the tick.
+  const level = levels.getByRole("link", { name: "Nivel 2, Resistir: 1 de 6 lecciones completadas", exact: true });
+  await expect(level).toHaveAttribute("href", "/es/path/#level-endure");
+  await expect(levels.getByRole("listitem").filter({ has: page.locator("svg") })).toHaveText("0Orientarse4 de 4");
+
+  // The last one done first, with its day.
+  await expect(listed(page)).toContainText(["6.2Nexus", "0.4", "0.3", "0.2", "0.1", "2.4Idempotencia"]);
+  await expect(listed(page).first()).toContainText("4 mar 2026");
+  await expect(listed(page).first().locator("time")).toHaveAttribute("datetime", "2026-03-04T15:00:00.000Z");
+  await expect(listed(page).first().getByRole("link")).toHaveAttribute("href", "/es/learn/nexus/");
+
+  const diploma = page.getByRole("region", { name: "Diploma" });
+  await expect(diploma).toContainText("Te faltan 29 lecciones. Cuando estén las 35, Worker\u00a0B firma tu diploma.");
+  await expect(diploma.getByRole("link", { name: "Ver cómo viene" })).toHaveAttribute("href", "/es/diploma/");
+
+  // On a wide screen, what is about the account goes beside the progress.
+  const session = page.getByRole("region", { name: "Sesión" });
+  const beside = async () => {
+    const [left, right] = [(await progress.boundingBox())!, (await session.boundingBox())!];
+    return right.x > left.x + left.width;
+  };
+  expect(await beside()).toBe(true);
+  await page.setViewportSize({ width: 1100, height: 800 });
+  expect(await beside()).toBe(false);
+});
+
+test("with the last lesson done, the account leads to the diploma, whichever lesson it was", async ({
+  page,
+  baseURL,
+}) => {
+  await signIn(page, baseURL!);
+  const all = dated([...slugs.filter((slug) => slug !== "saga"), "saga"]);
+  await page.request.post("/api/progress", { data: { lessons: all.slice(0, -1) } });
+  await page.goto("/es/account/");
+  await saysDone(page, 34);
+  await expect(page.getByRole("region", { name: "Diploma" })).toContainText("Te falta 1 lección. Cuando estén las 35");
+
+  await page.request.post("/api/progress", { data: { lessons: all.slice(-1) } });
+  await page.reload();
+  await saysDone(page, 35);
+  const progress = page.getByRole("region", { name: "Tu progreso" });
+  await expect(progress).toContainText(
+    "Completaste las 35 lecciones el 4 de marzo de 2026. Worker\u00a0B ya firmó tu diploma.",
+  );
+  await expect(progress.getByRole("link")).toHaveText("Ver tu diploma");
+  await expect(progress.getByRole("link")).toHaveAttribute("href", "/es/diploma/");
+  // Said once.
+  await expect(page.getByRole("region", { name: "Diploma" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Sesión" })).toBeVisible();
+  await expect(listed(page)).toHaveCount(35);
+  await expect(listed(page).first()).toContainText("2.6Saga");
+});
+
+test("without an account, the page shows this browser's progress under the way in", async ({ page }) => {
+  await alreadyDone(page, [second, first]);
+  await page.goto("/es/account/");
+  await saysDone(page, 2, "Guardado en este navegador");
+  await expect(listed(page)).toContainText([first, second].map((slug) => pathEs.lessons[slug].title));
+  await expect(page.getByRole("region")).toHaveCount(4);
+  await expect(page.getByRole("region", { name: "Diploma" })).toContainText("Te faltan 33 lecciones.");
+  // Nothing to sign out of or to delete.
+  await expect(page.getByRole("main").getByRole("button")).toHaveText(["Entrar con Google"]);
+  const way = (await page.getByRole("button", { name: "Entrar con Google" }).boundingBox())!;
+  expect(way.y).toBeLessThan((await page.getByRole("region", { name: "Tu progreso" }).boundingBox())!.y);
 });
 
 test("a person reads and changes only their own progress, whatever id the browser sends", async ({
@@ -169,11 +285,11 @@ test("a person reads and changes only their own progress, whatever id the browse
   // also runs the mutant of a mutation test in the browser.)
   await signIn(page, baseURL!, them);
   await page.goto("/es/account/");
-  await expect(page.getByText(them.email)).toBeVisible();
+  await expect(who(page, them.email)).toBeVisible();
   await signIn(page, baseURL!, me);
   await page.goto("/es/account/");
-  await expect(page.getByText(me.email)).toBeVisible();
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveText([pathEs.lessons[second].title]);
+  await expect(who(page, me.email)).toBeVisible();
+  await expect(listed(page)).toContainText([pathEs.lessons[second].title]);
   expect((await rows(page.request, me.id)).progress.map(({ lessonId }) => lessonId)).toEqual([second]);
 
   // Without a session there is no one to read or to change.
@@ -226,7 +342,7 @@ test("the database keeps no IP address, no browser and no Google tokens", async 
   });
   // Reading the session renews nothing and writes nothing more.
   await page.goto("/es/account/");
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(who(page, email)).toBeVisible();
   // Google gave no photo: none is shown.
   await expect(page.getByRole("main").locator("img")).toHaveCount(0);
   const { user, sessions, accounts, verifications } = await rows(page.request, id);
@@ -269,7 +385,7 @@ test("signing out clears this browser's copy of the account's progress", async (
   await expect(page.getByText("Al cerrar sesión se borra la copia de tu progreso en este navegador.")).toBeVisible();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
-  await expect(page.getByText("0 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
+  await saysDone(page, 0, "Guardado en este navegador");
   await expect(accountLink(page)).toHaveAccessibleName("Entrar");
   expect(await stored(page)).toMatchObject({ owner: null, done: {}, pending: [] });
   expect((await rows(page.request, id)).sessions).toEqual([]);
@@ -285,7 +401,7 @@ test("signing in or out in a tab shows in another one already open", async ({ pa
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   const { email } = await signIn(other, baseURL!);
   await other.reload();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(who(page, email)).toBeVisible();
   await expect(accountLink(page)).toHaveAccessibleName("Cuenta");
 
   // Signed out there, signed out here, without asking the server.
@@ -300,7 +416,7 @@ test("an answer that arrives after signing out in another tab brings nothing bac
   const { email } = await signIn(page, baseURL!);
   const other = await context.newPage();
   await other.goto("/es/account/");
-  await expect(other.getByText(email)).toBeVisible();
+  await expect(who(other, email)).toBeVisible();
   // The server answers before the sign-out, and the answer arrives after it.
   let arrive!: () => void;
   const held = new Promise<void>((resolve) => (arrive = resolve));
@@ -363,10 +479,10 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   const { id } = await signIn(page, baseURL!);
   await page.request.post("/api/progress", { data: { lessons: [{ id: first, completedAt: new Date() }] } });
   await page.goto("/es/account/");
-  await expect(page.getByText("1 de 35 lecciones completadas · Guardado en tu cuenta")).toBeVisible();
+  await saysDone(page, 1);
 
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
-  const warning = page.getByText(/^Se borran tu nombre, tu correo, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso\. No se puede deshacer\.$/);
+  const warning = page.getByText(/^Se borran tu nombre, tu mail, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso\. No se puede deshacer\.$/);
   await expect(warning).toBeVisible();
   // The focus goes to what is asked, and from there to the answers.
   await expect(page.locator(":focus")).toContainText("No se puede deshacer.");
@@ -394,10 +510,10 @@ test("deleting or signing out that fails says so, and keeps everything", async (
   await page.route("**/api/account", (route) => route.fulfill({ status: 503 }));
   await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 503 }));
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo cerrar la sesión. Prueba de nuevo.");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo cerrar la sesión. Probá de nuevo.");
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
   await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo borrar tu cuenta. Prueba de nuevo.");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo borrar tu cuenta. Probá de nuevo.");
   expect((await stored(page)).owner).toBe(id);
   expect((await rows(page.request, id)).sessions).toHaveLength(1);
 });
@@ -455,7 +571,7 @@ test("a lesson completed while the account is still being read is saved too", as
 
 test("a sign-in that Google refuses ends on the account page, which says so", async ({ page }) => {
   await page.goto("/es/account/?error=access_denied");
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo entrar con Google. Prueba de nuevo.");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo entrar con Google. Probá de nuevo.");
   await page.goto("/es/account/");
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
@@ -544,8 +660,9 @@ test("the account page signed in is accessible and fits", async ({ page, baseURL
     }),
   );
   await signIn(page, baseURL!, { ...someone(), image: photo });
-  await page.request.post("/api/progress", { data: { lessons: [{ id: first, completedAt: new Date() }] } });
+  await page.request.post("/api/progress", { data: { lessons: dated(slugs.slice(0, 6)) } });
   await fits(page, "/en/account/", (page) => page.getByRole("button", { name: "Sign out" }).waitFor());
+  await expect(page.getByText("Mar 4, 2026")).toHaveCount(6);
   await expect(page.getByRole("main").locator("img")).toHaveAttribute("src", photo);
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByText(/It cannot be undone\.$/)).toBeVisible();

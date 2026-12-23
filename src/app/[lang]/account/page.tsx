@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { lessons } from "@/content/path";
-import { lessonPath } from "@/content/stages";
-import { pathTexts } from "@/content/texts";
 import { dictionaries, type Locale } from "@/i18n";
 import { alternates, social } from "@/metadata";
 import { AccountPanel } from "@/progress/account";
+import { levelsOf } from "@/progress/levels";
 import column from "@/components/column.module.css";
 
 export async function generateMetadata({
@@ -24,9 +22,9 @@ export async function generateMetadata({
 export default async function AccountPage({ params }: PageProps<"/[lang]/account">) {
   const lang = (await params).lang as Locale;
   const t = dictionaries[lang];
-  const texts = pathTexts[lang];
   // The island gets only the texts it shows.
-  const { title, noScript, description, signIn, yours, ...account } = t.account;
+  const { title, noScript, description, signIn, yours, ...texts } = t.account;
+  const { browser, account, waiting } = t.progress;
   return (
     <main id="content" className={column.column}>
       <h1>{title}</h1>
@@ -35,17 +33,13 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
       </noscript>
       <AccountPanel
         lang={lang}
-        lessons={lessons.map(({ slug }) => ({
-          id: slug,
-          title: texts.lessons[slug].title,
-          href: `/${lang}/${lessonPath(slug)}`,
-        }))}
+        levels={levelsOf(lang)}
         t={{
-          ...account,
-          summary: t.progress.summary,
-          browser: t.progress.browser,
-          account: t.progress.account,
-          waiting: t.progress.waiting,
+          ...texts,
+          places: { browser, account, waiting },
+          start: t.home.start,
+          continue: t.progress.continue,
+          diplomaOpen: t.progress.diploma,
         }}
       />
     </main>

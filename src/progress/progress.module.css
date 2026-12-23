@@ -1,13 +1,16 @@
 /* Progress and the account. A dark blue surface means saved: a completed
    lesson, and the primary buttons, the one exception (PRD.md, section 7). */
 
+/* A link can wear them too. */
 .primary,
 .secondary {
+  display: inline-block;
   padding: 0.625rem 1.25rem;
   border: 2px solid var(--navy);
   border-radius: 4px;
   font-weight: 600;
   line-height: 1.4;
+  text-decoration: none;
   cursor: pointer;
   /* With very large text a long label breaks, and the button stays on the page. */
   overflow-wrap: break-word;
@@ -129,65 +132,6 @@
 
 .invite .note {
   margin-top: 0.5rem;
-}
-
-/* The account page. */
-.part > p {
-  margin-top: 0.75rem;
-}
-
-.person {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  margin-top: 1.5rem;
-}
-
-.person img {
-  flex: none;
-  border-radius: 50%;
-}
-
-.person dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.25rem 1rem;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.person dt {
-  color: var(--text-secondary);
-}
-
-.person dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.lessons {
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lessons li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.625rem;
-  padding-block: 0.25rem;
-}
-
-.warning {
-  margin-top: 1rem;
-  padding: 1rem 1.125rem 1.125rem;
-  border: 2px solid var(--text);
-  border-radius: 4px;
-  background: var(--process);
-}
-
-.warning p {
-  font-weight: 600;
 }
 
 /* The path: the line of the whole with what comes next, the piece of each
