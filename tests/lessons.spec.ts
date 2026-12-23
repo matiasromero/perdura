@@ -3732,7 +3732,10 @@ test("a sentence that leads into a question sits with it, and a figure has room 
         "/en/learn/cancel-or-terminate/practice/",
         "These are runs recorded on a real server: see how each one closes and whether it releases the part.",
       ],
-      ["/es/learn/replay-in-ci/practice/", "Estas son las salidas de los dos tests en cada caso, para que las reconozcas en tu consola:"],
+      [
+        "/es/learn/replay-in-ci/practice/",
+        "Estas son las salidas de los dos tests en cada caso, para que las reconozcas en tu consola:",
+      ],
     ]) {
       await page.goto(path);
       const { above, below } = await space(text);

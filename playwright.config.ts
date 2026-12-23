@@ -20,9 +20,17 @@ const specs = [
   ["simulator/changes", "story.spec.ts"],
   ["simulator/change", "change.spec.ts"],
   ["simulator/lost-answer", "idempotency.spec.ts"],
+  ["simulator/replay-test", "replay-test.spec.ts"],
   // How the lessons load them: the home page imports its own directly.
-  ["simulator/lazy", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts", "lessons.spec.ts"],
-  // The home page's simulator and the other two are built on these files. The
+  [
+    "simulator/lazy",
+    "simulator.spec.ts",
+    "change.spec.ts",
+    "idempotency.spec.ts",
+    "replay-test.spec.ts",
+    "lessons.spec.ts",
+  ],
+  // The home page's simulator and the others are built on these files. The
   // home page's tests are the quickest, and then those that go through every step.
   [
     "simulator/",
@@ -31,6 +39,7 @@ const specs = [
     "simulator.spec.ts",
     "change.spec.ts",
     "idempotency.spec.ts",
+    "replay-test.spec.ts",
   ],
   ["components/timeline", "visuals.spec.ts"],
   ["components/pieces", "visuals.spec.ts"],
@@ -88,6 +97,7 @@ const rest = [
   "simulator.spec.ts",
   "change.spec.ts",
   "idempotency.spec.ts",
+  "replay-test.spec.ts",
   "progress.spec.ts",
   "account.spec.ts",
   // Starts servers of its own: last.

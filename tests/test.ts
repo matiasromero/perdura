@@ -40,7 +40,7 @@ export const test = base.extend({
 // each line, the marks left of its code, its text drawn between where its code
 // starts and the padding of the block, and the coloured line behind all its rows.
 // A small phone has no room for the lines of a simulator that do nothing.
-export const phoneCode = (page: Page) =>
+export const phoneCode = (page: Page | Locator) =>
   page.locator("pre code > span:not([data-quiet])").evaluateAll((lines) =>
     lines.map((line) => {
       const code = line.querySelector("span[style*='--indent']")!;
