@@ -1,6 +1,7 @@
 /* The column of text of a lesson and of every reference page. Below 70rem one
    42rem column; from 70rem the text lines up with the header, and a 33rem
-   margin column holds notes and the right half of wide tables. */
+   margin column holds notes and the right half of wide tables. Paper has the
+   one column, however wide the window it is printed from. */
 .column {
   display: grid;
   grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, 42rem) minmax(var(--gutter), 1fr);
@@ -431,7 +432,7 @@
   }
 }
 
-@media (min-width: 70rem) {
+@media screen and (min-width: 70rem) {
   /* Room for notes, so the text lines up with the header and the simulator. */
   .column {
     grid-template-columns:

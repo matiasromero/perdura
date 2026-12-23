@@ -48,7 +48,7 @@ details.reveal > summary + * {
 }
 
 /* As wide as a figure of the page, with the words still in the column of text. */
-@media (min-width: 70rem) {
+@media screen and (min-width: 70rem) {
   main > .reveal {
     margin-right: -5.5rem;
   }

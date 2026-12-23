@@ -6,6 +6,8 @@
   max-width: calc(var(--content) + 2 * var(--gutter));
   margin-inline: auto;
   list-style: none;
+  /* Cut by the end of a page, it would be printed over the text after it. */
+  break-inside: avoid;
 }
 
 .steps.steps {

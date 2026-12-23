@@ -160,7 +160,7 @@ export function EventHistory({
   // Stryker disable next-line all: only a build that is about to fail gets here.
   if (deployedAfter && last < 0) throw new Error(`EventHistory: ${of} does not show Event ${deployedAfter}`);
   // The service does not save a deployment: this row is no Event, and has no id.
-  const deployment = deployedAfter !== undefined && (
+  const deployment = (
     <tr className={styles.deployed}>
       <td />
       <td colSpan={2}>{t.deployed}</td>

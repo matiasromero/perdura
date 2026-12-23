@@ -151,7 +151,7 @@
 }
 
 /* As wide as a figure, with the words still in the column of text. */
-@media (min-width: 70rem) {
+@media screen and (min-width: 70rem) {
   .options {
     margin-right: -5.5rem;
   }
