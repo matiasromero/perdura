@@ -308,6 +308,25 @@ test("a diploma left open follows the name written in another tab, and signing o
   await expect(sheet(page)).toHaveAccessibleName("Diploma");
 });
 
+test("going back to a diploma after signing out shows nothing of who was there", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.request.post("/api/progress", { data: { lessons: dated(slugs) } });
+  await page.goto("/es/diploma/");
+  await field(page).fill("Grace Prueba");
+  await expect(signature(page)).toBeVisible();
+  // What a browser that kept the page as it was does when it shows it again.
+  // Meanwhile, the account page signed out, and no event told this one.
+  await page.request.post("/api/auth/sign-out", { data: {}, headers: { origin: baseURL! } });
+  await page.evaluate(() => {
+    localStorage.clear();
+    dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await expect(field(page)).toHaveValue("");
+  await expect(sheet(page)).toHaveAccessibleName("Diploma");
+  await expect(sheet(page).getByRole("definition").nth(1)).toHaveText("En curso: 0 de 35 lecciones");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Entrar" })).toBeVisible();
+});
+
 test("a name written before signing in stays, and nobody finds the one of whoever was there before", async ({ page, baseURL }) => {
   await page.goto("/es/diploma/");
   await field(page).fill("Grace Prueba");

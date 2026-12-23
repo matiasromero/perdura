@@ -63,8 +63,9 @@ export const getServerSnapshot = () => null;
 
 export const subscribe = (listener: () => void) => {
   listeners.add(listener);
-  // One function, so it is added once, however many parts of the page listen.
+  // The same functions, so they are added once, however many parts of the page listen.
   window.addEventListener("storage", changedElsewhere);
+  window.addEventListener("pageshow", shownAgain);
   // Stryker disable next-line ArrowFunction: a leftover listener changes nothing on screen.
   return () => listeners.delete(listener);
 };
@@ -100,7 +101,7 @@ function forgetName() {
 // Another tab changed what this browser holds; with no key, it cleared it all.
 // This page shows it too. Signed out there, signed out here; if someone else
 // signed in, the server says who.
-function changedElsewhere({ key: changed }: StorageEvent) {
+function changedElsewhere({ key: changed }: Pick<StorageEvent, "key">) {
   // Stryker disable next-line ConditionalExpression: after any other key, it would find the same. The comment turns off three more, which the tests detect.
   if (changed !== key && changed !== null) return;
   const { account, offline } = getSnapshot();
@@ -108,6 +109,13 @@ function changedElsewhere({ key: changed }: StorageEvent) {
   const same = progress.owner === (account?.id ?? null);
   show({ progress, offline, account: same ? account : progress.owner ? undefined : null });
   if (!same) void sync();
+}
+
+// Going back, a browser can show a page as it was left, without loading it
+// again. Nothing told it what changed meanwhile: someone may have signed out.
+function shownAgain({ persisted }: PageTransitionEvent) {
+  // Stryker disable next-line ConditionalExpression: a page just loaded would find the same. The comment turns off one more, which the tests detect.
+  if (persisted) changedElsewhere({ key: null });
 }
 
 // Asks the server who is signed in, saves what the account is missing, and
