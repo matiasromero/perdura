@@ -144,7 +144,7 @@ Con un agente de IA, las tres preguntas son las mismas. Si tiene muchos pasos, l
 - **Empezá por un flujo que ya duele,** como el de la columna `status`.
 - **No migres lo que funciona.** Un cron que cierra la caja sin fallar no gana nada con el cambio.
 - **No decidas solo por volumen.** Una reparación por semana con 3 días de espera ya tiene forma de Workflow. Si vale la pena instalar Temporal para ella depende de cuánto cuesta perder una. Un millón de fotos sigue siendo una cola.
-- **Para un solo paso dentro de Temporal, usá una Standalone Activity.** Un Workflow alrededor suma viajes y, en Temporal Cloud, costo. Hace falta en dos casos: si el paso se repite a una hora fija, porque un Schedule todavía no puede iniciar la Activity sola, o si recibe mensajes mientras se ejecuta (<Lesson to="signal-query-update" />).
+- **Para un solo paso dentro de Temporal, usá una Standalone Activity.** Un Workflow alrededor suma viajes y, en Temporal Cloud, costo. El Workflow sí hace falta cuando el paso recibe mensajes mientras se ejecuta (<Lesson to="signal-query-update" />). También cuando se repite a una hora fija: un Schedule todavía no puede iniciar una Standalone Activity.
 
 </Stage>
 

@@ -144,7 +144,7 @@ With an AI agent, the three questions are the same. If it has many steps, model 
 - **Start with a flow that already hurts,** like the one with the `status` column.
 - **Do not migrate what works.** A cron job that closes the till without failing gains nothing from the change.
 - **Do not decide by volume alone.** One repair a week with a 3-day wait already has the shape of a Workflow. Whether to install Temporal for it depends on what losing one costs. A million photos is still a queue.
-- **For a single step inside Temporal, use a Standalone Activity.** A Workflow around it adds trips and, on Temporal Cloud, cost. You need one in two cases: if the step repeats at a fixed time, because a Schedule cannot start the Activity alone yet, or if it receives messages while it runs (<Lesson to="signal-query-update" />).
+- **For a single step inside Temporal, use a Standalone Activity.** A Workflow around it adds trips and, on Temporal Cloud, cost. You do need the Workflow when the step receives messages while it runs (<Lesson to="signal-query-update" />). You also need it when the step repeats at a fixed time: a Schedule cannot start a Standalone Activity yet.
 
 </Stage>
 
