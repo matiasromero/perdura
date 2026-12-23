@@ -59,7 +59,7 @@ export const chargeVersions = {
 const closedFor = (file: string) =>
   declarationIn(file, "repairWorkflow")
     .join("\n")
-    .replace(/\{\n {4}.*\n {2}\}/g, "{…}")
+    .replace(/\{\n.*\n {2}\}/g, "{…}")
     .split("\n")
     .map((line, index) => (
       <CodeLine key={index} text={line} colour room={22}>

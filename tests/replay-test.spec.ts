@@ -419,9 +419,13 @@ test("says what the marks, the columns and the closed blocks are, and names the 
     "{…} sin cambios",
   ]);
   await expect(simulator(page).locator("pre")).toHaveAttribute("aria-label", "workflows.ts");
-  // The number of an Event goes under that of its repair, after its mark.
   await page.goto(at("charge-first", 6));
   await expect(shows(page, 6)).toBeVisible();
+  // Among the steps, the one where the code is another.
+  await expect(page.getByRole("radio", { name: /, cambio$/ })).toHaveAccessibleName(
+    "Paso 1, cambio",
+  );
+  // The number of an Event goes under that of its repair, after its mark.
   const places = await lines(page)
     .locator("svg[aria-label^='repair-1']")
     .evaluateAll((marks) => {
@@ -445,16 +449,21 @@ test("shows the 29 Events of the longer history on request, each with its name a
   await page.goto(at("higher-price", 0));
   expect(await ids()).toEqual(["1", "5", "7", "11", "12", "16", "17", "19", "23", "25", "29"]);
   await expect(page.getByText("Se muestran 11 de 29 Events. Mostrar todos")).toBeVisible();
-  // The two states that no other simulator has: one arrived, and is drawn as what
-  // was done, and the other is like none.
+  // The two states that no other simulator has: what arrived is drawn as what was
+  // done, and what was canceled has a drawing of its own. The circle is always there.
   const drawing = (type: string) =>
-    events(page).filter({ hasText: type }).first().locator("td:last-child svg").innerHTML();
-  const completed = await drawing("WorkflowExecutionCompleted");
-  expect(await drawing("WorkflowExecutionSignaled")).toBe(completed);
-  const canceled = await drawing("TimerCanceled");
-  for (const type of ["TimerStarted", "ActivityTaskScheduled"])
-    expect(canceled).not.toBe(await drawing(type));
-  expect(canceled).not.toBe(completed);
+    events(page)
+      .filter({ hasText: type })
+      .first()
+      .locator("td:last-child svg path")
+      .evaluateAll((paths) => paths.map((path) => path.getAttribute("d")));
+  expect(await drawing("ActivityTaskScheduled")).toEqual([]);
+  const [started, completed, canceled] = await Promise.all(
+    ["TimerStarted", "WorkflowExecutionCompleted", "TimerCanceled"].map(drawing),
+  );
+  for (const own of [started, completed, canceled]) expect(own).toHaveLength(1);
+  expect(new Set([started, completed, canceled].flat()).size).toBe(3);
+  expect(await drawing("WorkflowExecutionSignaled")).toEqual(completed);
 
   await button(page, s.showAll).click();
   for (const [lang, t] of [
@@ -479,11 +488,13 @@ test("where a step compares, only the rows it speaks of are left, and the others
 }) => {
   const ids = events(page).filter({ visible: true }).locator("td:first-child");
   const together = page.getByRole("button", { name: /^Otros? / });
-  for (const viewport of [
-    { width: 1280, height: 720 },
-    { width: 375, height: 812 },
-  ]) {
-    await page.setViewportSize(viewport);
+  // A phone has room for the name of the file alone.
+  const name = page.locator("caption div > span").filter({ visible: true }).first();
+  for (const [width, height, called] of [
+    [1280, 720, "Historial guardado en repair-18.json"],
+    [375, 812, "repair-18.json"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     // All of it can be read before the first replay, and after the last one.
     for (const step of [0, 1, 8]) {
       await page.goto(at("higher-price", step));
@@ -499,6 +510,7 @@ test("where a step compares, only the rows it speaks of are left, and the others
       await page.goto(at("higher-price", step));
       await expect(together).toHaveText(others);
       await expect(ids).toHaveText([...seen]);
+      await expect(name).toHaveText(called);
     }
     await together.click();
     await expect(ids).toHaveCount(11);
@@ -633,6 +645,7 @@ test("sets names, commands and files in the code font, and keeps each number wit
   await page.goto(at("higher-price", 0));
   // The page is first the one of the first change.
   await expect.poll(did).toBe(`Falta probar el cambio${nbsp}C.`);
+  expect(await story(page).textContent()).toContain(`chargeCard es el Event${nbsp}23, con`);
   for (const [step, names] of [
     [0, ["chargeCard", "chargeCard"]],
     [1, ["npm test", "chargeCard", "price + 15"]],
@@ -653,6 +666,10 @@ test("sets names, commands and files in the code font, and keeps each number wit
   const rows = (all: Element[]) =>
     all.map((one) => new Set([...one.getClientRects()].map(({ top }) => top)).size);
   expect(await commands.evaluateAll(rows)).toEqual([1, 1, 1]);
+  // In English, the variable is also named alone.
+  await page.goto(at("higher-price", 0).replace("es", "en"));
+  await expect.poll(did).toBe(`Change${nbsp}C is still to be tested.`);
+  await expect(story(page).locator("code")).toHaveText(["chargeCard", "price", "chargeCard"]);
 });
 
 test.describe(() => {

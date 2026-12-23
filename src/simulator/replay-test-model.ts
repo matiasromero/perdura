@@ -14,19 +14,19 @@ type Repair = keyof typeof saved;
 // In the order the simulator suggests trying them. All of them go through both:
 // before that, a step shows the one that has every Event.
 export const histories = {
-  "order-first": saved["repair-18"],
-  "charge-first": saved["repair-18"],
-  "higher-price": saved["repair-18"],
+  "order-first": eighteen,
+  "charge-first": eighteen,
+  "higher-price": eighteen,
 };
 
 // What can be changed in repairWorkflow before it is deployed.
 export type Change = keyof typeof histories;
 
-// What the code asks for with each change, in order: the line that does it, and
-// the Activity. The wait has none.
+// What the code asks for with each change, in order and as far as a replay gets:
+// the line that does it, and the Activity. The wait has none.
 const asks: Record<Change, [line: number, activity?: string][]> = {
-  "order-first": [[3, "createQuote"], [4, "orderPart"], [5], [6, "chargeCard"]],
-  "charge-first": [[3, "createQuote"], [4], [5, "chargeCard"], [6, "orderPart"]],
+  "order-first": [[3, "createQuote"], [4, "orderPart"]],
+  "charge-first": [[3, "createQuote"], [4], [5, "chargeCard"]],
   "higher-price": [[3, "createQuote"], [4], [5, "orderPart"], [6, "chargeCard"]],
 };
 
@@ -86,7 +86,8 @@ export function simulate(change: Change): ReplayFrame[] {
         line,
         activity,
         compared: { id, same },
-        reading: more ? history.find((event) => event.id > id && got.test(event.type))!.id : null,
+        // An id is a place, from 1: these are the Events after it.
+        reading: more ? history.slice(id).find(({ type }) => got.test(type))!.id : null,
         quote: "known",
         marks,
         resolves: !more && repair === "repair-18",
