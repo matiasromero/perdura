@@ -414,12 +414,12 @@ const durable = {
     stages: ["", "Práctica: ", "Explicación: ", "Repaso: "],
     sections: [
       ["El mismo taller, en una función", "Las piezas"],
-      ["Mata el Worker"],
-      ["Por qué el trabajo sigue", "En producción"],
+      ["Matá el Worker"],
+      ["Por qué el trabajo sigue", "Ahora probá: cambiá cuándo muere el Worker", "En producción"],
       [
-        "Comprueba lo que entendiste",
-        "Ejecútalo en tu máquina",
-        "Para llevar",
+        "Comprobá lo que entendiste",
+        "Detené el Worker en tu máquina",
+        "Lo que te llevás",
         "En la referencia",
         "Fuentes oficiales",
       ],
@@ -436,10 +436,10 @@ const durable = {
     sections: [
       ["The same workshop, in one function", "The pieces"],
       ["Kill the Worker"],
-      ["Why the work goes on", "In production"],
+      ["Why the work goes on", "Now try it: change when the Worker dies", "In production"],
       [
         "Check what you understood",
-        "Run it on your machine",
+        "Stop the Worker on your machine",
         "Takeaways",
         "In the reference",
         "Official sources",
@@ -1332,8 +1332,8 @@ test("a unit of time written as a word stays with its number, and what a number 
 
   // In a list.
   await page.goto("/es/learn/durable-execution/recap/");
-  expect(await main.locator("li", { hasText: "Detén el Worker" }).textContent()).toContain(
-    `espera 30${nbsp}segundos y vuelve`,
+  expect(await main.locator("li", { hasText: "Detené el Worker" }).textContent()).toContain(
+    `esperá 30${nbsp}segundos y volvé`,
   );
   await page.goto("/en/learn/durable-execution/recap/");
   expect(await main.locator("li", { hasText: "Stop the Worker" }).textContent()).toContain(
