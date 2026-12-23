@@ -47,6 +47,59 @@ test("a lesson completed without an account is saved in this browser, by its id"
   expect(asked).toEqual([]);
 });
 
+const button = (page: Page) => page.getByRole("button", { name: "Marcar la lección como completada" });
+
+test("two tabs complete a lesson each: neither is lost, and a path already open shows both", async ({ page, context }) => {
+  const other = await context.newPage();
+  // Each tab read the progress before the other one changed it.
+  await Promise.all([page.goto(`/es/learn/${first}/recap/`), other.goto(`/es/learn/${second}/recap/`)]);
+  await expect(button(page)).toBeVisible();
+  await button(other).click();
+  await button(page).click();
+  await expect(button(page)).toHaveCount(0);
+  expect(Object.keys((await stored(page)).done)).toEqual([second, first]);
+
+  await page.goto("/es/path/");
+  await expect(page.getByText("2 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
+  await complete(other, third);
+  // Without loading it again.
+  await expect(page.getByText("3 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
+  // All of it cleared there, as the browser's settings do.
+  await other.evaluate(() => localStorage.clear());
+  await expect(page.getByText("0 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
+});
+
+test("a change starts from what the browser holds, even if this page did not hear of it", async ({ page }) => {
+  await page.goto(`/es/learn/${first}/recap/`);
+  await expect(button(page)).toBeVisible();
+  // No event reaches the page that writes: as if it had been away.
+  const elsewhere = (slug: string) =>
+    page.evaluate((slug) => {
+      const progress = JSON.parse(localStorage.getItem("perdura.progress") ?? '{"owner":null,"done":{},"pending":[]}');
+      progress.done[slug] = "2026-01-02T03:04:05.000Z";
+      localStorage.setItem("perdura.progress", JSON.stringify(progress));
+    }, slug);
+  await elsewhere(second);
+  await button(page).click();
+  await elsewhere(third);
+  await page.getByRole("button", { name: "No, gracias" }).click();
+  const { done, dismissed } = await stored(page);
+  expect([Object.keys(done), dismissed]).toEqual([[second, first, third], true]);
+});
+
+test("a browser that holds something else, or keeps nothing, still shows the progress of the visit", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("perdura.progress", '{"owner":null,"done":null,"pending":"none"}');
+    // As when the storage is full.
+    Storage.prototype.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+  });
+  await page.goto(`/es/learn/${first}/recap/`);
+  await button(page).click();
+  await expect(page.getByText("Completaste esta lección. Guardado en este navegador.")).toBeVisible();
+});
+
 test("the path shows the state of each lesson and where progress is kept", async ({ page }) => {
   await page.goto("/es/path/");
   const rows = page.getByRole("main").getByRole("listitem");

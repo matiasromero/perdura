@@ -279,6 +279,67 @@ test("signing out clears this browser's copy of the account's progress", async (
   await expect(page.getByRole("button", { name: "Marcar la lección como completada" })).toBeVisible();
 });
 
+test("signing in or out in a tab shows in another one already open", async ({ page, context, baseURL }) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto("/es/account/"), other.goto("/es/account/")]);
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  const { email } = await signIn(other, baseURL!);
+  await other.reload();
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(accountLink(page)).toHaveAccessibleName("Cuenta");
+
+  // Signed out there, signed out here, without asking the server.
+  await page.route("**/api/progress", (route) => route.abort());
+  await other.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  await expect(page.getByText(email)).toHaveCount(0);
+  await expect(accountLink(page)).toHaveAccessibleName("Entrar");
+});
+
+test("an answer that arrives after signing out in another tab brings nothing back", async ({ page, context, baseURL }) => {
+  const { email } = await signIn(page, baseURL!);
+  const other = await context.newPage();
+  await other.goto("/es/account/");
+  await expect(other.getByText(email)).toBeVisible();
+  // The server answers before the sign-out, and the answer arrives after it.
+  let arrive!: () => void;
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  let answered!: () => void;
+  const old = new Promise<void>((resolve) => (answered = resolve));
+  await page.route(
+    "**/api/progress",
+    async (route) => {
+      const response = await route.fetch();
+      answered();
+      await held;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await page.goto("/es/account/");
+  await old;
+  await other.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(other.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  arrive();
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  expect(await stored(page)).toMatchObject({ owner: null, done: {} });
+});
+
+test("a lesson the browser cannot keep, its storage being full, still reaches the account", async ({ page, baseURL }) => {
+  const { id } = await signIn(page, baseURL!);
+  await page.goto("/es/account/");
+  await expect(page.getByText("Guardado en tu cuenta")).toBeVisible();
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+  });
+  await page.goto(`/es/learn/${first}/recap/`);
+  await page.getByRole("button", { name: "Marcar la lección como completada" }).click();
+  await expect(page.getByText("Completaste esta lección. Guardado en tu cuenta.")).toBeVisible();
+  expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId)).toEqual([first]);
+});
+
 test("a session that ended elsewhere leaves this browser what it had not saved", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/es/account/");
