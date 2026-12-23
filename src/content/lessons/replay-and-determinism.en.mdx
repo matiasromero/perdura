@@ -8,9 +8,9 @@ A repair can take weeks. Meanwhile, the shop deploys new versions of this code:
 
 In <Lesson to="durable-execution" /> you saw **replay**: when a Worker picks up a repair, it runs the function from the first line and takes the results from the history. For that, the code has to match what already happened.
 
-<h2 id="compare">How they are compared</h2>
+<h2 id="compare">How the code and the history are compared</h2>
 
-Each step of the Workflow leaves an Event when it is asked for:
+Each step the Workflow asks for leaves an Event:
 
 <Table>
   <caption>What each line leaves in the history</caption>
@@ -36,13 +36,13 @@ Each step of the Workflow leaves an Event when it is asked for:
   </tbody>
 </Table>
 
-In a replay, each step the code asks for is compared with the next step in the history. There are three cases:
+In a replay, each step the code asks for is compared with the next step in the history. One of three things can happen:
 
 1. **It is the same step.** The code takes the saved result and goes on.
 2. **It is another step.** The Worker cannot go on, and reports an error.
 3. **The history has no more steps.** From there, the work is new.
 
-That is why the code of a Workflow must be **deterministic**: with the same data, it always asks for the same steps in the same order.
+That is why the code of a Workflow has to be **deterministic**: with the same data, it always asks for the same steps in the same order.
 
 </Stage>
 
@@ -50,7 +50,7 @@ That is why the code of a Workflow must be **deterministic**: with the same data
 
 <h2 id="simulator">Change the code during the wait</h2>
 
-Repair 17 is in the middle of its 3-day wait. Deploy a change, predict whether it will be able to go on, and compare with the other two. The numbers next to the code say which Event each line was compared with.
+Repair 17 is in the middle of its 3-day wait, and the shop wants to change the code. Choose a change and predict what will happen to the repair. Then try the other two. With which ones can it go on?
 
 <ChangeSimulator />
 
@@ -68,55 +68,64 @@ Replay compares which step the code asks for, and in which place. It does not co
     <tr>
       <th scope="col">Change</th>
       <th scope="col">Does it break it?</th>
+      <th scope="col">Why</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Swap two steps</th>
+      <th scope="row">Remind before waiting</th>
       <td>Yes</td>
+      <td>The code asks for `remindCustomer` where the history has the wait, Event 11</td>
     </tr>
     <tr>
       <th scope="row">Remove the wait</th>
       <td>Yes</td>
+      <td>For the same reason: the code asks for `remindCustomer` in that place</td>
     </tr>
     <tr>
       <th scope="row">Add a step before the wait</th>
       <td>Yes</td>
+      <td>The code asks for the new step where the history has the wait</td>
     </tr>
     <tr>
       <th scope="row">Call another Activity instead of `createQuote`</th>
       <td>Yes</td>
+      <td>The history has `createQuote` in that place, Event 5</td>
     </tr>
     <tr>
-      <th scope="row">Change how long the wait lasts</th>
+      <th scope="row">Wait 5 days instead of 3</th>
       <td>No</td>
+      <td>It is still a wait. The one already running lasts 3 days all the same</td>
     </tr>
     <tr>
       <th scope="row">Change the data an Activity receives, or its timeout</th>
       <td>No</td>
+      <td>It is still the same Activity, in the same place</td>
     </tr>
     <tr>
       <th scope="row">Add a step after the wait</th>
       <td>No</td>
+      <td>The history has not reached that place yet</td>
     </tr>
     <tr>
       <th scope="row">Rename a variable</th>
       <td>No</td>
+      <td>The steps are the same</td>
     </tr>
   </tbody>
 </Table>
 
-What was already asked for does not change. That is why a longer wait breaks nothing, and does not extend the one that was running either.
+As far as the history goes, the code has to ask for the same steps, in the same order. What comes after that can change.
 
-<h2 id="reach">The same change can break one and not another</h2>
+<h2 id="reach">The same change can break one repair and not another</h2>
 
-Adding a step after the wait is safe for repair 17, because its history has not reached that place yet. Another repair that already reminded the customer has `remindCustomer` in that place, and it breaks.
+Adding a step between the wait and the reminder is safe for repair 17, because its history has not reached that place yet. Another repair, which already reminded the customer, has `remindCustomer` in that place, and it breaks.
 
-Before you deploy, this is the question: **has any open execution already reached the place I am changing?**
+Before you deploy, ask yourself this: **has any open execution already reached the place I am changing?**
 
 <h2 id="error">What happens when it does not match</h2>
 
-The Worker reports an error that names the Event where they parted ways:
+The Worker reports an error that names the Event where the code and the history parted ways:
 
 ```text
 [TMPRL1100] Nondeterminism error:
@@ -125,16 +134,16 @@ HistoryEvent(id: 11, TimerStarted)
 ```
 
 - **The repair does not fail: it gets stuck.** It is still open, and the service repeats the attempt again and again.
-- **Nothing is lost.** With the previous code back, it goes on from where it was.
+- **Nothing is lost.** When you go back to the previous code, it goes on from where it was.
 - **The error comes late.** It does not appear when you deploy, but when a Worker picks up each repair. In the simulator, three days went by.
 
 <Note>In TypeScript, `Date.now()` and `Math.random()` do not break replay: inside a Workflow, the SDK replaces them with versions that repeat the same values in every replay. Do not count on that in other languages.</Note>
 
 <h2 id="production">In production</h2>
 
-- **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. <Lesson to="replay-in-ci">Lesson 4.2</Lesson> is about doing it in CI.
-- **If the change breaks, separate the executions.** The documentation recommends **Worker Versioning** as the default: it can keep each execution on the Worker version where it started (<Lesson to="worker-versioning" />). If you cannot yet run two versions of the Worker at once, or an open execution has to move to the new code, use **patching**: open executions that already went past that point keep the old steps, and the rest use the new ones (<Lesson to="patching" />).
-- **Pass a single object as the argument.** Replay does not compare data, but your new code gets the arguments already in the history of each open execution, in their old shape. With an object, you add an optional field without breaking them: the documentation recommends it for Workflows and Activities. Most examples in this course pass separate values, to stay short.
+- **Test each change with real histories.** `Worker.runReplayHistory` runs the new code against a saved history and tells you if it does not match. <Lesson to="replay-in-ci">Lesson 4.2</Lesson> is about doing it in CI (what runs by itself on every push).
+- **If the change breaks, separate the executions.** The documentation recommends **Worker Versioning** as the default: it can keep each execution on the Worker version where it started (<Lesson to="worker-versioning" />). Use **patching** if you cannot yet run two versions of the Worker at once, or if an open execution has to move to the new code. With patching, open executions that already went past that place keep the old steps, and the rest use the new ones (<Lesson to="patching" />).
+- **Pass a single object as the argument.** Replay does not compare data, but your new code gets the arguments already in the history of each open execution, in their old shape. With an object, you add an optional field without breaking them: the documentation recommends it for Workflows and Activities. Most examples in these lessons pass separate values, to stay short.
 - **Set an alert.** A stuck execution shows as open, like a healthy one. The metric `temporal_workflow_task_execution_failed`, with `failure_reason=NonDeterminismError`, tells them apart.
 
 </Stage>
@@ -145,26 +154,37 @@ HistoryEvent(id: 11, TimerStarted)
 
 <Question
   ask="You deploy a change on Monday and all looks well. On Thursday, several repairs get stuck. Why on Thursday and not on Monday?"
-  options={["Because a Worker picked them up on Thursday.", "Because the new code takes time to reach the service.", "Because the service checks for changes every three days."]}
+  options={["Because a Worker picked them up on Thursday.", "Because the new code takes time to reach the service.", "Because the service retried in silence until Thursday."]}
   right={1}
->
-  The code is compared with the history only when a Worker picks up the execution. Until then, nobody notices the difference. The service never receives your code.
-</Question>
+  why={[
+    "The code is compared with the history only when a Worker picks up the execution. Until Thursday they were waiting, and nobody could notice the difference.",
+    "The service never receives your code: it keeps the history and hands out tasks. The new code started to run on Monday, with the Worker you deployed.",
+    "The service retries after an error, and the first one was on Thursday. Until that day the repairs were waiting, and nobody had compared anything.",
+  ]}
+/>
 
 <Question
-  ask="You remove `sleep('3 days')` and deploy. What happens to the repairs that were waiting?"
+  ask="The code asks for `createQuote`, then `sleep('3 days')` and at the end `remindCustomer`. You delete the `sleep` line and deploy. What happens to the repairs that were waiting?"
   options={["They remind the customer at once.", "They wait the 3 days and go on well.", "They get stuck when a Worker picks them up."]}
   right={3}
->
-  The code asks for `remindCustomer` where the history has `TimerStarted`. Removing a step breaks as much as moving it.
-</Question>
+  why={[
+    "Nothing happens at once: no Worker picks them up until the wait ends. And then the code asks for `remindCustomer` where the history has `TimerStarted`.",
+    "They do wait the 3 days, because that wait was already asked for. The trouble comes next: the code asks for `remindCustomer` where the history has `TimerStarted`.",
+    "The code asks for `remindCustomer` where the history has `TimerStarted`. Removing a step breaks as much as moving it.",
+  ]}
+/>
 
 <Question
-  ask="You change the data `createQuote` receives. An open repair already has its quote. What happens to it?"
-  options={["A new quote is asked for.", "It goes on, with the quote it already had.", "It gets stuck, because the data does not match."]}
+  ask="You change the data `createQuote` receives and deploy. An open repair already has its quote. What happens to it when a Worker picks it up?"
+  options={["It asks for a new quote.", "It goes on, with the quote it already had.", "It gets stuck, because the data does not match."]}
   right={2}
+  why={[
+    "It would ask if the history had none. It already has one, so the code gets that saved result.",
+    "It is the same step in the same place, so it matches. The code gets the saved result.",
+    "Replay does not compare the data. It compares which step it is and in which place, and it is still `createQuote` in the same place.",
+  ]}
 >
-  It is the same step in the same place, so it matches. The code gets the saved result, and the new data applies to the next repairs.
+  The new data applies to the next repairs.
 </Question>
 
 <h2 id="run">Break a repair on your machine</h2>
@@ -183,8 +203,8 @@ Undo the change and try another one, such as `'5 days'`. If it is safe, you will
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. The code must ask for the same steps, in the same order, as the ones already in the history.
+1. The code has to ask for the same steps, in the same order, as the ones already in the history.
 2. Changing which step the code asks for at one place is dangerous if any open execution has already reached it.
-3. The error appears when a Worker picks up the execution, not when you deploy. Test it first with a history.
+3. The error appears when a Worker picks up the execution, not when you deploy. Test the change first, with a history.
 
 </Stage>

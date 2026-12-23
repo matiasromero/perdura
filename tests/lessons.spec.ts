@@ -1102,13 +1102,23 @@ test("lesson 2.1 shows the open repair's code and the error that names its Event
     ]);
     await page.goto(`/${lang}/learn/replay-and-determinism/explanation/`);
     const breaks = lang === "es" ? "Sí" : "Yes";
-    await expect(page.locator("tbody td")).toHaveText([
+    await expect(page.locator("tbody td:nth-child(2)")).toHaveText([
       ...Array(4).fill(breaks),
       ...Array(4).fill("No"),
     ]);
-    const failed = readFileSync("src/simulator/histories/reorder.json", "utf8");
+    const failed = JSON.parse(readFileSync("src/simulator/histories/reorder.json", "utf8"));
+    // Each change with its reason, which names the Event of the step it puts another in place of.
+    const names = (type: string) =>
+      new RegExp(`Event ${failed.find((event: { type: string }) => event.type === type).id}$`);
+    await expect(page.locator("tbody td:nth-child(3)")).toHaveText([
+      names("TimerStarted"),
+      /\S/,
+      /\S/,
+      names("ActivityTaskScheduled"),
+      ...Array(4).fill(/\S/),
+    ]);
     const message = await page.locator("main pre").textContent();
-    expect(JSON.parse(failed)[14].failure).toBe(message!.trim().replaceAll("\n", " "));
+    expect(failed[14].failure).toBe(message!.trim().replaceAll("\n", " "));
   }
 });
 
@@ -3066,7 +3076,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
       "/es/learn/replay-and-determinism/recap/",
       [
         "Porque un Worker las retomó el jueves.",
-        "Se atascan cuando un Worker las retoma.",
+        "Quedan trabadas cuando un Worker las retoma.",
         "Sigue, con el presupuesto que ya tenía.",
       ],
     ],
