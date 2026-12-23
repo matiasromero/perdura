@@ -257,7 +257,11 @@ export const signOut = () =>
 
 // Here, not even what the account never got stays.
 export const deleteAccount = () =>
-  leave(fetch("/api/account", { method: "DELETE" }), () => update(empty, { account: null }));
+  leave(
+    fetch("/api/account", { method: "DELETE" }),
+    // Stryker disable next-line ObjectLiteral: the page says that it is deleted, and any other asks again.
+    () => update(empty, { account: null }),
+  );
 
 // The lessons of the path that are completed, in its order. Every page counts
 // them here: a lesson the site no longer has does not count, nor one whose

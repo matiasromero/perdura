@@ -21,7 +21,10 @@ const who = (page: Page, email: string) => page.getByText(email, { exact: true }
 const saysDone = async (page: Page, done: number, kept = "Guardado en tu cuenta") => {
   const progress = page.getByRole("region", { name: "Tu progreso" });
   await expect(progress.getByText(`${done} de 35 lecciones completadas`, { exact: true })).toBeVisible();
-  await expect(progress.getByText(kept, { exact: true })).toBeVisible();
+  const place = progress.getByText(kept, { exact: true });
+  await expect(place).toBeVisible();
+  // With the tick of what is saved.
+  await expect(place.locator("svg path")).toHaveCount(1);
 };
 
 const complete = (page: Page) => page.getByRole("button", { name: "Marcar la lección como completada" }).click();
@@ -606,6 +609,24 @@ test("a lesson the browser cannot keep, its storage being full, still reaches th
   await page.unroute("**/api/progress");
   await page.getByRole("link", { name: "Ver el camino completo" }).click();
   await expect(page.getByText("1 de 35 lecciones completadas · Guardado en tu cuenta", { exact: true })).toBeVisible();
+  expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId)).toEqual([first]);
+});
+
+test("a lesson reaches the account from a browser that never keeps anything", async ({ page, baseURL }) => {
+  const { id } = await signIn(page, baseURL!);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("SecurityError");
+    };
+  });
+  await page.goto("/es/account/");
+  await saysDone(page, 0);
+  // Only this page knows whose account it is: the next ones open by their links.
+  await page.getByRole("banner").getByRole("link", { name: "Camino" }).click();
+  await page.getByRole("link", { name: pathEs.lessons[first].title, exact: true }).click();
+  await page.getByRole("link", { name: "Repaso", exact: true }).click();
+  await complete(page);
+  await expect(page.getByText("Completaste esta lección. Guardado en tu cuenta.")).toBeVisible();
   expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId)).toEqual([first]);
 });
 
