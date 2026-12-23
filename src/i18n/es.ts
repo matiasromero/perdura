@@ -100,7 +100,7 @@ export const es = {
   // From each stage to the next one, and back.
   goTo: ["Pasar a la práctica", "Leer la explicación", "Ir al repaso"],
   backTo: ["Volver a la idea", "Volver a la práctica", "Volver a la explicación"],
-  question: { right: "Así es.", wrong: "No es así." },
+  question: { right: "Así es.", wrong: "No es así.", correct: "La correcta es: {option}" },
 
   // What each kind of span means, for the legend and for screen readers.
   timeline: {

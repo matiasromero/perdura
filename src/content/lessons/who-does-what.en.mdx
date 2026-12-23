@@ -58,24 +58,39 @@ Find what they have in common, and predict what happens in these three situation
   ask="1. You run `client.ts`, but no Worker is on."
   options={["It fails: nobody can do the work.", "It waits until a Worker shows up.", "It ends well, and the repair has been requested."]}
   right={3}
+  why={[
+    "`start` only talks to the service, and the service is there. Neither the Client nor the service checks whether there is a Worker.",
+    "That would happen with `execute`, which waits for the result. This code uses `start`: it asks for the execution and returns.",
+    "The Client only needs the service, and the service is there.",
+  ]}
 >
-  The Client only needs the service, and the service is there. The history already has two Events: the repair started, and the service left a task in the queue. The task waits there.
+  The history already has two Events: the repair started, and the service left a task in the queue. The task waits there.
 </Question>
 
 <Question
   ask="2. You start the Worker, but in `worker.ts` you typed `'repairss'`, with one letter too many."
   options={["The Worker does not start: that queue does not exist.", "The repair keeps waiting: no error shows up.", "The service gives it the task anyway: it is the only Worker."]}
   right={2}
+  why={[
+    "The Worker starts without a problem. To it, `'repairss'` is one more queue, and it is empty.",
+    "The Worker asks in an empty queue while the task waits in another.",
+    "The service does not look for a free Worker. Each Worker only gets the tasks of the queue it asks in.",
+  ]}
 >
-  A Task Queue is created as soon as someone names it. The Worker asks in an empty queue while the task waits in another. Each program works, but they never meet.
+  A Task Queue is created as soon as someone names it. Each program works, but they never meet.
 </Question>
 
 <Question
   ask="3. You fix the name and restart the Worker. `client.ts` ended a while ago. Who runs `createQuote`?"
   options={["The Worker, as soon as it asks.", "The Temporal Service, which had the request.", "Nobody: the repair has to be requested again."]}
   right={1}
+  why={[
+    "The Worker asks in the right queue, receives the task and runs your code.",
+    "The service keeps the request and hands out the task, but it does not have your code.",
+    "That would be needed if the request lived in `client.ts`. It lives in the service, and the Worker gets the task as soon as it asks.",
+  ]}
 >
-  The Worker asks in the right queue, receives the task and runs your code. The request was saved, so the Client is no longer needed.
+  The request was saved, so the Client is no longer needed.
 </Question>
 
 </Stage>

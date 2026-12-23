@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
+import { fillNodes } from "@/i18n/fill";
 import { breakable } from "./code";
 import styles from "./question.module.css";
 import { shapes } from "./timeline";
@@ -21,6 +22,7 @@ export function Question({
   ask,
   options,
   right,
+  why,
   children,
 }: {
   t: Dictionary["question"];
@@ -28,8 +30,14 @@ export function Question({
   options: string[];
   // Position of the right option, from 1.
   right: number;
-  children: ReactNode;
+  // What each option gets right or wrong, in the order of the options. Only
+  // that of the chosen one shows.
+  why?: string[];
+  // What holds whatever was chosen. With a `why` it may be left out.
+  children?: ReactNode;
 }) {
+  // Stryker disable next-line all: only a build that is about to fail gets here.
+  if (why && why.length !== options.length) throw new Error(`Question: ${why.length} texts in why for ${options.length} options, in "${ask}"`);
   const name = useId();
   return (
     <fieldset className={styles.question}>
@@ -40,7 +48,8 @@ export function Question({
           <span>{withCode(option)}</span>
         </label>
       ))}
-      <div aria-live="polite">
+      {/* Read as a whole: a second try can change the reason and not the verdict. */}
+      <div aria-live="polite" aria-atomic="true">
         <div className={styles.answer}>
           {/* The marks of the timeline for finished and failed. The words
               already say it to a screen reader. Search leaves the verdicts
@@ -57,6 +66,19 @@ export function Question({
             </svg>
             {t.wrong}
           </strong>
+          {why && (
+            <div className={styles.why}>
+              {/* Search reads the reason of the right option only. */}
+              {why.map((reason, index) => (
+                <p key={index} data-pagefind-ignore={index + 1 === right ? undefined : ""}>
+                  {withCode(reason)}
+                </p>
+              ))}
+            </div>
+          )}
+          <div className={styles.correct} data-pagefind-ignore="">
+            {fillNodes(t.correct, { option: <b>{withCode(options[right - 1])}</b> })}
+          </div>
           {children}
         </div>
       </div>

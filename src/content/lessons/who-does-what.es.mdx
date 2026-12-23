@@ -58,24 +58,39 @@ Busca en qué se parecen y predice qué ocurre en estas tres situaciones, una de
   ask="1. Ejecutas `client.ts`, pero no hay ningún Worker encendido."
   options={["Falla: no hay quién haga el trabajo.", "Se queda esperando a que aparezca un Worker.", "Termina bien y la reparación queda pedida."]}
   right={3}
+  why={[
+    "`start` solo habla con el servicio, y el servicio está. Ni el Client ni el servicio revisan si hay un Worker.",
+    "Eso pasaría con `execute`, que espera el resultado. Acá el código usa `start`: pide la ejecución y vuelve.",
+    "El Client solo necesita al servicio, y el servicio está.",
+  ]}
 >
-  El Client solo necesita al servicio, y el servicio está. El historial ya tiene dos Events: empezó la reparación y el servicio dejó una tarea en la cola. La tarea espera ahí.
+  El historial ya tiene dos Events: empezó la reparación y el servicio dejó una tarea en la cola. La tarea espera ahí.
 </Question>
 
 <Question
   ask="2. Inicias el Worker, pero en `worker.ts` escribiste `'repairss'`, con una letra de más."
   options={["El Worker no arranca: esa cola no existe.", "La reparación sigue esperando: no aparece ningún error.", "El servicio le da la tarea de todos modos: es el único Worker."]}
   right={2}
+  why={[
+    "El Worker arranca sin problema. Para él, `'repairss'` es una cola más, y está vacía.",
+    "El Worker pregunta en una cola vacía y la tarea espera en otra.",
+    "El servicio no busca un Worker libre. Cada Worker recibe solo las tareas de la cola por la que pregunta.",
+  ]}
 >
-  Una Task Queue se crea sola cuando alguien la nombra. El Worker pregunta en una cola vacía y la tarea espera en otra. Cada programa funciona, pero no se encuentran.
+  Una Task Queue se crea sola cuando alguien la nombra. Cada programa funciona, pero no se encuentran.
 </Question>
 
 <Question
   ask="3. Corriges el nombre y reinicias el Worker. `client.ts` terminó hace rato. ¿Quién ejecuta `createQuote`?"
   options={["El Worker, en cuanto pregunta.", "El Temporal Service, que tenía la solicitud.", "Nadie: hay que pedir la reparación otra vez."]}
   right={1}
+  why={[
+    "El Worker pregunta en la cola correcta, recibe la tarea y ejecuta tu código.",
+    "El servicio guarda la solicitud y reparte la tarea, pero no tiene tu código.",
+    "Eso haría falta si la solicitud viviera en `client.ts`. Vive en el servicio, y el Worker recibe la tarea en cuanto pregunta.",
+  ]}
 >
-  El Worker pregunta en la cola correcta, recibe la tarea y ejecuta tu código. La solicitud estaba guardada, así que el Client ya no hace falta.
+  La solicitud estaba guardada, así que el Client ya no hace falta.
 </Question>
 
 </Stage>

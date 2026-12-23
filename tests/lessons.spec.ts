@@ -1015,8 +1015,8 @@ test("a lesson names another one by its number, as a link to it", async ({ page 
   await expect(page.getByText("Lesson 2.4", { exact: true })).toBeVisible();
 });
 
-// Every page with questions, and how many options each one has, read from the
-// lessons themselves.
+// Every page with questions, and the options of each one, with their reasons and
+// which is right, read from the lessons themselves.
 const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
   const [slug, lang] = file.split(".");
   return readFileSync(`src/content/lessons/${file}`, "utf8")
@@ -1027,13 +1027,22 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
       return {
         slug,
         path: `/${lang}/learn/${slug}/${stage === "idea" ? "" : `${stage}/`}`,
-        options: [...part.matchAll(/<Question\s[\s\S]*?options=\{\[([\s\S]*?)\]\}\n/g)].map(
-          ([, list]) => list.match(/"(?:[^"\\]|\\.)*"/g)!.length,
-        ),
+        questions: [...part.matchAll(/<Question\s([\s\S]*?)\n\/?>/g)].map(([, props]) => {
+          // As the page shows them: without the marks of code.
+          const texts = (name: string) =>
+            (props.match(new RegExp(`${name}=\\{\\[([\\s\\S]*?)\\]\\}(?=\\n|$)`))?.[1] ?? "")
+              .match(/"(?:[^"\\]|\\.)*"/g)
+              ?.map((text) => (JSON.parse(text) as string).replaceAll("`", "")) ?? [];
+          return {
+            options: texts("options"),
+            why: texts("why"),
+            right: Number(props.match(/right=\{(\d)\}/)![1]),
+          };
+        }),
         right: lang === "es" ? "Así es." : "That's right.",
       };
     })
-    .filter(({ options }) => options.length > 0);
+    .filter(({ questions }) => questions.length > 0);
 });
 
 test("a flag in a sentence is not cut at its hyphens, and a block of code is left as it is", async ({
@@ -1251,7 +1260,7 @@ test("a unit of time written as a word stays with its number, and what a number 
     const group = page.getByRole("group").filter({ hasText: ask.slice(-20) });
     expect(await group.locator("legend").textContent()).toBe(ask);
     expect(await group.locator("label").allTextContents()).toEqual(options);
-    expect(await group.locator("[aria-live] p").textContent()).toContain(answer);
+    expect(await group.locator("[aria-live]").textContent()).toContain(answer);
   }
 
   // A counted noun is not a unit: the line can still break before it.
@@ -2492,31 +2501,75 @@ test("an address shown as a link breaks before a slash or a hyphen, never inside
   expect(await linesOf(project)).toEqual(["examples/workflow-id"]);
 });
 
-for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))
+for (const { path, questions: asked, right } of questionPages.filter(({ slug }) => sampled(slug)))
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
     // An experiment is a group of radio buttons too, with nothing to get right.
     const questions = page.getByRole("group").filter({ has: page.locator("input[data-right]") });
-    await expect(questions).toHaveCount(options.length);
+    await expect(questions).toHaveCount(asked.length);
     for (const [index, question] of (await questions.all()).entries()) {
+      const { options, why } = asked[index];
       // An explanation may show a history or a drawing after its first paragraph.
-      const explanation = question.locator("[aria-live=polite] p").first();
-      await expect(explanation).toBeHidden();
+      const explanation = question.locator("[aria-live=polite] p:visible");
+      await expect(explanation).toHaveCount(0);
       // The verdict, and not a word the explanation sets in bold.
       const verdict = question.locator("[aria-live=polite] > div > strong:visible");
       const verdicts = [];
-      for (const option of await question.getByRole("radio").all()) {
-        await option.check();
-        await expect(explanation).toBeVisible();
+      for (const [option, radio] of (await question.getByRole("radio").all()).entries()) {
+        await radio.check();
+        // Where each option has its reason, that of this one comes first.
+        await expect(explanation.first()).toHaveText(why[option] ?? /\S/);
         await expect(verdict).toHaveCount(1);
         verdicts.push(await verdict.textContent());
       }
-      expect(verdicts).toHaveLength(options[index]);
+      expect(verdicts).toHaveLength(options.length);
       expect(verdicts.filter((verdict) => verdict === right)).toHaveLength(1);
     }
     // Each question keeps its own answer.
-    await expect(questions.getByRole("radio", { checked: true })).toHaveCount(options.length);
+    await expect(questions.getByRole("radio", { checked: true })).toHaveCount(asked.length);
   });
+
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("an answer says why that option, which one was right and what holds for all, in sight of what was tapped", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const [lang, verdict, wrong, correct] of [
+      ["es", "Así es.", "No es así.", "La correcta es: "],
+      ["en", "That's right.", "Not quite.", "The right one is: "],
+    ]) {
+      const path = `/${lang}/learn/who-does-what/practice/`;
+      const { options, why, right } = questionPages.find((page) => page.path === path)!.questions[0];
+      await page.goto(path);
+      const question = page.getByRole("group").first();
+      const answer = question.locator("[aria-live=polite]");
+      // Read as a whole: another wrong option changes the reason alone.
+      await expect(answer).toHaveAttribute("aria-atomic", "true");
+      const closing = (await answer.locator(":scope > div > p").textContent())!;
+      const said = async () => (await answer.innerText()).replaceAll(nbsp, " ").split(/\n+/);
+      expect(await said()).toEqual([""]);
+      for (const [index, option] of options.entries()) {
+        const radio = question.getByRole("radio", { name: option });
+        await radio.evaluate((input) => input.scrollIntoView({ block: "center" }));
+        await radio.check();
+        expect(await said()).toEqual(
+          index + 1 === right
+            ? [verdict, why[index], closing]
+            : [wrong, why[index], correct + options[right - 1], closing],
+        );
+        await expect(answer.locator("p:visible").first()).toBeInViewport({ ratio: 1 });
+      }
+      // Of the reasons, search reads that of the right option alone. It leaves
+      // out the line that says which was right too, and reads the closing one.
+      expect(
+        await answer
+          .locator("p, b")
+          .evaluateAll((all) => all.map((text) => !text.closest('[data-pagefind-ignore=""]'))),
+      ).toEqual([...options.map((_, index) => index + 1 === right), false, true]);
+    }
+  });
+});
 
 test("the right answers are the right ones, and names look like code", async ({ page }) => {
   for (const [path, answers] of [
