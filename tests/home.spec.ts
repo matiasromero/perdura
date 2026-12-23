@@ -201,9 +201,9 @@ test("the sections of the home page lead where they say", async ({ page }) => {
   await expect(section(/^Tu cola/).getByRole("link")).toHaveText("Cuándo no usar Temporal");
   await expect(section(/^Tu cola/).locator("figure")).toContainText("repairWorkflow");
   await expect(section(/^Tu cola/).getByRole("listitem")).toHaveText([
-    "Trabajo en una cola Crea el presupuesto.status = 'quoted'",
+    "Job en una cola Crea el presupuesto.status = 'quoted'",
     "Cron, cada hora Busca los presupuestos que ya cumplieron tres días.lee status y quotedAt",
-    "Otro trabajo en la cola Avisa al cliente.status = 'reminded'",
+    "Otro job en la cola Avisa al cliente.status = 'reminded'",
   ]);
   await expect(section(/^Un camino/).getByRole("heading", { level: 3 })).toHaveText([
     "7 niveles, en orden",
@@ -212,16 +212,16 @@ test("the sections of the home page lead where they say", async ({ page }) => {
   ]);
   const [levelList, stageList] = await section(/^Un camino/).getByRole("list").all();
   await expect(levelList.getByRole("listitem").first()).toHaveText(
-    "0Orientarse Decides si un problema necesita Temporal.4 lecciones",
+    "0Orientarse Decidís si un problema necesita Temporal.4 lecciones",
   );
   await expect(levelList.locator("li > span:last-child")).toHaveText(
     path.map(({ lessons: inLevel }) => `${inLevel.length} lecciones`),
   );
   await expect(stageList.getByRole("listitem")).toHaveText([
     "Idea El problema, antes que la herramienta.",
-    "Práctica Predices qué pasa y lo compruebas.",
+    "Práctica Predecís qué pasa y lo comprobás.",
     "Explicación Por qué pasó, y qué cuidar en producción.",
-    "Repaso Preguntas para comprobar y lo que te llevas.",
+    "Repaso Preguntas para comprobar y lo que te llevás.",
   ]);
   expect(await hrefs(section(/^Un camino/))).toEqual([
     ...levels,
@@ -233,9 +233,9 @@ test("the sections of the home page lead where they say", async ({ page }) => {
   ]);
   await expect(section(/^Un camino/)).toContainText(words.es.facts);
   await expect(section(/^Un camino/).locator("form")).toHaveAttribute("action", "/es/search/");
-  const start = page.getByRole("link", { name: "Empezar: El proceso que se cae a la mitad" });
+  const start = page.getByRole("link", { name: "Empezar: El flujo que queda a la mitad" });
   await expect(start).toHaveCount(2);
-  expect(await hrefs(section(/^Empieza/))).toEqual(["/es/learn/half-finished-process/"]);
+  expect(await hrefs(section(/^Empezá/))).toEqual(["/es/learn/half-finished-process/"]);
 
   // Each level the home page names is a place on the path.
   await page.goto("/es/path/");

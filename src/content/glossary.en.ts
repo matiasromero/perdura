@@ -18,6 +18,10 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
     definition:
       "A Worker Versioning behavior: an Auto-Upgrade execution moves to the new version (the Current Version, or the Ramping Version for its share) on its next task, and the new code replays its history. Changes at points it already passed still need patching.",
   },
+  "backfill": {
+    definition:
+      "An operation on a Schedule: it starts now everything the Schedule would have started in a time range you give, for example while it was paused or before it existed. With BufferAll it starts them one at a time; with AllowAll, all at once. With the CLI, if you set no `--overlap-policy`, it uses Skip and can leave starts out.",
+  },
   "backoff": {
     definition:
       "How the wait between retries grows. Each wait is `initialInterval` times `backoffCoefficient` raised to the number of retries, capped at `maximumInterval`. With the defaults (1 s, 2 and 100 s), the waits are 1, 2, 4, 8, 16, 32, 64 and then 100 s each.",
@@ -48,7 +52,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "continue-as-new": {
     definition:
-      "Closes the current run and opens another with the same Workflow Id, a new Run Id and a fresh Event History, which gets the state you hand it as its argument. It is a normal close, for long or endless Workflows, before the history limit.",
+      "Closes the current run and opens another with the same Workflow Id, a new Run Id and a fresh Event History, which gets the state you hand it as its argument. It is a normal close, for long Workflows or ones with an endless loop, before the history limit.",
   },
   "current-version": {
     definition:
@@ -68,7 +72,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "durable-execution": {
     definition:
-      "A process goes on where it stopped after a crash. Temporal records each step in the Event History, outside the process. If the Worker dies, another one replays that history and continues; steps whose result was saved do not run again.",
+      "A flow goes on where it stopped after a crash. Temporal records each step in the Event History, outside the process that runs your code. If the Worker dies, another one replays that history and continues; steps whose result was saved do not run again.",
   },
   "event": {
     definition:
@@ -80,7 +84,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "event-history-limit": {
     definition:
-      "The maximum size of one Event History: 51,200 Events or 50 MB. The service warns from 10,240 Events or 10 MB and, past the limit, terminates the execution. A Workflow that never ends uses Continue-As-New to move on to a new history.",
+      "The maximum size of one Event History: 51,200 Events or 50 MB. The service logs a warning from 10,240 Events or 10 MB and, past the limit, terminates the execution. A Workflow that never ends uses Continue-As-New to move on to a new history.",
   },
   "execution-status": {
     definition:
@@ -97,6 +101,14 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   "heartbeat-timeout": {
     definition:
       "The longest the Temporal Service waits between two Heartbeats of an Activity. Each Heartbeat that arrives restarts the count; if it runs out, the attempt fails and the Retry Policy decides. If missing, it is disabled, and a dead Worker is noticed only at Start-To-Close.",
+  },
+  "high-availability": {
+    definition:
+      "Temporal Cloud features that replicate a Namespace to another region or another cloud provider, so it keeps running when a whole region goes down. One replica is active and the other receives the changes; on a failover, Temporal Cloud switches to the other. It is charged separately.",
+  },
+  "history-shard": {
+    definition:
+      "One of the parts a Temporal Service divides executions into: each execution goes to a shard by its Namespace and Workflow Id, and a shard does one database operation at a time. The count (`numHistoryShards`) is fixed at the first start and cannot be changed later. The documentation recommends starting with 512.",
   },
   "idempotency": {
     definition:
@@ -150,6 +162,10 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
     definition:
       "Your code that transforms Payloads to and from the Temporal Service (`encode` and `decode`), usually to encrypt or compress them. It goes in the Client and the Worker: each process encodes only what it sends. With encryption, the service stores bytes it cannot read.",
   },
+  "payload-converter": {
+    definition:
+      "The part of the SDK that converts each value, such as an argument or a result, into a Payload and back. By default it uses JSON for almost everything; a custom one is for types JSON cannot carry, such as `BigInt`. It runs inside the Workflow sandbox, so it cannot call other services: encryption comes after it, in a Payload Codec.",
+  },
   "payload-size-limit": {
     definition:
       "The cap on application data: 2 MB by default for the Payloads of one request (all arguments of a start together, or one Activity result) and 4 MB per gRPC message, such as a Workflow Task's response. Measured after the Payload Codec.",
@@ -157,6 +173,10 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   "pinned": {
     definition:
       "A Worker Versioning behavior: a Pinned execution runs to the end on the version where it started, so a new deploy cannot break its replay. That version needs Workers until its Pinned executions finish. It moves only if you move it (`temporal workflow update-options`).",
+  },
+  "poller": {
+    definition:
+      "The part of a Worker that asks a Task Queue for tasks, with a request that stays waiting (a long poll); when it gets one, it hands it to a free slot. More pollers do not add capacity: with no free slot, the Worker does not ask for tasks. With Poller Autoscaling, the Worker adjusts how many it has: by default, between 1 and 100 per task type.",
   },
   "polling": {
     definition:
@@ -248,7 +268,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "temporal": {
     definition:
-      "A platform that records how far each process of your application got, so it goes on after a crash. It has two parts: the Temporal Service, which records and hands out work, and your Workers, which run your code.",
+      "A platform that records how far each flow of your application got, so it goes on after a crash. It has two parts: the Temporal Service, which records and hands out work, and your Workers, which run your code.",
   },
   "temporal-cli": {
     definition:
@@ -304,7 +324,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "workflow": {
     definition:
-      "The code that decides the steps of a process and their order: what comes next, whether it is worth doing, how long to wait. It runs isolated and must take the same steps on every replay; it asks an Activity for any outside work.",
+      "The code that decides the steps of a flow and their order: what comes next, whether it is worth doing, how long to wait. It runs isolated and must take the same steps on every replay; it asks an Activity for any outside work.",
   },
   "workflow-execution": {
     definition:

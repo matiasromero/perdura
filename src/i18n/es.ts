@@ -3,15 +3,15 @@ export const es = {
   languageNav: "Idioma",
   mainNav: "Principal",
   skip: "Ir al contenido",
-  title: "Perdura: aprende Temporal de cero a producción",
+  title: "Perdura: aprendé Temporal de cero a producción",
   description:
-    "Sitio independiente para aprender Temporal.io en español e inglés, con ejemplos en TypeScript que puedes romper.",
+    "Sitio independiente para aprender Temporal.io en español e inglés, con ejemplos en TypeScript que podés romper.",
   headline: ["El proceso muere.", "El trabajo sigue."],
   home: {
     // What Temporal is, for someone who has never heard of it: in Spanish,
     // "temporal" is a common word too. Then what this site is.
     lead: "Temporal (temporal.io) es una plataforma open source que guarda cada paso de tu código fuera del proceso. Si el proceso muere, otro sigue desde el último paso guardado.",
-    site: "Aquí lo aprendes de cero a producción: gratis, en español y en inglés, con ejemplos que puedes romper.",
+    site: "Acá lo aprendés practicando, de cero a producción: elegís qué romper en simuladores y ejemplos, y mirás qué pasa. Gratis, en español y en inglés.",
     // The first lesson, by its title: its number would read as a version.
     start: "Empezar: {title}",
     // The crash of lesson 0.2, only during the wait. What is not here, the
@@ -45,20 +45,20 @@ export const es = {
       lead: "La misma reparación, escrita de las dos maneras.",
       usual: "Con una cola y un cron",
       steps: [
-        { by: "Trabajo en una cola", text: "Crea el presupuesto.", note: "status = 'quoted'" },
+        { by: "Job en una cola", text: "Crea el presupuesto.", note: "status = 'quoted'" },
         {
           by: "Cron, cada hora",
           text: "Busca los presupuestos que ya cumplieron tres días.",
           note: "lee status y quotedAt",
         },
-        { by: "Otro trabajo en la cola", text: "Avisa al cliente.", note: "status = 'reminded'" },
+        { by: "Otro job en la cola", text: "Avisa al cliente.", note: "status = 'reminded'" },
       ],
       usualDies:
-        "Si el proceso muere entre crear el presupuesto y anotarlo, la cola reintenta el trabajo entero y crea un segundo presupuesto.",
+        "Si el proceso muere entre crear el presupuesto y anotarlo, la cola reintenta el job entero y crea un segundo presupuesto.",
       temporal: "Con Temporal",
       temporalDies:
         "Si el proceso muere, otro Worker sigue desde el último paso guardado. Un paso que ya está en el historial no se repite.",
-      cost: "A cambio, Temporal necesita su propio servicio, que operas tú o pagas en Temporal Cloud, y Workers que alguien despliega y vigila. No siempre conviene: {lesson}.",
+      cost: "A cambio, Temporal necesita su propio servicio, que operás vos o pagás en Temporal Cloud, y Workers que alguien despliega y vigila. No siempre conviene: {lesson}.",
     },
     course: {
       title: "Un camino, de cero a producción",
@@ -69,12 +69,12 @@ export const es = {
       // One line about each stage, in their order.
       about: {
         idea: "El problema, antes que la herramienta.",
-        practice: "Predices qué pasa y lo compruebas.",
+        practice: "Predecís qué pasa y lo comprobás.",
         explanation: "Por qué pasó, y qué cuidar en producción.",
-        recap: "Preguntas para comprobar y lo que te llevas.",
+        recap: "Preguntas para comprobar y lo que te llevás.",
       },
     },
-    begin: "Empieza por lo que ya conoces",
+    begin: "Empezá por lo que ya conocés",
   },
   path: "Camino",
   // The other sections of the header, after the path.
@@ -118,14 +118,14 @@ export const es = {
     number: "Lección {number}",
     // A no-break space: the number never starts a line by itself.
     reference: "lección\u00a0{number}",
-    outcome: "Al terminar podrás {outcome}",
+    outcome: "Al terminar vas a poder {outcome}",
     tested: "Probado con el SDK de TypeScript {sdk} y Temporal Server {server}.",
     reviewed: "Revisado el {date}.",
     sources: "Fuentes oficiales",
     // The end of every stage, and of the review line where there is one: a
     // link to a new issue on GitHub, and what it asks of the reader.
     report: "¿Viste un error?",
-    reportAccount: "El enlace abre un issue en GitHub; necesitas una cuenta.",
+    reportAccount: "El enlace abre un issue en GitHub; necesitás una cuenta.",
     following: "Continuar",
     next: "Siguiente lección: {number}, {title}",
     last: "Esta fue la última lección del camino.",
@@ -133,7 +133,7 @@ export const es = {
     // The recap's block of links to the reference.
     inReference: "En la referencia",
     newTerms: "Términos nuevos en esta lección",
-    sheet: "Para consultar mientras programas, en {sheet}",
+    sheet: "Para consultar mientras programás, en {sheet}",
     unstable: "Lo que usa y todavía no es estable",
   },
 
@@ -145,23 +145,23 @@ export const es = {
     timeouts:
       "Qué timeout poner, qué pasa al vencer y cómo se reintenta una Activity, con el SDK de TypeScript.",
     glossary:
-      "{count} términos de las lecciones, de {first} a {last}, con la lección que los enseña y, casi siempre, cómo se dicen en español.",
+      "{count} términos de las lecciones, de {first} a {last}, con la lección que los enseña y, casi siempre, otras formas de decirlos en español.",
     versions:
-      "El código de {count} de las {total} lecciones se probó con el CLI de Temporal {cli} (Server {server}) y el SDK de TypeScript {sdk}. Lo más reciente al {date}: Server {latestServer} y CLI {latestCli}, todavía sin probar aquí.",
+      "El código de {count} de las {total} lecciones se probó con el CLI de Temporal {cli} (Server {server}) y el SDK de TypeScript {sdk}. Lo más reciente al {date}: Server {latestServer} y CLI {latestCli}, todavía sin probar acá.",
     noScript:
-      "La búsqueda necesita JavaScript. Sin él, encuentras todo desde esta página y el {path}.",
-    closing: "Para aprender un tema desde el principio, sigue el {path}.",
+      "La búsqueda necesita JavaScript. Sin JavaScript, encontrás todo desde esta página y el {path}.",
+    closing: "Para aprender un tema desde el principio, seguí el {path}.",
   },
 
   glossary: {
     title: "Glosario",
     description:
       "{count} términos de Temporal, cada uno con la lección que lo enseña y su página oficial.",
-    lead: "{count} términos de las lecciones, de {first} a {last}. El nombre queda en inglés, como en el código y la documentación. Debajo, cuando hace falta, cómo se dice en español; al final, la lección que lo enseña.",
+    lead: "{count} términos de las lecciones, de {first} a {last}. El nombre queda en inglés, como en el código y la documentación. Debajo, cuando las hay, otras formas de decirlo en español, para que puedas buscarlo; al final, la lección que lo enseña.",
     letters: "Letras",
     terms: "Términos",
     // The line under each name, then the line after its definition.
-    spanish: "En español:",
+    spanish: "También se traduce como:",
     code: "En el código:",
     taught: "Se aprende en la lección",
     sheet: "En Timeouts y reintentos:",
@@ -192,18 +192,18 @@ export const es = {
   // A note in the margin, where a fact holds for one version.
   versionNote: {
     label: "Versión.",
-    other: "¿Usas otra?",
+    other: "¿Usás otra?",
     workerVersioning:
-      "Con el CLI {cli}, {command} sigue funcionando, pero ya no se recomienda e imprime un aviso. Su reemplazo está en {versions}.",
+      "Con el CLI {cli}, {command} sigue funcionando, pero ya no se recomienda e imprime un warning. Su reemplazo está en {versions}.",
   },
 
   versions: {
     title: "Versiones",
     description:
       "Con qué versiones se probaron las lecciones, cuáles hay hoy y qué todavía no es estable.",
-    lead: "¿Un ejemplo de Perdura vale para tu versión? Con qué se probaron las lecciones, qué salió después y cómo ver lo que usas tú.",
+    lead: "¿Un ejemplo de Perdura vale para tu versión? Con qué se probaron las lecciones, qué salió después y cómo ver lo que usás vos.",
     reviewed:
-      "Revisado el {date}. Esta página no tiene fecha fija de revisión: para lo más reciente, mira las {notes}.",
+      "Revisado el {date}. Esta página no tiene fecha fija de revisión: para lo más reciente, mirá las {notes}.",
     notes: "notas de versión",
     testedCode:
       "El código de {count} de las {total} lecciones se probó con el CLI de Temporal {cli} y el SDK de TypeScript {sdk}.",
@@ -214,24 +214,24 @@ export const es = {
 
   searchPage: {
     title: "Buscar",
-    description: "Busca en la referencia, el glosario y las lecciones.",
+    description: "Buscá en la referencia, el glosario y las lecciones.",
     label: "Buscar en la referencia y las lecciones",
     submit: "Buscar",
-    hint: "Busca en la referencia, el glosario y las lecciones. Prueba con {examples}.",
+    hint: "Buscá en la referencia, el glosario y las lecciones. Probá con {examples}.",
     // Three, so that every language has three.
     examples: ["heartbeat", "reintentos", "Schedule-To-Close"] as [string, string, string],
     or: "o",
     loading: "Buscando «{q}»…",
     results: "Resultados para «{q}»: {parts}.",
     part: "{n} en {group}",
-    more: "Solo los {n} primeros. Agrega una palabra para acotar.",
+    more: "Solo los {n} primeros. Agregá una palabra para acotar.",
     dropped: "Palabras que no están en el sitio y se dejaron fuera: {words}.",
     // Each word left out, between the quotes of the language.
     word: "«{word}»",
     groups: { reference: "Referencia", glossary: "Glosario", lesson: "Lecciones" },
     none: "No hay resultados para «{q}».",
     noneHelp:
-      "Prueba con menos palabras o con el nombre en inglés: el sitio usa los términos de Temporal.",
+      "Probá con menos palabras o con el nombre en inglés: el sitio usa los términos de Temporal.",
     glossaryLink: "Ver el glosario",
     docs: "Buscar en la documentación de Temporal",
     unavailable: "La búsqueda no está disponible.",
@@ -241,9 +241,9 @@ export const es = {
     // Words that say nothing in a search, left out of it: Spanish, and English,
     // which readers mix with it. Each one is written as a key, without accents.
     stopWords:
-      "a al algo ante antes cada como con cual cuales cuando cuanto cuantos de del desde diferencia diferencias donde durante e el en entre es esa ese eso esta este esto hace hacer hay la las le les lo los mas me mi muy no o para pero por porque que quien se si sin sirve sobre son su sus un una uno unos unas usa uso y ya about am an and are as at be been between but by can could did difference differences do does for from had has have how i if in into is it its my not of on or our should so than that the their them then there these they this to us versus vs was we what when where which who why will with would you your",
+      "a al algo ante antes cada como con cual cuales cuando cuanto cuantos de del desde diferencia diferencias donde durante e el en entre es esa ese eso esta este esto hace hacer haces hago hay la las le les lo los mas me mi muy no o para pero podes por porque puede puedo que queres quien quiero se si sin sirve sobre son sos soy su sus te tenes tengo tu tus un una uno unos unas usa usar usas uso vos y ya yo about am an and are as at be been between but by can could did difference differences do does for from had has have how i if in into is it its my not of on or our should so than that the their them then there these they this to us versus vs was we what when where which who why will with would you your",
     noScript:
-      "La búsqueda necesita JavaScript. Sin él, encuentras todo desde la {reference} y el {path}.",
+      "La búsqueda necesita JavaScript. Sin JavaScript, encontrás todo desde la {reference} y el {path}.",
   },
 
   history: {

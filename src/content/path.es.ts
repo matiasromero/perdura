@@ -2,28 +2,28 @@ import type { PathText } from "./lessons";
 
 export const pathEs: PathText = {
   levels: {
-    orient: { name: "Orientarse", outcome: "Decides si un problema necesita Temporal." },
-    build: { name: "Construir", outcome: "Ejecutas un Workflow y explicas qué hizo." },
-    endure: { name: "Resistir", outcome: "Soportas fallos sin duplicar efectos." },
-    wait: { name: "Esperar", outcome: "Modelas procesos de días, con personas y mensajes." },
-    change: { name: "Cambiar", outcome: "Modificas código con ejecuciones en curso." },
-    operate: { name: "Operar", outcome: "Despliegas, monitoreas y recuperas en producción." },
-    design: { name: "Diseñar", outcome: "Defines la arquitectura para varios equipos." },
+    orient: { name: "Orientarse", outcome: "Decidís si un problema necesita Temporal." },
+    build: { name: "Construir", outcome: "Ejecutás un Workflow y explicás qué hizo." },
+    endure: { name: "Resistir", outcome: "Sobrevivís a las fallas sin duplicar efectos." },
+    wait: { name: "Esperar", outcome: "Modelás flujos de días, con personas y mensajes." },
+    change: { name: "Cambiar", outcome: "Modificás código con ejecuciones en curso." },
+    operate: { name: "Operar", outcome: "Desplegás, monitoreás y recuperás en producción." },
+    design: { name: "Diseñar", outcome: "Definís la arquitectura para varios equipos." },
   },
   lessons: {
     "half-finished-process": {
-      title: "El proceso que se cae a la mitad",
+      title: "El flujo que queda a la mitad",
       summary: "Coordinar varios pasos obliga a guardar en qué punto quedó cada uno.",
-      outcome: "reconocer qué se pierde cuando un proceso de varios pasos se corta.",
+      outcome: "reconocer qué se pierde cuando un flujo de varios pasos se corta.",
     },
     "durable-execution": {
       title: "Durable Execution en una pantalla",
-      summary: "El código continúa porque su progreso quedó registrado fuera del proceso.",
+      summary: "El código continúa porque su progreso quedó guardado fuera del proceso.",
       outcome: "explicar dónde vive el estado cuando un Worker muere y qué vuelve a ejecutarse.",
     },
     "who-does-what": {
       title: "Quién hace qué",
-      summary: "El Client pide, el Temporal Service registra y reparte, el Worker ejecuta.",
+      summary: "El Client pide, el Temporal Service anota y reparte, el Worker ejecuta.",
       outcome: "ubicar dónde corre tu código y qué guarda el servicio.",
     },
     "when-not-to-use-temporal": {
@@ -47,9 +47,9 @@ export const pathEs: PathText = {
       outcome: "leer un historial y decir qué terminó y qué espera.",
     },
     "workflow-id": {
-      title: "Workflow Id: la identidad del proceso",
-      summary: "Un Id de negocio evita dos ejecuciones abiertas del mismo proceso.",
-      outcome: "elegir un Workflow Id que evite procesos duplicados.",
+      title: "Workflow Id: el nombre de cada caso",
+      summary: "Un Id de negocio evita dos ejecuciones abiertas del mismo caso.",
+      outcome: "elegir un Workflow Id que evite duplicados.",
     },
     "replay-and-determinism": {
       title: "Replay y determinismo",
@@ -59,7 +59,7 @@ export const pathEs: PathText = {
     timeouts: {
       title: "Los timeouts responden preguntas distintas",
       summary: "Cada timeout limita una espera distinta.",
-      outcome: "elegir el timeout que corresponde a cada fallo.",
+      outcome: "elegir el timeout que corresponde a cada falla.",
     },
     retries: {
       title: "Reintentar o rendirse",
@@ -73,13 +73,13 @@ export const pathEs: PathText = {
     },
     heartbeat: {
       title: "Heartbeat: trabajo largo con señales de vida",
-      summary: "Con su plazo, un Heartbeat detecta caídas pronto; con un argumento, guarda el progreso.",
+      summary: "Con su timeout, un Heartbeat detecta caídas pronto; con un argumento, guarda el progreso.",
       outcome: "retomar una tarea larga desde donde quedó.",
     },
     saga: {
       title: "Saga: deshacer en orden",
-      summary: "Cada paso con efecto registra cómo compensarse.",
-      outcome: "deshacer un proceso que falló a la mitad.",
+      summary: "Cada paso con efecto anota cómo compensarse.",
+      outcome: "deshacer un flujo que falló a la mitad.",
     },
     "durable-timers": {
       title: "Dormir tres días",
@@ -88,12 +88,12 @@ export const pathEs: PathText = {
     },
     "signal-query-update": {
       title: "Signal, Query y Update",
-      summary: "Se elige según si escribes, lees o necesitas una respuesta.",
+      summary: "Se elige según si escribís, leés o necesitás una respuesta.",
       outcome: "comunicarte con un Workflow en curso.",
     },
     "cancel-or-terminate": {
-      title: "Cancelar no es terminar",
-      summary: "Cancelar permite limpiar; terminar cierra sin avisar al código.",
+      title: "Cancelar no es cerrar a la fuerza",
+      summary: "Cancelar permite limpiar; Terminate cierra sin avisarle al código.",
       outcome: "detener una ejecución sin dejar efectos a medias.",
     },
     schedules: {
@@ -104,16 +104,16 @@ export const pathEs: PathText = {
     "child-workflows": {
       title: "Paralelo primero, Child Workflow después",
       summary: "Un Child Workflow se justifica por límites, ciclo de vida u otro responsable.",
-      outcome: "decidir si un subproceso merece su propio Workflow.",
+      outcome: "decidir si una parte merece su propio Workflow.",
     },
     "continue-as-new": {
-      title: "Procesos sin final",
-      summary: "Continue-As-New mantiene el proceso y renueva su historial.",
+      title: "Workflows sin final",
+      summary: "Continue-As-New sigue con el mismo Id y un historial nuevo.",
       outcome: "sostener un Workflow que nunca termina.",
     },
     "test-days-in-seconds": {
       title: "Probar tres días en segundos",
-      summary: "El entorno de pruebas puede saltar el tiempo.",
+      summary: "El ambiente de test puede saltar el tiempo.",
       outcome: "probar esperas largas sin esperar.",
     },
     "replay-in-ci": {
@@ -133,7 +133,7 @@ export const pathEs: PathText = {
     },
     "recover-from-a-bad-deploy": {
       title: "Volver de un mal despliegue",
-      summary: "Primero se frena el daño; después se elige rollback, corrección o Reset.",
+      summary: "Primero se frena el daño; después se elige volver atrás, corregir o hacer un Reset.",
       outcome: "recuperar ejecuciones después de un error en producción.",
     },
     "cloud-or-self-hosted": {
@@ -168,7 +168,7 @@ export const pathEs: PathText = {
     },
     "namespaces-and-task-queues": {
       title: "Namespaces, Task Queues y responsables",
-      summary: "Los límites técnicos deben seguir el aislamiento y la propiedad.",
+      summary: "Los límites técnicos deben seguir el aislamiento y quién responde por cada parte.",
       outcome: "repartir Namespaces y Task Queues entre equipos.",
     },
     nexus: {
@@ -183,7 +183,7 @@ export const pathEs: PathText = {
     },
     "architecture-review": {
       title: "Revisar una arquitectura",
-      summary: "Las decisiones se defienden con fallos, costos y responsables.",
+      summary: "Una decisión se defiende diciendo qué falla, cuánto cuesta y quién responde.",
       outcome: "revisar un diseño con Temporal y encontrar sus puntos débiles.",
     },
   },

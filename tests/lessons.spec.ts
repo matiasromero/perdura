@@ -18,8 +18,8 @@ const lessons = levels.flatMap((level, levelNumber) =>
 test("the home page says what this is and leads to the first lesson", async ({ page }) => {
   await page.goto("/es/");
   await expect(page.getByText(/^Temporal \(temporal\.io\) es una plataforma open source/)).toBeVisible();
-  await expect(page.getByText(/^Aquí lo aprendes de cero a producción: gratis/)).toBeVisible();
-  await page.getByRole("link", { name: "Empezar: El proceso que se cae a la mitad" }).first().click();
+  await expect(page.getByText(/^Acá lo aprendés practicando, de cero a producción: elegís qué romper/)).toBeVisible();
+  await page.getByRole("link", { name: "Empezar: El flujo que queda a la mitad" }).first().click();
   await expect(page).toHaveURL(/\/es\/learn\/half-finished-process\/$/);
 });
 
@@ -170,7 +170,7 @@ test("a lesson page names its stage for search, and leads to the versions and th
 
   // A deprecated command, after the table of what it shows.
   for (const [lang, text] of [
-    ["es", "Con el CLI 1.11.0, describe-version sigue funcionando, pero ya no se recomienda e imprime un aviso. Su reemplazo está en Versiones."],
+    ["es", "Con el CLI 1.11.0, describe-version sigue funcionando, pero ya no se recomienda e imprime un warning. Su reemplazo está en Versiones."],
     ["en", "With CLI 1.11.0, describe-version still works, but it is deprecated and prints a warning. Its replacement is on Versions."],
   ]) {
     await page.goto(`/${lang}/learn/worker-versioning/explanation/`);
@@ -241,7 +241,7 @@ const recap = {
     tested: "Probado con el SDK de TypeScript 1.28.0 y Temporal Server 1.32.3. ",
     reviewed: "Revisado el",
     report: "¿Viste un error?",
-    account: "El enlace abre un issue en GitHub; necesitas una cuenta.",
+    account: "El enlace abre un issue en GitHub; necesitás una cuenta.",
     following: "Continuar",
     next: "Siguiente lección",
     last: "Esta fue la última lección del camino.",
@@ -349,9 +349,9 @@ const durable = {
         "Fuentes oficiales",
       ],
     ],
-    outcome: /^Al terminar podrás explicar/,
+    outcome: /^Al terminar vas a poder explicar/,
     tested:
-      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. ¿Viste un error\? El enlace abre un issue en GitHub; necesitas una cuenta\.$/,
+      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. ¿Viste un error\? El enlace abre un issue en GitHub; necesitás una cuenta\.$/,
     report: "¿Viste un error?",
     stage: "Repaso",
   },

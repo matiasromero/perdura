@@ -53,6 +53,14 @@ export const terms = [
     related: ["pinned", "current-version", "ramping-version", "patching"],
   },
   {
+    id: "backfill",
+    name: "Backfill",
+    taught: "schedules",
+    code: ["temporal schedule backfill"],
+    doc: "schedule#backfill",
+    related: ["schedule", "overlap-policy", "workflow-execution", "temporal-cli"],
+  },
+  {
     id: "backoff",
     name: "Backoff",
     taught: "retries",
@@ -217,6 +225,22 @@ export const terms = [
     related: ["heartbeat", "start-to-close-timeout", "timeout", "retry-policy"],
   },
   {
+    id: "high-availability",
+    name: "High Availability",
+    taught: "cloud-or-self-hosted",
+    code: [],
+    doc: "cloud/high-availability",
+    related: ["temporal-cloud", "namespace", "self-hosted"],
+  },
+  {
+    id: "history-shard",
+    name: "History Shard",
+    taught: "cloud-or-self-hosted",
+    code: ["numHistoryShards"],
+    doc: "temporal-service/temporal-server#history-shard",
+    related: ["self-hosted", "temporal-service", "event-history", "workflow-id"],
+  },
+  {
     id: "idempotency",
     name: "Idempotency",
     taught: "idempotency",
@@ -322,6 +346,14 @@ export const terms = [
     related: ["payload", "codec-server", "search-attribute", "client"],
   },
   {
+    id: "payload-converter",
+    name: "Payload Converter",
+    taught: "workflows-and-activities",
+    code: ["PayloadConverter"],
+    doc: "payload-converter#payload-converter",
+    related: ["payload", "payload-codec", "activity", "workflow"],
+  },
+  {
     id: "payload-size-limit",
     name: "Payload size limit",
     taught: "data-size-and-privacy",
@@ -336,6 +368,14 @@ export const terms = [
     code: ["'PINNED'"],
     doc: "worker-versioning#pinned",
     related: ["auto-upgrade", "worker-versioning", "worker-deployment", "continue-as-new"],
+  },
+  {
+    id: "poller",
+    name: "Poller",
+    taught: "bottlenecks",
+    code: ["activityTaskPollerBehavior"],
+    doc: "develop/worker-performance#task-pollers",
+    related: ["polling", "slot", "worker", "task-queue"],
   },
   {
     id: "polling",

@@ -11,7 +11,7 @@ export const en: Dictionary = {
   headline: ["The process dies.", "The work goes on."],
   home: {
     lead: "Temporal (temporal.io) is an open-source platform that saves each step of your code outside the process. If the process dies, another one carries on from the last saved step.",
-    site: "Learn it here from zero to production: free, in English and Spanish, with examples you can break.",
+    site: "Learn it here by doing, from zero to production: you choose what to break in simulators and examples, and watch what happens. Free, in English and Spanish.",
     start: "Start: {title}",
     simulator: {
       question: "If you kill the process now, will the quote be created again?",

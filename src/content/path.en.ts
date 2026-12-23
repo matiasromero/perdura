@@ -5,16 +5,16 @@ export const pathEn: PathText = {
     orient: { name: "Get your bearings", outcome: "Decide whether a problem needs Temporal." },
     build: { name: "Build", outcome: "Run a Workflow and explain what it did." },
     endure: { name: "Endure", outcome: "Survive failures without duplicating effects." },
-    wait: { name: "Wait", outcome: "Model processes that take days, people and messages." },
+    wait: { name: "Wait", outcome: "Model flows that take days, people and messages." },
     change: { name: "Change", outcome: "Modify code while executions are running." },
     operate: { name: "Operate", outcome: "Deploy, monitor and recover in production." },
     design: { name: "Design", outcome: "Define the architecture for several teams." },
   },
   lessons: {
     "half-finished-process": {
-      title: "The process that dies halfway",
+      title: "The flow that stops halfway",
       summary: "Coordinating several steps means saving how far each one got.",
-      outcome: "recognize what is lost when a multi-step process is cut short.",
+      outcome: "recognize what is lost when a multi-step flow is cut short.",
     },
     "durable-execution": {
       title: "Durable Execution on one screen",
@@ -47,9 +47,9 @@ export const pathEn: PathText = {
       outcome: "read a history and say what finished and what is waiting.",
     },
     "workflow-id": {
-      title: "Workflow Id: the identity of the process",
-      summary: "A business Id prevents two open executions of the same process.",
-      outcome: "choose a Workflow Id that prevents duplicate processes.",
+      title: "Workflow Id: the name of each case",
+      summary: "A business Id prevents two open executions of the same case.",
+      outcome: "choose a Workflow Id that prevents duplicates.",
     },
     "replay-and-determinism": {
       title: "Replay and determinism",
@@ -79,7 +79,7 @@ export const pathEn: PathText = {
     saga: {
       title: "Saga: undo in order",
       summary: "Every step with an effect records how to compensate for it.",
-      outcome: "undo a process that failed halfway.",
+      outcome: "undo a flow that failed halfway.",
     },
     "durable-timers": {
       title: "Sleep for three days",
@@ -104,11 +104,11 @@ export const pathEn: PathText = {
     "child-workflows": {
       title: "Parallel first, Child Workflow later",
       summary: "A Child Workflow is justified by limits, lifecycle or a different owner.",
-      outcome: "decide whether a subprocess deserves its own Workflow.",
+      outcome: "decide whether a part deserves its own Workflow.",
     },
     "continue-as-new": {
-      title: "Processes without an end",
-      summary: "Continue-As-New keeps the process and renews its history.",
+      title: "Workflows without an end",
+      summary: "Continue-As-New carries on with the same Id and a new history.",
       outcome: "sustain a Workflow that never finishes.",
     },
     "test-days-in-seconds": {

@@ -56,7 +56,7 @@ test("an empty search shows examples and puts the cursor in the field", async ({
   await expect(page.getByRole("status")).toHaveText("");
   const hint = main.getByRole("paragraph").last();
   await expect(hint).toHaveText(
-    "Busca en la referencia, el glosario y las lecciones. Prueba con heartbeat, reintentos o Schedule-To-Close.",
+    "Buscá en la referencia, el glosario y las lecciones. Probá con heartbeat, reintentos o Schedule-To-Close.",
   );
   expect(await hrefs(hint)).toEqual([
     "/es/search/?q=heartbeat",
@@ -68,12 +68,12 @@ test("an empty search shows examples and puts the cursor in the field", async ({
   // Back on a list of results, the cursor stays out of the field.
   await search(page, "/es/search/?q=heartbeat");
   await expect(field).not.toBeFocused();
-  await expect(main.getByRole("paragraph").filter({ hasText: /^Busca en/ })).toHaveCount(0);
+  await expect(main.getByRole("paragraph").filter({ hasText: /^Buscá en/ })).toHaveCount(0);
 
   // Only spaces is no query.
   await page.goto("/es/search/?q=%20%20");
   await ready(page);
-  await expect(hint).toHaveText(/^Busca en la referencia/);
+  await expect(hint).toHaveText(/^Buscá en la referencia/);
   await expect(page.getByRole("status")).toHaveText("");
   await expect(field).toHaveValue("");
 });
@@ -118,7 +118,7 @@ test("results come in three groups, each with its cap", async ({ page }) => {
     /./,
   ]);
   await expect(reference.getByRole("paragraph").last()).toHaveText(
-    "Solo los 5 primeros. Agrega una palabra para acotar.",
+    "Solo los 5 primeros. Agregá una palabra para acotar.",
   );
 
   // The heading that is the query comes first, before one with more hits.
@@ -160,10 +160,10 @@ test("results come in three groups, each with its cap", async ({ page }) => {
     "Resultados para «workflow»: 5 en Referencia, 5 en Glosario, 8 en Lecciones.",
   );
   await expect(group(page, "Glosario").getByRole("paragraph").last()).toHaveText(
-    "Solo los 5 primeros. Agrega una palabra para acotar.",
+    "Solo los 5 primeros. Agregá una palabra para acotar.",
   );
   await expect(group(page, "Lecciones").getByRole("paragraph").last()).toHaveText(
-    "Solo los 8 primeros. Agrega una palabra para acotar.",
+    "Solo los 8 primeros. Agregá una palabra para acotar.",
   );
   // Both searches found something: the page read the entry file once.
   expect(reads).toEqual({ pagefind: 1, page: 1 });
@@ -266,7 +266,6 @@ test("a section is a row when it marks the most words of the search", async ({ p
   ]);
   expect(await hrefs(group(page, "Glosario"))).toEqual([
     "/es/reference/glossary/#heartbeat-timeout",
-    "/es/reference/glossary/#timeout",
   ]);
   expect(await hrefs(group(page, "Lecciones"))).toEqual([
     "/es/learn/heartbeat/explanation/#production",
@@ -278,9 +277,9 @@ test("a section is a row when it marks the most words of the search", async ({ p
   // "slots". Lesson 6.3's row is the section with the most hits.
   await search(page, "/es/search/?q=que%20es%20un%20slot");
   await expect(page.getByRole("status")).toHaveText(
-    "Resultados para «que es un slot»: 1 en Referencia, 1 en Glosario, 3 en Lecciones.",
+    "Resultados para «que es un slot»: 1 en Referencia, 2 en Glosario, 3 en Lecciones.",
   );
-  expect(await hrefs(group(page, "Glosario"))).toEqual(["/es/reference/glossary/#slot"]);
+  expect(await hrefs(group(page, "Glosario"))).toEqual(["/es/reference/glossary/#slot", "/es/reference/glossary/#poller"]);
   expect(await hrefs(group(page, "Lecciones"))).toEqual([
     "/es/learn/bottlenecks/explanation/#retries",
     "/es/learn/first-five-alerts/practice/#diagnose",
@@ -400,6 +399,19 @@ test("a term of the glossary comes first under its Spanish name", async ({ page 
   // The name holds a word that says nothing: the search is the words typed.
   await search(page, "/es/search/?q=pol%C3%ADtica%20de%20reintentos");
   await expect(first()).toHaveAttribute("href", "/es/reference/glossary/#retry-policy");
+  // The words the site itself uses for it.
+  await search(page, "/es/search/?q=falla%20permanente");
+  await expect(first()).toHaveAttribute("href", "/es/reference/glossary/#non-retryable-error");
+  await search(page, "/es/search/?q=cerrar%20a%20la%20fuerza");
+  await expect(first()).toHaveAttribute("href", "/es/reference/glossary/#terminate");
+});
+
+// "loop" and "warning" name no term: the definitions that use them are found.
+test("an English word people say finds the definition that uses it", async ({ page }) => {
+  await search(page, "/es/search/?q=loop");
+  expect(await hrefs(group(page, "Glosario"))).toContain("/es/reference/glossary/#continue-as-new");
+  await search(page, "/es/search/?q=warning");
+  expect(await hrefs(group(page, "Glosario"))).toContain("/es/reference/glossary/#event-history-limit");
 });
 
 // One Enter runs one search: nothing searches again after its answer.
@@ -499,7 +511,7 @@ test("a lesson is one row, and one found by its title opens at its start", async
   // The four pages start with the title: the row's excerpt is that of the
   // first page, where the link opens.
   await expect(excerpts(lessons)).toHaveText([
-    "Reintentar o rendirse. Lección 2.3 Resistir. Al terminar podrás configurar reintentos sin insistir con errores que no tienen arreglo.",
+    "Reintentar o rendirse. Lección 2.3 Resistir. Al terminar vas a poder configurar reintentos sin insistir con errores que no tienen arreglo.",
   ]);
   // The title holds the word and no heading of a section does: the lesson opens
   // at its start, not at a section that only marks the word.
@@ -510,15 +522,17 @@ test("a lesson is one row, and one found by its title opens at its start", async
   ]);
   await expect(where(lessons).first()).toHaveText("Lección 2.1");
   await expect(excerpts(lessons).first()).toHaveText(
-    "Replay y determinismo. Lección 2.1 Resistir. Al terminar podrás detectar un cambio que rompería una ejecución en curso.",
+    "Replay y determinismo. Lección 2.1 Resistir. Al terminar vas a poder detectar un cambio que rompería una ejecución en curso.",
   );
   await search(page, "/es/search/?q=que%20es%20un%20workflow");
-  expect((await hrefs(lessons)).slice(0, 3)).toEqual([
+  expect((await hrefs(lessons)).slice(0, 4)).toEqual([
+    "/es/learn/continue-as-new/#chain",
     "/es/learn/first-workflow/",
     "/es/learn/child-workflows/",
     "/es/learn/workflows-and-activities/explanation/#isolated",
   ]);
   await expect(where(lessons)).toHaveText([
+    "Lección 3.6 · Idea · Un Workflow Id, varias ejecuciones",
     "Lección 1.1",
     "Lección 3.5",
     "Lección 1.2 · Explicación · Por qué el Workflow corre aislado",
@@ -526,11 +540,10 @@ test("a lesson is one row, and one found by its title opens at its start", async
     /^Lección/,
     /^Lección/,
     /^Lección/,
-    /^Lección/,
   ]);
   // The top of a lesson's first page reads its number and its level as words.
-  await expect(excerpts(lessons).first()).toHaveText(
-    "Tu primer Workflow. Lección 1.1 Construir. Al terminar podrás ejecutar un Workflow en tu máquina.",
+  await expect(excerpts(lessons).nth(1)).toHaveText(
+    "Tu primer Workflow. Lección 1.1 Construir. Al terminar vas a poder ejecutar un Workflow en tu máquina.",
   );
 });
 
@@ -626,6 +639,21 @@ test("words of plain questions say nothing too", async ({ page }) => {
   await expect(where(group(page, "Lessons")).first()).toHaveText("Lesson 3.2");
 });
 
+// A question as it is asked in Argentina: "cómo usás" says as little as "como usa".
+test("a question asked with vos finds what its term finds", async ({ page }) => {
+  const main = page.getByRole("main");
+  const status = page.getByRole("status");
+  await search(page, "/es/search/?q=como%20usa%20heartbeat");
+  await expect(status).toHaveText(heartbeat.replace("heartbeat", "como usa heartbeat"));
+  const rows = await hrefs(main.getByRole("region"));
+  await search(page, "/es/search/?q=c%C3%B3mo%20us%C3%A1s%20heartbeat");
+  await expect(status).toHaveText(heartbeat.replace("heartbeat", "cómo usás heartbeat"));
+  expect(await hrefs(main.getByRole("region"))).toEqual(rows);
+  // The other words of vos, and "vos" itself.
+  await search(page, "/es/search/?q=vos%20c%C3%B3mo%20hac%C3%A9s%20si%20quer%C3%A9s%20usar%20heartbeat");
+  expect(await hrefs(main.getByRole("region"))).toEqual(rows);
+});
+
 // "Who does what" is the title of lesson 0.3, and every word of it says
 // nothing: only a heading that is the whole search is a row.
 test("a search of words that say nothing finds the heading that is that search", async ({ page }) => {
@@ -661,7 +689,7 @@ test("a search that finds nothing, and words the site does not have", async ({ p
     await search(page, `/es/search/?q=${word}`);
     await expect(page.getByRole("status")).toHaveText(`No hay resultados para «${word}».`);
     await expect(main.getByRole("paragraph").nth(-2)).toHaveText(
-      "Prueba con menos palabras o con el nombre en inglés: el sitio usa los términos de Temporal.",
+      "Probá con menos palabras o con el nombre en inglés: el sitio usa los términos de Temporal.",
     );
     await expect(main.getByRole("paragraph").last()).toHaveText(
       "Ver el glosario Buscar en la documentación de Temporal",
@@ -704,7 +732,7 @@ test("words the site does not have are left out, each named once", async ({ page
   );
   await search(page, "/es/search/?q=heartbeat%20%E2%80%94%20timeout");
   await expect(page.getByRole("status")).toHaveText(
-    "Resultados para «heartbeat — timeout»: 5 en Referencia, 2 en Glosario, 4 en Lecciones.",
+    "Resultados para «heartbeat — timeout»: 5 en Referencia, 1 en Glosario, 4 en Lecciones.",
   );
   // Where Pagefind would find nothing at all.
   await search(page, "/en/search/?q=airflow%20heartbeat");
@@ -876,7 +904,7 @@ test.describe(() => {
     await page.goto("/es/search/");
     const hint = page.locator("main noscript > p");
     await expect(hint).toHaveText(
-      "La búsqueda necesita JavaScript. Sin él, encuentras todo desde la referencia y el camino.",
+      "La búsqueda necesita JavaScript. Sin JavaScript, encontrás todo desde la referencia y el camino.",
     );
     expect(await hrefs(hint)).toEqual(["/es/reference/", "/es/path/"]);
     // Below the field, as on the reference index.

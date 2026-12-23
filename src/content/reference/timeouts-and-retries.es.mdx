@@ -3,9 +3,9 @@
 - **Siempre Start-To-Close**, más largo que el intento normal más lento. Sin Heartbeat Timeout, es la única forma en que el servicio nota que un Worker murió.
 - **Schedule-To-Close** si hay un plazo total, con los reintentos. La documentación lo prefiere a `maximumAttempts`.
 - **Heartbeat Timeout** en una Activity larga: el servicio nota la caída un Heartbeat Timeout después del último Heartbeat, no al final de Start-To-Close. Nunca menor que 1 s.
-- **Schedule-To-Start casi nunca.** Para ver cuánto espera una Activity en la cola, mira la métrica `temporal_activity_schedule_to_start_latency`.
+- **Schedule-To-Start casi nunca.** Para ver cuánto espera una Activity en la cola, mirá la métrica `temporal_activity_schedule_to_start_latency`.
 
-Una de las dos primeras es obligatoria. Sin ninguna, el SDK lanza un `TypeError`: la Workflow Task falla y se reintenta hasta que corrijas el código.
+Uno de los dos primeros es obligatorio. Sin ninguno, el SDK lanza un `TypeError`: la Workflow Task falla y se reintenta hasta que corrijas el código.
 
 <ExampleCode file="timeouts/workflows.ts" only="orderPart" />
 
@@ -20,13 +20,13 @@ Una de las dos primeras es obligatoria. Sin ninguna, el SDK lanza un `TypeError`
 <SheetHeading id="activity-timeouts" />
 
 <Table>
-  <caption>Qué limita cada uno, qué vale si no lo pones y qué pasa al vencer.</caption>
+  <caption>Qué limita cada uno, qué vale si no lo ponés y qué pasa al vencer.</caption>
   <thead>
     <tr>
       <th scope="col">Timeout</th>
       <th scope="col">Opción</th>
       <th scope="col">Limita</th>
-      <th scope="col">Si no lo pones</th>
+      <th scope="col">Si no lo ponés</th>
       <th scope="col">Al vencer</th>
     </tr>
   </thead>
@@ -43,14 +43,14 @@ Una de las dos primeras es obligatoria. Sin ninguna, el SDK lanza un `TypeError`
       <td>`scheduleToCloseTimeout`</td>
       <td>Todo: los intentos y las esperas entre ellos</td>
       <td>Sin límite, salvo el Run Timeout del Workflow si tiene uno</td>
-      <td>Termina la Activity, sin más intentos</td>
+      <td>La Activity termina, sin más intentos</td>
     </Row>
     <Row id="schedule-to-start-timeout">
       <th scope="row">Schedule-To-Start</th>
       <td>`scheduleToStartTimeout`</td>
       <td>La espera en la cola, en cada intento</td>
       <td>Toma el valor de Schedule-To-Close</td>
-      <td>Termina la Activity: nunca se reintenta</td>
+      <td>La Activity termina: nunca se reintenta</td>
     </Row>
     <Row id="heartbeat-timeout">
       <th scope="row">Heartbeat</th>
@@ -62,7 +62,7 @@ Una de las dos primeras es obligatoria. Sin ninguna, el SDK lanza un `TypeError`
   </tbody>
 </Table>
 
-<Note data-pagefind-ignore="">La documentación dice que Schedule-To-Start no tiene límite si no lo pones; el servidor le da el valor de Schedule-To-Close, como dicen los tipos del SDK de TypeScript y la API. En la práctica es lo mismo: la espera en la cola es parte de Schedule-To-Close y nunca puede durar más.</Note>
+<Note data-pagefind-ignore="">La documentación dice que Schedule-To-Start no tiene límite si no lo ponés; el servidor le da el valor de Schedule-To-Close, como dicen los tipos del SDK de TypeScript y la API. En la práctica es lo mismo: la espera en la cola es parte de Schedule-To-Close y nunca puede durar más.</Note>
 
 <Source
   section="activity-timeouts"
@@ -111,7 +111,7 @@ Toda Activity, para siempre, con esperas que se duplican: 1, 2, 4, 8, 16, 32 y 6
   </tbody>
 </Table>
 
-- Si pones solo algunos campos, el resto conserva su valor por defecto.
+- Si ponés solo algunos campos, el resto conserva su valor por defecto.
 - Para darle un plazo a los reintentos, la documentación recomienda Schedule-To-Close en lugar de `maximumAttempts`.
 - Cambiar la Retry Policy o un timeout no rompe el replay: vale para las Activities que se programen después del despliegue.
 
@@ -136,11 +136,11 @@ const { chargeCard } = proxyActivities<typeof activities>({
 
 <SheetHeading id="non-retryable" />
 
-- **Desde la Activity:** lanza `ApplicationFailure.nonRetryable(message, type)`. No se reintenta, diga lo que diga la política.
+- **Desde la Activity:** lanzá `ApplicationFailure.nonRetryable(message, type)`. No se reintenta, diga lo que diga la política.
 - **Desde quien la llama:** `retry.nonRetryableErrorTypes` compara con el `type` del error; para un `Error` común, el nombre de su clase.
-- **Si atrapas el error y lanzas otro `Error`, la marca se pierde:** el servicio solo mira el error de afuera.
+- **Si atrapás el error y lanzás otro `Error`, la marca se pierde:** el servicio solo mira el error de afuera.
 - `nextRetryDelay` cambia la espera hasta el próximo intento; el máximo de intentos y el plazo total siguen valiendo.
-- `category: ApplicationFailureCategory.BENIGN` en `ApplicationFailure.create` <Label id="experimental" /> no corta los reintentos: baja los logs del fallo a DEBUG, no emite sus métricas y deja el estado de OpenTelemetry sin ERROR.
+- `category: ApplicationFailureCategory.BENIGN` en `ApplicationFailure.create` <Label id="experimental" /> no corta los reintentos: baja los logs de la falla a DEBUG, no emite sus métricas y deja el estado de OpenTelemetry sin ERROR.
 
 <ExampleCode file="retries/activities.ts" only="orderPart" />
 
@@ -155,10 +155,10 @@ const { chargeCard } = proxyActivities<typeof activities>({
 
 <SheetHeading id="heartbeat" />
 
-- **Sin `heartbeatTimeout`, una caída se nota solo al vencer Start-To-Close.** Con él, el intento vence un Heartbeat Timeout después del último Heartbeat que registró el servicio.
+- **Sin `heartbeatTimeout`, una caída se nota solo al vencer Start-To-Close.** Con él, el intento vence un Heartbeat Timeout después del último Heartbeat que anotó el servicio.
 - **El SDK no envía cada llamada.** Envía como mucho un Heartbeat por intervalo: el 80 % de `heartbeatTimeout`, sin pasar de 60 s; si no lo pusiste, 30 s. Con 10 s de timeout, el Heartbeat tiene 2 s para llegar.
-- **El progreso:** lo que pasas a `heartbeat(details)` llega en `activityInfo().heartbeatDetails` al intento siguiente. Se guarda solo el último; lo que el Worker no envió se pierde si muere. Cuenta para el límite de 2 MB por Payload, el valor por defecto: guarda una posición, no los datos.
-- **La cancelación llega en la respuesta a un Heartbeat.** `heartbeat()` no lanza: escucha `cancellationSignal()` o `Context.current().cancelled`.
+- **El progreso:** lo que pasás a `heartbeat(details)` llega en `activityInfo().heartbeatDetails` al intento siguiente. Se guarda solo el último; lo que el Worker no envió se pierde si muere. Cuenta para el límite de 2 MB por Payload, el valor por defecto: guardá una posición, no los datos.
+- **La cancelación llega en la respuesta a un Heartbeat.** `heartbeat()` no lanza: escuchá `cancellationSignal()` o `Context.current().cancelled`.
 - En Temporal Cloud, cada Heartbeat que llega al servicio es una Action.
 
 <VersionNote>Los intervalos de 30 y 60 s son los valores por defecto de las opciones del Worker en el SDK de TypeScript 1.28.0.</VersionNote>
@@ -224,7 +224,7 @@ Solo cuando no queda otro intento. Una Activity que falla nunca hace fallar el W
 
 <SheetHeading id="still-running" />
 
-No. El servicio da por fallido el intento y puede empezar otro, pero el intento vencido sigue en el Worker y ocupa un slot hasta que termina. Si su resultado llega, se descarta. Mientras tanto pueden correr dos intentos a la vez: la Activity tiene que tolerar repetirse.
+No. El servicio da por fallido el intento y puede empezar otro, pero el intento vencido sigue en el Worker y ocupa un slot hasta que termina. Si su resultado llega, se descarta. Mientras tanto pueden correr dos intentos a la vez: la Activity tiene que poder repetirse sin daño.
 
 <VersionNote>En el SDK de TypeScript 1.28.0, el Worker cancela la Activity unos 5 s después de que vence Start-To-Close o el Heartbeat Timeout; se detiene solo el código que escucha la cancelación.</VersionNote>
 
@@ -233,7 +233,7 @@ No. El servicio da por fallido el intento y puede empezar otro, pero el intento 
 <SheetHeading id="where-retries-show" />
 
 - El historial guarda solo el último intento, cuando la Activity se cierra.
-- Mientras se reintenta, `temporal workflow describe` y Pending Activities en la Web UI muestran el número de intento, el último fallo y el último Heartbeat.
+- Mientras se reintenta, `temporal workflow describe` y Pending Activities en la Web UI muestran el número de intento, la última falla y el último Heartbeat.
 - Dentro de la Activity, `activityInfo().attempt` empieza en 1.
 
 <Source
@@ -247,7 +247,7 @@ No. El servicio da por fallido el intento y puede empezar otro, pero el intento 
 
 <SheetHeading id="workflow-timeouts" />
 
-Casi nunca. Para un plazo del negocio, como «si no paga en tres días, cancelar», usa un Timer: tu código decide qué hacer. Un timeout del Workflow lo cierra sin que tu código se entere.
+Casi nunca. Para un plazo del negocio, como “si no paga en tres días, cancelar”, usá un Timer: tu código decide qué hacer. Un timeout del Workflow lo cierra sin que tu código se entere.
 
 - Si vence Execution o Run, la ejecución queda en Timed Out.
 - Si vence Task, la Workflow Task se reintenta, en otro Worker si hace falta.
@@ -260,7 +260,7 @@ Casi nunca. Para un plazo del negocio, como «si no paga en tres días, cancelar
       <th scope="col">Timeout</th>
       <th scope="col">Opción</th>
       <th scope="col">Limita</th>
-      <th scope="col">Si no lo pones</th>
+      <th scope="col">Si no lo ponés</th>
     </tr>
   </thead>
   <tbody>
@@ -273,7 +273,7 @@ Casi nunca. Para un plazo del negocio, como «si no paga en tres días, cancelar
     <Row id="workflow-run-timeout">
       <th scope="row">Run</th>
       <td>`workflowRunTimeout`</td>
-      <td>Una sola corrida</td>
+      <td>Una sola ejecución</td>
       <td>El valor de Execution</td>
     </Row>
     <Row id="workflow-task-timeout">
@@ -317,9 +317,9 @@ Sí, desde el CLI, la Web UI o la API gRPC, sobre una Activity que ya corre. No 
       <td>Programa la Activity ya, sin la espera pendiente. Conserva el intento, los Heartbeats y los timeouts</td>
     </Row>
     <Row id="activity-reset">
-      <th scope="row">Reiniciar</th>
+      <th scope="row">Resetear</th>
       <td>`temporal activity reset`</td>
-      <td>Vuelve al intento 1 y descarta la espera. No reinicia Schedule-To-Close</td>
+      <td>Vuelve al intento 1 y descarta la espera. Schedule-To-Close sigue contando</td>
     </Row>
     <Row id="activity-update-options">
       <th scope="row">Cambiar opciones</th>
@@ -329,7 +329,7 @@ Sí, desde el CLI, la Web UI o la API gRPC, sobre una Activity que ya corre. No 
   </tbody>
 </Table>
 
-<VersionNote>Para las Activities de un Workflow, pausar, reanudar y reiniciar necesitan Server 1.28.0 o posterior; para usarlas desde la Web UI de tu propio servidor, Web UI 2.47.0 o posterior.</VersionNote>
+<VersionNote>Para las Activities de un Workflow, pausar, reanudar y resetear necesitan Server 1.28.0 o posterior; para usarlas desde la Web UI de un Temporal self-hosted, Web UI 2.47.0 o posterior.</VersionNote>
 
 <Source
   section="activity-operations"
@@ -340,15 +340,15 @@ Sí, desde el CLI, la Web UI o la API gRPC, sobre una Activity que ya corre. No 
 
 - **Start-To-Close y Schedule-To-Close como en una Activity normal, sin Heartbeat.** Uno de los dos es obligatorio. Schedule-To-Start mide la espera dentro del Worker, no en una cola. Llamar a `heartbeat()` no hace nada.
 - **Los reintentos ocurren en el Worker,** con la misma Retry Policy por defecto. Si la espera siguiente supera `localRetryThreshold` (1 minuto por defecto), el Workflow pone un Timer.
-- **Puede correr más de una vez, aunque pongas `maximumAttempts: 1`.** Si el Worker cae antes de terminar la Workflow Task, la Task se repite y la Local Activity vuelve a correr.
-- Para esperar minutos entre intentos, usa una Activity normal.
+- **Puede correr más de una vez, aunque pongas `maximumAttempts: 1`.** Si el Worker se cae antes de terminar la Workflow Task, la Task se repite y la Local Activity vuelve a correr.
+- Para esperar minutos entre intentos, usá una Activity normal.
 
 <Source section="local-activities" docs={["local-activity"]} />
 
 <SheetHeading id="limits" />
 
 - Una ejecución puede tener hasta 2.000 Activities pendientes, por defecto. Una Activity que se reintenta sigue pendiente; pasado el límite, la Workflow Task falla y se reintenta.
-- Lo que pasas a `heartbeat()` cuenta para el límite de 2 MB por Payload, el valor por defecto.
+- Lo que pasás a `heartbeat()` cuenta para el límite de 2 MB por Payload, el valor por defecto.
 - Un Workflow Task Timeout no puede pasar de 120 s.
 
 <Source

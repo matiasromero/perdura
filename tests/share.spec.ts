@@ -15,7 +15,7 @@ const site = (baseURL?: string) => (process.env.BASE_URL ? baseURL : "http://loc
 const shared = [
   {
     path: "/es/",
-    title: "Perdura: aprende Temporal de cero a producción",
+    title: "Perdura: aprendé Temporal de cero a producción",
     description: es.description,
   },
   {
@@ -47,7 +47,7 @@ const shared = [
 
 const locale = { es: "es_ES", en: "en_US" };
 const alt = {
-  es: "El proceso muere. El trabajo sigue. Perdura: aprende Temporal de cero a producción",
+  es: "El proceso muere. El trabajo sigue. Perdura: aprendé Temporal de cero a producción",
   en: "The process dies. The work goes on. Perdura: learn Temporal from zero to production",
 };
 
@@ -273,7 +273,7 @@ test("robots.txt lets crawlers read every page and names the sitemap", async ({
 const report = {
   es: {
     link: "¿Viste un error?",
-    line: "¿Viste un error? El enlace abre un issue en GitHub; necesitas una cuenta.",
+    line: "¿Viste un error? El enlace abre un issue en GitHub; necesitás una cuenta.",
     lesson: "0.2 Durable Execution en una pantalla",
     stages: ["Idea", "Práctica", "Explicación", "Repaso"],
     reference: ["Timeouts y reintentos", "Glosario", "Versiones"],
