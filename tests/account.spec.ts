@@ -277,10 +277,6 @@ test("the account page shows each level, what comes next and when each lesson wa
     return right.x > left.x + left.width;
   };
   expect(await beside()).toBe(true);
-  const [above, list] = await Promise.all(
-    ["Por nivel", "Lecciones completadas"].map((name) => page.getByRole("region", { name }).boundingBox()),
-  );
-  expect(list!.y - (above!.y + above!.height)).toBe(48);
   await page.setViewportSize({ width: 1100, height: 800 });
   expect(await beside()).toBe(false);
   // In one column, the list goes last, as long as it can be. So does the focus.
@@ -823,6 +819,13 @@ test("whoever does not want the account whose session expired goes on without it
   await page.reload();
   for (const tab of [page, other]) await expect(tab.getByText(notice, { exact: true })).toBeVisible();
 
+  // On a phone it goes under the other button, and its words start where that one does.
+  await page.setViewportSize({ width: 320, height: 640 });
+  const [google, without] = await Promise.all(
+    ["Entrar con Google", "Seguir sin cuenta"].map((name) => page.getByRole("button", { name }).boundingBox()),
+  );
+  expect(without!.y).toBeGreaterThan(google!.y + google!.height);
+  expect(without!.x).toBe(google!.x - 4);
   await page.getByRole("button", { name: "Seguir sin cuenta" }).click();
   // The focus goes to what there is in the place of the notice.
   await expect(page.locator(":focus")).toHaveText(/^Sin cuenta, tu progreso se guarda solo en este navegador\./);
@@ -924,6 +927,7 @@ test("the warning before deleting an account is not there for whoever signs in n
 
 test("deleting or signing out that fails says so, and keeps everything", async ({ page, baseURL }) => {
   const { id } = await signIn(page, baseURL!);
+  await page.request.post("/api/progress", { data: { lessons: dated([first]) } });
   await page.goto("/es/account/");
   await page.route("**/api/account", (route) => route.fulfill({ status: 503 }));
   await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 503 }));
@@ -937,6 +941,10 @@ test("deleting or signing out that fails says so, and keeps everything", async (
   await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
   await expect(alert).toHaveText("No se pudo borrar tu cuenta. Probá de nuevo.");
   await expect(page.getByRole("region", { name: "Borrar tu cuenta" }).getByRole("alert")).toBeVisible();
+  // With all of that beside them, the lessons done still follow the levels.
+  const above = (await page.getByRole("region", { name: "Por nivel" }).boundingBox())!;
+  const list = (await page.getByRole("heading", { name: "Lecciones completadas" }).boundingBox())!;
+  expect(list.y - (above.y + above.height)).toBe(48);
   expect((await stored(page)).owner).toBe(id);
   expect(await page.evaluate(() => localStorage.getItem("perdura.diploma"))).toBe('{"name":"Ada"}');
   expect((await rows(page.request, id)).sessions).toHaveLength(1);
@@ -972,6 +980,7 @@ test("the account page waits for the server, and says when it cannot answer", as
     await still.evaluate((alert) => alert.setAttribute("data-said", ""));
   }
   await expect(retry).toBeFocused();
+  await accessible(page);
   // Then the server answers, and the button is gone: the focus goes to what the
   // page says first. Nobody is in; someone is; their session expired.
   await retry.press("Enter");

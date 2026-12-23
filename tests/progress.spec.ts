@@ -38,8 +38,9 @@ test("a lesson completed without an account is saved in this browser, by its id"
   // The button gives way to the line that says so, and the focus goes with it.
   await expect(saved).toBeFocused();
   await expect(page.getByRole("button", { name: "Marcar la lección como completada" })).toHaveCount(0);
-  // Dark blue: saved.
+  // Dark blue: saved. Under it, the line of the path, with this lesson filled in.
   await expect(saved.locator("..")).toHaveCSS("background-color", navy);
+  await expect(saved.locator("..").locator("i[data-done]")).toHaveCount(1);
   const { owner, done, pending } = await stored(page);
   expect([owner, Object.keys(done), pending]).toEqual([null, [first], []]);
   expect(Date.now() - Date.parse(done[first])).toBeLessThan(60_000);
@@ -220,7 +221,7 @@ test("a lesson the site no longer has, or whose date cannot be read, counts nowh
 test("the path shows the state of each lesson and where progress is kept", async ({ page }) => {
   await page.goto("/es/path/");
   const rows = page.getByRole("main").getByRole("listitem");
-  await expect(rows.first()).toContainText("Sin completar");
+  await expect(rows.first().getByText("Sin completar")).toBeVisible();
   await expect(rows.first()).not.toHaveCSS("background-color", navy);
   await expect(page.getByText("0 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
 
@@ -228,7 +229,7 @@ test("the path shows the state of each lesson and where progress is kept", async
   await page.goto("/es/path/");
   await expect(page.getByText("1 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
   const done = rows.filter({ hasText: pathEs.lessons[second].title });
-  await expect(done).toContainText("Completada");
+  await expect(done.getByText("Completada")).toBeVisible();
   await expect(done).toHaveCSS("background-color", navy);
   // A tick inside the circle of a completed lesson, none in the others.
   await expect(done.locator("svg path")).toHaveCount(1);

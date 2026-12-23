@@ -332,8 +332,7 @@
   }
 
   .way,
-  .overview,
-  .list {
+  .overview {
     grid-column: 1;
   }
 

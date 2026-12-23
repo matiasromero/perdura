@@ -94,6 +94,11 @@ test("a name always gives the same signature, however it is written", async ({ p
   const drawn =
     "La firma de Worker B se dibuja a partir de tu nombre: el mismo nombre da siempre la misma, y si lo cambiás, cambia.";
   await expect(page.getByText(drawn, { exact: true })).toBeVisible();
+  // Apart from the help of the field, which says something else.
+  const [above, below] = await Promise.all(
+    [help, drawn].map((text) => page.getByText(text, { exact: true }).boundingBox()),
+  );
+  expect(below!.y - (above!.y + above!.height)).toBe(6);
   for (const [name, line] of Object.entries(signatures)) {
     await field(page).fill(name);
     await expect(signature(page), name).toHaveAttribute("d", line);
@@ -437,7 +442,7 @@ test("on paper there is only the sheet, whole, from corner to corner and on one 
   await expect(sheet(page)).toHaveCSS("print-color-adjust", "exact");
   // No blue behind the white part: a PDF shows it as a line at the right edge.
   await expect(sheet(page)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  expect(await painted(sheet(page), [{ x: 1122, y: 4 }, { x: 1122, y: 780 }])).toEqual([
+  expect(await painted(sheet(page), [{ x: 1122, y: 4 }, { x: 1122, y: 700 }])).toEqual([
     "rgb(255, 255, 255)",
     "rgb(4, 41, 92)",
   ]);
@@ -517,10 +522,16 @@ test("with more space between its letters and lines, the sheet grows and hides n
     content:
       "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-bottom: 2em !important }",
   });
-  const [what, below] = await Promise.all(
-    [/^completó la capacitación/, "Lo que quedó guardado"].map((text) => sheet(page).getByText(text).boundingBox()),
+  const [what, below, last, all] = await Promise.all(
+    [
+      sheet(page).getByText(/^completó la capacitación/),
+      sheet(page).getByText("Lo que quedó guardado"),
+      sheet(page).getByText(legalWhole),
+      sheet(page),
+    ].map((part) => part.boundingBox()),
   );
   expect(what!.y + what!.height).toBeLessThan(below!.y);
+  expect(last!.y + last!.height).toBeLessThan(all!.y + all!.height);
 });
 
 test("the diploma goes in the same column as the other pages of text", async ({ page }) => {
