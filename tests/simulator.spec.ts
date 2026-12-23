@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
 import quote from "../src/simulator/histories/quote.json";
@@ -264,6 +264,16 @@ async function arrive(page: Page) {
     .toBe(true);
 }
 
+// Presses a control, and says where the page is right after. The reader has to see
+// where it goes, so it is not there yet. Asked inside the page: on a busy machine,
+// it would have arrived before a question from here.
+const leaving = (control: Locator) =>
+  control.evaluate(async (element: HTMLElement) => {
+    element.click();
+    await new Promise((drawn) => setTimeout(drawn));
+    return scrollY;
+  });
+
 // The simulator, with what the last press put in motion.
 const stage = (page: Page) => page.locator("[data-kind]");
 const token = (page: Page) => stage(page).locator("> code");
@@ -421,6 +431,11 @@ test("each run leaves its result beside the others, and after the last one comes
   await moments(page).getByRole("radio", { name: "Durante createQuote" }).check();
   await finish(page, "quote");
   await expect(results(page)).toHaveText([untried, "createQuote: 2 intentos", untried]);
+  // What came of one stands out from what nobody tried.
+  const [left, found] = await results(page).evaluateAll((all) =>
+    all.map((result) => getComputedStyle(result).color),
+  );
+  expect(found).not.toBe(left);
   await expect(table.getByRole("row")).toHaveText([
     "Durante la esperaProbar",
     "Durante createQuotecreateQuote: 2 intentos",
@@ -565,6 +580,9 @@ test("pressing twice, by habit, does not answer what comes up in the place of th
 
 test("before the first step, the code shows where the chosen crash will be", async ({ page }) => {
   await page.goto(practice);
+  // What the choices say, then and later.
+  const hint = moments(page).locator("p").filter({ visible: true });
+  await expect(hint).toHaveText([s.compare]);
   const lines = page.locator("pre code > span");
   const soon = page.getByRole("img", { name: "Acá muere", exact: true });
   for (const [index, crash] of crashes.entries()) {
@@ -579,15 +597,18 @@ test("before the first step, the code shows where the chosen crash will be", asy
   }
   await button(page, ready.press).click();
   await expect(soon).toHaveCount(0);
+  await expect(hint).toHaveText([s.chooseHint]);
 });
 
 test("over the story, a line says which crash this is, and leads back to the three", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(at("reminder", 5));
   await expect(run(page)).toHaveText("Caída 3 de 3: durante remindCustomer Elegir otra");
-  await button(page, s.another).click();
+  await run(page).evaluate((line) => line.scrollIntoView({ behavior: "instant" }));
+  await expect(moments(page)).not.toBeInViewport();
+  const left = await page.evaluate(() => scrollY);
+  expect(await leaving(button(page, s.another))).toBeGreaterThan(left - 50);
   await expect(moments(page)).toBeInViewport({ ratio: 1 });
   await expect(moments(page).getByRole("radio", { checked: true })).toBeFocused();
   await page.keyboard.press("ArrowUp");
@@ -913,19 +934,23 @@ test.describe("motion", () => {
   });
 });
 
-test("starting brings the code and the history into view", async ({ page }) => {
+test("starting brings the story, the code and the history into view", async ({ page }) => {
+  // A low window has no room for the line of the choice. There the button is
+  // below the edge, and the focus that it gets does not take the page to it.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.goto(practice);
+  await expect(button(page, ready.press)).not.toBeInViewport();
+  expect(await leaving(button(page, ready.press))).toBeLessThan(50);
+  await arrive(page);
+  await expect(narration(page)).toBeInViewport({ ratio: 1 });
+  expect(await topOf(page)).toBeLessThan(0);
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(practice);
   expect(await topOf(page)).toBeGreaterThan(100);
-  // Not at once: the reader sees where the page goes. Asked inside the page: on a
-  // busy machine, it would have arrived before a question from here.
-  const leaving = await button(page, ready.press).evaluate(async (start: HTMLElement) => {
-    start.click();
-    await new Promise((drawn) => setTimeout(drawn));
-    return document.querySelector("[aria-live=polite]")!.getBoundingClientRect().top;
-  });
-  expect(leaving).toBeGreaterThan(30);
+  expect(await leaving(button(page, ready.press))).toBeLessThan(50);
   await arrive(page);
+  await expect(run(page)).toBeInViewport({ ratio: 1 });
   await expect(events(page).last()).toBeInViewport({ ratio: 1 });
 
   // After that, the page stays where the reader left it. A scroll would then

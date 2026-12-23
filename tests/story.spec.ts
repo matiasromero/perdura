@@ -444,6 +444,16 @@ test("a press brings back to view the story, when it or the news of the history 
   await page.getByRole("button", { name: "Matar el Worker A" }).click();
   expect(await top()).toBeLessThan(30);
 
+  // Going back leaves the page where it is.
+  await go(page, "crash", "wait", 1);
+  await story(page).evaluate((element) =>
+    scrollBy({ top: element.getBoundingClientRect().top + 20, behavior: "instant" }),
+  );
+  const left = await top();
+  await page.getByRole("button", { name: "Paso anterior" }).click();
+  await expect(story(page)).toHaveText(/^Paso 0 /);
+  expect(await top()).toBe(left);
+
   // With the story in view and the title of the history below the screen.
   await page.setViewportSize({ width: 1280, height: 800 });
   await go(page, "crash", "wait", 2);
