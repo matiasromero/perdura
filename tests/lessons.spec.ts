@@ -385,18 +385,13 @@ test("the link to report a mistake is at least 24 px high", async ({ page }) => 
   }
 });
 
-test("a drawing, a history and a timeline keep the dark blue of what is saved on paper", async ({
-  page,
-}) => {
+test("a history and a timeline keep the dark blue of what is saved on paper", async ({ page }) => {
   // A browser prints no backgrounds unless a page asks for them: without them
   // the light text is left on white, and the bars of a timeline are gone.
-  for (const [path, drawing] of [
-    ["/es/learn/who-does-what/", "main > div[data-wide]"],
-    ["/es/learn/patching/practice/", "main figure:visible:not(:has(pre))"],
-    ["/es/learn/timeouts/", "main figure:visible:not(:has(pre))"],
-  ]) {
+  for (const path of ["/es/learn/patching/practice/", "/es/learn/timeouts/"]) {
     await page.goto(path);
-    await expect(page.locator(drawing).first()).toHaveCSS("print-color-adjust", "exact");
+    const drawing = page.locator("main figure:visible:not(:has(pre))").first();
+    await expect(drawing).toHaveCSS("print-color-adjust", "exact");
   }
   // The line of a moment goes on far above and below its timeline, which cuts
   // it on a screen. Paper has none: it would cross the text of the next page.
@@ -498,11 +493,12 @@ test("on paper the text takes the sheet, and what goes with it is as wide, whate
     }
 });
 
-test("on paper the drawing of the pieces is whole, or cut at its line if it is taller than a page", async ({
+test("on paper the drawing of the pieces is dark blue, and whole or cut at its line if it is taller than a page", async ({
   page,
 }) => {
   await onPaper(page, "/es/learn/architecture-review/recap/");
   const drawing = page.locator("main > div[data-wide]");
+  await expect(drawing).toHaveCSS("print-color-adjust", "exact");
   const { y, height } = (await drawing.boundingBox())!;
   for (const [sheet, parts] of [
     // It would end on the next one: all of it goes there.
