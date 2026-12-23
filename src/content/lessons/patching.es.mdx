@@ -32,7 +32,7 @@ Al llegar al `if`, una reparación nueva dejó esto en su historial:
     </tr>
     <tr>
       <th scope="row">`UpsertWorkflowSearchAttributes`</th>
-      <td>`TemporalChangeVersion`, con el mismo id</td>
+      <td>`TemporalChangeVersion`, con el id del patch: `safety-inspection`</td>
     </tr>
     <tr>
       <th scope="row">`ActivityTaskScheduled`</th>
@@ -113,7 +113,7 @@ Primero respondé. Después abrí cada caso y comprobá.
   </Option>
   <Option name="repair-18, ya reparada">
 
-    También empezó antes, pero ya había pasado por el lugar del `if`. Su Event 15 es `repairDevice`: no tiene marca ni revisión, aun con el código nuevo.
+    Empezó antes del despliegue y ya había pasado por el lugar del `if`. Su Event 15 es `repairDevice`: no tiene marca ni revisión, aun con el código nuevo.
 
     <EventHistory of="patching/repair-18" brief deployedAfter={17} caption="La reparación 18, retirada después del despliegue" />
 
@@ -237,7 +237,7 @@ Las cerradas también importan si les hacés una Query o un Reset (<Lesson to="r
 </Question>
 
 <Question
-  ask="Desplegaste la segunda etapa: después de la aprobación, el código llama a `deprecatePatch` y sigue solo por el camino nuevo. El conteo de abiertas sin la marca daba 1: una reparación de antes de la primera etapa todavía espera que la aprueben. ¿Qué pasa cuando la aprueban?"
+  ask="Desplegaste la segunda etapa con el conteo en 1: una reparación sin la marca, que empezó antes de la primera etapa y todavía espera la aprobación. Ahora el código llama a `deprecatePatch` después de la aprobación y sigue solo por el camino nuevo. ¿Qué pasa cuando la aprueban?"
   options={["Sigue, con la revisión de seguridad.", "Se traba, porque no tiene la marca.", "Sigue, sin la revisión de seguridad."]}
   right={1}
   why={[

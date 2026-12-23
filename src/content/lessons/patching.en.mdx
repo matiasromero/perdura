@@ -32,7 +32,7 @@ When it reached the `if`, a new repair left this in its history:
     </tr>
     <tr>
       <th scope="row">`UpsertWorkflowSearchAttributes`</th>
-      <td>`TemporalChangeVersion`, with the same id</td>
+      <td>`TemporalChangeVersion`, with the patch id: `safety-inspection`</td>
     </tr>
     <tr>
       <th scope="row">`ActivityTaskScheduled`</th>
@@ -74,7 +74,7 @@ Two rules are enough to answer:
   right={1}
   why={[
     "Its history ends at the wait, before the `if`. The code gets to that line for the first time, outside replay: it saves the marker and asks for `inspectSafety`.",
-    "What decides is not the code it started with, but whether its history already went past the `if`. The history of repair 17 ends just before it, at the wait for approval.",
+    "What matters is not which code it started with, but whether its history has already gone past the `if`. The history of repair 17 ends just before it, at the wait for approval.",
     "It would get stuck if the code asked for something other than what its history has. Up to the wait it asks for the same: `createQuote`.",
   ]}
 />
@@ -113,7 +113,7 @@ Answer first. Then open each case and check.
   </Option>
   <Option name="repair-18, already repaired">
 
-    It also started before, but it had already gone past the place of the `if`. Its Event 15 is `repairDevice`: it has no marker and no safety check, even with the new code.
+    It started before the deploy and had already gone past the point where the `if` is now. Its Event 15 is `repairDevice`: it has no marker and no safety check, even with the new code.
 
     <EventHistory of="patching/repair-18" brief deployedAfter={17} caption="Repair 18, picked up after the deploy" />
 
@@ -127,7 +127,7 @@ Answer first. Then open each case and check.
   </Option>
   <Option name="All three, with the `if` deleted">
 
-    This is the code of question 3: `versions/final.ts`. With the three repairs still open, replay fails for all of them:
+    This is the code from question 3: `versions/final.ts`. With the three repairs still open, replay fails for all of them:
 
     ```text
     $ node replay.ts versions/final.ts
@@ -155,7 +155,7 @@ Answer first. Then open each case and check.
 
 <h2 id="where">Where it was matters, not when it started</h2>
 
-What decides is the history at the `if`, not the start date. Repair 17's history ended before that line, so the code got there for the first time. Repair 18's went on past it, without the marker.
+What matters is the history at the `if`, not the start date. Repair 17's history ended before that line, so the code got there for the first time. Repair 18's went on past it, without the marker.
 
 <h2 id="stages">Deleting the old path takes two more deploys</h2>
 
@@ -185,7 +185,7 @@ What decides is the history at the `if`, not the start date. Repair 17's history
 
 `deprecatePatch` does not choose a path. It accepts the stage 1 marker and, where it gets there for the first time, saves a deprecated marker, which the final code ignores. Stages 2 and 3 are in <Repository path="examples/patching/versions">examples/patching/versions</Repository>.
 
-With the three repairs still open, replay with the final code failed for all of them: it is the last case of the practice. With the code of stage 2, `versions/deprecated.ts`, it fails only for repair 18, the one that went past the `if` without the marker.
+With the three repairs still open, replay with the final code failed for all of them: it is the last case in the practice. With the stage 2 code, `versions/deprecated.ts`, it fails only for repair 18, the one that went past the `if` without the marker.
 
 <Note>Use each id in one `if` only, and a new one for each change: a history with the deprecated marker failed replay when a later change reused its id.</Note>
 
@@ -237,12 +237,12 @@ Closed ones matter too if you query them or reset them (<Lesson to="recover-from
 </Question>
 
 <Question
-  ask="You deployed the second stage: after the approval, the code calls `deprecatePatch` and goes on along the new path only. The count of open ones without the marker was 1: a repair from before the first stage is still waiting for approval. What happens when it is approved?"
+  ask="You deployed the second stage with the count at 1: a repair without the marker, which started before the first stage and is still waiting for approval. Now the code calls `deprecatePatch` after the approval and goes on along the new path only. What happens when the repair is approved?"
   options={["It goes on, with the safety check.", "It gets stuck, because it does not have the marker.", "It goes on, without the safety check."]}
   right={1}
   why={[
     "Its history ends at the wait, before `deprecatePatch`. The code gets there outside replay, saves a deprecated marker and asks for `inspectSafety`.",
-    "That would happen to repair 18 of the practice, which went past that place without the marker. This one has not reached it: its history ends before it, at the wait.",
+    "That would happen to repair 18 from the practice, which went past that place without the marker. This one has not reached it: its history ends before it, at the wait.",
     "In the second stage there is no old path left: `deprecatePatch` does not choose, and the code always asks for `inspectSafety`.",
   ]}
 >
@@ -264,7 +264,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 <h2 id="takeaway">Takeaways</h2>
 
 1. With `patched`, both paths live in the same code. Each execution takes one, and its history remembers which.
-2. What decides is where the execution was, not when it started: an open one that had not reached the `if` takes the new path.
+2. What matters is where the execution was, not when it started: an open one that had not reached the `if` takes the new path.
 3. The old path is deleted in two more deploys, when a count says nobody needs it.
 
 </Stage>
