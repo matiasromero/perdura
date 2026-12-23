@@ -455,6 +455,7 @@ test("after a lesson completed without an account, one invitation to sign in, cl
 
 test("the invitation leads to Google and back to the same recap, with the lesson in the account", async ({
   page,
+  context,
   baseURL,
 }) => {
   const recap = `/en/learn/${first}/recap/`;
@@ -462,6 +463,10 @@ test("the invitation leads to Google and back to the same recap, with the lesson
   // the site's callback would, and sends the browser back to the recap.
   let id = "";
   await page.route("https://accounts.google.com/**", async (route) => {
+    // Another tab asks meanwhile who is signed in, and nobody is yet.
+    const other = await context.newPage();
+    await other.goto("/en/path/", { waitUntil: "networkidle" });
+    await other.close();
     ({ id } = await signIn(page, baseURL!));
     await route.fulfill({ status: 302, headers: { location: `${baseURL}${recap}` } });
   });

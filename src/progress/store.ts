@@ -153,7 +153,9 @@ async function ask(always?: boolean): Promise<void> {
     // Someone signed in or out meanwhile, here or in another tab: this answer is old.
     if (now.owner !== owner) return await ask(always);
     if (owner && owner !== user?.id) forgetName();
-    if (!user) return signedOut();
+    // Another tab may be at Google now: its mark stays, until a page that always
+    // asks, as the one Google sends back to when it says no, finds no account.
+    if (!user) return signedOut(!always && now.signingIn);
     const saved: Progress["done"] = Object.fromEntries(lessons.map(({ id, completedAt }) => [id, completedAt]));
     // A lesson completed while this was on its way is kept, and saved the next
     // time. One that was sent and not saved is one the site no longer has.
@@ -203,10 +205,10 @@ export async function signIn(back: string, failed: string) {
 
 // Signed out, here or somewhere else. The account's copy goes, but not what the
 // account never got: that is this browser's again.
-function signedOut() {
+function signedOut(signingIn = false) {
   const { owner, done, pending } = read();
   const left = owner ? pending : Object.keys(done);
-  update({ ...empty, done: Object.fromEntries(left.map((id) => [id, done[id]])) }, { account: null });
+  update({ ...empty, signingIn, done: Object.fromEntries(left.map((id) => [id, done[id]])) }, { account: null });
 }
 
 // The device may be shared: signing out, or deleting the account, also clears

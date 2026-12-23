@@ -672,8 +672,17 @@ test("a lesson completed while the account is still being read is saved too", as
 });
 
 test("a sign-in that Google refuses ends on the account page, which says so", async ({ page }) => {
+  // As the browser that left for Google.
+  await page.goto("/es/privacy/");
+  await page.evaluate(
+    (progress) => localStorage.setItem("perdura.progress", progress),
+    JSON.stringify({ ...nothing, signingIn: true }),
+  );
   await page.goto("/es/account/?error=access_denied");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo entrar con Google. Probá de nuevo.");
+  // It is not there any more: no other page asks the server for an account.
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  expect(await stored(page)).toEqual(nothing);
   await page.goto("/es/account/");
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
