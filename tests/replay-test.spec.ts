@@ -56,7 +56,7 @@ const ready: Step = { status: "Código original", press: "Ejecutar npm test con 
 const tested: Step = {
   status: "npm test terminó",
   press: "Ejecutar replay.ts",
-  hint: "Ejecuta el código nuevo contra cada historial.",
+  hint: "replay.ts ejecuta el código nuevo contra cada historial.",
 };
 // The replay goes on with the next thing the code asks for.
 const goes = (repair: Repair, line: number, id: number, reading: number, next: string): Step => ({

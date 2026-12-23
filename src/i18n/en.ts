@@ -1459,7 +1459,7 @@ export const en: Dictionary = {
       ready: { label: "Run npm test with the change" },
       tested: {
         label: "Run replay.ts",
-        hint: "It runs the new code against each history.",
+        hint: "replay.ts runs the new code against each history.",
       },
       follow: {
         wait: "Let the code reach the wait",
@@ -1600,7 +1600,7 @@ export const en: Dictionary = {
           did: "You ran npm test and it passed.",
           changed: [
             "Code: orderPart is now before the wait.",
-            "npm test: it expected 120 and got 120.",
+            "npm test: it expected a charge of 120 and got 120.",
             "Histories: no change. The test starts with an empty one.",
           ],
           why: "You still do not know whether the repairs under way can go on.",
@@ -1664,7 +1664,7 @@ export const en: Dictionary = {
           did: "You ran npm test and it passed.",
           changed: [
             "Code: chargeCard is now before orderPart.",
-            "npm test: it expected 120 and got 120.",
+            "npm test: it expected a charge of 120 and got 120.",
             "Histories: no change. The test starts with an empty one.",
           ],
           why: "You still do not know whether the repairs under way can go on.",
@@ -1736,7 +1736,7 @@ export const en: Dictionary = {
           did: "You ran npm test and it failed.",
           changed: [
             "Code: chargeCard charges price + 15.",
-            "npm test: it expected 120 and got 135.",
+            "npm test: it expected a charge of 120 and got 135.",
             "Histories: no change. The test starts with an empty one.",
           ],
           why: "You still do not know whether the repairs under way can go on.",

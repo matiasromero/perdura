@@ -1509,7 +1509,7 @@ export const es = {
       ready: { label: "Ejecutar npm test con el cambio" },
       tested: {
         label: "Ejecutar replay.ts",
-        hint: "Ejecuta el código nuevo contra cada historial.",
+        hint: "replay.ts ejecuta el código nuevo contra cada historial.",
       },
       follow: {
         wait: "Dejar que el código llegue a la espera",
@@ -1652,8 +1652,8 @@ export const es = {
           did: "Ejecutaste npm test y pasó.",
           changed: [
             "Código: orderPart quedó antes de la espera.",
-            "npm test: esperaba 120 y recibió 120.",
-            "Historiales: igual. El test empieza con uno vacío.",
+            "npm test: esperaba un cobro de 120, y fue de 120.",
+            "Historiales: sin cambios. El test empieza con uno vacío.",
           ],
           why: "Falta saber si las reparaciones que ya empezaron pueden seguir.",
         },
@@ -1716,8 +1716,8 @@ export const es = {
           did: "Ejecutaste npm test y pasó.",
           changed: [
             "Código: chargeCard quedó antes de orderPart.",
-            "npm test: esperaba 120 y recibió 120.",
-            "Historiales: igual. El test empieza con uno vacío.",
+            "npm test: esperaba un cobro de 120, y fue de 120.",
+            "Historiales: sin cambios. El test empieza con uno vacío.",
           ],
           why: "Falta saber si las reparaciones que ya empezaron pueden seguir.",
         },
@@ -1788,8 +1788,8 @@ export const es = {
           did: "Ejecutaste npm test y falló.",
           changed: [
             "Código: chargeCard cobra price + 15.",
-            "npm test: esperaba 120 y recibió 135.",
-            "Historiales: igual. El test empieza con uno vacío.",
+            "npm test: esperaba un cobro de 120, y fue de 135.",
+            "Historiales: sin cambios. El test empieza con uno vacío.",
           ],
           why: "Falta saber si las reparaciones que ya empezaron pueden seguir.",
         },
