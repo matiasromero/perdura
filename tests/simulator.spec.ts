@@ -391,9 +391,9 @@ for (const crash of crashes) {
       // What was predicted stays in sight until it is known.
       await expect(buttons(page)).toHaveText(index ? [step.press, s.previous] : [step.press]);
       const predicted = index === asked || index === asked + 1 ? `Predijiste: “${answer}”.` : "";
-      await expect(button(page, step.press)).toHaveAccessibleDescription(
-        [predicted, step.hint].filter(Boolean).join(" "),
-      );
+      const hints = [predicted, step.hint ?? ""].filter(Boolean);
+      await expect(button(page, step.press)).toHaveAccessibleDescription(hints.join(" "));
+      await expect(page.locator("p[id$=-hint]")).toHaveText(hints.length ? [hints.join("")] : []);
       if (index < steps.length - 1) await button(page, step.press).click();
     }
   });
@@ -1091,8 +1091,13 @@ test("keeps a wait with its number, in what it says, on its button and in its Ev
   await button(page, "createQuote").click();
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 10${nbsp}segundos`);
   expect(await page.locator("p[id$=-hint]").textContent()).toBe(
-    `Predijiste: “createQuote”. createQuote tiene 10${nbsp}segundos para responder. Ese plazo es su timeout.`,
+    `Predijiste: “createQuote”.createQuote tiene 10${nbsp}segundos para responder. Ese plazo es su timeout.`,
   );
+  // Each thing has its line.
+  const [predicted, next] = await page
+    .locator("p[id$=-hint] > span")
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect()));
+  expect(next.top).toBeGreaterThanOrEqual(predicted.bottom);
 });
 
 test("shows the value each Event keeps, as it was recorded", async ({ page }) => {

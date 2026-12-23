@@ -230,6 +230,11 @@
   font-weight: 700;
 }
 
+/* One line for each thing it says. */
+.action p > span {
+  display: block;
+}
+
 .action fieldset {
   display: flex;
   flex-wrap: wrap;

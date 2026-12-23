@@ -115,13 +115,29 @@ function Results({
   );
 }
 
-// What goes over the button. From the question to the step that settles it, the
-// answer stays in sight.
-function hintOf(t: Texts, frames: Frame[], step: number, { hint }: Action, answer?: string) {
+// What goes over the button: its hint, if it has one. From the question to the step
+// that settles it, the answer stays in sight above, on a line of its own.
+function hintsOf(t: Texts, frames: Frame[], step: number, { hint }: Action, answer?: string) {
   const asked = frames.findIndex(({ asks }) => asks);
   const settled = frames.findIndex(({ resolves }) => resolves);
   const open = step >= asked && step < settled;
-  return [answer && open && fill(t.predicted, { answer }), hint].filter(Boolean).join(" ");
+  return [answer && open && fill(t.predicted, { answer }), hint].filter(
+    (one) => typeof one === "string",
+  );
+}
+
+function Hints({ hints, id }: { hints: string[]; id?: string }) {
+  return (
+    hints.length > 0 && (
+      <p id={id}>
+        {hints.map((hint) => (
+          <span key={hint}>
+            <WithCode text={hint} />
+          </span>
+        ))}
+      </p>
+    )
+  );
 }
 
 // Every step of every run, with what can be asked or offered below it. Nobody
@@ -140,17 +156,13 @@ function roomsOf<Choice extends string, F extends Frame>(
       const last = step === frames.length - 1;
       // The end takes the most once all were tried, with what they say together.
       const action = last ? t.actions.explain : actionFor(frames, step);
-      const hint = hintOf(t, frames, step, action, answers[0].say);
+      const hints = hintsOf(t, frames, step, action, answers[0].say);
       const offered = (
         <>
           {last && choices.length > 1 && (
             <Results t={t} choices={choices} choice={choice} tried={choices} />
           )}
-          {hint && (
-            <p>
-              <WithCode text={hint} />
-            </p>
-          )}
+          <Hints hints={hints} />
           <button type="button">{together(action.label)}</button>
         </>
       );
@@ -230,7 +242,7 @@ export function Simulator<Choice extends string, F extends Frame>({
       : following
         ? { label: again[following] }
         : explain;
-  const hint = hintOf(t, frames, step, action, predicted?.say);
+  const hints = hintsOf(t, frames, step, action, predicted?.say);
   const told = t.stories[choice][step];
   // Stryker disable next-line ArrayDeclaration: the page gives both once, and no step makes the rooms again either way.
   const rooms = useMemo(() => roomsOf(t, scenario), [t, scenario]);
@@ -442,11 +454,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                   />
                 ) : (
                   <>
-                    {hint && (
-                      <p id={`${id}-hint`}>
-                        <WithCode text={hint} />
-                      </p>
-                    )}
+                    <Hints id={`${id}-hint`} hints={hints} />
                     {action === explain ? (
                       <Link
                         href={explanation}
@@ -459,7 +467,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                       <button
                         type="button"
                         ref={main as RefObject<HTMLButtonElement>}
-                        aria-describedby={hint ? `${id}-hint` : undefined}
+                        aria-describedby={hints.length ? `${id}-hint` : undefined}
                         onClick={forward}
                       >
                         {together(action.label)}

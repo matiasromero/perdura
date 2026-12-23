@@ -657,7 +657,7 @@ test("keeps an amount and a wait with their number, in what it says and what it 
   await page.goto(at("lost-answer", 2));
   await button(page, answers[1]).click();
   expect(await page.locator("p[id$=-hint]").textContent()).toBe(
-    `Predijiste: “1 cobro”. Esta Retry Policy espera 5${nbsp}segundos antes del intento${nbsp}2. El servicio cuenta ese tiempo.`,
+    `Predijiste: “1 cobro”.Esta Retry Policy espera 5${nbsp}segundos antes del intento${nbsp}2. El servicio cuenta ese tiempo.`,
   );
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 5${nbsp}segundos`);
   await page.goto(at("lost-answer", 3));
