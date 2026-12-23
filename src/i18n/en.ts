@@ -478,7 +478,7 @@ export const en: Dictionary = {
         ask: "When Worker B starts, what will run again?",
         answers: [
           {
-            say: "Nothing: it was requested",
+            say: "Nothing: it was already requested",
             verdict:
               "You said “nothing”. Event 5 keeps the request, not the result. With no result, it runs again.",
           },
@@ -502,7 +502,7 @@ export const en: Dictionary = {
               "You said both. remindCustomer, yes. createQuote, no: its result was already in Event 7.",
           },
           {
-            say: "Nothing: it was requested",
+            say: "Nothing: it was already requested",
             verdict:
               "You said “nothing”. Event 16 keeps the request, not the result. With no result, it runs again.",
           },
