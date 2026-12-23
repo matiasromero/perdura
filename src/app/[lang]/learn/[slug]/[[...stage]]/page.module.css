@@ -28,8 +28,9 @@
   margin-bottom: 1rem;
 }
 
-/* A dark band needs more room under it than a paragraph does. */
-.lesson > figure:has(+ :is(p, ul, ol)) {
+/* A dark band needs more room under it than a paragraph does. What the terms
+   open comes between the last one and the line that follows it. */
+.lesson > figure:has(+ :is(p, ul, ol, [popover])) {
   margin-bottom: 0.75rem;
 }
 

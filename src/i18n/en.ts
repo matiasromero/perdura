@@ -100,6 +100,7 @@ export const en: Dictionary = {
     closed: "Choose a case to see what happened.",
     seen: "seen",
   },
+  term: { lesson: "Taught in lesson {number}", glossary: "See it in the glossary" },
 
   // What each kind of span means, for the legend and for screen readers.
   timeline: {

@@ -108,6 +108,8 @@ export const es = {
     closed: "Elegí un caso para ver qué pasó.",
     seen: "visto",
   },
+  // Where the definition that a word opens leads.
+  term: { lesson: "Se aprende en la lección {number}", glossary: "Verlo en el glosario" },
 
   // What each kind of span means, for the legend and for screen readers.
   timeline: {

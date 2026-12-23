@@ -163,14 +163,14 @@ Con `TERMINATE_EXISTING`, `repair-17` quedó con dos ejecuciones, cada una con s
 
 <EventHistory of="workflow-id/first-run" explained brief caption="repair-17, la ejecución cerrada a la fuerza" />
 
-La segunda repite estos Events hasta la espera, `createQuote` incluida: el Id frena ejecuciones duplicadas, no efectos repetidos (<Lesson to="idempotency" />). Continue-As-New (<Lesson to="continue-as-new" />) y un Reset (<Lesson to="recover-from-a-bad-deploy" />) también crean otra ejecución con el mismo Id.
+La segunda repite estos Events hasta la espera, `createQuote` incluida: el Id frena ejecuciones duplicadas, no efectos repetidos (<Lesson to="idempotency" />). <Term id="continue-as-new">Continue-As-New</Term> (<Lesson to="continue-as-new" />) y un <Term id="reset">Reset</Term> (<Lesson to="recover-from-a-bad-deploy" />) también crean otra ejecución con el mismo Id.
 
 Por eso, en tu base de datos guarda el Workflow Id, no el Run Id: `getHandle('repair-17')` llega siempre a la última ejecución.
 
 <h2 id="production">En producción</h2>
 
 - **Arma el Id con el tipo de proceso y la clave del negocio.** `repair-17`, no `17`: el Namespace no acepta dos ejecuciones abiertas con el mismo Id, aunque sean de tipos de Workflow distintos.
-- **No pongas datos personales en el Id.** Se ve en la Web UI, el CLI y el historial, y un Payload Codec no lo cifra (<Lesson to="data-size-and-privacy" />).
+- **No pongas datos personales en el Id.** Se ve en la Web UI, el CLI y el historial, y un <Term id="payload-codec">Payload Codec</Term> no lo cifra (<Lesson to="data-size-and-privacy" />).
 - **Sin una clave natural, crea el Id donde nace la solicitud**, antes del primer intento, y manda el mismo en cada reintento. Si lo crea quien recibe los reintentos, cada uno tiene otro Id.
 - **Decide qué responde tu API ante un duplicado:** un 409, o la ejecución existente, con `'USE_EXISTING'`, que descarta los argumentos del segundo inicio. Si la primera ya cerró, se inicia otra: agrega `'REJECT_DUPLICATE'` y, ante el error, responde con `getHandle(id)`.
 

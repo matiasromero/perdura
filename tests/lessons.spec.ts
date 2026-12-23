@@ -1,10 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
+import { glossaryEn } from "../src/content/glossary.en";
+import { glossaryEs } from "../src/content/glossary.es";
 import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
 import { sampled } from "./sample";
-import { expect, fits, outOfSearch, painted, test } from "./test";
+import { expect, fits, hrefs, outOfSearch, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
 // The address the pages give themselves: the deployment's, or the one of a build on this machine.
@@ -1015,9 +1018,9 @@ test("a lesson names another one by its number, as a link to it", async ({ page 
   await expect(page.getByText("Lesson 2.4", { exact: true })).toBeVisible();
 });
 
-// Every page with questions, and the options of each one, with their reasons and
-// which is right, read from the lessons themselves.
-const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
+// Every page of a lesson, read from the lessons themselves: its questions, with the
+// options of each one, their reasons and which is right, and the terms it opens.
+const written = readdirSync("src/content/lessons").flatMap((file) => {
   const [slug, lang] = file.split(".");
   return readFileSync(`src/content/lessons/${file}`, "utf8")
     .split('<Stage name="')
@@ -1040,10 +1043,12 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
           };
         }),
         right: lang === "es" ? "Así es." : "That's right.",
+        terms: [...part.matchAll(/<Term id="([^"]+)">/g)].map(([, id]) => id),
       };
-    })
-    .filter(({ questions }) => questions.length > 0);
+    });
 });
+const questionPages = written.filter(({ questions }) => questions.length > 0);
+const termPages = written.filter(({ terms }) => terms.length > 0);
 
 test("a flag in a sentence is not cut at its hyphens, and a block of code is left as it is", async ({
   page,
@@ -2572,6 +2577,135 @@ test.describe(() => {
       ).toEqual([...options.map((_, index) => index + 1 === right), false, true]);
     }
   });
+});
+
+// The word of 1.4 that opens a definition, and what it opens.
+const opened = (page: Page, name: string, id: string) => ({
+  word: page.getByRole("button", { name, exact: true }),
+  definition: page.locator(`#term-${id}`),
+});
+
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("a word that another lesson teaches opens what the glossary says of it, and takes the focus back", async ({
+    page,
+  }) => {
+    for (const [lang, glossary, lesson, entry] of [
+      ["es", glossaryEs, "Se aprende en la lección 3.6", "Verlo en el glosario"],
+      ["en", glossaryEn, "Taught in lesson 3.6", "See it in the glossary"],
+    ] as const) {
+      await page.goto(`/${lang}/learn/workflow-id/explanation/`);
+      const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+      const codec = opened(page, "Payload Codec", "payload-codec");
+      await expect(definition).toBeHidden();
+      // With the keyboard: it opens, its links come next, and Escape closes it.
+      await word.focus();
+      await page.keyboard.press("Enter");
+      await expect(definition).toBeVisible();
+      // Its first sentence, and not the ones that go further.
+      const [sentence, ...more] = glossary["continue-as-new"].definition.split(". ");
+      expect(more).not.toEqual([]);
+      await expect(definition.locator("strong")).toHaveText("Continue-As-New");
+      await expect(definition.locator("p")).toHaveText(`${sentence}.`);
+      const links = definition.getByRole("link");
+      await expect(links).toHaveText([lesson, entry]);
+      expect(await hrefs(definition)).toEqual([
+        `/${lang}/learn/continue-as-new/`,
+        `/${lang}/reference/glossary/#continue-as-new`,
+      ]);
+      await page.keyboard.press("Tab");
+      await expect(links.first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(definition).toBeHidden();
+      await expect(word).toBeFocused();
+      // With a click, and another word closes the one before. Names look like code.
+      await word.click();
+      await expect(definition).toBeVisible();
+      await codec.word.click();
+      await expect(definition).toBeHidden();
+      await expect(codec.definition.locator("code")).toHaveText(["encode", "decode"]);
+    }
+  });
+});
+
+test("a definition opens beside its word, whole on the screen, and in the middle where they cannot be tied", async ({
+  page,
+}) => {
+  for (const [lang, width, height] of [
+    ["es", 320, 640],
+    ["en", 1280, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/${lang}/learn/workflow-id/explanation/`);
+    const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+    // Under the word, and over it where there is no room under it.
+    for (const [block, side] of [
+      ["start", "under"],
+      ["end", "over"],
+    ] as const) {
+      await word.evaluate((word, block) => word.scrollIntoView({ block }), block);
+      await word.click();
+      await expect(definition).toBeInViewport({ ratio: 1 });
+      const at = (await word.boundingBox())!;
+      const box = (await definition.boundingBox())!;
+      const gap = side === "under" ? box.y - (at.y + at.height) : at.y - (box.y + box.height);
+      expect(gap, `${side} at ${width}px`).toBeGreaterThan(0);
+      expect(gap, `${side} at ${width}px`).toBeLessThan(12);
+      expect(box.x, `${side} at ${width}px`).toBeLessThan(at.x + at.width);
+      expect(box.x + box.width, `${side} at ${width}px`).toBeGreaterThan(at.x);
+      await page.keyboard.press("Escape");
+    }
+    await word.click();
+    const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+    expect(violations, `at ${width}px`).toEqual([]);
+    // A browser that does not know how to tie them skips the rule that does it.
+    const skipped = await page.evaluate(() => {
+      let skipped = 0;
+      for (const sheet of document.styleSheets)
+        for (let index = sheet.cssRules.length - 1; index >= 0; index--)
+          if (sheet.cssRules[index].cssText.startsWith("@supports (position-area")) {
+            sheet.deleteRule(index);
+            skipped++;
+          }
+      return skipped;
+    });
+    expect(skipped).toBe(1);
+    const middle = (await definition.boundingBox())!;
+    expect(Math.abs(middle.x * 2 + middle.width - width), `at ${width}px`).toBeLessThanOrEqual(2);
+    expect(Math.abs(middle.y * 2 + middle.height - height), `at ${width}px`).toBeLessThanOrEqual(2);
+  }
+});
+
+test("each word that a lesson marks opens its own definition, out of its paragraph and of search", async ({
+  page,
+}) => {
+  await page.goto("/es/");
+  // The pages as they are published, all of them from this one.
+  const pages = await page.evaluate(
+    (paths) =>
+      Promise.all(
+        paths.map(async (path) => {
+          const html = await (await fetch(path)).text();
+          const page = new DOMParser().parseFromString(html, "text/html");
+          return {
+            path,
+            words: [...page.querySelectorAll("[popovertarget]")].map((word) =>
+              word.getAttribute("popovertarget"),
+            ),
+            definitions: [...page.querySelectorAll('main > [popover][data-pagefind-ignore=""]')].map(
+              ({ id }) => id,
+            ),
+          };
+        }),
+      ),
+    termPages.map(({ path }) => path),
+  );
+  expect(pages).toEqual(
+    termPages.map(({ path, terms }) => {
+      const targets = terms.map((id) => `term-${id}`);
+      return { path, words: targets, definitions: [...new Set(targets)] };
+    }),
+  );
 });
 
 // What the tab remembers, and what the first two groups of a page have to say of it.

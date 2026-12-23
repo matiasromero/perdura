@@ -163,14 +163,14 @@ With `TERMINATE_EXISTING`, `repair-17` ended up with two executions, each with a
 
 <EventHistory of="workflow-id/first-run" explained brief caption="repair-17, the terminated execution" />
 
-The second one repeats these Events up to the wait, `createQuote` included: the Id stops duplicate executions, not repeated effects (<Lesson to="idempotency" />). Continue-As-New (<Lesson to="continue-as-new" />) and a Reset (<Lesson to="recover-from-a-bad-deploy" />) also create another execution with the same Id.
+The second one repeats these Events up to the wait, `createQuote` included: the Id stops duplicate executions, not repeated effects (<Lesson to="idempotency" />). <Term id="continue-as-new">Continue-As-New</Term> (<Lesson to="continue-as-new" />) and a <Term id="reset">Reset</Term> (<Lesson to="recover-from-a-bad-deploy" />) also create another execution with the same Id.
 
 So save the Workflow Id in your database, not the Run Id: `getHandle('repair-17')` always reaches the latest execution.
 
 <h2 id="production">In production</h2>
 
 - **Build the Id from the process type and the business key.** `repair-17`, not `17`: the Namespace accepts no two open executions with the same Id, even of different Workflow types.
-- **Keep personal data out of the Id.** It shows in the Web UI, the CLI and the history, and a Payload Codec does not encrypt it (<Lesson to="data-size-and-privacy" />).
+- **Keep personal data out of the Id.** It shows in the Web UI, the CLI and the history, and a <Term id="payload-codec">Payload Codec</Term> does not encrypt it (<Lesson to="data-size-and-privacy" />).
 - **Without a natural key, create the Id where the request is born**, before the first attempt, and send the same one with every retry. If whoever receives the retries creates it, each gets another Id.
 - **Decide what your API answers to a duplicate:** a 409, or the existing execution, with `'USE_EXISTING'`, which drops the arguments of the second start. If the first one has closed, another starts: add `'REJECT_DUPLICATE'` and, on the error, answer with `getHandle(id)`.
 
