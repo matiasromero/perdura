@@ -202,12 +202,14 @@
   font-size: 0.9375em;
 }
 
-/* What is asked or said goes over the button. */
+/* What is asked or said goes over the button. The unseen ones are inside the
+   story, whose text is smaller: they need the size of the one on screen. */
 .action {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 1.25rem;
   margin-top: 0.75rem;
+  font-size: 1.125rem;
 }
 
 .action > * {
@@ -230,6 +232,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  justify-self: stretch;
   margin: 0;
   padding: 0;
   border: 0;
@@ -311,6 +314,7 @@
   grid-area: 2 / 2;
   align-self: center;
   margin: 0;
+  font-size: 1rem;
 }
 
 .action > .results + p + :is(a, button) {
@@ -1543,7 +1547,6 @@
      button that goes back. */
   .action > fieldset {
     grid-row: 1;
-    justify-self: stretch;
   }
 
   .action fieldset::after {

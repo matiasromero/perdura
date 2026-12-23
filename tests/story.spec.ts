@@ -382,8 +382,9 @@ for (const lang of languages) {
       for (const [index, width] of [320, 360, 375, 768, 1024, 1280].entries()) {
         await page.setViewportSize({ width, height: 900 });
         const seen = await places(page, index);
-        // Every run to its end, and where it asks, also after the answer.
-        expect(seen).toHaveLength(steps + 3);
+        // Every run to its end, and where it asks, also after the answer. Then the
+        // three ends again, once all of them were tried.
+        expect(seen).toHaveLength(steps + 6);
         expect(moved(seen, width), `${width}px`).toEqual([]);
       }
     });

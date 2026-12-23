@@ -46,7 +46,8 @@ export const press = (page: Page, index: number) =>
   }, index);
 
 // Goes through every run to its end, with the answers in turns from the first
-// one on, and says where the history and its first row are at each step.
+// one on, and says where the history and its first row are at each step, and how
+// much of the story is under what is asked or offered below it.
 export const places = (page: Page, first: number) =>
   page.evaluate(async (first) => {
     const root = document.querySelector("[data-scenario]")!;
@@ -59,13 +60,19 @@ export const places = (page: Page, first: number) =>
     };
     const table = root.querySelector<HTMLTableElement>("[data-all]")!;
     const position = () => all("[aria-live] > span")[0].textContent;
-    const seen: { run: number; at: string; history: number; row: number }[] = [];
+    const seen: { run: number; at: string; history: number; row: number; under: number }[] = [];
     const top = (part: HTMLElement) => part.getBoundingClientRect().top + scrollY;
+    const [live] = all("[aria-live]");
+    const [controls] = all("[class*='_controls']");
+    // On a phone it is fixed below, over anything.
+    const fixed = getComputedStyle(controls).position === "sticky";
     const look = (run: number) => {
       const [body] = table.tBodies;
       // Before anything is saved there is no row, and an empty table has no place for it.
       const row = body.rows.length ? top(body) : NaN;
-      seen.push({ run, at: `run ${run + 1}, ${position()}`, history: top(table), row });
+      const end = top(live) + live.offsetHeight;
+      const under = fixed ? 0 : Math.max(0, end - top(controls.children[0] as HTMLElement));
+      seen.push({ run, at: `run ${run + 1}, ${position()}`, history: top(table), row, under });
     };
 
     const radios = all<HTMLInputElement>("label:has(small) > input");
@@ -89,13 +96,20 @@ export const places = (page: Page, first: number) =>
         if (!end) await press(all(":not(p, td) > button")[0]);
       }
     }
+    // With all of them tried, the end of each one also says what they show together.
+    for (const [run, radio] of radios.entries()) {
+      await press(radio);
+      await press(all("label:not(:has(small)) > input").at(-1)!);
+      look(run);
+    }
     return seen;
   }, first);
 
-// The steps where something is not where it was at the first one with a row. On a
-// phone, of the same run: the name of another choice can take one more line.
+// The steps where something is not where it was at the first one with a row, or
+// covers the story. On a phone, of the same run: the name of another choice can
+// take one more line.
 export const moved = (seen: Awaited<ReturnType<typeof places>>, width: number) =>
-  seen.filter(({ run, history, row }) => {
+  seen.filter(({ run, history, row, under }) => {
     const first = seen.find((one) => one.row && (width > 832 || one.run === run))!;
-    return Math.abs(history - first.history) > 0.5 || Math.abs(row - first.row) > 0.5;
+    return under || Math.abs(history - first.history) > 0.5 || Math.abs(row - first.row) > 0.5;
   });
