@@ -46,9 +46,9 @@
   margin-top: 0.625rem;
 }
 
-/* Code in a sentence. A glossary entry is a section, and a table of the
+/* Code in a sentence: a block in a step is not. A glossary entry is a section, and a table of the
    reference has code in sentences too; a lesson's table has its own rules. */
-.column > :is(p, ul, ol:not([data-wide]), [role="note"]) code,
+.column > :is(p, ul, ol:not([data-wide]), [role="note"]) code:not(pre > code),
 .column > section > :is(p, ul) code,
 .stacked > table :is(th, td, caption) code {
   padding: 0.1em 0.25em;

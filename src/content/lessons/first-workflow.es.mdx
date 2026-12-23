@@ -148,6 +148,33 @@ El taller no debería poner un precio sin revisar el equipo. Agrega el diagnóst
 
 Tiene que mostrar `phone: broken screen, 85 USD`. En la Web UI, la ejecución nueva tiene 17 Events en lugar de 11: los seis de más son del paso que agregaste.
 
+<Reveal title="Ver una solución">
+
+En `activities.ts`, la Activity nueva:
+
+```ts
+export async function diagnoseDevice(device: string): Promise<string> {
+  console.log(`diagnoseDevice: ${device}`);
+  return 'broken screen';
+}
+```
+
+En `workflows.ts`, lo que va después de los `import`:
+
+```ts
+const { diagnoseDevice, createQuote } = proxyActivities<typeof activities>({
+  startToCloseTimeout: '10 seconds',
+});
+
+export async function quoteWorkflow(device: string): Promise<string> {
+  const diagnosis = await diagnoseDevice(device);
+  const price = await createQuote(device);
+  return `${device}: ${diagnosis}, ${price} USD`;
+}
+```
+
+</Reveal>
+
 <h2 id="takeaway">Para llevar</h2>
 
 1. Un servidor de desarrollo, un Worker y un Client alcanzan para empezar.

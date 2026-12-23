@@ -575,6 +575,46 @@ test("lesson 1.1 shows the four files of its project", async ({ page }) => {
   );
 });
 
+for (const javaScriptEnabled of [true, false])
+  test.describe(`${javaScriptEnabled ? "with" : "without"} JavaScript`, () => {
+    test.use({ javaScriptEnabled });
+
+    test("a solution waits closed until the reader asks for it, and is open on paper", async ({
+      page,
+    }) => {
+      for (const [lang, title] of [
+        ["es", "Ver una solución"],
+        ["en", "See a solution"],
+      ]) {
+        await page.goto(`/${lang}/learn/first-workflow/recap/`);
+        const solution = page.locator("main details");
+        const summary = solution.locator("summary");
+        const code = solution.locator("pre").last();
+        await expect(summary).toHaveText(title);
+        expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+        await expect(code).toBeHidden();
+        await summary.click();
+        await expect(code).toBeVisible();
+        await expect(solution.locator("p code").first()).toHaveText("activities.ts");
+        // It is the file of the example with one more step.
+        const solved = (await code.textContent())!;
+        const without = solved
+          .replace("diagnoseDevice, ", "")
+          .replace(/ {2}const diagnosis = .*\n/, "")
+          .replace("${diagnosis}, ", "");
+        expect(solved).toContain("${diagnosis}, ");
+        const file = readFileSync("examples/first-workflow/workflows.ts", "utf8");
+        expect(file.endsWith(`\n\n${without}`)).toBe(true);
+        // Closed again, with the keyboard.
+        await summary.press("Enter");
+        await expect(code).toBeHidden();
+        await page.emulateMedia({ media: "print" });
+        await expect(code).toBeVisible();
+        await page.emulateMedia({ media: null });
+      }
+    });
+  });
+
 test("lesson 1.2 compares two functions that only differ in their name", async ({ page }) => {
   const folder = "examples/workflows-and-activities";
   const body = (listing: string) => listing.slice(listing.indexOf("\n"));

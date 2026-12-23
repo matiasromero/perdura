@@ -48,8 +48,9 @@ const textsOf = async (element: Locator) => (await rowsOf(element)).map(({ text 
 // no line is drawn past either side of it, over its padding. The button that
 // copies it is beside code that needs no more room, or on a row above it, where
 // the code takes the whole width: it is never over the code, nor makes a line
-// break. Each option of every <Options> is chosen in turn, in the page, so that the code of each is
-// in sight once; a question's answer holds no code.
+// break. What a <Reveal> holds is opened, and each option of every <Options> is
+// chosen in turn, in the page, so that the code of each is in sight once; a
+// question's answer holds no code.
 const cutIn = (page: Page) =>
   page.getByRole("main").evaluate((main) => {
     const cut = new Set<string>();
@@ -96,6 +97,7 @@ const cutIn = (page: Page) =>
           cut.add(`${start} has less room beside its button`);
       }
     };
+    for (const reveal of main.querySelectorAll("details")) reveal.open = true;
     look("");
     main.querySelectorAll("fieldset[class*='_options'] input").forEach((radio, index) => {
       (radio as HTMLInputElement).checked = true;

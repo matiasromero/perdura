@@ -16,6 +16,7 @@ import { Option, Options } from "@/components/options";
 import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Label, ReferenceBlock, Report } from "@/components/reference";
+import { Reveal } from "@/components/reveal";
 import { Step, Steps } from "@/components/steps";
 import { Table } from "@/components/table";
 import { Moment, Span, Timeline, Track } from "@/components/timeline";
@@ -108,6 +109,7 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   Option,
   Steps,
   Step,
+  Reveal,
   Question: (props: Omit<ComponentProps<typeof Question>, "t">) => (
     <Question t={t.question} {...props} />
   ),

@@ -171,6 +171,10 @@ export async function fits(page: Page, path: string, ready?: (page: Page) => Pro
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(path);
   await ready?.(page);
+  // With what waits closed in sight: a solution has code, words and buttons.
+  await page.locator("main details").evaluateAll((all: HTMLDetailsElement[]) => {
+    for (const reveal of all) reveal.open = true;
+  });
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const overflow = await page.evaluate(

@@ -33,7 +33,7 @@
   margin-bottom: 0.75rem;
 }
 
-.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide]), [role="note"]) code {
+.lesson[data-stage="practice"] > :is(p, ul, ol:not([data-wide]), [role="note"]) code:not(pre > code) {
   background: var(--process);
 }
 
