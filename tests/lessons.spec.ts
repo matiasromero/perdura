@@ -426,7 +426,7 @@ const durable = {
     ],
     outcome: /^Al terminar vas a poder explicar/,
     tested:
-      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 18 de diciembre de 2026\. ¿Viste un error\? El enlace abre un issue en GitHub; necesitás una cuenta\.$/,
+      /^Probado con el SDK de TypeScript 1\.28\.0 y Temporal Server 1\.32\.3\. Revisado el 23 de diciembre de 2026\. ¿Viste un error\? El enlace abre un issue en GitHub; necesitás una cuenta\.$/,
     report: "¿Viste un error?",
     stage: "Repaso",
   },
@@ -447,7 +447,7 @@ const durable = {
     ],
     outcome: /^After this lesson you can explain/,
     tested:
-      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 18, 2026\. Found a mistake\? The link opens an issue on GitHub; you need an account\.$/,
+      /^Tested with the TypeScript SDK 1\.28\.0 and Temporal Server 1\.32\.3\. Reviewed on December 23, 2026\. Found a mistake\? The link opens an issue on GitHub; you need an account\.$/,
     report: "Found a mistake?",
     stage: "Recap",
   },
@@ -561,7 +561,7 @@ test("the first lesson draws the split flow and does not claim tested code", asy
   // Long lines go on below instead of scrolling, so the block is no Tab stop.
   await expect(page.locator("pre")).not.toHaveAttribute("tabindex");
   await page.goto("/es/learn/half-finished-process/recap/");
-  await expect(page.getByText(/^Revisado el 18 de diciembre de 2026\./)).toBeVisible();
+  await expect(page.getByText(/^Revisado el 23 de diciembre de 2026\./)).toBeVisible();
 });
 
 test("the programs sit above the line, and both call the service", async ({ page }) => {
