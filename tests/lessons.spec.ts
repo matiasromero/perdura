@@ -652,13 +652,14 @@ for (const javaScriptEnabled of [true, false])
 test("a step of 5.5 asks how long it took and keeps the answer closed, and the steps after it go on counting", async ({
   page,
 }) => {
-  for (const [lang, title, result] of [
-    ["es", "Ver el resultado", "Unos 6 s."],
-    ["en", "See the result", "About 6 s."],
+  for (const [lang, title, result, question] of [
+    ["es", "Ver el resultado", "Unos 6 s.", "¿Cuánto tardó?"],
+    ["en", "See the result", "About 6 s.", "How long did it take?"],
   ]) {
     await page.goto(`/${lang}/learn/bottlenecks/recap/`);
     const steps = page.locator("main ol", { hasText: "supplier.ts" }).locator(":scope > li");
     await expect(steps).toHaveCount(6);
+    await expect(steps.nth(3)).toContainText(question);
     const answer = steps.nth(3).getByText(result, { exact: true });
     await expect(answer).toBeHidden();
     await steps.nth(3).getByText(title, { exact: true }).click();
