@@ -5,6 +5,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -13,7 +14,7 @@ import {
 } from "react";
 import { fill } from "@/i18n/fill";
 import { History, quoteOf } from "./history";
-import type { Action, Frame, Mark, Scenario } from "./scenario";
+import type { Action, Frame, Mark, Scenario, Told } from "./scenario";
 import styles from "./simulator.module.css";
 import { Question, Story, WithCode, type Texts } from "./story";
 import { usePosition } from "./use-position";
@@ -53,8 +54,142 @@ function MarkIcon({
   );
 }
 
+// Which of the choices is being tried, and the way back to all of them.
+function Run({
+  t,
+  choices,
+  choice,
+  reopen,
+}: {
+  t: Texts;
+  choices: string[];
+  choice: string;
+  // Not before the first step: they are right above, and it only keeps its place.
+  reopen?: () => void;
+}) {
+  const name = t.moments[choice];
+  return (
+    <>
+      {fill(t.run, { number: choices.indexOf(choice) + 1, total: choices.length })}{" "}
+      <strong>
+        <WithCode text={name[0].toLowerCase() + name.slice(1)} />
+      </strong>{" "}
+      <button type="button" className={reopen ? undefined : styles.room} onClick={reopen}>
+        {t.another}
+      </button>
+    </>
+  );
+}
+
+// What each choice left, all together, and the way to try the rest.
+function Results({
+  t,
+  choices,
+  choice,
+  tried,
+  start,
+}: {
+  t: Texts;
+  choices: string[];
+  choice?: string;
+  tried: string[];
+  start?: (choice: string) => void;
+}) {
+  return (
+    <table className={styles.results}>
+      <caption className={styles.hidden}>{t.resultsTitle}</caption>
+      <tbody>
+        {choices.map((other) => (
+          <tr key={other} aria-current={other === choice || undefined}>
+            <th scope="row">
+              <WithCode text={t.moments[other]} />
+            </th>
+            <td>
+              {tried.includes(other) ? (
+                <WithCode text={t.results[other]} />
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`${t.try}: ${t.moments[other]}`}
+                  onClick={() => start?.(other)}
+                >
+                  {t.try}
+                </button>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 const longest = (texts: string[]) =>
   texts.reduce((one, other) => (other.length > one.length ? other : one));
+
+// What goes over the button. From the question to the step that settles it, the
+// answer stays in sight.
+function hintOf(t: Texts, frames: Frame[], step: number, { hint }: Action, answer?: string) {
+  const asked = frames.findIndex(({ asks }) => asks);
+  const settled = frames.findIndex(({ resolves }) => resolves);
+  const open = step >= asked && step < settled;
+  return [answer && open && fill(t.predicted, { answer }), hint].filter(Boolean).join(" ");
+}
+
+// Every step of every run, with all that can be asked, said or offered below it.
+// Nobody sees them. The tallest makes the room for the rest: neither the button
+// nor the line moves, at any width.
+function roomsOf<Choice extends string, F extends Frame>(
+  t: Texts,
+  { histories, simulate, actionFor }: Scenario<Choice, F>,
+) {
+  const choices = Object.keys(histories) as Choice[];
+  const { again, explain } = t.actions;
+  return choices.flatMap((choice) => {
+    const frames = simulate(choice);
+    const last = frames.length - 1;
+    const { ask, answers } = t.predictions[choice];
+    const answer = longest(answers.map(({ say }) => say));
+    return t.stories[choice].flatMap((told, step) => {
+      const action =
+        step < last
+          ? actionFor(frames, step)
+          : { label: longest([explain.label, ...Object.values(again)]), hint: explain.hint };
+      const hint = hintOf(t, frames, step, action, answer);
+      const next = (
+        <>
+          {step === last && choices.length > 1 && (
+            <Results t={t} choices={choices} tried={choices} />
+          )}
+          {hint && (
+            <p>
+              <WithCode text={hint} />
+            </p>
+          )}
+          <button type="button">{action.label}</button>
+        </>
+      );
+      const { asks, resolves } = frames[step];
+      const whys = resolves ? answers.map(({ verdict }) => verdict) : [];
+      const room = (index: number, why: Told["why"], below: ReactNode) => (
+        <div key={`${choice} ${step} ${index}`} className={styles.room} aria-hidden="true">
+          <Story {...told} why={why} />
+          <div className={styles.action}>{below}</div>
+        </div>
+      );
+      return [
+        ...[told.why, ...whys].map((why, index) => room(index, why, next)),
+        asks && room(-1, told.why, <Question ask={ask} answers={answers} />),
+      ];
+    });
+  });
+}
+
+// Brings a part of the page to its top: at once, for whoever asked for less motion.
+function show(part: HTMLElement) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  part.scrollIntoView({ behavior: still ? "instant" : "smooth" });
+}
 
 // Stryker disable next-line ArrowFunction: it never calls back, so there is nothing to undo.
 const unchanging = () => () => {};
@@ -102,39 +237,17 @@ export function Simulator<Choice extends string, F extends Frame>({
     (other) => !seen.includes(other),
   );
   const { again, explain } = t.actions;
-  const action =
+  const action: Action =
     step < last
       ? scenario.actionFor(frames, step)
       : following
-        ? { label: again[following], hint: again.hint }
+        ? { label: again[following] }
         : explain;
-
-  const settles = (all: Frame[]) => all.findIndex(({ resolves }) => resolves);
-  // What goes over the button. From the question to the step that settles it,
-  // the answer stays in sight.
-  const hintOf = (all: Frame[], at: number, { hint }: Action, answer?: string) => {
-    const open = at >= all.findIndex(({ asks }) => asks) && at < settles(all);
-    return [answer && open && fill(t.predicted, { answer }), hint].filter(Boolean).join(" ");
-  };
   const predicted = prediction === null ? undefined : t.predictions[choice].answers[prediction];
-  const hint = hintOf(frames, step, action, predicted?.say);
+  const hint = hintOf(t, frames, step, action, predicted?.say);
   const told = t.stories[choice][step];
-  // Every text the story may have, and every one the button may, whatever is
-  // chosen and answered.
-  const runs = choices.map((other) => {
-    const all = scenario.simulate(other);
-    const { answers } = t.predictions[other];
-    const answer = longest(answers.map(({ say }) => say));
-    const actions = all.slice(1).map((_, at) => scenario.actionFor(all, at));
-    return {
-      stories: [
-        ...t.stories[other],
-        ...answers.map(({ verdict }) => ({ ...t.stories[other][settles(all)], why: verdict })),
-      ],
-      hints: actions.map((action, at) => hintOf(all, at, action, answer)),
-      labels: actions.map(({ label }) => label),
-    };
-  });
+  // The page gives both once: no step makes them again.
+  const rooms = useMemo(() => roomsOf(t, scenario), [t, scenario]);
 
   // Only a press that goes forward moves anything. The page already shows the
   // result of the step: the motion, all in CSS, tells how it came to be.
@@ -161,7 +274,9 @@ export function Simulator<Choice extends string, F extends Frame>({
     }
   }, [flight]);
 
+  const moments = useRef<HTMLFieldSetElement>(null);
   const main = useRef<HTMLElement>(null);
+  const run = useRef<HTMLDivElement>(null);
   const story = useRef<HTMLDivElement>(null);
   const news = useRef<HTMLSpanElement>(null);
   const controls = useRef<HTMLDivElement>(null);
@@ -170,9 +285,10 @@ export function Simulator<Choice extends string, F extends Frame>({
     if (!pressed.current) return;
     // A press can remove the control that had the focus: it moves to the next one.
     main.current!.focus({ preventScroll: true });
-    // From the start on, the story, the code and the history are read together.
-    // After that the page stays where the reader left it, unless a part of what
-    // the step did, from the story to the title of the history, is out of sight.
+    // From the start on, the story, the code and the history are read together,
+    // under the choice being tried where there is room for its line. After that
+    // the page stays where the reader left it, unless a part of what the step
+    // did, from the story to the title of the history, is out of sight.
     const panel = controls.current!;
     const covered = getComputedStyle(panel).position === "sticky";
     const end = covered ? panel.getBoundingClientRect().top : innerHeight;
@@ -181,8 +297,8 @@ export function Simulator<Choice extends string, F extends Frame>({
       return top >= 0 && bottom <= end;
     });
     if (pressed.current === "start" || (pressed.current === "on" && !inView)) {
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      story.current!.scrollIntoView({ behavior: still ? "instant" : "smooth" });
+      const short = matchMedia("(max-height: 44rem)").matches;
+      show((!short && run.current) || story.current!);
     }
     pressed.current = null;
   });
@@ -192,10 +308,19 @@ export function Simulator<Choice extends string, F extends Frame>({
     setMoving(false);
     go({ choice: other, step: 0 });
   };
+  // From the end of a run, the next one starts with its first button at hand.
+  const start = (other: Choice) => {
+    pressed.current = "start";
+    choose(other);
+  };
+  const reopen = () => {
+    show(moments.current!);
+    moments.current!.querySelector<HTMLInputElement>(":checked")!.focus({ preventScroll: true });
+  };
   const forward = () => {
+    if (step === last) return start(following!);
     // The home page asks first: answering already brought it into view.
     pressed.current = step === 0 && scenario.param ? "start" : "on";
-    if (step === last) return choose(following!);
     if (step + 1 === last) {
       finished.add(choice);
       setTried([...finished]);
@@ -229,11 +354,14 @@ export function Simulator<Choice extends string, F extends Frame>({
       {intro}
       <div className={styles.top} role="group" aria-label={t.label}>
         {choices.length > 1 && (
-          <fieldset className={styles.moments}>
+          <fieldset className={styles.moments} ref={moments}>
             <legend>{t.choose}</legend>
-            <p>{t.chooseHint}</p>
+            <div>
+              <p className={step > 0 ? styles.room : undefined}>{t.compare}</p>
+              <p className={step > 0 ? undefined : styles.room}>{t.chooseHint}</p>
+            </div>
             {choices.map((moment) => (
-              <label key={moment}>
+              <label key={moment} data-tried={seen.includes(moment) || undefined}>
                 <input
                   type="radio"
                   name={id}
@@ -243,11 +371,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                 <span>
                   <WithCode text={t.moments[moment]} />
                   <small>
-                    <WithCode
-                      text={
-                        seen.includes(moment) ? t.results[moment] : t.untried
-                      }
-                    />
+                    <WithCode text={seen.includes(moment) ? t.results[moment] : t.untried} />
                   </small>
                 </span>
               </label>
@@ -257,77 +381,87 @@ export function Simulator<Choice extends string, F extends Frame>({
 
         <div className={styles.stage}>
           <div className={styles.guide}>
-            {/* The tallest text makes the room for all of them, and so does
-                what is asked or said below: the line does not move, at any width. */}
-            <div className={styles.story} ref={story}>
-              {runs
-                .flatMap(({ stories }) => stories)
-                .map((other, index) => (
-                  <div key={index} className={styles.room} aria-hidden="true">
-                    <Story {...other} />
-                  </div>
+            {choices.length > 1 && (
+              <div className={styles.run} ref={run}>
+                {choices.map((other) => (
+                  <p key={other} className={styles.room} aria-hidden="true">
+                    <Run t={t} choices={choices} choice={other} />
+                  </p>
                 ))}
-              <div aria-live="polite" aria-atomic="true">
+                <p>
+                  <Run
+                    t={t}
+                    choices={choices}
+                    choice={choice}
+                    reopen={step > 0 ? reopen : undefined}
+                  />
+                </p>
+              </div>
+            )}
+            <div className={styles.story}>
+              {rooms}
+              <div ref={story} aria-live="polite" aria-atomic="true">
                 <span className={styles.hidden}>{fill(t.step, { step, total: last })}. </span>
                 <Story {...told} why={(frame.resolves && predicted?.verdict) || told.why} />
+                {step === last && choices.length > 1 && (
+                  <span className={styles.hidden}>
+                    {fill(t.counted, { tried: new Set(seen).size, total: choices.length })}
+                  </span>
+                )}
               </div>
             </div>
             <div className={styles.controls} ref={controls}>
               <div className={styles.action}>
-                {choices.map((other) => (
-                  <div key={other} className={styles.room} aria-hidden="true">
-                    <Question {...t.predictions[other]} predict={predict} />
-                  </div>
-                ))}
-                <div className={styles.room} aria-hidden="true">
-                  <p>
-                    <WithCode text={longest(runs.flatMap(({ hints }) => hints))} />
-                  </p>
-                  <button type="button">{longest(runs.flatMap(({ labels }) => labels))}</button>
-                </div>
-                <div>
-                  {asks && !live ? (
-                    // Without a script, the question leads to where it can be answered.
-                    <>
-                      <p>
-                        <WithCode text={t.predictions[choice].ask} />
+                {step === last && choices.length > 1 && (
+                  <Results
+                    t={t}
+                    choices={choices}
+                    choice={choice}
+                    tried={seen}
+                    start={(other) => start(other as Choice)}
+                  />
+                )}
+                {asks && !live ? (
+                  // Without a script, the question leads to where it can be answered.
+                  <>
+                    <p>
+                      <WithCode text={t.predictions[choice].ask} />
+                    </p>
+                    <Link href={explanation}>{explain.label}</Link>
+                  </>
+                ) : asks ? (
+                  <Question
+                    {...t.predictions[choice]}
+                    predict={predict}
+                    ref={main as RefObject<HTMLFieldSetElement>}
+                  />
+                ) : (
+                  <>
+                    {hint && (
+                      <p id={`${id}-hint`}>
+                        <WithCode text={hint} />
                       </p>
-                      <Link href={explanation}>{explain.label}</Link>
-                    </>
-                  ) : asks ? (
-                    <Question
-                      {...t.predictions[choice]}
-                      predict={predict}
-                      ref={main as RefObject<HTMLFieldSetElement>}
-                    />
-                  ) : (
-                    <>
-                      {hint && (
-                        <p id={`${id}-hint`}>
-                          <WithCode text={hint} />
-                        </p>
-                      )}
-                      {action === explain ? (
-                        <Link
-                          href={explanation}
-                          ref={main as RefObject<HTMLAnchorElement>}
-                          aria-describedby={`${id}-hint`}
-                        >
-                          {action.label}
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          ref={main as RefObject<HTMLButtonElement>}
-                          aria-describedby={hint ? `${id}-hint` : undefined}
-                          onClick={forward}
-                        >
-                          {action.label}
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
+                    )}
+                    {action === explain ? (
+                      <Link
+                        href={explanation}
+                        ref={main as RefObject<HTMLAnchorElement>}
+                        aria-describedby={`${id}-hint`}
+                      >
+                        {action.label}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        ref={main as RefObject<HTMLButtonElement>}
+                        aria-describedby={hint ? `${id}-hint` : undefined}
+                        onClick={forward}
+                      >
+                        {action.label}
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
               <p className={styles.position}>
                 <span>{fill(t.step, { step, total: last })}</span>
@@ -355,6 +489,7 @@ export function Simulator<Choice extends string, F extends Frame>({
             <pre aria-label={scenario.file}>
               <code>
                 {scenario.code(frame).map((content, index) => {
+                  const soon = step === 0 && scenario.preview?.[choice].includes(index);
                   const notes = scenario.gutter(frames, step, index);
                   const were = before && scenario.gutter(frames, step - 1, index);
                   const fresh = notes.find(
@@ -384,11 +519,19 @@ export function Simulator<Choice extends string, F extends Frame>({
                       <span data-stop={index === source ? "source" : undefined}>{content}</span>
                       {/* The mark has it as its name, and the story said it. The
                           code is copied without it. */}
-                      {(read || fresh) && (
+                      {(soon || read || fresh) && (
                         <span
                           className={styles.tag}
-                          data-word={read ? t.read : t.marks[fresh!.mark!]}
+                          data-soon={soon || undefined}
+                          data-word={
+                            soon ? t.preview[choice] : read ? t.read : t.marks[fresh!.mark!]
+                          }
                         />
+                      )}
+                      {soon && (
+                        <span className={styles.soon} role="img" aria-label={t.preview[choice]}>
+                          {scenario.sign ?? <MarkIcon mark="died" />}
+                        </span>
                       )}
                     </span>
                   );

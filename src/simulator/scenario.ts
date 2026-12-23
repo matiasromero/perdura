@@ -57,9 +57,10 @@ export type Scenario<Choice extends string, F extends Frame> = {
   // In the order the simulator suggests trying them.
   histories: Record<Choice, RecordedEvent[]>;
   simulate: (choice: Choice) => F[];
-  // The kind of step where what was chosen happens, and the lines of the code
-  // where it will, from 0.
+  // The kind of step where what was chosen happens, how it is drawn when it is
+  // not a cross, and the lines of the code where it will, from 0.
   turn: F["kind"];
+  sign?: ReactNode;
   preview?: Record<Choice, number[]>;
   // The lines that do nothing here, from 0: a phone can leave them out.
   quiet: (frame: F) => number[];

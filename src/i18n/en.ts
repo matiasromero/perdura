@@ -360,6 +360,7 @@ export const en: Dictionary = {
   simulator: {
     label: "Simulator",
     choose: "When does the Worker die?",
+    compare: "The code is the same in all three. They are compared at the end.",
     chooseHint: "If you change it, another repair starts.",
     moments: {
       wait: "During the wait",
@@ -369,9 +370,15 @@ export const en: Dictionary = {
     untried: "Not tried yet",
     results: {
       wait: "Nothing ran twice",
-      quote: "createQuote ran twice",
-      reminder: "remindCustomer ran twice",
+      quote: "createQuote: 2 attempts",
+      reminder: "remindCustomer: 2 attempts",
     },
+    preview: { wait: "It dies here", quote: "It dies here", reminder: "It dies here" },
+    run: "Crash {number} of {total}:",
+    another: "Choose another",
+    resultsTitle: "Results",
+    counted: "Results: {tried} of {total}.",
+    try: "Try",
     step: "Step {step} of {total}",
     status: {
       ready: "Worker {worker}, waiting",
@@ -403,11 +410,10 @@ export const en: Dictionary = {
         wait: "Try the crash during the wait",
         quote: "Try the crash during createQuote",
         reminder: "Try the crash during remindCustomer",
-        hint: "Same code, but what runs again is not always the same.",
       },
       explain: {
         label: "Read the explanation",
-        hint: "Compare the three results: same code, but what runs again changes.",
+        hint: "What was never saved runs again; what was saved is read.",
       },
     },
     back: "See the previous step",
@@ -482,7 +488,11 @@ export const en: Dictionary = {
       wait: [
         {
           did: "Nothing has run yet.",
-          changed: ["Worker: A, waiting.", "History: empty."],
+          changed: [
+            "Code: on line 2, the wait, you will kill Worker A.",
+            "Worker: A, waiting.",
+            "History: empty.",
+          ],
         },
         {
           did: "You started the repair.",
@@ -553,7 +563,11 @@ export const en: Dictionary = {
       quote: [
         {
           did: "Nothing has run yet.",
-          changed: ["Worker: A, waiting.", "History: empty."],
+          changed: [
+            "Code: on line 1, createQuote, you will kill Worker A.",
+            "Worker: A, waiting.",
+            "History: empty.",
+          ],
         },
         {
           did: "You started the repair.",
@@ -631,7 +645,11 @@ export const en: Dictionary = {
       reminder: [
         {
           did: "Nothing has run yet.",
-          changed: ["Worker: A, waiting.", "History: empty."],
+          changed: [
+            "Code: on line 3, remindCustomer, you will kill Worker A.",
+            "Worker: A, waiting.",
+            "History: empty.",
+          ],
         },
         {
           did: "You started the repair.",
@@ -763,6 +781,7 @@ export const en: Dictionary = {
   },
   change: {
     choose: "Which change do you deploy?",
+    compare: "All three start from the same history. They are compared at the end.",
     chooseHint: "If you switch, another repair starts.",
     moments: {
       reorder: "Remind before waiting",
@@ -774,6 +793,13 @@ export const en: Dictionary = {
       "longer-wait": "It went on, and waited 3 days",
       "new-step": "It went on, with the new step",
     },
+    preview: {
+      reorder: "Changes place",
+      "longer-wait": "Becomes 5\u00a0days",
+      "new-step": "A step is added",
+    },
+    run: "Change {number} of {total}:",
+    another: "Choose another",
     status: {
       ready: "Worker {worker}, waiting",
       deployed: "Worker {worker}, new code",
@@ -803,11 +829,10 @@ export const en: Dictionary = {
         reorder: "Try the change of order",
         "longer-wait": "Try a longer wait",
         "new-step": "Try a new step at the end",
-        hint: "It is the same open repair, with another change.",
       },
       explain: {
         label: "Read the explanation",
-        hint: "Compare the three results: only one change left the repair stuck.",
+        hint: "As far as the history goes, the code has to ask for the same steps, in the same order; what comes after can change.",
       },
     },
     marks: { now: "running", ran: "ran", read: "matches", died: "does not match" },
@@ -884,6 +909,7 @@ export const en: Dictionary = {
             "Memory: quote = 'quote-17'.",
             "History: it already has Events 1, 5, 7 and 11.",
           ],
+          why: "You will swap lines 2 and 3.",
         },
         {
           did: "You deployed the change.",
@@ -959,6 +985,7 @@ export const en: Dictionary = {
             "Memory: quote = 'quote-17'.",
             "History: it already has Events 1, 5, 7 and 11.",
           ],
+          why: "You will change line 2: '3 days' becomes '5 days'.",
         },
         {
           did: "You deployed the change.",
@@ -1011,6 +1038,7 @@ export const en: Dictionary = {
             "Memory: quote = 'quote-17'.",
             "History: it already has Events 1, 5, 7 and 11.",
           ],
+          why: "You will add a step after line 3: notifyShop.",
         },
         {
           did: "You deployed the change.",
@@ -1064,6 +1092,7 @@ export const en: Dictionary = {
   },
   lostAnswer: {
     choose: "What does the network lose?",
+    compare: "The charge is the same in all three. They are compared at the end.",
     chooseHint: "If you switch, another charge starts.",
     moments: {
       "lost-answer": "The answer to the charge",
@@ -1071,10 +1100,16 @@ export const en: Dictionary = {
       "with-key": "The answer, with an idempotency key",
     },
     results: {
-      "lost-answer": "2 charges",
-      "lost-request": "1 charge",
-      "with-key": "1 charge",
+      "lost-answer": "2\u00a0charges",
+      "lost-request": "1\u00a0charge",
+      "with-key": "1\u00a0charge",
     },
+    preview: {
+      "lost-answer": "No answer",
+      "lost-request": "Never arrives",
+      "with-key": "No answer",
+    },
+    run: "Failure {number} of {total}:",
     status: {
       ready: "Worker {worker}, waiting",
       running: "Worker {worker}, attempt 1",
@@ -1100,11 +1135,10 @@ export const en: Dictionary = {
         "lost-answer": "Try losing the answer",
         "lost-request": "Try losing the request",
         "with-key": "Try with an idempotency key",
-        hint: "The next charge is the same: 85 USD for repair\u00a017.",
       },
       explain: {
         label: "Read the explanation",
-        hint: "Compare the three results: the history is the same, and the charges are not.",
+        hint: "The Worker always sees the same error, so the Activity runs again; the idempotency key is what keeps the charge from being repeated.",
       },
     },
     marks: { now: "running", ran: "ran", read: "read from the history", died: "failed" },
@@ -1196,7 +1230,11 @@ export const en: Dictionary = {
       "lost-answer": [
         {
           did: "Repair 17 still has to be charged.",
-          changed: ["Payment system: no charges, 0 USD.", "History: empty."],
+          changed: [
+            "Code: it sends the request; the answer will get lost.",
+            "Payment system: no charges, 0 USD.",
+            "History: empty.",
+          ],
           why: "chargeCard will charge the customer 85 USD.",
         },
         {
@@ -1245,7 +1283,11 @@ export const en: Dictionary = {
       "lost-request": [
         {
           did: "Repair 17 still has to be charged.",
-          changed: ["Payment system: no charges, 0 USD.", "History: empty."],
+          changed: [
+            "Code: it sends the request, which will get lost on the way.",
+            "Payment system: no charges, 0 USD.",
+            "History: empty.",
+          ],
           why: "chargeCard will charge the customer 85 USD.",
         },
         {
@@ -1294,7 +1336,7 @@ export const en: Dictionary = {
         {
           did: "Repair 17 still has to be charged.",
           changed: [
-            "Code: it makes an idempotency key and sends it.",
+            "Code: it sends an idempotency key; the answer will get lost.",
             "Payment system: no charges, 0 USD.",
             "History: empty.",
           ],

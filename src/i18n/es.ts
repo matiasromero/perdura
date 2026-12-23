@@ -376,6 +376,8 @@ export const es = {
   simulator: {
     label: "Simulador",
     choose: "¿Cuándo muere el Worker?",
+    // Over the choices: before the first step, and once one is under way.
+    compare: "Es el mismo código en las tres. Al final se comparan.",
     chooseHint: "Si lo cambiás, empieza otra reparación.",
     moments: {
       wait: "Durante la espera",
@@ -385,9 +387,18 @@ export const es = {
     untried: "Sin probar",
     results: {
       wait: "Nada se repitió",
-      quote: "createQuote: 2 veces",
-      reminder: "remindCustomer: 2 veces",
+      quote: "createQuote: 2 intentos",
+      reminder: "remindCustomer: 2 intentos",
     },
+    // On the line of the code where what was chosen will happen.
+    preview: { wait: "Acá muere", quote: "Acá muere", reminder: "Acá muere" },
+    // Over the story: which of the choices is being tried.
+    run: "Caída {number} de {total}:",
+    another: "Elegir otra",
+    // At the end, all of them together.
+    resultsTitle: "Resultados",
+    counted: "Resultados: {tried} de {total}.",
+    try: "Probar",
     step: "Paso {step} de {total}",
     status: {
       ready: "Worker {worker}, esperando",
@@ -422,11 +433,11 @@ export const es = {
         wait: "Probar la caída durante la espera",
         quote: "Probar la caída durante createQuote",
         reminder: "Probar la caída durante remindCustomer",
-        hint: "Es el mismo código, pero no siempre se repite lo mismo.",
       },
+      // Once all of them were tried, what the comparison says.
       explain: {
         label: "Leer la explicación",
-        hint: "Compará los tres resultados: es el mismo código y cambia qué se repite.",
+        hint: "Se repite lo que no llegó a guardarse; lo guardado se lee.",
       },
     },
     back: "Ver el paso anterior",
@@ -504,7 +515,11 @@ export const es = {
       wait: [
         {
           did: "Todavía no se ejecutó nada.",
-          changed: ["Worker: A, esperando.", "Historial: vacío."],
+          changed: [
+            "Código: en la línea 2, la espera, vas a matar el Worker A.",
+            "Worker: A, esperando.",
+            "Historial: vacío.",
+          ],
         },
         {
           did: "Iniciaste la reparación.",
@@ -575,7 +590,11 @@ export const es = {
       quote: [
         {
           did: "Todavía no se ejecutó nada.",
-          changed: ["Worker: A, esperando.", "Historial: vacío."],
+          changed: [
+            "Código: en la línea 1, createQuote, vas a matar el Worker A.",
+            "Worker: A, esperando.",
+            "Historial: vacío.",
+          ],
         },
         {
           did: "Iniciaste la reparación.",
@@ -653,7 +672,11 @@ export const es = {
       reminder: [
         {
           did: "Todavía no se ejecutó nada.",
-          changed: ["Worker: A, esperando.", "Historial: vacío."],
+          changed: [
+            "Código: en la línea 3, remindCustomer, vas a matar el Worker A.",
+            "Worker: A, esperando.",
+            "Historial: vacío.",
+          ],
         },
         {
           did: "Iniciaste la reparación.",
@@ -801,6 +824,7 @@ export const es = {
   // What the second simulator says in its own words: the rest is the same.
   change: {
     choose: "¿Qué cambio desplegás?",
+    compare: "Los tres parten del mismo historial. Al final se comparan.",
     chooseHint: "Si lo cambiás, empieza otra reparación.",
     moments: {
       reorder: "Avisar antes de esperar",
@@ -812,6 +836,13 @@ export const es = {
       "longer-wait": "Siguió, y esperó 3 días",
       "new-step": "Siguió, con el paso nuevo",
     },
+    preview: {
+      reorder: "Cambia de orden",
+      "longer-wait": "Pasa a 5\u00a0días",
+      "new-step": "Se agrega un paso",
+    },
+    run: "Cambio {number} de {total}:",
+    another: "Elegir otro",
     status: {
       ready: "Worker {worker}, esperando",
       deployed: "Worker {worker}, código nuevo",
@@ -841,11 +872,10 @@ export const es = {
         reorder: "Probar el cambio de orden",
         "longer-wait": "Probar una espera más larga",
         "new-step": "Probar un paso nuevo al final",
-        hint: "Es la misma reparación abierta, con otro cambio.",
       },
       explain: {
         label: "Leer la explicación",
-        hint: "Compará los tres resultados: un solo cambio dejó trabada la reparación.",
+        hint: "Hasta donde llega el historial, el código tiene que pedir los mismos pasos, en el mismo orden; lo que viene después se puede cambiar.",
       },
     },
     marks: { now: "en curso", ran: "ejecutado", read: "coincide", died: "no coincide" },
@@ -922,6 +952,7 @@ export const es = {
             "Memoria: quote = 'quote-17'.",
             "Historial: ya tiene los Events 1, 5, 7 y 11.",
           ],
+          why: "Vas a cambiar de lugar las líneas 2 y 3.",
         },
         {
           did: "Desplegaste el cambio.",
@@ -997,6 +1028,7 @@ export const es = {
             "Memoria: quote = 'quote-17'.",
             "Historial: ya tiene los Events 1, 5, 7 y 11.",
           ],
+          why: "Vas a cambiar la línea 2: '3 days' pasa a ser '5 days'.",
         },
         {
           did: "Desplegaste el cambio.",
@@ -1049,6 +1081,7 @@ export const es = {
             "Memoria: quote = 'quote-17'.",
             "Historial: ya tiene los Events 1, 5, 7 y 11.",
           ],
+          why: "Vas a agregar un paso después de la línea 3: notifyShop.",
         },
         {
           did: "Desplegaste el cambio.",
@@ -1103,6 +1136,7 @@ export const es = {
   // What the third simulator says in its own words: the rest is the same.
   lostAnswer: {
     choose: "¿Qué se pierde en la red?",
+    compare: "Es el mismo cobro en las tres. Al final se comparan.",
     chooseHint: "Si lo cambiás, empieza otro cobro.",
     moments: {
       "lost-answer": "La respuesta del cobro",
@@ -1110,10 +1144,16 @@ export const es = {
       "with-key": "La respuesta, con clave de idempotencia",
     },
     results: {
-      "lost-answer": "2 cobros",
-      "lost-request": "1 cobro",
-      "with-key": "1 cobro",
+      "lost-answer": "2\u00a0cobros",
+      "lost-request": "1\u00a0cobro",
+      "with-key": "1\u00a0cobro",
     },
+    preview: {
+      "lost-answer": "Sin respuesta",
+      "lost-request": "No llega",
+      "with-key": "Sin respuesta",
+    },
+    run: "Falla {number} de {total}:",
     status: {
       ready: "Worker {worker}, esperando",
       running: "Worker {worker}, intento 1",
@@ -1139,11 +1179,10 @@ export const es = {
         "lost-answer": "Probar perdiendo la respuesta",
         "lost-request": "Probar perdiendo la solicitud",
         "with-key": "Probar con una clave de idempotencia",
-        hint: "El próximo cobro es igual: 85 USD por la reparación\u00a017.",
       },
       explain: {
         label: "Leer la explicación",
-        hint: "Compará los tres resultados: el historial es el mismo, y los cobros no.",
+        hint: "El Worker ve siempre el mismo error, así que la Activity se repite; la clave de idempotencia es lo que evita repetir el cobro.",
       },
     },
     marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "falló" },
@@ -1234,7 +1273,11 @@ export const es = {
       "lost-answer": [
         {
           did: "Falta cobrar la reparación 17.",
-          changed: ["Sistema de pagos: ningún cobro, 0 USD.", "Historial: vacío."],
+          changed: [
+            "Código: envía la solicitud; la respuesta se va a perder.",
+            "Sistema de pagos: ningún cobro, 0 USD.",
+            "Historial: vacío.",
+          ],
           why: "chargeCard va a cobrarle 85 USD al cliente.",
         },
         {
@@ -1283,7 +1326,11 @@ export const es = {
       "lost-request": [
         {
           did: "Falta cobrar la reparación 17.",
-          changed: ["Sistema de pagos: ningún cobro, 0 USD.", "Historial: vacío."],
+          changed: [
+            "Código: envía la solicitud, que se va a perder en la red.",
+            "Sistema de pagos: ningún cobro, 0 USD.",
+            "Historial: vacío.",
+          ],
           why: "chargeCard va a cobrarle 85 USD al cliente.",
         },
         {
@@ -1332,7 +1379,7 @@ export const es = {
         {
           did: "Falta cobrar la reparación 17.",
           changed: [
-            "Código: arma una clave de idempotencia y la envía.",
+            "Código: envía una clave de idempotencia; la respuesta se va a perder.",
             "Sistema de pagos: ningún cobro, 0 USD.",
             "Historial: vacío.",
           ],

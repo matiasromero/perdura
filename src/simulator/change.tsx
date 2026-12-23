@@ -45,6 +45,7 @@ export function ChangeSimulator({
         histories,
         simulate,
         turn: "deployed",
+        sign: mark,
         preview: changedLines,
         // The first line of the function and its closing brace, which the new
         // step moves down.

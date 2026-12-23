@@ -10,10 +10,19 @@ type Common = Dictionary["simulator"];
 // What every scenario says in its own words.
 export type Texts = Omit<
   Common,
-  "moments" | "results" | "status" | "stories" | "predictions" | "actions" | "events" | "pending"
+  | "moments"
+  | "results"
+  | "preview"
+  | "status"
+  | "stories"
+  | "predictions"
+  | "actions"
+  | "events"
+  | "pending"
 > & {
   moments: Record<string, string>;
   results: Record<string, string>;
+  preview: Record<string, string>;
   status: Record<string, string>;
   stories: Record<string, Told[]>;
   predictions: Record<string, Prediction>;
@@ -74,14 +83,14 @@ export function Question({
   answers,
   predict,
   ref,
-}: Prediction & { predict: (answer: number) => void; ref?: Ref<HTMLFieldSetElement> }) {
+}: Prediction & { predict?: (answer: number) => void; ref?: Ref<HTMLFieldSetElement> }) {
   return (
     <fieldset ref={ref} tabIndex={-1}>
       <legend>
         <WithCode text={ask} />
       </legend>
       {answers.map(({ say }, index) => (
-        <button key={say} type="button" onClick={() => predict(index)}>
+        <button key={say} type="button" onClick={() => predict?.(index)}>
           <WithCode text={say} />
         </button>
       ))}
