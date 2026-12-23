@@ -1439,6 +1439,8 @@ export const en: Dictionary = {
     finished: "That makes all\u00a0{total}. Worker\u00a0B has signed your diploma.",
     now: "Now you can",
     review: "To go on, review your own design in {lesson}.",
+    reviewHere: "To go on, {section}, further up this page.",
+    reviewSection: "review your own design",
     left: "{left} are left earlier on",
     leftOne: "1 is left earlier on",
     invite: "Do you study on more than one device? Sign in with Google and your progress stays in your account.",

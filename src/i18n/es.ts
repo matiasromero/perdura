@@ -1502,6 +1502,9 @@ export const es = {
     finished: "Con esta, las\u00a0{total}. Worker\u00a0B ya firmó tu diploma.",
     now: "Ahora podés",
     review: "Para seguir, revisá tu propio diseño en la {lesson}.",
+    // In that same lesson: its section, by its title.
+    reviewHere: "Para seguir, {section}, más arriba en esta página.",
+    reviewSection: "revisá tu propio diseño",
     // After `lesson.last`, with lessons left before it.
     left: "Te faltan {left} más atrás",
     leftOne: "Te falta 1 más atrás",

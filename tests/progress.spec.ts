@@ -410,6 +410,35 @@ test("the lesson that completes the path ends the course, whichever lesson it is
   await expect(main.getByText("Esta es la última lección del camino.", { exact: true })).toBeVisible();
 });
 
+test("the last one completed ends the course by a clock that is behind too, and 6.4 leads up to its own section", async ({ page }) => {
+  // The others were completed later than now, by another clock.
+  await page.clock.setFixedTime("2026-01-02T03:04:05Z");
+  await alreadyDone(page, slugs.slice(0, -1));
+  for (const [lang, now, sentence, section] of [
+    ["en", "Now you can", "To go on, review your own design, further up this page.", "Review your own design"],
+    ["es", "Ahora podés", "Para seguir, revisá tu propio diseño, más arriba en esta página.", "Revisá tu propio diseño"],
+  ]) {
+    await complete(page, slugs.at(-1)!, lang);
+    const review = page.getByRole("region", { name: now }).getByRole("paragraph");
+    await expect(review).toHaveText(sentence);
+    await review.getByRole("link", { name: section }).click();
+    await expect(page).toHaveURL(new RegExp(`/${lang}/learn/architecture-review/recap/#apply$`));
+    await expect(page.getByRole("heading", { name: section })).toBeInViewport();
+    await page.evaluate(() => localStorage.clear());
+  }
+});
+
+test("a lesson completed before the last one does not end the course when another tab completes it", async ({ page, context }) => {
+  await alreadyDone(page, slugs.slice(2));
+  await complete(page, first);
+  await expect(savedLine(page)).toContainText("Llevás 34 de 35.");
+  const other = await context.newPage();
+  await complete(other, second);
+  await expect(other.getByRole("region", { name: "Ahora podés" })).toBeVisible();
+  await expect(savedLine(page)).toContainText("Llevás 35 de 35. Ver tu diploma");
+  await expect(page.getByRole("region", { name: "Ahora podés" })).toHaveCount(0);
+});
+
 test("the last lesson of the path says which ones were left behind", async ({ page }) => {
   const last = slugs.at(-1)!;
   const left = lessons.filter(({ slug }) => slug === "retries" || slug === "worker-versioning");

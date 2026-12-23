@@ -273,7 +273,7 @@ export default async function LessonPage({ params }: Props) {
           id={slug}
           lang={lang}
           levels={levelsOf(lang)}
-          closing={<Closing lang={lang} />}
+          closing={<Closing lang={lang} current={slug} />}
           t={{
             ...t.progress,
             privacyLink: t.account.privacyLink,
