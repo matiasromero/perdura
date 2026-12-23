@@ -41,3 +41,25 @@ export async function rows(request: APIRequestContext, id: string) {
 // This browser's progress, as the site keeps it.
 export const stored = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("perdura.progress") ?? "null"));
+
+// Lessons with the time each one was completed: one an hour, in this order,
+// the last one on March 4, 2026.
+export const dated = (lessons: string[]) =>
+  lessons.map((id, index) => ({
+    id,
+    completedAt: new Date(Date.UTC(2026, 2, 4, 16 - lessons.length + index)).toISOString(),
+  }));
+
+// This browser already has these lessons done, without an account. What a test
+// does later stays.
+export const alreadyDone = (page: Page, lessons: string[]) =>
+  page.addInitScript(
+    (progress) => {
+      if (!localStorage.getItem("perdura.progress")) localStorage.setItem("perdura.progress", progress);
+    },
+    JSON.stringify({
+      owner: null,
+      done: Object.fromEntries(dated(lessons).map(({ id, completedAt }) => [id, completedAt])),
+      pending: [],
+    }),
+  );

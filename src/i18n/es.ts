@@ -671,13 +671,31 @@ export const es = {
     // Signed in, with a change the account has not saved yet.
     waiting: "Guardado en este navegador hasta poder guardarlo en tu cuenta",
     summary: "{done} de {total} lecciones completadas",
+    continue: "Continuar: {title}",
+    // The path: of the whole, of a level and of a lesson.
+    next: "Sigue: {lesson}",
+    level: "Nivel {number} · {done} de {total} lecciones completadas",
     done: "Completada",
     notDone: "Sin completar",
+    nextUp: "Sin completar · es la que sigue",
+    // With every lesson done.
+    all: "Completaste las {total} lecciones.",
+    diploma: "Ver tu diploma",
+    path: "Ver el camino",
+    // The end of a recap.
     complete: "Marcar la lección como completada",
     completed: "Completaste esta lección.",
-    continue: "Continuar: {title}",
+    tally: "Llevás {done} de {total}.",
+    // The lesson that completes the path, whichever it is: then, what each
+    // level leaves. A no-break space keeps the name of a Worker whole.
+    finished: "Con esta, las\u00a0{total}. Worker\u00a0B ya firmó tu diploma.",
+    now: "Ahora podés",
+    review: "Para seguir, revisá tu propio diseño en la {lesson}.",
+    // After `lesson.last`, with lessons left before it.
+    left: "Te faltan {left} más atrás",
+    leftOne: "Te falta 1 más atrás",
     // After a lesson completed without an account, until it is closed.
-    invite: "¿Estudias en más de un dispositivo? Entra con Google y tu progreso queda en tu cuenta.",
+    invite: "¿Estudiás en más de un dispositivo? Entrá con Google y tu progreso queda en tu cuenta.",
     dismiss: "No, gracias",
     invitePrivacy: "Qué se guarda: {privacy}.",
   },

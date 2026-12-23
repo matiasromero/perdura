@@ -203,9 +203,23 @@ export const signOut = () =>
 
 export const deleteAccount = () => leave(fetch("/api/account", { method: "DELETE" }));
 
-// The first lesson of the path not completed yet.
-export const nextLesson = <Lesson extends { id: string }>(lessons: Lesson[], done: Progress["done"]) =>
-  lessons.find(({ id }) => !done[id]);
+// The lessons of the path that are completed, in its order. Every page counts
+// them here: a lesson the site no longer has does not count, nor one whose
+// date cannot be read.
+export const completed = <Lesson extends { id: string }>(lessons: Lesson[], done: Progress["done"]) =>
+  lessons.filter(({ id }) => !Number.isNaN(Date.parse(done[id])));
+
+// The same ones, the last one completed first.
+export const latest = <Lesson extends { id: string }>(lessons: Lesson[], done: Progress["done"]) =>
+  completed(lessons, done)
+    .reverse()
+    .sort((a, b) => Date.parse(done[b.id]) - Date.parse(done[a.id]));
+
+// The first lesson of the path to complete: none, once all of them are.
+export const nextLesson = <Lesson extends { id: string }>(lessons: Lesson[], done: Progress["done"]) => {
+  const saved = completed(lessons, done);
+  return lessons.find((lesson) => !saved.includes(lesson));
+};
 
 // Where the progress shown is kept, as the page says it.
 export const where = ({ progress }: State) =>
