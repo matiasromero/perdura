@@ -81,7 +81,7 @@ Al completar las 35 lecciones hay un diploma (sección 5). Dice que la persona t
 | 2.3 | Reintentar o rendirse | Lo transitorio se reintenta, lo permanente se corta. | Línea de tiempo, Historial grabado, Comparación |
 | 2.4 | Idempotencia: el efecto que no se repite | Una Activity puede ejecutarse más de una vez aunque su efecto ya haya ocurrido. | Simulador D, Línea de tiempo, Comparación |
 | 2.5 | Heartbeat: trabajo largo con señales de vida | Con su timeout, un Heartbeat detecta caídas pronto; con un argumento, guarda el progreso. | Línea de tiempo, Historial grabado, Opciones |
-| 2.6 | Saga: deshacer en orden | Cada paso con efecto anota cómo compensarse. | Simulador E, Historial grabado, Comparación |
+| 2.6 | Saga: deshacer en orden | Cada paso anota cómo deshacerse antes de ejecutarse. | Simulador E, Historial grabado, Comparación |
 | 3.1 | Dormir tres días | Un Timer durable no ocupa un proceso mientras espera. | Línea de tiempo, Comparación, Código |
 | 3.2 | Signal, Query y Update | Se elige según si escribís, leés o necesitás una respuesta. | Historial grabado, Opciones, Código |
 | 3.3 | Cancelar no es cerrar a la fuerza | Cancelar permite limpiar; Terminate cierra sin avisarle al código. | Historial grabado, Opciones, Código |
