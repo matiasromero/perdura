@@ -105,7 +105,7 @@ Primero respondé. Después abrí cada caso y comprobá.
   </Option>
   <Option name="Un hijo por notebook">
 
-    Tarda casi lo mismo que en paralelo, con cuatro veces más Events. Con el padre cerrado a la fuerza, el servicio cierra también los 12 hijos. El Worker completa sus diagnósticos y nadie los guarda.
+    Tarda casi lo mismo que en paralelo, con cuatro veces más Events. Con el padre cerrado a la fuerza, el servicio cierra también los 12 hijos. El Worker igual ejecuta las 12 Activities hasta el final, y nadie guarda sus resultados.
 
     ```text
     $ node client.ts oneChildEach
@@ -154,7 +154,7 @@ Ahora compará las tres:
   </tbody>
 </Table>
 
-El padre anota 3 Events por notebook en las tres formas. Los 15 de diferencia entre 44 y 59 son cinco turnos más del Worker, de 3 Events cada uno (<Lesson to="read-an-event-history" />). Con hijos, el padre tiene turnos cuando terminan y también cuando empiezan.
+El padre anota 3 Events por notebook en las tres formas. Los 15 de diferencia entre 44 y 59 son cinco turnos más del Worker, de 3 Events cada uno (<Lesson to="read-an-event-history" />). Con hijos, el padre tiene turnos del Worker cuando los hijos terminan y también cuando empiezan.
 
 </Stage>
 

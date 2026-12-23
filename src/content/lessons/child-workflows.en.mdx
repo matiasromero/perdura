@@ -105,7 +105,7 @@ Answer first. Then open each case and check.
   </Option>
   <Option name="A child per laptop">
 
-    It takes about as long as in parallel, with four times the Events. With the parent terminated, the service terminates the 12 children too. The Worker finishes their diagnoses and nobody keeps them.
+    It takes about as long as in parallel, with four times the Events. With the parent terminated, the service terminates the 12 children too. The Worker still runs the 12 Activities to the end, and nobody keeps their results.
 
     ```text
     $ node client.ts oneChildEach
@@ -154,7 +154,7 @@ Now compare the three:
   </tbody>
 </Table>
 
-The parent writes 3 Events per laptop in all three ways. The 15 between 44 and 59 are five more Worker turns, of 3 Events each (<Lesson to="read-an-event-history" />). With children, the parent has turns when they finish and also when they start.
+The parent writes 3 Events per laptop in all three ways. The 15 between 44 and 59 are five more Worker turns, of 3 Events each (<Lesson to="read-an-event-history" />). With children, the parent gets Worker turns when the children finish and also when they start.
 
 </Stage>
 
