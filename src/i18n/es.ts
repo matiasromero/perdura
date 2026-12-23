@@ -1472,6 +1472,400 @@ export const es = {
       ],
     },
   },
+  // What the fourth simulator says in its own words: the rest is the same.
+  saga: {
+    choose: "¿Qué sale mal?",
+    compare:
+      "En las dos primeras, cada paso anota cómo deshacerse antes de ejecutarse; en la tercera, después. Al final se comparan.",
+    chooseHint: "Si lo cambiás, empieza otra reparación.",
+    moments: {
+      "card-declined": "Tarjeta rechazada",
+      "lost-answer-before": "Respuesta\u00a0perdida, anotando\u00a0antes",
+      "lost-answer-after": "Respuesta\u00a0perdida, anotando\u00a0después",
+    },
+    results: {
+      "card-declined": "`undo` con 3, repuesto\u00a0liberado",
+      "lost-answer-before": "`undo` con 1, repuesto\u00a0liberado",
+      "lost-answer-after": "`undo` vacía, repuesto\u00a0reservado",
+    },
+    preview: {
+      "card-declined": "Rechazada",
+      "lost-answer-before": "Sin respuesta",
+      "lost-answer-after": "Sin respuesta",
+    },
+    run: "Falla {number} de {total}:",
+    turn: "falla",
+    status: {
+      ready: "Worker {worker}, esperando",
+      running: "Worker {worker}, ejecutando",
+      failed: "Worker {worker}, con un error",
+      exhausted: "Worker {worker}, con un error",
+      undoing: "Worker {worker}, deshaciendo",
+      empty: "Worker {worker}, ejecutando",
+      undone: "Worker {worker}, esperando",
+      done: "Terminado, con un error",
+    },
+    actions: {
+      begin: {
+        label: "Iniciar la reparación",
+        hint: "Reserva el repuesto, agenda la visita y cobra, en ese orden.",
+      },
+      finish: { label: "Dejar que {activity} termine" },
+      decline: {
+        label: "Rechazar la tarjeta",
+        hint: "El sistema de pagos no va a cobrar nada.",
+      },
+      cut: {
+        label: "Cortar la conexión",
+        hint: "Se va a cortar después de que el proveedor reserve.",
+      },
+      retry: {
+        label: "Dejar pasar los reintentos",
+        hint: "`reservePart` tiene 10 segundos en total, con sus reintentos. Ese plazo es su `scheduleToCloseTimeout`.",
+      },
+      catch: { label: "Dejar que el código siga", hint: "El error lleva el código al `catch`." },
+      end: { label: "Dejar que el código termine" },
+      again: {
+        "card-declined": "Probar con la tarjeta rechazada",
+        "lost-answer-before": "Probar perdiendo la respuesta",
+        "lost-answer-after": "Probar anotando después",
+      },
+      explain: {
+        label: "Leer la explicación",
+        hint: "Un paso que falló puede haber ocurrido igual. Por eso se anota cómo deshacerlo antes de ejecutarlo, y se deshace del último al primero.",
+      },
+    },
+    marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "falló" },
+    changed: "cambió de lugar",
+    // The lines of the code that are drawn as one.
+    joined: "…: si falla, lo escribe en el log y sigue",
+    // The list the Workflow keeps: its name in the code is `undo`.
+    list: {
+      empty: "vacía",
+      reversed: "dada vuelta",
+      noted: "anotada",
+      now: "en curso",
+      ran: "hecha",
+    },
+    predictions: {
+      "card-declined": {
+        ask: "El sistema de pagos rechazó la tarjeta. ¿Qué Activity se ejecuta justo después?",
+        answers: [
+          {
+            say: "`refundCard`",
+            verdict:
+              "Predijiste `refundCard`, y así fue: se anotó antes del cobro, así que es la última que entró.",
+          },
+          {
+            say: "`cancelTechnician`",
+            verdict:
+              "Predijiste `cancelTechnician`. Antes va `refundCard`: se anotó antes del cobro, y está en la lista aunque el cobro falló.",
+          },
+          {
+            say: "`releasePart`",
+            verdict:
+              "Predijiste `releasePart`. Fue la primera que entró: la lista se recorre desde la última, así que va al final.",
+          },
+        ],
+      },
+      "lost-answer-before": {
+        ask: "La conexión se va a cortar en todos los intentos. ¿Cómo queda el repuesto al final?",
+        answers: [
+          {
+            say: "Sin reservar",
+            verdict:
+              "Predijiste “sin reservar”. `reservePart` falló, pero el proveedor ya había reservado: `releasePart` tuvo que liberarlo.",
+          },
+          {
+            say: "Reservado",
+            verdict:
+              "Predijiste “reservado”. Lo estuvo hasta recién: el `catch` encontró `releasePart` en la lista y lo liberó.",
+          },
+          {
+            say: "Reservado y después liberado",
+            verdict:
+              "Predijiste “reservado y después liberado”, y así fue: `releasePart` ya estaba anotada cuando `reservePart` falló.",
+          },
+        ],
+      },
+      "lost-answer-after": {
+        ask: "La conexión se va a cortar en todos los intentos. ¿Cómo queda el repuesto al final?",
+        answers: [
+          {
+            say: "Sin reservar",
+            verdict:
+              "Predijiste “sin reservar”. `reservePart` falló, pero el proveedor ya había reservado, y nadie lo va a liberar.",
+          },
+          {
+            say: "Reservado",
+            verdict:
+              "Predijiste “reservado”, y así fue: `releasePart` nunca llegó a la lista.",
+          },
+          {
+            say: "Reservado y después liberado",
+            verdict:
+              "Predijiste “reservado y después liberado”. `releasePart` se anota cuando `reservePart` termina bien, y nunca terminó bien.",
+          },
+        ],
+      },
+    },
+    attempt: "`{activity}`, intento {attempt}",
+    pending: { running: "En curso", backoff: "En 1\u00a0segundo" },
+    events: {
+      WorkflowExecutionStarted: "Empezó la reparación",
+      WorkflowTaskScheduled: "El servicio pidió un Worker",
+      WorkflowTaskStarted: "Un Worker tomó el código",
+      WorkflowTaskCompleted: "El Worker dijo qué sigue",
+      "ActivityTaskScheduled reservePart": "Se pidió la reserva",
+      "ActivityTaskStarted reservePart": "Un Worker tomó la reserva",
+      "ActivityTaskCompleted reservePart": "El repuesto quedó reservado",
+      "ActivityTaskFailed reservePart": "Falló la reserva",
+      "ActivityTaskScheduled bookTechnician": "Se pidió la visita",
+      "ActivityTaskStarted bookTechnician": "Un Worker tomó la visita",
+      "ActivityTaskCompleted bookTechnician": "La visita quedó agendada",
+      "ActivityTaskScheduled chargeCard": "Se pidió el cobro",
+      "ActivityTaskStarted chargeCard": "Un Worker tomó el cobro",
+      "ActivityTaskFailed chargeCard": "Falló el cobro",
+      "ActivityTaskScheduled refundCard": "Se pidió la devolución",
+      "ActivityTaskStarted refundCard": "Un Worker tomó la devolución",
+      "ActivityTaskCompleted refundCard": "Terminó la devolución",
+      "ActivityTaskScheduled cancelTechnician": "Se pidió cancelar la visita",
+      "ActivityTaskStarted cancelTechnician": "Un Worker tomó la cancelación",
+      "ActivityTaskCompleted cancelTechnician": "La visita quedó cancelada",
+      "ActivityTaskScheduled releasePart": "Se pidió liberar el repuesto",
+      "ActivityTaskStarted releasePart": "Un Worker tomó la liberación",
+      "ActivityTaskCompleted releasePart": "El repuesto quedó liberado",
+      WorkflowExecutionFailed: "Falló la reparación",
+    },
+    world: {
+      title: "Afuera de Temporal",
+      note: "Sistemas de otros, por la red.",
+      // Each one is also a place where a step changes something.
+      systems: { part: "Proveedor", visit: "Técnico", card: "Sistema de pagos" },
+      states: {
+        part: {
+          none: "Nada reservado",
+          reserved: "Repuesto reservado",
+          released: "Repuesto liberado",
+        },
+        visit: { none: "Nada agendado", booked: "Visita agendada", canceled: "Visita cancelada" },
+        card: { none: "Nada cobrado", declined: "Tarjeta rechazada" },
+      },
+    },
+    stories: {
+      "card-declined": [
+        {
+          did: "La reparación 17 está por empezar.",
+          changed: [
+            "Código: antes de pedir cada paso, anota en `undo` cómo deshacerlo.",
+            "Afuera de Temporal: nada reservado, agendado ni cobrado.",
+            "Historial: vacío.",
+          ],
+          why: "El sistema de pagos va a rechazar la tarjeta, en el tercer paso.",
+        },
+        {
+          did: "Iniciaste la reparación.",
+          changed: [
+            "Memoria: `undo` suma `releasePart`, que libera el repuesto.",
+            "Código: recién después pide `reservePart`.",
+            "Historial: nuevos Events 1 y 5, “Se pidió la reserva”.",
+          ],
+          why: "Se anota antes de saber si la reserva sale bien.",
+        },
+        {
+          did: "`reservePart` terminó.",
+          changed: [
+            "Proveedor: reservó el repuesto.",
+            "Memoria: `undo` suma `cancelTechnician`, que cancela la visita.",
+            "Historial: nuevos Events 7 y 11, “Se pidió la visita”.",
+          ],
+          why: "Otra vez, primero se anota y después se pide `bookTechnician`.",
+        },
+        {
+          did: "`bookTechnician` terminó.",
+          changed: [
+            "Técnico: tiene la visita agendada.",
+            "Memoria: `undo` suma `refundCard`, que devuelve el cobro.",
+            "Historial: nuevos Events 13 y 17, “Se pidió el cobro”.",
+          ],
+          why: "`refundCard` entra en la lista antes del cobro.",
+        },
+        {
+          did: "Rechazaste la tarjeta.",
+          changed: [
+            "Sistema de pagos: no cobró nada.",
+            "Worker: recibió un error, `Card declined`.",
+            "Historial: nuevo Event 19, “Falló el cobro”.",
+          ],
+          why: "El repuesto sigue reservado y la visita, agendada.",
+        },
+        {
+          did: "El `catch` dio vuelta la lista.",
+          changed: [
+            "Memoria: `undo` empieza ahora por `refundCard`, la última que entró.",
+            "Código: pide `refundCard`.",
+            "Historial: nuevo Event 23, “Se pidió la devolución”.",
+          ],
+          why: "`refundCard` está en la lista aunque el cobro falló.",
+        },
+        {
+          did: "`refundCard` terminó.",
+          changed: [
+            "Sistema de pagos: igual, no había ningún cobro que devolver.",
+            "Memoria: `refundCard`, hecha. Sigue `cancelTechnician`.",
+            "Historial: nuevos Events 25 y 29, “Se pidió cancelar la visita”.",
+          ],
+          why: "No encontrar nada que deshacer no es un error.",
+        },
+        {
+          did: "`cancelTechnician` terminó.",
+          changed: [
+            "Técnico: ya no tiene la visita.",
+            "Memoria: `cancelTechnician`, hecha. Sigue `releasePart`.",
+            "Historial: nuevos Events 31 y 35, “Se pidió liberar el repuesto”.",
+          ],
+          why: "Se deshace del último paso al primero.",
+        },
+        {
+          did: "`releasePart` terminó.",
+          changed: [
+            "Proveedor: liberó el repuesto.",
+            "Memoria: `releasePart`, hecha. No queda ninguna.",
+            "Historial: nuevo Event 37, “El repuesto quedó liberado”.",
+          ],
+          why: "Ya no queda nada reservado, agendado ni cobrado.",
+        },
+        {
+          did: "El código volvió a lanzar el error.",
+          changed: [
+            "Código: `throw err` lanza el mismo error, `Card declined`.",
+            "Historial: nuevo Event 41, “Falló la reparación”.",
+          ],
+          why: "Sin ese `throw`, la reparación figuraría como completada.",
+        },
+      ],
+      "lost-answer-before": [
+        {
+          did: "La reparación 17 está por empezar.",
+          changed: [
+            "Código: antes de pedir cada paso, anota en `undo` cómo deshacerlo.",
+            "Afuera de Temporal: nada reservado, agendado ni cobrado.",
+            "Historial: vacío.",
+          ],
+          why: "El proveedor va a reservar el repuesto, pero su respuesta se va a perder.",
+        },
+        {
+          did: "Iniciaste la reparación.",
+          changed: [
+            "Memoria: `undo` suma `releasePart`, que libera el repuesto.",
+            "Código: recién después pide `reservePart`.",
+            "Historial: nuevos Events 1 y 5, “Se pidió la reserva”.",
+          ],
+          why: "Se anota antes de saber si la reserva sale bien.",
+        },
+        {
+          did: "Cortaste la conexión después de la reserva.",
+          changed: [
+            "Proveedor: reservó el repuesto.",
+            "Worker: recibió un error, `other side closed`.",
+            "Historial: igual. Intento 2 en 1 segundo.",
+          ],
+          why: "La reserva se hizo, y de tu lado nadie lo sabe.",
+        },
+        {
+          did: "Fallaron los intentos 2, 3 y 4.",
+          changed: [
+            "Proveedor: igual, una sola reserva, por la clave de idempotencia.",
+            "Worker: recibió el mismo error cada vez.",
+            "Historial: nuevos Events 6 y 7, “Falló la reserva”.",
+          ],
+          why: "El intento 5 no entraba en los 10 segundos.",
+        },
+        {
+          did: "El `catch` encontró `releasePart` en la lista.",
+          changed: [
+            "Memoria: `releasePart` está en `undo` desde antes de la reserva.",
+            "Código: pide `releasePart`.",
+            "Historial: nuevo Event 11, “Se pidió liberar el repuesto”.",
+          ],
+          why: "Está anotada aunque `reservePart` falló.",
+        },
+        {
+          did: "`releasePart` terminó.",
+          changed: [
+            "Proveedor: liberó el repuesto.",
+            "Memoria: `releasePart`, hecha.",
+            "Historial: nuevo Event 13, “El repuesto quedó liberado”.",
+          ],
+          why: "`reservePart` había fallado, pero la reserva existía.",
+        },
+        {
+          did: "El código volvió a lanzar el error.",
+          changed: [
+            "Código: `throw err` lanza el mismo error, `other side closed`.",
+            "Historial: nuevo Event 17, “Falló la reparación”.",
+          ],
+          why: "La visita y el cobro nunca se pidieron.",
+        },
+      ],
+      "lost-answer-after": [
+        {
+          did: "La reparación 17 está por empezar.",
+          changed: [
+            "Código: anota cómo deshacer cada paso recién cuando terminó bien.",
+            "Afuera de Temporal: nada reservado, agendado ni cobrado.",
+            "Historial: vacío.",
+          ],
+          why: "La falla es la misma: el proveedor reserva y su respuesta se pierde.",
+        },
+        {
+          did: "Iniciaste la reparación.",
+          changed: [
+            "Código: pide `reservePart` sin haber anotado nada.",
+            "Memoria: `undo` está vacía.",
+            "Historial: nuevos Events 1 y 5, “Se pidió la reserva”.",
+          ],
+          why: "`releasePart` se anota recién si `reservePart` termina bien.",
+        },
+        {
+          did: "Cortaste la conexión después de la reserva.",
+          changed: [
+            "Proveedor: reservó el repuesto.",
+            "Worker: recibió un error, `other side closed`.",
+            "Historial: igual. Intento 2 en 1 segundo.",
+          ],
+          why: "La reserva se hizo, y de tu lado nadie lo sabe.",
+        },
+        {
+          did: "Fallaron los intentos 2, 3 y 4.",
+          changed: [
+            "Proveedor: igual, una sola reserva, por la clave de idempotencia.",
+            "Worker: recibió el mismo error cada vez.",
+            "Historial: nuevos Events 6 y 7, “Falló la reserva”.",
+          ],
+          why: "El intento 5 no entraba en los 10 segundos.",
+        },
+        {
+          did: "El `catch` encontró la lista vacía.",
+          changed: [
+            "Memoria: `undo` sigue vacía: `reservePart` nunca terminó bien.",
+            "Código: no tiene ninguna Activity que pedir.",
+            "Proveedor: igual, el repuesto sigue reservado.",
+          ],
+          why: "El `catch` solo deshace lo que está en la lista.",
+        },
+        {
+          did: "El código volvió a lanzar el error.",
+          changed: [
+            "Código: `throw err` lanza el mismo error, `other side closed`.",
+            "Historial: nuevo Event 11, “Falló la reparación”.",
+            "Proveedor: igual, el repuesto sigue reservado.",
+          ],
+          why: "Para el historial, la reserva falló. Nadie sabe que hay que liberarla.",
+        },
+      ],
+    },
+  },
   // Progress and the account. "Guardado en…" always says where progress is kept.
   progress: {
     browser: "Guardado en este navegador",

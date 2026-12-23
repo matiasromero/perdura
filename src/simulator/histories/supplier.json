@@ -1,0 +1,19 @@
+{
+  "card-declined": [
+    "reserved",
+    "released"
+  ],
+  "lost-answer-before": [
+    "reserved",
+    "already reserved",
+    "already reserved",
+    "already reserved",
+    "released"
+  ],
+  "lost-answer-after": [
+    "reserved",
+    "already reserved",
+    "already reserved",
+    "already reserved"
+  ]
+}

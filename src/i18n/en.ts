@@ -1417,6 +1417,388 @@ export const en: Dictionary = {
       ],
     },
   },
+  saga: {
+    choose: "What goes wrong?",
+    compare:
+      "In the first two, each step writes down how to undo it before it runs; in the third, after. They are compared at the end.",
+    chooseHint: "If you switch, another repair starts.",
+    moments: {
+      "card-declined": "Card declined",
+      "lost-answer-before": "Answer lost, undo written\u00a0before",
+      "lost-answer-after": "Answer lost, undo written\u00a0after",
+    },
+    results: {
+      "card-declined": "`undo` has 3, part\u00a0released",
+      "lost-answer-before": "`undo` has 1, part\u00a0released",
+      "lost-answer-after": "`undo` is empty, part\u00a0reserved",
+    },
+    preview: {
+      "card-declined": "Declined",
+      "lost-answer-before": "No answer",
+      "lost-answer-after": "No answer",
+    },
+    run: "Failure {number} of {total}:",
+    turn: "failure",
+    status: {
+      ready: "Worker {worker}, waiting",
+      running: "Worker {worker}, running",
+      failed: "Worker {worker}, got an error",
+      exhausted: "Worker {worker}, got an error",
+      undoing: "Worker {worker}, undoing",
+      empty: "Worker {worker}, running",
+      undone: "Worker {worker}, waiting",
+      done: "Finished, with an error",
+    },
+    actions: {
+      begin: {
+        label: "Start the repair",
+        hint: "It reserves the part, books the visit and charges the card, in that order.",
+      },
+      finish: { label: "Let {activity} finish" },
+      decline: { label: "Decline the card", hint: "The payment system will charge nothing." },
+      cut: {
+        label: "Cut the connection",
+        hint: "It will be cut after the supplier reserves the part.",
+      },
+      retry: {
+        label: "Let the retries go by",
+        hint: "`reservePart` has 10 seconds in all, retries included. That limit is its `scheduleToCloseTimeout`.",
+      },
+      catch: { label: "Let the code go on", hint: "The error takes the code to the `catch`." },
+      end: { label: "Let the code finish" },
+      again: {
+        "card-declined": "Try with the card declined",
+        "lost-answer-before": "Try losing the answer",
+        "lost-answer-after": "Try writing it down after",
+      },
+      explain: {
+        label: "Read the explanation",
+        hint: "A step that failed may have happened anyway. So how to undo it is written down before it runs, and steps are undone from the last to the first.",
+      },
+    },
+    marks: { now: "in progress", ran: "ran", read: "read from the history", died: "failed" },
+    changed: "in another place",
+    joined: "…: if it fails, it writes that to the log and goes on",
+    list: {
+      empty: "empty",
+      reversed: "turned around",
+      noted: "written down",
+      now: "in progress",
+      ran: "done",
+    },
+    predictions: {
+      "card-declined": {
+        ask: "The payment system declined the card. Which Activity runs right after?",
+        answers: [
+          {
+            say: "`refundCard`",
+            verdict:
+              "You said `refundCard`, and so it was: it was written down before the charge, so it was the last one in.",
+          },
+          {
+            say: "`cancelTechnician`",
+            verdict:
+              "You said `cancelTechnician`. `refundCard` goes first: it was written down before the charge, and it is in the list even though the charge failed.",
+          },
+          {
+            say: "`releasePart`",
+            verdict:
+              "You said `releasePart`. It was the first one in: the list is walked from the last one, so it goes at the end.",
+          },
+        ],
+      },
+      "lost-answer-before": {
+        ask: "The connection will be cut on every attempt. How does the part end up?",
+        answers: [
+          {
+            say: "Not reserved",
+            verdict:
+              "You said “not reserved”. `reservePart` failed, but the supplier had already reserved the part: `releasePart` had to release it.",
+          },
+          {
+            say: "Reserved",
+            verdict:
+              "You said “reserved”. It was, until a moment ago: the `catch` found `releasePart` in the list and released it.",
+          },
+          {
+            say: "Reserved, then released",
+            verdict:
+              "You said “reserved, then released”, and so it was: `releasePart` was already written down when `reservePart` failed.",
+          },
+        ],
+      },
+      "lost-answer-after": {
+        ask: "The connection will be cut on every attempt. How does the part end up?",
+        answers: [
+          {
+            say: "Not reserved",
+            verdict:
+              "You said “not reserved”. `reservePart` failed, but the supplier had already reserved the part, and nobody will release it.",
+          },
+          {
+            say: "Reserved",
+            verdict: "You said “reserved”, and so it was: `releasePart` never got into the list.",
+          },
+          {
+            say: "Reserved, then released",
+            verdict:
+              "You said “reserved, then released”. `releasePart` is written down when `reservePart` goes well, and it never did.",
+          },
+        ],
+      },
+    },
+    attempt: "`{activity}`, attempt {attempt}",
+    pending: { running: "In progress", backoff: "In 1\u00a0second" },
+    events: {
+      WorkflowExecutionStarted: "Repair started",
+      WorkflowTaskScheduled: "The service asked for a Worker",
+      WorkflowTaskStarted: "A Worker took the code",
+      WorkflowTaskCompleted: "The Worker said what comes next",
+      "ActivityTaskScheduled reservePart": "Reservation requested",
+      "ActivityTaskStarted reservePart": "A Worker took the reservation",
+      "ActivityTaskCompleted reservePart": "The part was reserved",
+      "ActivityTaskFailed reservePart": "The reservation failed",
+      "ActivityTaskScheduled bookTechnician": "Visit requested",
+      "ActivityTaskStarted bookTechnician": "A Worker took the visit",
+      "ActivityTaskCompleted bookTechnician": "The visit was booked",
+      "ActivityTaskScheduled chargeCard": "Card charge requested",
+      "ActivityTaskStarted chargeCard": "A Worker took the charge",
+      "ActivityTaskFailed chargeCard": "The charge failed",
+      "ActivityTaskScheduled refundCard": "Refund requested",
+      "ActivityTaskStarted refundCard": "A Worker took the refund",
+      "ActivityTaskCompleted refundCard": "The refund finished",
+      "ActivityTaskScheduled cancelTechnician": "Cancellation requested",
+      "ActivityTaskStarted cancelTechnician": "A Worker took the cancellation",
+      "ActivityTaskCompleted cancelTechnician": "The visit was canceled",
+      "ActivityTaskScheduled releasePart": "Release requested",
+      "ActivityTaskStarted releasePart": "A Worker took the release",
+      "ActivityTaskCompleted releasePart": "The part was released",
+      WorkflowExecutionFailed: "The repair failed",
+    },
+    world: {
+      title: "Outside of Temporal",
+      note: "Other people's systems, over the network.",
+      systems: { part: "Supplier", visit: "Technician", card: "Payment system" },
+      states: {
+        part: { none: "Nothing reserved", reserved: "Part reserved", released: "Part released" },
+        visit: { none: "Nothing booked", booked: "Visit booked", canceled: "Visit canceled" },
+        card: { none: "Nothing charged", declined: "Card declined" },
+      },
+    },
+    stories: {
+      "card-declined": [
+        {
+          did: "Repair 17 is about to start.",
+          changed: [
+            "Code: before asking for each step, it writes in `undo` how to undo it.",
+            "Outside of Temporal: nothing is reserved, booked or charged.",
+            "History: empty.",
+          ],
+          why: "The payment system will decline the card, on the third step.",
+        },
+        {
+          did: "You started the repair.",
+          changed: [
+            "Memory: `undo` gets `releasePart`, which releases the part.",
+            "Code: only then does it ask for `reservePart`.",
+            "History: new Events 1 and 5, “Reservation requested”.",
+          ],
+          why: "It is written down before anyone knows if the reservation goes well.",
+        },
+        {
+          did: "`reservePart` finished.",
+          changed: [
+            "Supplier: it reserved the part.",
+            "Memory: `undo` gets `cancelTechnician`, which cancels the visit.",
+            "History: new Events 7 and 11, “Visit requested”.",
+          ],
+          why: "Again, it writes first, and only then asks for `bookTechnician`.",
+        },
+        {
+          did: "`bookTechnician` finished.",
+          changed: [
+            "Technician: the visit is booked.",
+            "Memory: `undo` gets `refundCard`, which refunds the charge.",
+            "History: new Events 13 and 17, “Card charge requested”.",
+          ],
+          why: "`refundCard` goes into the list before the charge.",
+        },
+        {
+          did: "You declined the card.",
+          changed: [
+            "Payment system: it charged nothing.",
+            "Worker: it got an error, `Card declined`.",
+            "History: new Event 19, “The charge failed”.",
+          ],
+          why: "The part is still reserved, and the visit is still booked.",
+        },
+        {
+          did: "The `catch` turned the list around.",
+          changed: [
+            "Memory: `undo` now starts with `refundCard`, the last one in.",
+            "Code: it asks for `refundCard`.",
+            "History: new Event 23, “Refund requested”.",
+          ],
+          why: "`refundCard` is in the list even though the charge failed.",
+        },
+        {
+          did: "`refundCard` finished.",
+          changed: [
+            "Payment system: no change, there was no charge to refund.",
+            "Memory: `refundCard`, done. `cancelTechnician` is next.",
+            "History: new Events 25 and 29, “Cancellation requested”.",
+          ],
+          why: "Finding nothing to undo is not an error.",
+        },
+        {
+          did: "`cancelTechnician` finished.",
+          changed: [
+            "Technician: the visit is gone.",
+            "Memory: `cancelTechnician`, done. `releasePart` is next.",
+            "History: new Events 31 and 35, “Release requested”.",
+          ],
+          why: "Steps are undone from the last to the first.",
+        },
+        {
+          did: "`releasePart` finished.",
+          changed: [
+            "Supplier: it released the part.",
+            "Memory: `releasePart`, done. None is left.",
+            "History: new Event 37, “The part was released”.",
+          ],
+          why: "Nothing is reserved, booked or charged any more.",
+        },
+        {
+          did: "The code threw the error again.",
+          changed: [
+            "Code: `throw err` throws the same error, `Card declined`.",
+            "History: new Event 41, “The repair failed”.",
+          ],
+          why: "Without that `throw`, the repair would show as completed.",
+        },
+      ],
+      "lost-answer-before": [
+        {
+          did: "Repair 17 is about to start.",
+          changed: [
+            "Code: before asking for each step, it writes in `undo` how to undo it.",
+            "Outside of Temporal: nothing is reserved, booked or charged.",
+            "History: empty.",
+          ],
+          why: "The supplier will reserve the part, but its answer will get lost.",
+        },
+        {
+          did: "You started the repair.",
+          changed: [
+            "Memory: `undo` gets `releasePart`, which releases the part.",
+            "Code: only then does it ask for `reservePart`.",
+            "History: new Events 1 and 5, “Reservation requested”.",
+          ],
+          why: "It is written down before anyone knows if the reservation goes well.",
+        },
+        {
+          did: "You cut the connection after the reservation.",
+          changed: [
+            "Supplier: it reserved the part.",
+            "Worker: it got an error, `other side closed`.",
+            "History: no change. Attempt 2 in 1 second.",
+          ],
+          why: "The reservation was made, and nobody on your side knows.",
+        },
+        {
+          did: "Attempts 2, 3 and 4 failed.",
+          changed: [
+            "Supplier: no change, one reservation, thanks to the idempotency key.",
+            "Worker: it got the same error every time.",
+            "History: new Events 6 and 7, “The reservation failed”.",
+          ],
+          why: "Attempt 5 did not fit in the 10 seconds.",
+        },
+        {
+          did: "The `catch` found `releasePart` in the list.",
+          changed: [
+            "Memory: `releasePart` has been in `undo` since before the reservation.",
+            "Code: it asks for `releasePart`.",
+            "History: new Event 11, “Release requested”.",
+          ],
+          why: "It is written down even though `reservePart` failed.",
+        },
+        {
+          did: "`releasePart` finished.",
+          changed: [
+            "Supplier: it released the part.",
+            "Memory: `releasePart`, done.",
+            "History: new Event 13, “The part was released”.",
+          ],
+          why: "`reservePart` had failed, but the reservation existed.",
+        },
+        {
+          did: "The code threw the error again.",
+          changed: [
+            "Code: `throw err` throws the same error, `other side closed`.",
+            "History: new Event 17, “The repair failed”.",
+          ],
+          why: "The visit and the charge were never requested.",
+        },
+      ],
+      "lost-answer-after": [
+        {
+          did: "Repair 17 is about to start.",
+          changed: [
+            "Code: it writes how to undo each step only once it went well.",
+            "Outside of Temporal: nothing is reserved, booked or charged.",
+            "History: empty.",
+          ],
+          why: "The failure is the same: the supplier reserves, and its answer gets lost.",
+        },
+        {
+          did: "You started the repair.",
+          changed: [
+            "Code: it asks for `reservePart` with nothing written down.",
+            "Memory: `undo` is empty.",
+            "History: new Events 1 and 5, “Reservation requested”.",
+          ],
+          why: "`releasePart` is written down only if `reservePart` goes well.",
+        },
+        {
+          did: "You cut the connection after the reservation.",
+          changed: [
+            "Supplier: it reserved the part.",
+            "Worker: it got an error, `other side closed`.",
+            "History: no change. Attempt 2 in 1 second.",
+          ],
+          why: "The reservation was made, and nobody on your side knows.",
+        },
+        {
+          did: "Attempts 2, 3 and 4 failed.",
+          changed: [
+            "Supplier: no change, one reservation, thanks to the idempotency key.",
+            "Worker: it got the same error every time.",
+            "History: new Events 6 and 7, “The reservation failed”.",
+          ],
+          why: "Attempt 5 did not fit in the 10 seconds.",
+        },
+        {
+          did: "The `catch` found the list empty.",
+          changed: [
+            "Memory: `undo` is still empty: `reservePart` never went well.",
+            "Code: it has no Activity to ask for.",
+            "Supplier: no change, the part is still reserved.",
+          ],
+          why: "The `catch` only undoes what is in the list.",
+        },
+        {
+          did: "The code threw the error again.",
+          changed: [
+            "Code: `throw err` throws the same error, `other side closed`.",
+            "History: new Event 11, “The repair failed”.",
+            "Supplier: no change, the part is still reserved.",
+          ],
+          why: "To the history, the reservation failed. Nobody knows it has to be released.",
+        },
+      ],
+    },
+  },
   progress: {
     browser: "Saved in this browser",
     account: "Saved in your account",
