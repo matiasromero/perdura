@@ -305,8 +305,8 @@ export function Simulator<Choice extends string, F extends Frame>({
       const start = Math.min(lines[0].offsetTop, last.offsetTop - 2 * row);
       const top = view.getBoundingClientRect().top - place().getBoundingClientRect().top;
       const seen = innerHeight - controls.current!.offsetHeight - top;
-      const under = last.offsetTop + last.offsetHeight + 1.5 * row - seen;
-      const whole = Math.ceil(under / row) * row;
+      const hidden = last.offsetTop + last.offsetHeight + 1.5 * row - seen;
+      const whole = Math.ceil(hidden / row) * row;
       view.scrollTop = Math.min(Math.max(start, whole), last.offsetTop);
     });
     watch.observe(view);
