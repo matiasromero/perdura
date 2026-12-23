@@ -541,6 +541,8 @@ test.describe("without JavaScript", () => {
     await expect(main.getByRole("link", { name: "Ver cómo viene" })).toBeVisible();
     for (const known of [main.getByText("Sin completar"), main.locator("i"), main.getByText(/^Sigue/)])
       await expect(known.filter({ visible: true })).toHaveCount(0);
+    // Nor in what the page brings, which is drawn before the progress is known.
+    await expect(main.getByText("es la que sigue")).toHaveCount(0);
   });
 
   test("the last lesson of the path says so, with nothing to press or to be left behind", async ({ page }) => {

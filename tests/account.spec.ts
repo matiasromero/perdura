@@ -206,6 +206,8 @@ test("the account page shows each level, what comes next and when each lesson wa
     segments.evaluateAll((all, mark) => all.flatMap((segment, index) => (segment.matches(mark) ? [index] : [])), mark);
   expect(await marked("[data-done]")).toEqual([0, 1, 2, 3, 11, 32]);
   expect(await marked("[data-next]")).toEqual([4]);
+  await expect(segments.nth(4)).toHaveCSS("border-top-width", "2px");
+  await expect(segments.nth(5)).toHaveCSS("border-top-width", "1px");
   await expect(segments.nth(11)).toHaveCSS("background-color", "rgb(4, 41, 92)");
   await expect(segments.nth(10)).not.toHaveCSS("background-color", "rgb(4, 41, 92)");
   // Under it, the number of each level.
@@ -509,8 +511,13 @@ test("signing in or out in a tab shows in another one already open", async ({ pa
   const other = await context.newPage();
   await Promise.all([page.goto("/es/account/"), other.goto("/es/account/")]);
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  const { answer, arrive } = await late(page);
   const { email } = await signIn(other, baseURL!);
   await other.reload();
+  // Until the server says who it is, not that nobody is.
+  await answer;
+  await expect(page.getByRole("status")).toHaveText("Buscando tu cuenta…");
+  arrive();
   await expect(who(page, email)).toBeVisible();
   await expect(accountLink(page)).toHaveAccessibleName("Cuenta");
 

@@ -273,6 +273,9 @@ test("the diploma has the name of the account until the reader writes another", 
   expect(await kept(page)).toBeNull();
   await field(page).fill("Grace Prueba");
   await expect(field(page)).toHaveAccessibleDescription("Queda guardado solo en este navegador.");
+  // Taken out, it is not the account's again.
+  await field(page).fill("");
+  await expect(field(page)).toHaveAccessibleDescription("Queda guardado solo en este navegador.");
 });
 
 test("a name has 60 letters at most, each of them whole", async ({ page }) => {
@@ -420,6 +423,8 @@ test("on paper there is only the sheet, whole, from corner to corner and on one 
   for (const other of [page.getByRole("banner"), page.getByRole("contentinfo"), page.getByRole("heading", { level: 1 }), field(page), printButton(page)])
     await expect(other).toBeHidden();
   await expect(sheet(page)).toHaveCSS("print-color-adjust", "exact");
+  // The hair left under it is blue too.
+  await expect(page.getByRole("main")).toHaveCSS("box-shadow", /^rgb\(4, 41, 92\)/);
   // In its order, and nothing out of the sheet: the end of it is what it is not.
   let from = 0;
   for (const text of [names[0], /^completó la capacitación/, "Lo que quedó guardado", "Completado: 35 de 35 lecciones", legalWhole]) {
