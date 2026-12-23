@@ -1704,7 +1704,7 @@ test("the histories of a group of options keep their columns where the others ha
         radio.checked = true;
         const figure = [...fieldset.querySelectorAll("figure")].find((each) => each.getClientRects().length)!;
         const { left } = figure.getBoundingClientRect();
-        const { cells } = figure.querySelector("tbody tr") as HTMLTableRowElement;
+        const { cells } = figure.querySelector("tbody tr[data-turn]") as HTMLTableRowElement;
         return [cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left];
       }),
     );
@@ -2007,7 +2007,7 @@ const names = (history: Locator) =>
 // From the right of the first name of a history to where what it says starts.
 const gapAfterName = (history: Locator) =>
   history
-    .locator("tbody tr")
+    .locator("tbody tr[data-turn]")
     .first()
     .evaluate((row: HTMLTableRowElement) => [
       row.cells[1].querySelector("code")!.getBoundingClientRect().right,
@@ -2023,6 +2023,58 @@ const paddings = (first: number) => [
   [1024, 8],
   [1440, 16],
 ];
+
+test("a history says where the new code was deployed, in a row that is no Event", async ({ page }) => {
+  for (const [lang, ask, said] of [
+    ["es", "¿Qué reparación quieres ver?", "Acá se desplegó el código nuevo"],
+    ["en", "Which repair do you want to see?", "The new code was deployed here"],
+  ] as const) {
+    await page.goto(`/${lang}/learn/patching/practice/`);
+    const group = page.getByRole("group", { name: ask });
+    const history = group.locator("figure:visible");
+    // The Events before and after it. Repair 19 started after the deployment.
+    for (const [repair, before, after] of [
+      ["repair-19", undefined, "1"],
+      ["repair-17", "7", "11"],
+      ["repair-18", "17", "21"],
+    ] as const) {
+      await group.getByRole("radio", { name: repair }).check();
+      const rows = await history
+        .locator("tbody tr")
+        .evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)));
+      const at = rows.findIndex((cells) => cells.includes(said));
+      expect(rows[at], repair).toEqual(["", said]);
+      expect([rows[at - 1]?.[0], rows[at + 1][0]], repair).toEqual([before, after]);
+      expect(rows.filter((cells) => cells.includes(said)), repair).toHaveLength(1);
+    }
+  }
+
+  // The page shows through, from one side to the other, between two rows on the
+  // dark blue of what the service saved. Its words start where the names do.
+  for (const width of [1440, 375, 320]) {
+    await page.setViewportSize({ width, height: 1200 });
+    const history = page.locator("main figure:visible:has(table)");
+    const row = history.locator("tr", { hasText: "The new code was deployed here" });
+    const places = await row.evaluate((row) => {
+      const origin = row.closest("figure")!.getBoundingClientRect();
+      return [row.previousElementSibling!, row, row.nextElementSibling!].map((each) => {
+        const { left, right, top, height } = each.getBoundingClientRect();
+        const start = document.createRange();
+        start.selectNodeContents((each as HTMLTableRowElement).cells[1]);
+        const y = top + height / 2 - origin.top;
+        return {
+          ends: [left + 3, right - 3].map((x) => ({ x: x - origin.left, y })),
+          words: start.getBoundingClientRect().left,
+        };
+      });
+    });
+    const colors = await painted(history, places.flatMap(({ ends }) => ends));
+    const [saved, tint] = ["rgb(4, 41, 92)", "rgb(224, 239, 250)"];
+    expect(colors, `at ${width}px`).toEqual([saved, saved, tint, tint, saved, saved]);
+    for (const { words } of places)
+      expect(Math.abs(words - places[1].words), `at ${width}px`).toBeLessThanOrEqual(0.5);
+  }
+});
 
 test("in a table, the name of each Event of a group of options is on one line, and what it says starts after the room of the longest", async ({
   page,

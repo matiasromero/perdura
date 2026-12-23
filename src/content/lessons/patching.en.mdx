@@ -92,21 +92,21 @@ Answer first. This is what each history kept:
 
     Marker and inspection.
 
-    <EventHistory of="patching/repair-19" brief caption="Repair 19, started after the deploy" />
+    <EventHistory of="patching/repair-19" brief deployedAfter={0} caption="Repair 19, started after the deploy" />
 
   </Option>
   <Option name="repair-17, not approved">
 
     It started before the deploy: marker and inspection.
 
-    <EventHistory of="patching/repair-17" brief caption="Repair 17, approved after the deploy" />
+    <EventHistory of="patching/repair-17" brief deployedAfter={7} caption="Repair 17, approved after the deploy" />
 
   </Option>
   <Option name="repair-18, repaired">
 
     No marker, no inspection, even with the new code.
 
-    <EventHistory of="patching/repair-18" brief caption="Repair 18, picked up after the deploy" />
+    <EventHistory of="patching/repair-18" brief deployedAfter={17} caption="Repair 18, picked up after the deploy" />
 
   </Option>
 </Options>

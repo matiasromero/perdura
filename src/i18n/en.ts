@@ -303,6 +303,7 @@ export const en: Dictionary = {
     attempt: "attempt\u00a0{attempt}",
     open: "Still open: the execution",
     timer: "the wait of\u00a0{wait}",
+    deployed: "The new code was deployed here",
     left: "WorkflowTask Events left out:\u00a0{count}",
   },
   simulator: {

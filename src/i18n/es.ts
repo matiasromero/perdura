@@ -319,6 +319,8 @@ export const es = {
     // The last row, when the execution is still open. Its open steps follow.
     open: "Sin cerrar: la ejecución",
     timer: "la espera de\u00a0{wait}",
+    // A row between two Events: the service does not save it.
+    deployed: "Acá se desplegó el código nuevo",
     // Under a history without the Worker's turns.
     left: "Events WorkflowTask omitidos:\u00a0{count}",
   },

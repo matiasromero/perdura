@@ -1,5 +1,6 @@
 /* Dark blue: this is what the service saved. */
 .history {
+  --surface: var(--page);
   margin: 0;
   padding-bottom: 0.5rem;
   border-radius: 4px;
@@ -10,6 +11,10 @@
   container-type: inline-size;
   --room: var(--lines);
   --type: var(--longest);
+}
+
+:global([data-stage="practice"]) .history {
+  --surface: var(--tint);
 }
 
 /* Each history leaves the room for the lines it needs, and its names are as
@@ -108,6 +113,19 @@
 /* The Worker's turns say nothing about the repair: they step back. */
 .history tr[data-turn="true"] {
   color: var(--saved-text-secondary);
+}
+
+/* A deployment. The service does not save it: the page shows through, between
+   what it saved before and after. */
+.history .deployed {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.history .deployed,
+.history .deployed td {
+  border-color: var(--surface);
 }
 
 /* One line for the execution and one for each step that is open at the same
