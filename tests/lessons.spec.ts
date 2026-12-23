@@ -1640,7 +1640,7 @@ test("a name in code moves to the next line in one piece, and one longer than th
   // fits in that row at 320 px: it takes a screen narrower than that.
   await page.setViewportSize({ width: 280, height: 900 });
   await page.goto("/es/learn/workflow-id/practice/");
-  const [shown, bold] = await code("'TERMINATE_EXISTING'").all();
+  const [shown, bold] = await main.locator("label code", { hasText: "'TERMINATE_EXISTING'" }).all();
   await expect(shown).toBeVisible();
   await expect(bold).toBeHidden();
   expect(await linesOf(shown)).toEqual(["'TERMINATE_", "EXISTING'"]);
