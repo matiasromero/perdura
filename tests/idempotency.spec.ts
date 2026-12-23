@@ -569,6 +569,8 @@ test("when the charge is saved, the charges are seen together with what the step
     await page.goto(path);
     for (let press = 0; press < 5; press++) await forward.click();
     await expect(shows(page, 4)).toBeVisible();
+    // The next one answers too.
+    await forget(page);
   };
 
   // Measured where things rest, not while they move.

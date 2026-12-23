@@ -656,6 +656,7 @@ test("the list turns around only with a press that goes forward, and nothing cro
   await expect(shows(page, 5)).toBeVisible();
   expect(await motion()).toEqual(still);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await forget(page);
   await press();
   expect(await motion()).toEqual(still);
 });
