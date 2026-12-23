@@ -533,7 +533,7 @@ test("the first lesson draws the split flow and does not claim tested code", asy
 
 test("the programs sit above the line, and both call the service", async ({ page }) => {
   for (const [lang, calls] of [
-    ["es", ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"]],
+    ["es", ["“Empezá la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"]],
     ["en", ["“Start repair 17.”", "“Is there any work in the repairs queue?”"]],
   ] as const)
     for (const width of [320, 1440]) {
@@ -3010,7 +3010,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
       "/es/learn/who-does-what/practice/",
       [
         "Termina bien y la reparación queda pedida.",
-        "La reparación sigue esperando: no aparece ningún error.",
+        "Sigue esperando, y no aparece ningún error.",
         "El Worker, en cuanto pregunta.",
       ],
     ],
@@ -3233,10 +3233,12 @@ test("a question leaves no word alone on its last line, and a history stands apa
       });
     });
   await page.setViewportSize({ width: 390, height: 900 });
-  // A question, which left "on." alone at this width.
+  // A question, which left "repair?" alone at this width.
   await page.goto("/en/learn/who-does-what/practice/");
-  const [is, on] = await lines(page.locator("legend").filter({ hasText: "no Worker is on." }));
-  expect(on).toBe(is);
+  const [the, repair] = await lines(
+    page.locator("legend").filter({ hasText: "What happens to the repair?" }),
+  );
+  expect(repair).toBe(the);
   // And the question of a group of options, which left "have?" alone.
   await page.goto("/en/learn/schedules/practice/");
   const [schedule, have] = await lines(

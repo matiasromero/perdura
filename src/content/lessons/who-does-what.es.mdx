@@ -2,22 +2,22 @@
 
 <h2 id="start">¿Quién inicia la reparación?</h2>
 
-En el simulador bastó un botón. En tu sistema, ese botón es código tuyo: alguien deja un equipo en el taller, tu API recibe los datos y pide una reparación nueva.
+En el simulador alcanzó con apretar un botón. En tu sistema, ese botón es código tuyo: alguien deja un equipo en el taller, tu API recibe los datos y pide una reparación nueva.
 
-Para pedirla usa un **Client**, un objeto del SDK de Temporal que sabe hablar con el servicio. Es una de las dos piezas que faltaban en el mapa.
+Para pedirla usa un **Client**: un objeto que sabe hablar con el servicio y viene en el SDK de Temporal, la biblioteca que agregás a tu proyecto. El Client es una de las dos piezas que faltaban en el mapa.
 
-<h2 id="roles">Tres papeles</h2>
+<h2 id="roles">Tres roles</h2>
 
-Sobre la línea están tus programas. Debajo, el servicio que los conecta. Fíjate en quién llama a quién.
+Sobre la línea están tus programas. Debajo, el servicio que los conecta. Fijate quién llama a quién.
 
 <Diagram>
   <Programs>
     <Program name="Client">
-      Vive dentro de tu aplicación. Aquí, en la API del taller.
-      <Call>“Empieza la reparación&nbsp;17.”</Call>
+      Vive dentro de tu aplicación. Acá, en la API del taller.
+      <Call>“Empezá la reparación&nbsp;17.”</Call>
     </Program>
     <Program name="Worker">
-      Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.
+      Otro programa tuyo, que queda corriendo. Tiene tu código y lo ejecuta.
       <Call>“¿Hay trabajo en la cola `repairs`?”</Call>
     </Program>
   </Programs>
@@ -33,12 +33,12 @@ La otra pieza nueva es la **Task Queue**: la cola donde las tareas esperan un Wo
 
 <h2 id="trip">El viaje de una tarea</h2>
 
-1. Tu API usa el Client para pedir una ejecución de `repairWorkflow`.
+1. Tu API usa el Client para pedir una **ejecución** de `repairWorkflow`. Cada reparación es una ejecución, con su propio historial.
 2. El servicio anota la solicitud y deja una tarea en la Task Queue.
 3. Un Worker pregunta si hay trabajo, recibe la tarea y ejecuta tu código.
 4. El Worker devuelve el resultado y el servicio lo guarda.
 
-Cada tarea es un tramo corto: avanzar el Workflow hasta su próxima espera o ejecutar una Activity. Los pasos 2 a 4 se repiten hasta que la función termina.
+Cada tarea es un tramo corto: avanzar el Workflow hasta su próxima espera o ejecutar una Activity. Los pasos 2 a 4 se repiten hasta que la función termina. Hasta entonces la ejecución está **abierta**; después queda **cerrada**.
 
 </Stage>
 
@@ -46,48 +46,52 @@ Cada tarea es un tramo corto: avanzar el Workflow hasta su próxima espera o eje
 
 <h2 id="predict">Falta una pieza. ¿Qué pasa?</h2>
 
-Estos son los dos programas del taller, completos. Cada uno corre por su cuenta, y hay un Temporal Service encendido que los conecta.
+Estos son los dos programas del taller, completos. Cada uno corre por su cuenta, y el Temporal Service que los conecta también está corriendo.
+
+El primero pide la reparación 17. Usa `start`, que envía la solicitud y no espera el resultado:
 
 <ExampleCode file="typescript/src/client.ts" />
 
+El segundo queda corriendo y pregunta si hay trabajo:
+
 <ExampleCode file="typescript/src/worker.ts" />
 
-Busca en qué se parecen y predice qué ocurre en estas tres situaciones, una después de la otra.
+Buscá en qué se parecen y predecí qué pasa en estas tres situaciones, una después de la otra.
 
 <Question
-  ask="1. Ejecutas `client.ts`, pero no hay ningún Worker encendido."
+  ask="1. Ejecutás `client.ts`, pero no hay ningún Worker corriendo. ¿Qué hace el programa?"
   options={["Falla: no hay quién haga el trabajo.", "Se queda esperando a que aparezca un Worker.", "Termina bien y la reparación queda pedida."]}
   right={3}
   why={[
-    "`start` solo habla con el servicio, y el servicio está. Ni el Client ni el servicio revisan si hay un Worker.",
-    "Eso pasaría con `execute`, que espera el resultado. Acá el código usa `start`: pide la ejecución y vuelve.",
-    "El Client solo necesita al servicio, y el servicio está.",
+    "`start` solo habla con el servicio, y el servicio está corriendo. Nadie revisa si hay un Worker.",
+    "Eso pasaría con `execute`, que espera el resultado. Acá el código usa `start`: envía la solicitud y sigue.",
+    "El Client solo necesita al servicio, y el servicio está corriendo. Con la solicitud guardada, el programa termina.",
   ]}
 >
   El historial ya tiene dos Events: empezó la reparación y el servicio dejó una tarea en la cola. La tarea espera ahí.
 </Question>
 
 <Question
-  ask="2. Inicias el Worker, pero en `worker.ts` escribiste `'repairss'`, con una letra de más."
-  options={["El Worker no arranca: esa cola no existe.", "La reparación sigue esperando: no aparece ningún error.", "El servicio le da la tarea de todos modos: es el único Worker."]}
+  ask="2. Iniciás el Worker, pero en `worker.ts` escribiste `'repairss'`, con una letra de más. ¿Qué pasa con la reparación?"
+  options={["No avanza: el Worker no arranca, porque esa cola no existe.", "Sigue esperando, y no aparece ningún error.", "Avanza igual: el servicio le da la tarea al único Worker que hay."]}
   right={2}
   why={[
     "El Worker arranca sin problema. Para él, `'repairss'` es una cola más, y está vacía.",
-    "El Worker pregunta en una cola vacía y la tarea espera en otra.",
-    "El servicio no busca un Worker libre. Cada Worker recibe solo las tareas de la cola por la que pregunta.",
+    "La tarea espera en `repairs` y el Worker pregunta en `repairss`, una cola vacía.",
+    "El servicio no busca un Worker libre. Cada Worker recibe solo las tareas de la cola en la que pregunta.",
   ]}
 >
   Una Task Queue se crea sola cuando alguien la nombra. Cada programa funciona, pero no se encuentran.
 </Question>
 
 <Question
-  ask="3. Corriges el nombre y reinicias el Worker. `client.ts` terminó hace rato. ¿Quién ejecuta `createQuote`?"
+  ask="3. Corregís el nombre y reiniciás el Worker. `client.ts` terminó hace rato. ¿Quién ejecuta `createQuote`?"
   options={["El Worker, en cuanto pregunta.", "El Temporal Service, que tenía la solicitud.", "Nadie: hay que pedir la reparación otra vez."]}
   right={1}
   why={[
-    "El Worker pregunta en la cola correcta, recibe la tarea y ejecuta tu código.",
-    "El servicio guarda la solicitud y reparte la tarea, pero no tiene tu código.",
-    "Eso haría falta si la solicitud viviera en `client.ts`. Vive en el servicio, y el Worker recibe la tarea en cuanto pregunta.",
+    "Ahora pregunta en la cola correcta, recibe la tarea y ejecuta tu código.",
+    "El servicio guarda la solicitud y reparte la tarea, pero no tiene tu código: no puede ejecutar `createQuote`.",
+    "Haría falta si la solicitud viviera en `client.ts`. Vive en el servicio, y la tarea sigue en la cola.",
   ]}
 >
   La solicitud estaba guardada, así que el Client ya no hace falta.
@@ -101,77 +105,92 @@ Busca en qué se parecen y predice qué ocurre en estas tres situaciones, una de
 
 **El Temporal Service no ejecuta tu código.** No lo tiene. Conoce el nombre `createQuote`, lo que recibió y lo que devolvió, pero no sabe qué hace por dentro.
 
-Esto vale también en Temporal Cloud. Pagas para que otro opere el servicio, y los Workers siguen siendo tuyos.
+Esto vale también en Temporal Cloud. Pagás para que otro opere el servicio, y los Workers siguen siendo tuyos.
 
-De ahí sale el reparto de responsabilidades:
+De ahí sale lo que hace cada uno:
 
 - **El Client pide.** Inicia una ejecución y puede irse. Importa `repairWorkflow` solo por su nombre y sus tipos: no lo ejecuta.
-- **El servicio registra y reparte.** Guarda el historial, cuenta el tiempo y entrega las tareas.
-- **El Worker ejecuta.** Tus Workflows y tus Activities. Por eso es el que necesita tu red y tus claves.
+- **El servicio anota y reparte.** Guarda el historial, cuenta el tiempo y entrega las tareas.
+- **El Worker ejecuta.** Tus Workflows y tus Activities. Por eso es el que necesita tu red y tus credenciales.
 
-<Note>Son papeles, no servidores. Un mismo programa puede tener un Client y un Worker.</Note>
+<Note>Son roles, no servidores. Un mismo programa puede tener un Client y un Worker.</Note>
 
 <h2 id="calls">El Worker pregunta</h2>
 
-El servicio no necesita saber dónde están tus Workers. Cada uno se conecta, pregunta por una Task Queue y recibe una tarea cuando la hay. Esto se llama **polling**, y tiene dos consecuencias:
+El servicio no necesita saber dónde están tus Workers. Cada uno se conecta, pregunta en una Task Queue y recibe una tarea cuando la hay. Esto se llama **polling**, y tiene dos consecuencias:
 
 - El Worker no abre puertos: la conexión siempre sale de tu lado.
-- Solo pide trabajo cuando tiene capacidad. Para repartir la carga, enciendes otro Worker en la misma cola.
+- Solo pide trabajo cuando tiene capacidad. Para repartir la carga, iniciás otro Worker en la misma cola.
 
-<Note>Los Serverless Workers en AWS Lambda y Cloud Run (Public Preview: puedes usarlos en producción, aunque su API todavía no es definitiva) cambian una parte: Temporal enciende el Worker cuando hay tareas. El código sigue corriendo en tu cuenta y el Worker sigue preguntando.</Note>
+<Note>Los Serverless Workers, en AWS Lambda y Cloud Run, cambian una parte: Temporal inicia el Worker cuando hay tareas. El código sigue corriendo en tu cuenta y el Worker sigue preguntando. Están en Public Preview: podés usarlos en producción, aunque su API todavía no es definitiva.</Note>
 
 <h2 id="production">En producción</h2>
 
-- **Escribe el nombre de la cola una sola vez.** Ahí se encuentran el Client y el Worker, y nadie avisa si no coincide. Ponlo en una constante que importen los dos.
-- **Guarda las claves donde corre el Worker.** No las envíes como argumento: los argumentos y resultados quedan en el historial, y sin cifrado propio se pueden leer allí.
-- **Da el mismo código a todos los Workers de una cola.** Cualquiera puede recibir cualquier tarea, también la que no conoce.
-- **Si algo no avanza, mira la cola.** `temporal task-queue describe` muestra qué Workers están preguntando en ella.
+- **Escribí el nombre de la cola una sola vez.** Ahí se encuentran el Client y el Worker, y nadie avisa si no coincide. Ponelo en una constante que importen los dos.
+- **Guardá las credenciales donde corre el Worker.** No las envíes como argumento: los argumentos y los resultados quedan en el historial, y si no los cifrás vos, se pueden leer ahí.
+- **Usá el mismo código en todos los Workers de una cola.** Cualquiera puede recibir cualquier tarea, también la que no conoce.
+- **Si algo no avanza, mirá la cola.** `temporal task-queue describe` muestra qué Workers están preguntando en ella.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="`createQuote` necesita una clave para entrar al sistema de presupuestos. ¿Dónde va esa clave?"
-  options={["En el Temporal Service, que guarda todo.", "En el Client, que la envía con cada solicitud.", "En el Worker, que llama a ese sistema."]}
+  ask="`createQuote` necesita credenciales para entrar al sistema de presupuestos. ¿Dónde van?"
+  options={["En el Temporal Service, que guarda todo.", "En el Client, que las envía con cada solicitud.", "En el Worker, que llama a ese sistema."]}
   right={3}
+  why={[
+    "El servicio no ejecuta `createQuote`, así que nunca entra a ese sistema.",
+    "El Client solo pide la reparación. A ese sistema entra quien ejecuta `createQuote`.",
+    "Solo el Worker ejecuta `createQuote`, así que es el único que entra a ese sistema.",
+  ]}
 >
-  Solo el Worker ejecuta `createQuote`. Si el Client la enviara como argumento, quedaría guardada en el historial.
+  Si el Client las enviara como argumento, quedarían guardadas en el historial, donde se pueden leer.
 </Question>
 
 <Question
-  ask="La API del taller se apaga justo después de pedir la reparación. ¿Qué pasa con la reparación?"
+  ask="La API del taller se cae justo después de pedir la reparación. ¿Qué pasa con la reparación?"
   options={["Sigue sin la API.", "Se detiene hasta que vuelva la API.", "Se cancela."]}
   right={1}
+  why={[
+    "La API hacía falta para pedirla, y eso ya estaba hecho.",
+    "Se detendría si la API llevara el trabajo adelante. Eso lo hace el Worker, que no depende de ella.",
+    "Se cancela solo si alguien lo pide. La API se cayó sin pedir nada más.",
+  ]}
 >
   El Client ya hizo su parte, y la solicitud quedó guardada. Desde ahí, el trabajo pasa entre el servicio y el Worker.
 </Question>
 
 <Question
   ask="El Worker corre en una red que no acepta conexiones de afuera. ¿Puede trabajar?"
-  options={["No: el servicio no podría enviarle tareas.", "Sí: es él quien se conecta al servicio.", "Solo si abres un puerto para Temporal."]}
+  options={["No: el servicio no podría enviarle tareas.", "Sí: es él quien se conecta al servicio.", "Solo si abrís un puerto para Temporal."]}
   right={2}
+  why={[
+    "No podría si el servicio llamara al Worker. Es al revés: el Worker se conecta y pregunta.",
+    "La conexión sale de tu lado, y esa red solo bloquea las que vienen de afuera.",
+    "Un puerto abierto sirve para que te llamen de afuera, y al Worker no lo llama nadie: llama él.",
+  ]}
 >
-  Le basta con poder salir hacia el servicio. La tarea llega como respuesta a su propia pregunta.
+  Le alcanza con poder salir hacia el servicio. La tarea llega como respuesta a su propia pregunta.
 </Question>
 
-<h2 id="run">Compruébalo en tu máquina</h2>
+<h2 id="run">Pedí una reparación sin ningún Worker</h2>
 
-Es opcional, y más cómodo en una computadora. Usa el mismo ejemplo de la <Lesson to="durable-execution" />, <Repository path="examples/typescript">examples/typescript</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. Usá el mismo ejemplo de la <Lesson to="durable-execution" />, <Repository path="examples/typescript">examples/typescript</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Inicia un servidor local con `temporal server start-dev`.
-2. En otra terminal, entra en `examples/typescript` y ejecuta `npm install`.
-3. Sin ningún Worker, ejecuta `node src/client.ts 18`. Termina enseguida.
-4. Mira lo que quedó anotado con `temporal workflow show --workflow-id repair-18`. Son dos Events.
-5. Ejecuta `node src/worker.ts`. Muestra `createQuote` sin que vuelvas a pedir nada.
-6. En otra terminal, ejecuta `temporal task-queue describe --task-queue repairs`. Tu Worker aparece en `Pollers`.
+1. Iniciá un servidor local con `temporal server start-dev`.
+2. En otra terminal, entrá a `examples/typescript` y ejecutá `npm install`.
+3. Sin ningún Worker, ejecutá `node src/client.ts 18`. Termina enseguida.
+4. Mirá lo que quedó anotado con `temporal workflow show --workflow-id repair-18`. Son dos Events.
+5. Ejecutá `node src/worker.ts`. Muestra `createQuote` sin que vuelvas a pedir nada.
+6. En otra terminal, ejecutá `temporal task-queue describe --task-queue repairs`. Tu Worker aparece en `Pollers`, la lista de los que están preguntando.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
-1. El Client pide, el servicio registra y reparte, el Worker ejecuta.
-2. Tu código y tus claves están con el Worker, no en el servicio.
+1. El Client pide, el servicio anota y reparte, el Worker ejecuta.
+2. Tu código y tus credenciales están con el Worker, no en el servicio.
 3. El nombre de la Task Queue los une. Si no coincide, no hay error: hay espera.
 
 </Stage>

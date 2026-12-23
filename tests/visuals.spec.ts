@@ -1460,18 +1460,18 @@ test("choices on a row are as far apart as any two, and on a phone they are a li
 const diagram = {
   es: {
     said: [
-      "Vive dentro de tu aplicación. Aquí, en la API del taller.",
-      "Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.",
+      "Vive dentro de tu aplicación. Acá, en la API del taller.",
+      "Otro programa tuyo, que queda corriendo. Tiene tu código y lo ejecuta.",
       "Anota lo que pasa y reparte lo que falta. No tiene tu código.",
       "Lo que ya pasó en cada reparación.",
       "Las tareas que esperan un Worker. Esta se llama repairs.",
     ],
-    calls: ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"],
+    calls: ["“Empezá la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"],
   },
   en: {
     said: [
       "Lives inside your application. Here, in the workshop's API.",
-      "Another program of yours, which stays on. It has your code and runs it.",
+      "Another program of yours, which keeps running. It has your code and runs it.",
       "Records what happens and hands out what is left. It does not have your code.",
       "What already happened in each repair.",
       "The tasks waiting for a Worker. This one is called repairs.",
