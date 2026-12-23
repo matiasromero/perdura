@@ -44,7 +44,7 @@ const ready: Step = {
   status: "Worker A, esperando",
   saved: 0,
   press: "Iniciar la reparación",
-  hint: "El servicio le dará el trabajo al Worker A.",
+  hint: "El servicio le da el trabajo al Worker A.",
 };
 const runningQuote: Step = {
   status: A,
@@ -68,11 +68,11 @@ const runningReminder: Step = {
   quote: "known",
   press: "Dejar que remindCustomer termine",
 };
-const kill = { press: "Matar el Worker A", hint: "Dejará de ejecutar el código y perderá su memoria." };
+const kill = { press: "Matar el Worker A", hint: "Deja de ejecutar el código y pierde su memoria." };
 const down = { status: "Sin Worker" };
 const start = {
   press: "Iniciar el Worker B",
-  hint: "Le pedirá al servicio el trabajo pendiente.",
+  hint: "Le pide al servicio el trabajo pendiente.",
 };
 // The name of each press is where the code gets to.
 const toWait = "Dejar que el código llegue a la espera";

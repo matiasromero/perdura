@@ -60,10 +60,11 @@ const deployed: Step = {
   marks: [],
   saved: 11,
   press: "Dejar pasar los 3 días",
-  hint: "El servicio le dará la reparación al Worker B.",
+  hint: "El servicio le da la reparación al Worker B.",
 };
-// The name of each press is the line the code gets to.
-const toLine = (line: number) => `Dejar que el código llegue a la línea ${line}`;
+// The name of each press is where the code gets to.
+const toWait = "Dejar que el código llegue a la espera";
+const toReminder = "Dejar que el código llegue a remindCustomer";
 const reread = (worker: string, saved: number): [Step, Step] => [
   {
     status: `Worker ${worker}, en replay`,
@@ -74,7 +75,7 @@ const reread = (worker: string, saved: number): [Step, Step] => [
     reading: 7,
     memory: known,
     flight: "recall",
-    press: toLine(2),
+    press: toWait,
   },
   {
     status: `Worker ${worker}, en replay`,
@@ -84,7 +85,7 @@ const reread = (worker: string, saved: number): [Step, Step] => [
     compared: [11, "Coincide"],
     reading: 12,
     memory: known,
-    press: toLine(3),
+    press: toReminder,
   },
 ];
 const running = (worker: string, activity: string, saved: number, marks: string[]): Step => ({
@@ -109,7 +110,7 @@ const scenarios: Record<Change, Step[]> = {
   reorder: [
     ready,
     deployed,
-    reread("B", 14)[0],
+    { ...reread("B", 14)[0], press: toReminder },
     {
       status: "Worker B, en replay",
       line: 2,
@@ -368,7 +369,7 @@ test("a step that does not match looks different from one that does", async ({ p
   await page.goto(at("reorder", 2));
   await expect(compared).toHaveAttribute("data-same", "true");
   await expect(icon).toHaveAttribute("data-state", "Scheduled");
-  await button(page, toLine(2)).click();
+  await button(page, toReminder).click();
   await expect(compared).toHaveAttribute("data-same", "false");
   await expect(compared).toHaveCSS("outline-style", "dashed");
   await expect(icon).toHaveAttribute("data-state", "Failed");
@@ -473,8 +474,8 @@ test("keeps a wait with its number, in its choices, its story and its button", a
   );
   // A line keeps its number, and what the code says is set as code.
   for (const [path, words] of [
-    [at("longer-wait", 0), `Vas a cambiar la línea${nbsp}2: '3 days' pasa a ser '5 days'.`],
-    [at("longer-wait", 0).replace("es", "en"), `You will change line${nbsp}2: '3 days' becomes '5 days'.`],
+    [at("longer-wait", 0), `Vas a cambiar la línea${nbsp}2, la espera: '3 days' pasa a ser '5 days'.`],
+    [at("longer-wait", 0).replace("es", "en"), `You will change line${nbsp}2, the wait: '3 days' becomes '5 days'.`],
   ]) {
     await page.goto(path);
     const why = narration(page).locator("p").last();

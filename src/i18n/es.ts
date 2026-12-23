@@ -34,10 +34,10 @@ export const es = {
         },
       },
       actions: {
-        kill: { label: "Matar el proceso", hint: "Dejará de ejecutar el código y perderá su memoria." },
+        kill: { label: "Matar el proceso", hint: "Deja de ejecutar el código y pierde su memoria." },
         start: {
           label: "Iniciar otro proceso, 3\u00a0días después",
-          hint: "Le pedirá a Temporal el trabajo pendiente.",
+          hint: "Le pide a Temporal el trabajo pendiente.",
         },
         explain: {
           label: "Ver el simulador completo",
@@ -66,7 +66,7 @@ export const es = {
           {
             did: "Pasaron 3 días y arrancó otro proceso.",
             changed: [
-              "Código: el Worker B empieza por la línea 1.",
+              "Código: el Worker B empieza por la línea 1, createQuote.",
               "Historial: nuevo Event 12. Se lee el Event 7.",
               "Memoria: quote = 'quote-17', otra vez.",
             ],
@@ -74,13 +74,16 @@ export const es = {
           },
           {
             did: "El código llegó a la espera.",
-            changed: ["Código: línea 2, leída del historial.", "Historial: se lee el Event 12."],
+            changed: [
+              "Código: la línea 2, la espera, se lee del historial.",
+              "Historial: se lee el Event 12.",
+            ],
             why: "La espera ya terminó: no empieza otra.",
           },
           {
             did: "El código llegó a remindCustomer.",
             changed: [
-              "Código: el Worker B ejecuta la línea 3.",
+              "Código: el Worker B ejecuta la línea 3, remindCustomer.",
               "Historial: nuevo Event 16, “Se pidió avisar al cliente”.",
             ],
             why: "No estaba en el historial: es trabajo nuevo.",
@@ -450,15 +453,15 @@ export const es = {
     // What each press causes. No two in a row say the same, and a hint says what
     // the label cannot, if anything.
     actions: {
-      begin: { label: "Iniciar la reparación", hint: "El servicio le dará el trabajo al Worker A." },
-      kill: { label: "Matar el Worker A", hint: "Dejará de ejecutar el código y perderá su memoria." },
+      begin: { label: "Iniciar la reparación", hint: "El servicio le da el trabajo al Worker A." },
+      kill: { label: "Matar el Worker A", hint: "Deja de ejecutar el código y pierde su memoria." },
       finish: { label: "Dejar que {activity} termine" },
       timer: { label: "Dejar pasar los 3\u00a0días" },
       timeout: {
         label: "Dejar pasar los 10\u00a0segundos",
         hint: "{activity} tiene 10 segundos para responder. Ese plazo es su timeout.",
       },
-      start: { label: "Iniciar el Worker B", hint: "Le pedirá al servicio el trabajo pendiente." },
+      start: { label: "Iniciar el Worker B", hint: "Le pide al servicio el trabajo pendiente." },
       // Where the code gets to.
       follow: {
         resume: "Dejar que el Worker B retome el Workflow",
@@ -503,7 +506,7 @@ export const es = {
           {
             say: "createQuote y la espera",
             verdict:
-              "Predijiste createQuote y la espera. El código empieza por la línea 1, pero lo guardado se lee: nada se repite.",
+              "Predijiste createQuote y la espera. El código empieza de nuevo, pero lo guardado se lee: nada se repite.",
           },
         ],
       },
@@ -598,7 +601,7 @@ export const es = {
         {
           did: "Arrancó el Worker B.",
           changed: [
-            "Código: B empieza por la línea 1.",
+            "Código: B empieza por la línea 1, createQuote.",
             "Historial: se lee el Event 7.",
             "Memoria: quote = 'quote-17', otra vez.",
           ],
@@ -606,13 +609,16 @@ export const es = {
         },
         {
           did: "El código llegó a la espera.",
-          changed: ["Código: línea 2, leída del historial.", "Historial: se lee el Event 12."],
+          changed: [
+            "Código: la línea 2, la espera, se lee del historial.",
+            "Historial: se lee el Event 12.",
+          ],
           why: "La espera ya terminó: no empieza otra.",
         },
         {
           did: "El código llegó a remindCustomer.",
           changed: [
-            "Código: el Worker B ejecuta la línea 3.",
+            "Código: el Worker B ejecuta la línea 3, remindCustomer.",
             "Historial: nuevo Event 16, “Se pidió avisar al cliente”.",
           ],
           why: "No estaba en el historial: es trabajo nuevo.",
@@ -621,7 +627,7 @@ export const es = {
           did: "remindCustomer terminó.",
           changed: [
             "Historial: nuevos Events 18 y 22, “Terminó la reparación”.",
-            "Código: terminó la línea 3, la última.",
+            "Código: terminó la línea 3, remindCustomer, la última.",
           ],
           why: "Cada paso se hizo una sola vez.",
         },
@@ -677,7 +683,7 @@ export const es = {
         {
           did: "El Worker B retomó el Workflow.",
           changed: [
-            "Código: empieza por la línea 1.",
+            "Código: empieza por la línea 1, createQuote.",
             "Historial: se lee el Event 7.",
             "Memoria: quote = 'quote-17'.",
           ],
@@ -686,7 +692,7 @@ export const es = {
         {
           did: "El código llegó a la espera.",
           changed: [
-            "Código: el Worker B ejecuta la línea 2.",
+            "Código: el Worker B ejecuta la línea 2, la espera.",
             "Historial: nuevo Event 11, “Empezó la espera de 3 días”.",
           ],
           why: "No estaba en el historial: es trabajo nuevo.",
@@ -703,7 +709,7 @@ export const es = {
           did: "remindCustomer terminó.",
           changed: [
             "Historial: nuevos Events 18 y 22, “Terminó la reparación”.",
-            "Código: terminó la línea 3, la última.",
+            "Código: terminó la línea 3, remindCustomer, la última.",
           ],
           why: "createQuote empezó 2 veces; la espera y el aviso, una.",
         },
@@ -780,7 +786,7 @@ export const es = {
         {
           did: "El Worker B retomó el Workflow.",
           changed: [
-            "Código: empieza por la línea 1.",
+            "Código: empieza por la línea 1, createQuote.",
             "Historial: se lee el Event 7.",
             "Memoria: quote = 'quote-17', otra vez.",
           ],
@@ -788,12 +794,18 @@ export const es = {
         },
         {
           did: "El código llegó a la espera.",
-          changed: ["Código: línea 2, leída del historial.", "Historial: se lee el Event 12."],
+          changed: [
+            "Código: la línea 2, la espera, se lee del historial.",
+            "Historial: se lee el Event 12.",
+          ],
           why: "La espera tampoco se repite.",
         },
         {
           did: "El código llegó a remindCustomer.",
-          changed: ["Código: línea 3, leída del historial.", "Historial: se lee el Event 18."],
+          changed: [
+            "Código: la línea 3, remindCustomer, se lee del historial.",
+            "Historial: se lee el Event 18.",
+          ],
           why: "El intento 2 ya la había completado.",
         },
         {
@@ -906,9 +918,12 @@ export const es = {
       },
       deployed: {
         label: "Dejar pasar los 3\u00a0días",
-        hint: "El servicio le dará la reparación al Worker B.",
+        hint: "El servicio le da la reparación al Worker B.",
       },
-      follow: "Dejar que el código llegue a la línea {line}",
+      follow: {
+        wait: "Dejar que el código llegue a la espera",
+        reminder: "Dejar que el código llegue a remindCustomer",
+      },
       mismatch: { label: "Dejar que el Worker B lo informe" },
       failed: {
         label: "Volver al código anterior",
@@ -1001,12 +1016,12 @@ export const es = {
             "Memoria: quote = 'quote-17'.",
             "Historial: ya tiene los Events 1, 5, 7 y 11.",
           ],
-          why: "Vas a cambiar de lugar las líneas 2 y 3.",
+          why: "Vas a cambiar de lugar las líneas 2 y 3: la espera y remindCustomer.",
         },
         {
           did: "Desplegaste el cambio.",
           changed: [
-            "Código: las líneas 2 y 3 cambiaron de lugar.",
+            "Código: remindCustomer pasó a la línea 2, y la espera, a la 3.",
             "Worker: se detuvo A y arrancó B, sin memoria.",
             "Historial: igual.",
           ],
@@ -1016,13 +1031,13 @@ export const es = {
           did: "Pasaron 3 días y B retomó la reparación.",
           changed: [
             "Reloj: terminó la espera. Nuevo Event 12.",
-            "Código: línea 1, coincide con el Event 5.",
+            "Código: la línea 1, createQuote, coincide con el Event 5.",
             "Memoria: quote = 'quote-17'. Se lee el Event 7.",
           ],
           why: "El código pide lo mismo que ya está guardado.",
         },
         {
-          did: "El código llegó a la línea 2.",
+          did: "El código llegó a remindCustomer.",
           changed: [
             "Código: la línea 2 pide remindCustomer.",
             "Historial: ahí tiene una espera. No coincide el Event 11.",
@@ -1042,18 +1057,21 @@ export const es = {
           did: "Volviste al código anterior.",
           changed: [
             "Worker: arrancó C, con el código de antes.",
-            "Código: línea 1, coincide con el Event 5.",
+            "Código: la línea 1, createQuote, coincide con el Event 5.",
             "Memoria: quote = 'quote-17'. Se lee el Event 7.",
           ],
           why: "El error no rompió lo que ya estaba guardado.",
         },
         {
-          did: "El código llegó a la línea 2.",
-          changed: ["Código: línea 2, coincide con el Event 11.", "Historial: se lee el Event 12."],
+          did: "El código llegó a la espera.",
+          changed: [
+            "Código: la línea 2, la espera, coincide con el Event 11.",
+            "Historial: se lee el Event 12.",
+          ],
           why: "La espera ya terminó: no empieza otra.",
         },
         {
-          did: "El código llegó a la línea 3.",
+          did: "El código llegó a remindCustomer.",
           changed: [
             "Código: el Worker C ejecuta la línea 3, remindCustomer.",
             "Historial: nuevo Event 19, “Se pidió avisar al cliente”.",
@@ -1064,7 +1082,7 @@ export const es = {
           did: "remindCustomer terminó.",
           changed: [
             "Historial: nuevos Events 21 y 25, “Terminó la reparación”.",
-            "Código: terminó la línea 3, la última.",
+            "Código: terminó la línea 3, remindCustomer, la última.",
           ],
           why: "Hubo un solo aviso: B nunca llegó a ejecutar remindCustomer.",
         },
@@ -1077,12 +1095,12 @@ export const es = {
             "Memoria: quote = 'quote-17'.",
             "Historial: ya tiene los Events 1, 5, 7 y 11.",
           ],
-          why: "Vas a cambiar la línea 2: '3 days' pasa a ser '5 days'.",
+          why: "Vas a cambiar la línea 2, la espera: '3 days' pasa a ser '5 days'.",
         },
         {
           did: "Desplegaste el cambio.",
           changed: [
-            "Código: la línea 2 ahora dice '5 days'; antes, '3 days'.",
+            "Código: la línea 2, la espera, ahora dice '5 days'; antes, '3 days'.",
             "Worker: se detuvo A y arrancó B, sin memoria.",
             "Historial: igual.",
           ],
@@ -1092,13 +1110,13 @@ export const es = {
           did: "Pasaron 3 días y B retomó la reparación.",
           changed: [
             "Reloj: terminó la espera. Nuevo Event 12.",
-            "Código: línea 1, coincide con el Event 5.",
+            "Código: la línea 1, createQuote, coincide con el Event 5.",
             "Memoria: quote = 'quote-17'. Se lee el Event 7.",
           ],
           why: "El código pide lo mismo que ya está guardado.",
         },
         {
-          did: "El código llegó a la línea 2.",
+          did: "El código llegó a la espera.",
           changed: [
             "Código: la línea 2 pide una espera y coincide con el Event 11.",
             "Historial: se lee el Event 12.",
@@ -1106,7 +1124,7 @@ export const es = {
           why: "Se compara qué paso es, no cuánto dura.",
         },
         {
-          did: "El código llegó a la línea 3.",
+          did: "El código llegó a remindCustomer.",
           changed: [
             "Código: el Worker B ejecuta la línea 3, remindCustomer.",
             "Historial: nuevo Event 16, “Se pidió avisar al cliente”.",
@@ -1117,7 +1135,7 @@ export const es = {
           did: "remindCustomer terminó.",
           changed: [
             "Historial: nuevos Events 18 y 22, “Terminó la reparación”.",
-            "Código: terminó la línea 3, la última.",
+            "Código: terminó la línea 3, remindCustomer, la última.",
           ],
           why: "Esperó 3 días: esa espera ya estaba pedida.",
         },
@@ -1130,12 +1148,12 @@ export const es = {
             "Memoria: quote = 'quote-17'.",
             "Historial: ya tiene los Events 1, 5, 7 y 11.",
           ],
-          why: "Vas a agregar un paso después de la línea 3: notifyShop.",
+          why: "Vas a agregar notifyShop después de la línea 3, remindCustomer.",
         },
         {
           did: "Desplegaste el cambio.",
           changed: [
-            "Código: la línea 4 es nueva, notifyShop.",
+            "Código: la línea 4, notifyShop, es nueva.",
             "Worker: se detuvo A y arrancó B, sin memoria.",
             "Historial: igual.",
           ],
@@ -1145,18 +1163,21 @@ export const es = {
           did: "Pasaron 3 días y B retomó la reparación.",
           changed: [
             "Reloj: terminó la espera. Nuevo Event 12.",
-            "Código: línea 1, coincide con el Event 5.",
+            "Código: la línea 1, createQuote, coincide con el Event 5.",
             "Memoria: quote = 'quote-17'. Se lee el Event 7.",
           ],
           why: "El código pide lo mismo que ya está guardado.",
         },
         {
-          did: "El código llegó a la línea 2.",
-          changed: ["Código: línea 2, coincide con el Event 11.", "Historial: se lee el Event 12."],
+          did: "El código llegó a la espera.",
+          changed: [
+            "Código: la línea 2, la espera, coincide con el Event 11.",
+            "Historial: se lee el Event 12.",
+          ],
           why: "La espera ya terminó: no empieza otra.",
         },
         {
-          did: "El código llegó a la línea 3.",
+          did: "El código llegó a remindCustomer.",
           changed: [
             "Código: el Worker B ejecuta la línea 3, remindCustomer.",
             "Historial: nuevo Event 16, “Se pidió avisar al cliente”.",
@@ -1175,7 +1196,7 @@ export const es = {
           did: "notifyShop terminó.",
           changed: [
             "Historial: nuevos Events 24 y 28, “Terminó la reparación”.",
-            "Código: terminó la línea 4, la última.",
+            "Código: terminó la línea 4, notifyShop, la última.",
           ],
           why: "Lo nuevo corrió porque estaba después de lo guardado.",
         },
@@ -1213,11 +1234,11 @@ export const es = {
       done: "Terminado",
     },
     actions: {
-      ready: { label: "Iniciar el cobro", hint: "El servicio le dará chargeCard al Worker A." },
+      ready: { label: "Iniciar el cobro", hint: "El servicio le da chargeCard al Worker A." },
       running: {
         label: "Cortar la conexión",
-        after: "Se cortará después de que el sistema de pagos cobre.",
-        before: "Se cortará antes de que la solicitud llegue al sistema de pagos.",
+        after: "Se corta después de que el sistema de pagos cobra.",
+        before: "Se corta antes de que la solicitud llegue al sistema de pagos.",
       },
       cut: {
         label: "Dejar pasar los 5\u00a0segundos",

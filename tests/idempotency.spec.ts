@@ -78,7 +78,7 @@ function steps(loss: Loss): Step[] {
       saved: 0,
       charged: 0,
       press: "Iniciar el cobro",
-      hint: "El servicio le dará chargeCard al Worker A.",
+      hint: "El servicio le da chargeCard al Worker A.",
     },
     {
       status: "Worker A, intento 1",
@@ -90,8 +90,8 @@ function steps(loss: Loss): Step[] {
       press: "Cortar la conexión",
       hint:
         loss === "lost-request"
-          ? "Se cortará antes de que la solicitud llegue al sistema de pagos."
-          : "Se cortará después de que el sistema de pagos cobre.",
+          ? "Se corta antes de que la solicitud llegue al sistema de pagos."
+          : "Se corta después de que el sistema de pagos cobra.",
     },
     {
       status: "Worker A, con un error",
