@@ -1143,10 +1143,10 @@ test("lesson 2.5 asks first, and shows what happened on request", async ({ page 
   await expect(page.locator("main :is(p:has(+ fieldset), legend, fieldset + p)")).toHaveText([
     /60\sbloques de un segundo .* de 90\ss a 30\ss/,
     /^1\. /,
-    /es de 6\ss, .* en el segundo\s44\. .* espera 1\ss\.$/,
+    /es de 6\ss, .* en el segundo\s44\. Antes del intento\s2, .* espera 1\ss\.$/,
     /^2\. /,
-    "Ahora probá: cambiá lo que envía la copia y mirá desde dónde sigue.",
     "Primero respondé. Después abrí cada caso y comprobá.",
+    "Ahora probá: cambiá lo que envía la copia y mirá desde dónde sigue.",
     "¿Qué envía la copia?",
   ]);
   // In each one, Worker A dies in the middle of a block: that is no result lost.

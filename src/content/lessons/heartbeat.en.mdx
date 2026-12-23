@@ -73,7 +73,7 @@ The copy has 60 blocks of one second each. Without Heartbeat, someone lowers `st
 
 `startToCloseTimeout` goes back to 90 s, and we try the copy in three ways: without Heartbeat, with `heartbeat()` and with `heartbeat(block)`. In all three, Worker A dies after block 48.
 
-When there is a Heartbeat, `heartbeatTimeout` is 6 s, and the last Heartbeat arrives at second 44. Between one attempt and the next, the service waits 1 s.
+When there is a Heartbeat, `heartbeatTimeout` is 6 s, and the last Heartbeat arrives at second 44. Before attempt 2, the service waits 1 s.
 
 <Question
   ask="2. The copy calls `heartbeat()`, without passing it the block. When does attempt 2 start, and from where?"
@@ -82,20 +82,20 @@ When there is a Heartbeat, `heartbeatTimeout` is 6 s, and the last Heartbeat arr
   why={[
     "44 + 6 + 1 = 51: the last Heartbeat, the timeout and the wait. Nobody told attempt 2 how far attempt 1 got, so it copies all 60 blocks.",
     "It does start at 51 s: 44 + 6 + 1. But the block travels only if the copy passes it to `heartbeat`. Here it does not, and attempt 2 starts from zero.",
-    "That is what happens without Heartbeat: the service waits for the 90 s of Start-To-Close, and 1 s more. Here it counts 6 s from the last Heartbeat.",
+    "That is what happens without Heartbeat: the service waits the full 90 s of Start-To-Close, and 1 s more. Here it counts 6 s from the last Heartbeat.",
   ]}
 >
   `heartbeat()` is enough to notice the crash. To resume from where it stopped, it takes `heartbeat(block)`.
 </Question>
 
-**Now try it:** change what the copy sends and see where it resumes.
-
 Answer first. Then open each case and check.
+
+**Now try it:** change what the copy sends and see where it resumes.
 
 <Options ask="What does the copy send?">
   <Option name="Nothing, without Heartbeat">
 
-    The service waits for the 90 s of Start-To-Close. Attempt 2 starts at 91 s, from zero, and the copy ends at 151 s: 48 blocks were copied twice.
+    Without `heartbeatTimeout`, the service waits the full 90 s of Start-To-Close. Attempt 2 starts at 91 s, from zero, and the copy ends at 151 s: 48 blocks were copied twice.
 
     <Timeline title="Without Heartbeat" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
       <Track name="Worker A">
@@ -190,12 +190,12 @@ If a separate `setInterval` sends the Heartbeats, they keep arriving even when t
   options={["Within seconds, and the copy resumes from the last block that reached the service.", "At 90 s, and the copy starts from zero.", "At 90 s, and the copy resumes from the last block that reached the service."]}
   right={3}
   why={[
-    "Noticing it within seconds takes `heartbeatTimeout`, the timeout that counts from each Heartbeat. Without it, nobody counts the silence, and the service waits for the 90 s.",
+    "Noticing it within seconds takes `heartbeatTimeout`, the timeout that counts from each Heartbeat. Without it, nobody counts the silence, and the service waits the full 90 s.",
     "The crash is noticed at 90 s, but the progress does not depend on `heartbeatTimeout`: it travels in `heartbeat(block)`, and the service keeps the last block that arrived.",
-    "Nobody counts the silence, so the service waits for the 90 s of Start-To-Close. The progress arrived all the same, in `heartbeat(block)`.",
+    "Nobody counts the silence, so the service waits the full 90 s of Start-To-Close. The progress arrived all the same, in `heartbeat(block)`.",
   ]}
 >
-  Attempt 2 starts at 91 s, after block 30: without `heartbeatTimeout`, the SDK sends the progress every 30 s, and that was the last one that arrived.
+  Attempt 2 starts at 91 s, after block 30. Without `heartbeatTimeout`, the SDK sends a Heartbeat every 30 s, and the last one that arrived said 30.
 </Question>
 
 <Question
@@ -205,7 +205,7 @@ If a separate `setInterval` sends the Heartbeats, they keep arriving even when t
   why={[
     "For that, the last `i` that arrived would have to be up to date. The SDK spaces the Heartbeats out, so it can be behind: whatever was sent after it goes out again.",
     "The last `i` that arrived can be behind. The messages sent after that one go out again.",
-    "That would happen if the next attempt started from zero. It starts after the last `i` that arrived, so it repeats only the ones that follow.",
+    "For that, the Worker would have to die after the last send, and the next attempt to start from zero. Here it starts after the last `i` that arrived, and repeats only what follows.",
   ]}
 >
   For no message to arrive twice, each one needs its idempotency key (<Lesson to="idempotency" />).

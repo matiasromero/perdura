@@ -4,7 +4,7 @@
 
 Antes de reparar una notebook, el taller copia sus datos con la Activity `copyData`. La copia real tarda una hora; este ejemplo la acorta a 60 bloques de un segundo.
 
-Después del bloque 48, el Worker muere. El servicio no lo ve morir (<Lesson to="timeouts" />). Espera todo el `startToCloseTimeout`, de 90 s para que entre la copia más lenta. Recién entonces empieza el intento 2, y desde cero.
+Después del bloque 48, el Worker muere. El servicio no lo ve morir (<Lesson to="timeouts" />). Espera todo el `startToCloseTimeout`, que es de 90 s para que entre la copia más lenta. Recién entonces empieza el intento 2, y desde cero.
 
 Un **Heartbeat** es una señal de vida que la Activity envía mientras trabaja. Dice dos cosas: **sigo viva** y **llegué hasta acá**.
 
@@ -73,7 +73,7 @@ La copia tiene 60 bloques de un segundo cada uno. Sin Heartbeat, alguien baja `s
 
 `startToCloseTimeout` vuelve a 90 s, y probamos la copia de tres formas: sin Heartbeat, con `heartbeat()` y con `heartbeat(block)`. En las tres, el Worker A muere después del bloque 48.
 
-Cuando hay Heartbeat, `heartbeatTimeout` es de 6 s, y el último Heartbeat llega en el segundo 44. Entre un intento y otro, el servicio espera 1 s.
+Cuando hay Heartbeat, `heartbeatTimeout` es de 6 s, y el último Heartbeat llega en el segundo 44. Antes del intento 2, el servicio espera 1 s.
 
 <Question
   ask="2. La copia llama a `heartbeat()`, sin pasarle el bloque. ¿Cuándo empieza el intento 2, y desde dónde?"
@@ -88,14 +88,14 @@ Cuando hay Heartbeat, `heartbeatTimeout` es de 6 s, y el último Heartbeat llega
   Con `heartbeat()` alcanza para notar la caída. Para seguir desde donde quedó hace falta `heartbeat(block)`.
 </Question>
 
-**Ahora probá:** cambiá lo que envía la copia y mirá desde dónde sigue.
-
 Primero respondé. Después abrí cada caso y comprobá.
+
+**Ahora probá:** cambiá lo que envía la copia y mirá desde dónde sigue.
 
 <Options ask="¿Qué envía la copia?">
   <Option name="Nada, sin Heartbeat">
 
-    El servicio espera los 90 s de Start-To-Close. El intento 2 empieza a los 91 s, desde cero, y la copia termina a los 151 s: 48 bloques se copiaron dos veces.
+    Sin `heartbeatTimeout`, el servicio espera los 90 s de Start-To-Close. El intento 2 empieza a los 91 s, desde cero, y la copia termina a los 151 s: 48 bloques se copiaron dos veces.
 
     <Timeline title="Sin Heartbeat" end={160} ticks={["0 s", "40 s", "80 s", "120 s", "160 s"]} unit="s">
       <Track name="Worker A">
@@ -195,7 +195,7 @@ Si un `setInterval` aparte envía los Heartbeats, siguen llegando aunque la copi
     "Nadie cuenta el silencio, así que el servicio espera los 90 s de Start-To-Close. El progreso llegó igual, en `heartbeat(block)`.",
   ]}
 >
-  El intento 2 empieza a los 91 s, después del bloque 30: sin `heartbeatTimeout`, el SDK envía el progreso cada 30 s, y ese fue el último que llegó.
+  El intento 2 empieza a los 91 s, después del bloque 30. Sin `heartbeatTimeout`, el SDK envía un Heartbeat cada 30 s, y el último que llegó decía 30.
 </Question>
 
 <Question
@@ -205,7 +205,7 @@ Si un `setInterval` aparte envía los Heartbeats, siguen llegando aunque la copi
   why={[
     "Para eso, el último `i` que llegó tendría que estar al día. El SDK espacia los Heartbeats, así que puede estar atrasado: lo enviado después sale otra vez.",
     "El último `i` que llegó puede estar atrasado. Los mensajes enviados después de ese salen otra vez.",
-    "Eso pasaría si el intento siguiente empezara de cero. Empieza después del último `i` que llegó, así que repite solo los que siguen.",
+    "Para eso, el Worker tendría que morir después del último envío, y el intento siguiente, empezar de cero. Acá empieza después del último `i` que llegó, y repite solo los que siguen.",
   ]}
 >
   Para que ningún mensaje llegue dos veces, cada uno necesita su clave de idempotencia (<Lesson to="idempotency" />).
