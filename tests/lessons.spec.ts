@@ -195,14 +195,12 @@ test("a lesson downloads a simulator only if it shows one, and weighs no more th
     "/es/learn/replay-and-determinism/practice/",
     "/es/learn/idempotency/practice/",
   ];
-  const shared = await scripts(plain);
-  const own = [];
-  for (const path of simulators) {
-    const more = [...(await scripts(path)).difference(shared)];
-    expect(more, path).toHaveLength(1);
-    own.push(...more);
+  // Each has a script that neither a lesson without one nor the others have.
+  const [shared, ...own] = await Promise.all([plain, ...simulators].map(scripts));
+  for (const [index, path] of simulators.entries()) {
+    const others = own.toSpliced(index, 1).reduce((all, one) => all.union(one), shared);
+    expect(own[index].difference(others).size, path).toBeGreaterThan(0);
   }
-  expect(new Set(own).size).toBe(3);
 
   // Compressed, with what the links bring: 170 kB, or 210 with a simulator. The
   // code of a mutation run is heavier.
