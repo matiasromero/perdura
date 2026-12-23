@@ -3071,7 +3071,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
       [
         "Nada: está esperando.",
         "Tres intentos no salieron bien y el cuarto sí.",
-        "Que haya un Worker encendido en esa Task Queue.",
+        "Que haya un Worker corriendo en esa Task Queue.",
       ],
     ],
     [

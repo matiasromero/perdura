@@ -26,7 +26,7 @@ This one finished without ordering the part. The history says that the price was
 
 <h2 id="three">Three repairs, the same code</h2>
 
-All three run this Workflow. Read each history before you answer, starting from the end.
+All three run this Workflow. Read each history before you answer, starting from the end: what is still open is what the execution is waiting for.
 
 <ExampleCode file="read-an-event-history/workflows.ts" only="repairWorkflow" />
 
@@ -36,6 +36,11 @@ All three run this Workflow. Read each history before you answer, starting from 
   ask="1. What will be the next Event of `repair-phone`?"
   options={["`TimerFired`, when the two days are over.", "`ActivityTaskScheduled`, to text the customer.", "`WorkflowExecutionCompleted`, since the part was ordered."]}
   right={1}
+  why={[
+    "The last Event is `TimerStarted`, and `TimerFired` is what closes a wait that was opened.",
+    "That comes later: in the code, `textCustomer` is below `sleep('2 days')`, and the wait is still open.",
+    "Ordering the part is not the last step: the code still has the wait and `textCustomer` to go.",
+  ]}
 >
   The only thing open, besides the execution, is the wait of Event 17. Until it is over the history does not change, and that is fine. Then a Worker takes its turn and requests `textCustomer`.
 </Question>
@@ -46,8 +51,13 @@ All three run this Workflow. Read each history before you answer, starting from 
   ask="2. `repair-tablet` is not moving. From this history alone, what can you be sure of?"
   options={["That the supplier got the order.", "That `orderPart` has not finished.", "That no Worker took `orderPart`."]}
   right={2}
+  why={[
+    "Event 11 says that the Workflow requested `orderPart`. It does not say whether it ran, let alone whether the supplier answered.",
+    "If it had finished, another Event would close it, the way Event 7 closes `findPrice`.",
+    "`ActivityTaskStarted` is missing, but that does not prove that nobody took it: the service writes it only when the Activity closes.",
+  ]}
 >
-  Event 11 opened it and nothing closed it. You cannot know more than that. When this history was recorded, `orderPart` had already failed four times, and no Event says so.
+  Event 11 opened it and nothing closed it: that is all you can be sure of. When this history was recorded, `orderPart` had already failed four times, and no Event says so.
 </Question>
 
 <EventHistory of="read-an-event-history/repair-console" />
@@ -56,8 +66,13 @@ All three run this Workflow. Read each history before you answer, starting from 
   ask="3. Why did `repair-console` end?"
   options={["The repair was too expensive.", "`findPrice` failed.", "The part is no longer made."]}
   right={3}
+  why={[
+    "The price was 85, in Event 7, and the code only stops when it goes over 200.",
+    "`findPrice` finished without trouble: Event 7 closes it with its result, 85.",
+    "The last Event, 17, repeats the error of Event 13: the execution ended because `orderPart` failed.",
+  ]}
 >
-  Event 13 closes `orderPart` with its error: `Part discontinued`. The Activity threw it as non-retryable (<Lesson to="retries" />), so there was no second attempt. The Workflow did not catch it, so the execution failed with it. The price was 85, and `findPrice` had finished without trouble.
+  Event 13 closes `orderPart` with its error: `Part discontinued`. The Activity threw it as non-retryable (<Lesson to="retries" />), so there was no second attempt. The Workflow did not catch it, and the execution failed with it.
 </Question>
 
 </Stage>
@@ -94,7 +109,7 @@ All three run this Workflow. Read each history before you answer, starting from 
   </tbody>
 </Table>
 
-Watch out for `ActivityTaskStarted`: it opens nothing, and it does not tell you that the Activity is running. The service writes it when the Activity closes, with the number of the last attempt and the time that attempt started.
+Watch out for `ActivityTaskStarted`: it opens nothing, and it does not tell you that the Activity is running. The service writes it only when the Activity closes, with the number of the last attempt and the time that attempt started.
 
 <h2 id="silence">What the history does not say</h2>
 
@@ -121,7 +136,7 @@ Only when the execution stops at one of them:
 
 - **Look at the time of each Event.** If a long time passes between `ActivityTaskScheduled` and `ActivityTaskStarted`, there were no free Workers or there were retries. The attempt number tells you which.
 - **To see the line where a Workflow is waiting,** run `temporal workflow stack --workflow-id repair-phone` or open the Call Stack tab of the Web UI. For `repair-phone`, it points to `workflows.ts:12`, the line with `sleep('2 days')`. A Worker gives the answer: if none is running, both the command and the tab fail.
-- **The history does not last forever.** When the execution ends, the service keeps it for the **Retention Period**, which you can configure, and then deletes it. On Temporal Cloud, that period goes from 1 to 90 days, and it is 30 by default. Whatever you need to keep, save it in your own database. To keep whole histories, turn on export before the executions end: Export on Temporal Cloud, or Archival (experimental, not available with Docker) on your own server. Executions that already ended are not guaranteed a copy.
+- **The history does not last forever.** When the execution ends, the service keeps it for the **Retention Period**, which you can configure, and then deletes it. On Temporal Cloud, that period goes from 1 to 90 days, and it is 30 by default. Whatever you need to keep, save it in your own database. To keep whole histories, turn on export before the executions end: Export on Temporal Cloud, or Archival (experimental, not available with Docker) on a <Term id="self-hosted">self-hosted</Term> service. Executions that already ended are not guaranteed a copy.
 - **It also has a maximum size:** 51,200 Events or 50 MB. The service warns from 10,240 Events or 10 MB. A Workflow that never ends has to move on to a new history, which is what <Lesson to="continue-as-new" /> is about.
 
 </Stage>
@@ -134,6 +149,11 @@ Only when the execution stops at one of them:
   ask="An execution has not changed since yesterday. Its last Event is `TimerStarted`, with a wait of two days. What do you do?"
   options={["Restart the Worker.", "Nothing: it is waiting.", "Start the repair again."]}
   right={2}
+  why={[
+    "The wait does not depend on the Worker: even if you restart it, the wait ends at the same time.",
+    "It started yesterday and lasts two days: it ends tomorrow.",
+    "This one is not broken: it is still open, waiting. Another execution would start from zero and order the part again.",
+  ]}
 >
   A quiet history is not a problem when what is open is a wait. The service counts the time.
 </Question>
@@ -142,6 +162,11 @@ Only when the execution stops at one of them:
   ask="`ActivityTaskStarted` says it was attempt 4, and then comes `ActivityTaskCompleted`. What happened?"
   options={["Three attempts went wrong and the fourth worked.", "The Activity ran once and took long to start.", "All four attempts failed."]}
   right={1}
+  why={[
+    "Attempt 4 is the one that closed with `ActivityTaskCompleted`. That number is all that is left of the three before it.",
+    "If it had run only once, the number would be 1, even if it took long to start.",
+    "`ActivityTaskCompleted` closes an Activity that worked. If the last attempt had failed, it would say `ActivityTaskFailed`.",
+  ]}
 >
   The history keeps a single `ActivityTaskStarted`, the one of the last attempt. Its number counts the earlier ones.
 </Question>
@@ -150,8 +175,13 @@ Only when the execution stops at one of them:
   ask="The last Event is `WorkflowTaskScheduled`, from an hour ago. What do you check first?"
   options={["That the supplier responds.", "That the Client is still running.", "That a Worker is running on that Task Queue."]}
   right={3}
+  why={[
+    "The supplier is called by an Activity, and none is pending here.",
+    "The Client has done its part: the execution started, and from there it goes on without it.",
+    "A Worker takes that task as soon as it asks. After an hour, either none is running or it polls another queue.",
+  ]}
 >
-  The service left a task to run the Workflow and no Worker took it. The supplier is called by an Activity, and none is pending here.
+  The service left a task to run the Workflow and no Worker took it.
 </Question>
 
 <h2 id="run">Try it on your machine</h2>
@@ -160,7 +190,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.
-3. In a third one, run `node client.ts`. The Client starts the four repairs of this lesson. The Worker begins to warn that `orderPart` fails: that is the tablet.
+3. In a third one, run `node client.ts`. The Client starts the four repairs of this lesson. The Worker shows a warning each time `orderPart` fails: the ones that repeat are the tablet's.
 4. Read a history with the command below. To see the data of each Event too, add `--detailed`.
 
 ```bash
