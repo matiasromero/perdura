@@ -1,6 +1,6 @@
 # Taller
 
-El ejemplo que usan las lecciones de [Perdura](../../README.md): un taller crea un presupuesto, espera tres días y le recuerda al cliente que lo apruebe.
+El ejemplo de las lecciones 0.2 y 0.3 de [Perdura](../../README.md): un taller crea un presupuesto, espera tres días y le recuerda al cliente que lo apruebe.
 
 Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli).
 
@@ -29,4 +29,4 @@ El simulador del sitio muestra historiales grabados en un servidor real: tres ej
 npm run record
 ```
 
-Si `temporal` no está en el `PATH`, indica dónde está con `TEMPORAL_CLI=/ruta/a/temporal`.
+Si `temporal` no está en el `PATH`, indicá dónde está con `TEMPORAL_CLI=/ruta/a/temporal`.
