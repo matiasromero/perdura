@@ -22,7 +22,7 @@ $ temporal workflow list
   Running  fed29d34-cf56-4722-b158-243b7d4c21da  repairWorkflow  1 second ago
 ```
 
-El cliente recibe dos presupuestos por un solo equipo.
+Cada reparación empieza enviando un presupuesto: el cliente recibe dos por un solo equipo.
 
 Con `client.ts`, las dos lecturas dan el mismo nombre, `repair-17`. La primera inicia la reparación. La segunda termina con este error, y el servicio no crea nada:
 
@@ -68,13 +68,15 @@ Workflow Id repair-17
 Run Id 01a28664-a7ee-76f1-9a1a-b1678b6a4fc6
 ```
 
-Otro empleado escanea la etiqueta&nbsp;17. Lo que recibe su programa se elige con una línea más, debajo de `workflowId`: la **Conflict Policy**.
+Otro empleado escanea la etiqueta&nbsp;17. Lo que recibe su programa se elige con una línea más, debajo de `workflowId`: la **Conflict Policy**. Puede valer `'FAIL'` (por defecto), `'USE_EXISTING'` o `'TERMINATE_EXISTING'`.
 
 ```ts
   workflowId: 'repair-17',
   workflowIdConflictPolicy: 'TERMINATE_EXISTING',
   args: ['17'],
 ```
+
+Todavía no viste qué hace cada valor: predecilo por el nombre.
 
 <Question
   ask="2. Con `workflowIdConflictPolicy: 'TERMINATE_EXISTING'`, ¿cuántos presupuestos recibe el cliente en total?"
@@ -194,7 +196,7 @@ Por eso, en tu base de datos guardá el Workflow Id, no el Run Id. En el Client,
 - **Armá el Id con el tipo de flujo y un dato del negocio.** `repair-17`, no `17`: el Namespace no acepta dos ejecuciones abiertas con el mismo Id, aunque sean de tipos de Workflow distintos.
 - **No pongas datos personales en el Id.** Se ve en la Web UI, el CLI y el historial, y el cifrado que agregues con un <Term id="payload-codec">Payload Codec</Term> no lo cubre (<Lesson to="data-size-and-privacy" />).
 - **Sin un dato que identifique el caso, creá el Id donde nace la solicitud**, antes del primer intento, y mandá el mismo en cada reintento. Si lo crea quien recibe los reintentos, cada uno tiene otro Id.
-- **Decidí qué responde tu API ante un duplicado.** Puede ser un 409, o la ejecución que ya está abierta, con `'USE_EXISTING'`, que descarta los argumentos del segundo inicio. Si la primera ya cerró, se inicia otra. Para evitarlo, agregá `'REJECT_DUPLICATE'` y, ante el error, respondé con `getHandle(id)`.
+- **Decidí qué responde tu API ante un duplicado.** Puede ser un 409. O puede ser la ejecución que ya está abierta: la devuelve `'USE_EXISTING'`, que descarta los argumentos del segundo inicio. Si la primera ya cerró, decide la Reuse Policy, que por defecto deja empezar otra. Para evitarlo, ponela en `'REJECT_DUPLICATE'` y, ante el error, respondé con `getHandle(id)`.
 
 </Stage>
 
