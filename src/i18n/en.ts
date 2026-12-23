@@ -1513,11 +1513,13 @@ export const en: Dictionary = {
     leftOne: "1 lesson to go. Once all {total} are done, Worker\u00a0B signs.",
     name: "Your name, as it goes on the diploma",
     fromAccount: "It comes from your Google account. If you change it here, the change stays in this browser only.",
-    kept: "It is saved in this browser only.",
+    kept: "Up to {longest} characters. It is saved in this browser only.",
+    drawn:
+      "Worker\u00a0B's signature is drawn from your name: the same name always gives the same one, and it changes if you change the name.",
     noName: "Your name is missing.",
     print: "Print or save as PDF",
     printing:
-      "It goes on one landscape A4 sheet. If it comes out in portrait or without the blue, choose “Landscape” and turn on “Background graphics” in the print dialog.",
+      "It fits on one landscape A4 sheet; on Letter paper, a white strip is left at the bottom. If it comes out in portrait or without the blue, choose “Landscape” and turn on “Background graphics” in the print dialog.",
     missing: "What is left",
     sheet: "Diploma: {name}",
     kind: "Diploma",

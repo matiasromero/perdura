@@ -76,8 +76,9 @@ export function Diploma({
             onChange={(event) => write(event.target.value)}
           />
           <p id="name-help" className={shared.note}>
-            {typed === undefined && account ? t.fromAccount : lost ? `${t.nowhere}.` : t.kept}
+            {typed === undefined && account ? t.fromAccount : lost ? `${t.nowhere}.` : fill(t.kept, { longest })}
           </p>
+          <p className={shared.note}>{t.drawn}</p>
         </div>
         <div className={shared.actions}>
           {next ? (

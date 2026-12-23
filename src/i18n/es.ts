@@ -1594,11 +1594,13 @@ export const es = {
     leftOne: "Te falta 1 lección. Cuando estén las {total}, Worker\u00a0B firma.",
     name: "Tu nombre, como va en el diploma",
     fromAccount: "Viene de tu cuenta de Google. Si lo cambiás acá, el cambio queda solo en este navegador.",
-    kept: "Queda guardado solo en este navegador.",
+    kept: "Hasta {longest} caracteres. Queda guardado solo en este navegador.",
+    drawn:
+      "La firma de Worker\u00a0B se dibuja a partir de tu nombre: el mismo nombre da siempre la misma, y si lo cambiás, cambia.",
     noName: "Falta tu nombre.",
     print: "Imprimir o guardar como PDF",
     printing:
-      "Va en una hoja A4 horizontal. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
+      "Va en una hoja A4 horizontal; en papel Carta queda una franja blanca abajo. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
     missing: "Lo que te falta",
     // The sheet: its name for a screen reader, and then what it says, in order.
     sheet: "Diploma: {name}",
