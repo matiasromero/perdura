@@ -580,7 +580,8 @@ test("a button copies the exact code of its block, and says so for two seconds",
   const status = page.getByRole("main").getByRole("status");
   const [commands, worker] = [
     page.getByRole("main").locator("div", { hasText: "npm init -y" }),
-    page.getByRole("figure", { name: "worker.ts" }),
+    // A whole file goes by its name, and nothing else.
+    page.getByRole("figure", { name: "worker.ts", exact: true }),
   ];
   // At the end of the row of the first command, which leaves it room.
   const [copy, code] = [
