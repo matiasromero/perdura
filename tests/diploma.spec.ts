@@ -12,7 +12,8 @@ const sheet = (page: Page) => page.getByRole("article");
 const printButton = (page: Page) => page.getByRole("button", { name: "Imprimir o guardar como PDF" });
 const signature = (page: Page) => sheet(page).getByRole("img", { name: "Firma de Worker B" }).locator("path");
 const legal =
-  "Sin validez legal ni académica: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: que esta persona marcó como completadas las 35 lecciones.";
+  "Sin validez legal ni académica: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: ";
+const legalWhole = `${legal}que esta persona marcó como completadas las 35 lecciones.`;
 
 // The name for the diploma, as this browser keeps it.
 const kept = (page: Page) => page.evaluate(() => localStorage.getItem("perdura.diploma"));
@@ -32,9 +33,13 @@ test("with the 35 lessons done, Worker B signs a diploma that says what was comp
     "Perdura deja constancia de que",
     "Ada Prueba",
     "completó la capacitación “Temporal, de cero a producción”: las 35 lecciones de Perdura.",
-    legal,
+    legalWhole,
   ])
     await expect(spanish.getByText(text, { exact: true }), text).toBeVisible();
+  // What it is not is seen first: in bold, and white.
+  const standing = spanish.getByText("Sin validez legal ni académica", { exact: true });
+  await expect(standing).toHaveCSS("font-weight", "600");
+  await expect(standing).toHaveCSS("color", "rgb(241, 248, 253)");
   // The last lesson was completed on that day.
   await expect(spanish.getByRole("definition")).toHaveText(
     ["4 de marzo de 2026", "Completado: 35 de 35 lecciones", "Worker B Siguió desde el último paso guardado"],
@@ -111,7 +116,8 @@ test("with one lesson left, the sheet says so, unsigned, and the page leads to i
   for (const text of [
     "Diploma · sin firmar",
     "va por 34 de las 35 lecciones de la capacitación “Temporal, de cero a producción”.",
-    legal,
+    // Not that this person marked all of them.
+    `${legal}cuántas lecciones marcó esta persona como completadas.`,
   ])
     await expect(diploma.getByText(text, { exact: true }), text).toBeVisible();
   await expect(diploma.getByRole("definition")).toHaveText([
@@ -156,6 +162,7 @@ test("with nothing done yet, the diploma starts the path and lists it all, by le
   expect(await hrefs(left)).toEqual(slugs.map((slug) => `/es/learn/${slug}/`));
   await page.goto("/en/diploma/");
   await expect(page.getByRole("link", { name: `Start: ${pathEn.lessons[slugs[0]].title}`, exact: true })).toBeVisible();
+  await expect(sheet(page)).toContainText("This diploma says one thing: how many lessons this person marked as completed.");
 });
 
 test("with every lesson done, no page says that a diploma without a name is signed", async ({ page }) => {
@@ -410,7 +417,7 @@ test("on paper there is only the sheet, whole, from corner to corner and on one 
   await expect(sheet(page)).toHaveCSS("print-color-adjust", "exact");
   // In its order, and nothing out of the sheet: the end of it is what it is not.
   let from = 0;
-  for (const text of [names[0], /^completó la capacitación/, "Lo que quedó guardado", "Completado: 35 de 35 lecciones", legal]) {
+  for (const text of [names[0], /^completó la capacitación/, "Lo que quedó guardado", "Completado: 35 de 35 lecciones", legalWhole]) {
     const box = (await sheet(page).getByText(text, { exact: true }).boundingBox())!;
     expect(box.y, `${text}`).toBeGreaterThanOrEqual(from);
     from = box.y + box.height;

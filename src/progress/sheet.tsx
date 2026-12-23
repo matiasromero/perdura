@@ -137,7 +137,9 @@ export function Sheet({
           </div>
         </dl>
         <div className={styles.foot}>
-          <p className={styles.legal}>{fill(t.legal, count)}</p>
+          <p className={styles.legal}>
+            {fillNodes(t.legal, { standing: strong(t.standing), says: fill(whole ? t.says : t.saysPart, count) })}
+          </p>
           <p className={styles.source}>{source}</p>
         </div>
       </div>

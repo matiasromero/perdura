@@ -163,6 +163,12 @@
   color: var(--saved-text-secondary);
 }
 
+/* What it is not comes first, and is seen first. */
+.legal strong {
+  color: var(--saved-text);
+  font-weight: 600;
+}
+
 /* Each level where its piece of the line starts: the same columns as the
    line's (line.module.css). */
 .scale {

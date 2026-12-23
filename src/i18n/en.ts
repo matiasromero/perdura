@@ -1532,7 +1532,10 @@ export const en: Dictionary = {
     signs: "Worker\u00a0B signs once all {total} are done",
     signsNamed: "Worker\u00a0B signs once your name is here",
     legal:
-      "No legal or academic standing: it is not a degree or a certification. Perdura is an independent project, not affiliated with or endorsed by Temporal Technologies. This diploma says one thing: that this person marked all {total} lessons as completed.",
+      "{standing}: it is not a degree or a certification. Perdura is an independent project, not affiliated with or endorsed by Temporal Technologies. This diploma says one thing: {says}.",
+    standing: "No legal or academic standing",
+    says: "that this person marked all {total} lessons as completed",
+    saysPart: "how many lessons this person marked as completed",
   },
   privacyLink: "Privacy",
   privacyPage: {

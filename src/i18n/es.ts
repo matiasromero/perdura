@@ -1609,8 +1609,13 @@ export const es = {
     role: "Siguió desde el último paso guardado",
     signs: "Worker\u00a0B firma cuando estén las {total}",
     signsNamed: "Worker\u00a0B firma cuando esté tu nombre",
+    // Always there. {standing} is in bold, and {says} one of the last two: the
+    // first is true only with every lesson done.
     legal:
-      "Sin validez legal ni académica: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: que esta persona marcó como completadas las {total} lecciones.",
+      "{standing}: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: {says}.",
+    standing: "Sin validez legal ni académica",
+    says: "que esta persona marcó como completadas las {total} lecciones",
+    saysPart: "cuántas lecciones marcó esta persona como completadas",
   },
   privacyLink: "Privacidad",
   privacyPage: {
