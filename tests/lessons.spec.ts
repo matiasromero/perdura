@@ -2656,6 +2656,12 @@ test("a definition opens beside its word, whole on the screen, and in the middle
       await page.keyboard.press("Escape");
     }
     await word.click();
+    // Its two links share a line where they fit, and each has its own on a phone.
+    const [first, second] = await definition
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.getBoundingClientRect()));
+    if (width === 320) expect(second.top).toBeGreaterThan(first.bottom);
+    else expect(second.top).toBe(first.top);
     const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
     expect(violations, `at ${width}px`).toEqual([]);
     // A browser that does not know how to tie them skips the rule that does it.

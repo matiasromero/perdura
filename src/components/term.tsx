@@ -43,17 +43,13 @@ export const Definitions = ({ lang, stage }: { lang: Locale; stage: ReactNode })
         <strong>{term.name}</strong>
         {/* Its first sentence says what it is. The others go further. */}
         <p>{withCode(glossaryTexts[lang][id].definition.split(/(?<=\.) /)[0])}</p>
-        <ul>
-          <li>
-            <Link href={`/${lang}/${lessonPath(term.taught)}`}>
-              {fill(t.lesson, { number: lessonNumber[term.taught] })}
-            </Link>
-          </li>
-          <li>
-            {/* A plain link: a client navigation would not mark the target. */}
-            <a href={`/${lang}/reference/glossary/#${id}`}>{t.glossary}</a>
-          </li>
-        </ul>
+        <div className={styles.links}>
+          <Link href={`/${lang}/${lessonPath(term.taught)}`}>
+            {fill(t.lesson, { number: lessonNumber[term.taught] })}
+          </Link>
+          {/* A plain link: a client navigation would not mark the target. */}
+          <a href={`/${lang}/reference/glossary/#${id}`}>{t.glossary}</a>
+        </div>
       </div>
     );
   });

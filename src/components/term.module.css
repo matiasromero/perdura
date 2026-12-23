@@ -33,13 +33,12 @@
   overflow-wrap: anywhere;
 }
 
-.definition ul {
+/* On one line where both fit. */
+.links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.25rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.625rem;
 }
 
 /* Under its word, or over it where it does not fit, and never past the sides of
