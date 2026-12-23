@@ -3287,7 +3287,7 @@ test("each word that a lesson marks opens its own definition, out of its paragra
   );
 });
 
-// What the tab remembers, and what the first two groups of a page have to say of it.
+// What the tab remembers, and what the groups of a page have to say of it.
 const saved = (page: Page) => page.evaluate(() => sessionStorage.getItem("perdura.answers"));
 const groups = (page: Page) =>
   page.locator("fieldset").evaluateAll((all) =>
@@ -3296,6 +3296,27 @@ const groups = (page: Page) =>
       options: [...group.querySelectorAll("input")].map((input) => input.value),
     })),
   );
+const option = (page: Page, group: number, index: number) =>
+  page.locator("fieldset").nth(group).getByRole("radio").nth(index);
+// The options that were opened, and the case that starts chosen: each of these
+// pages has one. The page marks them once its scripts run.
+const marked = (page: Page) => page.locator("fieldset [data-seen]");
+const answerable = async (page: Page, path: string) => {
+  await page.goto(path);
+  await expect(marked(page)).toHaveCount(1);
+};
+
+// On a slow network the scripts arrive long after the page was drawn: here,
+// when the function that this gives is called.
+const holdScripts = async (page: Page) => {
+  let arrive = () => {};
+  const wait = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/*.js", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  return arrive;
+};
 
 test("what was chosen is there again after another stage and after a reload, and it is not announced", async ({
   page,
@@ -3310,17 +3331,14 @@ test("what was chosen is there again after another stage and after a reload, and
   });
   const regions = () => page.evaluate(() => (globalThis as unknown as { regions: string[] }).regions);
 
-  // A question, and a group of three cases, which are all opened.
-  await page.goto("/es/learn/cancel-or-terminate/practice/");
-  const [question, cases] = await groups(page);
-  const choose = (group: number, option: number) =>
-    page.locator("fieldset").nth(group).getByRole("radio").nth(option).check();
-  await choose(0, 2);
-  await choose(0, 1);
-  await choose(0, 2);
-  for (const option of [2, 0, 1]) await choose(1, option);
+  // A question, and a group of three cases, which are all opened. The first one
+  // starts chosen, which is nothing to remember.
+  await answerable(page, "/es/learn/workflow-id/practice/");
+  const [question, , cases] = await groups(page);
+  for (const index of [2, 1, 2]) await option(page, 0, index).check();
+  for (const index of [2, 0, 1]) await option(page, 2, index).check();
   const kept = JSON.stringify({
-    "cancel-or-terminate/practice": {
+    "workflow-id/practice": {
       [question.ask]: [question.options[1], question.options[2]],
       [cases.ask]: [cases.options[2], cases.options[0], cases.options[1]],
     },
@@ -3339,8 +3357,8 @@ test("what was chosen is there again after another stage and after a reload, and
   const before = await state();
   expect(before.map(([checked]) => checked)).toEqual([
     ...[false, false, true],
-    ...[false, true, false],
     ...[false, false, false],
+    ...[false, true, false],
   ]);
   expect(await regions()).toEqual([]);
 
@@ -3350,32 +3368,74 @@ test("what was chosen is there again after another stage and after a reload, and
   await stages.getByRole("link", { name: "Práctica" }).click();
   await expect(page).toHaveURL(/\/practice\/$/);
   await expect.poll(state).toEqual(before);
-  await page.reload();
-  await expect.poll(state).toEqual(before);
   // Both say nothing while they come back. After that, they announce again.
   await expect.poll(regions).toEqual(["off", "off", "polite", "polite"]);
+  await page.reload();
+  await expect.poll(state).toEqual(before);
+  // Loaded again, the page has them from the start: there is nothing to silence.
+  expect(await regions()).toEqual([]);
   expect(await saved(page)).toBe(kept);
 });
 
 test("an answer given while the page loads wins over the one of before", async ({ page }) => {
-  await page.goto("/es/learn/who-does-what/practice/");
-  const [{ ask, options }] = await groups(page);
-  const radios = page.locator("fieldset").first().getByRole("radio");
-  await radios.first().check();
-  // On a slow network, the scripts arrive after the answer.
-  let arrive = () => {};
-  const answered = new Promise<void>((resolve) => (arrive = resolve));
-  await page.route("**/*.js", async (route) => {
-    await answered;
-    await route.continue();
-  });
+  await answerable(page, "/es/learn/timeouts/practice/");
+  const [question, cases, other] = await groups(page);
+  await option(page, 0, 0).check();
+  await option(page, 1, 1).check();
+  const arrive = await holdScripts(page);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await radios.nth(1).check();
+  // Both are back before any script arrives.
+  await expect(option(page, 0, 0)).toBeChecked();
+  await expect(option(page, 1, 1)).toBeChecked();
+  await option(page, 0, 1).check();
+  // The case that starts chosen is a choice too, and this question had no answer.
+  await option(page, 1, 0).check();
+  await option(page, 2, 2).check();
   arrive();
   await expect
     .poll(() => saved(page))
-    .toBe(JSON.stringify({ "who-does-what/practice": { [ask]: options.slice(0, 2) } }));
-  await expect(radios.nth(1)).toBeChecked();
+    .toBe(
+      JSON.stringify({
+        "timeouts/practice": {
+          [question.ask]: question.options.slice(0, 2),
+          [cases.ask]: [cases.options[1], cases.options[0]],
+          [other.ask]: [other.options[2]],
+        },
+      }),
+    );
+  for (const [group, index] of [[0, 1], [1, 0], [2, 2]])
+    await expect(option(page, group, index)).toBeChecked();
+});
+
+test("a page that was answered does not move when it is loaded again", async ({ page }) => {
+  await page.addInitScript(() => {
+    const moved: number[] = [];
+    Object.assign(globalThis, { moved });
+    new PerformanceObserver((shifts) =>
+      moved.push(...shifts.getEntries().map((shift) => (shift as unknown as { value: number }).value)),
+    ).observe({ type: "layout-shift", buffered: true });
+  });
+  // Until what the page has now was drawn, and measured.
+  const drawn = () =>
+    page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))),
+    );
+  await answerable(page, "/es/learn/timeouts/practice/");
+  const asked = page.locator("fieldset");
+  for (const group of await asked.all()) await group.getByRole("radio").last().check();
+  const all = await marked(page).count();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await asked.first().evaluate((group) => group.scrollIntoView());
+    const arrive = await holdScripts(page);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await drawn();
+    arrive();
+    await expect(marked(page)).toHaveCount(all);
+    await drawn();
+    const moved = await page.evaluate(() => (globalThis as unknown as { moved: number[] }).moved);
+    expect(moved, `at ${width}px`).toEqual([]);
+  }
 });
 
 test("a question that changed starts again, and one works with anything saved, or with nothing", async ({
