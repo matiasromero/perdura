@@ -182,6 +182,47 @@ test("a lesson page names its stage for search, and leads to the versions and th
   }
 });
 
+test("a lesson downloads a simulator only if it shows one, and weighs no more than planned", async ({
+  page,
+  request,
+}) => {
+  // The scripts a page asks for itself, and not those its links bring along.
+  const scripts = async (path: string) =>
+    new Set((await (await request.get(path)).text()).match(/(?<= (?:src|href)=")[^"]+\.js(?=")/g));
+  const plain = "/es/learn/patching/practice/";
+  const simulators = [
+    "/es/learn/durable-execution/practice/",
+    "/es/learn/replay-and-determinism/practice/",
+    "/es/learn/idempotency/practice/",
+  ];
+  const shared = await scripts(plain);
+  const own = [];
+  for (const path of simulators) {
+    const more = [...(await scripts(path)).difference(shared)];
+    expect(more, path).toHaveLength(1);
+    own.push(...more);
+  }
+  expect(new Set(own).size).toBe(3);
+
+  // Compressed, with what the links bring: 170 kB, or 210 with a simulator. The
+  // code of a mutation run is heavier.
+  if (process.env.MUTATION === "1") return;
+  for (const [path, most] of [
+    [plain, 170_000],
+    ...simulators.map((path) => [path, 210_000] as const),
+  ] as const) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const weight = await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .filter(({ name }) => name.endsWith(".js"))
+        .reduce((sum, file) => sum + (file as PerformanceResourceTiming).encodedBodySize, 0),
+    );
+    expect(weight, path).toBeGreaterThan(50_000);
+    expect(weight, path).toBeLessThan(most);
+  }
+});
+
 test("the way on is a button in even lines, solid unless a simulator leads, and the ways back stay together", async ({
   page,
 }) => {

@@ -18,6 +18,8 @@ const port = mutation
 const specs = [
   ["simulator/change", "change.spec.ts"],
   ["simulator/lost-answer", "idempotency.spec.ts"],
+  // How the lessons load them: the home page imports its own directly.
+  ["simulator/lazy", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts", "lessons.spec.ts"],
   // The home page's simulator and the other two are built on these files. The
   // home page's tests are the quickest.
   ["simulator/", "home.spec.ts", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],

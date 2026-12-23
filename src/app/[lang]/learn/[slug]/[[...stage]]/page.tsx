@@ -30,9 +30,7 @@ import { dictionaries, type Dictionary, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { alternates, social } from "@/metadata";
 import { Complete } from "@/progress/complete";
-import { ChangeSimulator } from "@/simulator/change";
-import { CrashSimulator } from "@/simulator/crash";
-import { LostAnswerSimulator } from "@/simulator/lost-answer";
+import { ChangeSimulator, CrashSimulator, LostAnswerSimulator } from "@/simulator/lazy";
 import { repositoryUrl } from "@/site";
 // Before the lesson's own rules, which win where both set the same thing.
 // components/reference loads it first, so the CSS of the steps and of the
