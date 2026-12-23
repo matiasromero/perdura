@@ -66,41 +66,41 @@ Cada nivel va a cerrar con un ejercicio y una prueba de salida, que se muestran 
 
 | # | Lección | Idea única | Qué muestra |
 |---|---|---|---|
-| 0.1 | El proceso que se cae a la mitad | Coordinar varios pasos obliga a guardar en qué punto quedó cada uno. | Pasos |
-| 0.2 | Durable Execution en una pantalla | El código continúa porque su progreso quedó registrado fuera del proceso. | Simulador A, Línea de tiempo, Diagrama |
-| 0.3 | Quién hace qué | El Client pide, el Temporal Service registra y reparte, el Worker ejecuta. | Diagrama, Código |
+| 0.1 | El flujo que queda a la mitad | Coordinar varios pasos obliga a guardar en qué punto quedó cada uno. | Pasos |
+| 0.2 | Durable Execution en una pantalla | El código continúa porque su progreso quedó guardado fuera del proceso. | Simulador A, Línea de tiempo, Diagrama |
+| 0.3 | Quién hace qué | El Client pide, el Temporal Service anota y reparte, el Worker ejecuta. | Diagrama, Código |
 | 0.4 | Cuándo no usar Temporal | La herramienta depende de los pasos, la espera y el costo de perder el estado. | Texto |
 | 1.1 | Tu primer Workflow | Un servidor local, un Worker y un Client alcanzan para empezar. | Código |
 | 1.2 | El Workflow decide, la Activity actúa | Separar la coordinación de los efectos define todo el diseño. | Comparación, Código |
 | 1.3 | Leer un Event History | Cada paso deja un rastro que permite explicar la ejecución. | Historial grabado, Código |
-| 1.4 | Workflow Id: la identidad del proceso | Un Id de negocio evita dos ejecuciones abiertas del mismo proceso. | Historial grabado, Comparación, Opciones |
+| 1.4 | Workflow Id: el nombre de cada caso | Un Id de negocio evita dos ejecuciones abiertas del mismo caso. | Historial grabado, Comparación, Opciones |
 | 2.1 | Replay y determinismo | El código debe pedir, en el mismo orden, los pasos que ya están en el historial. | Simulador C, Código |
 | 2.2 | Los timeouts responden preguntas distintas | Cada timeout limita una espera distinta. | Línea de tiempo, Opciones, Código |
 | 2.3 | Reintentar o rendirse | Lo transitorio se reintenta, lo permanente se corta. | Línea de tiempo, Historial grabado, Comparación |
 | 2.4 | Idempotencia: el efecto que no se repite | Una Activity puede ejecutarse más de una vez aunque su efecto ya haya ocurrido. | Simulador D, Línea de tiempo, Comparación |
-| 2.5 | Heartbeat: trabajo largo con señales de vida | Con su plazo, un Heartbeat detecta caídas pronto; con un argumento, guarda el progreso. | Línea de tiempo, Historial grabado, Opciones |
-| 2.6 | Saga: deshacer en orden | Cada paso con efecto registra cómo compensarse. | Historial grabado, Comparación, Opciones |
+| 2.5 | Heartbeat: trabajo largo con señales de vida | Con su timeout, un Heartbeat detecta caídas pronto; con un argumento, guarda el progreso. | Línea de tiempo, Historial grabado, Opciones |
+| 2.6 | Saga: deshacer en orden | Cada paso con efecto anota cómo compensarse. | Historial grabado, Comparación, Opciones |
 | 3.1 | Dormir tres días | Un Timer durable no ocupa un proceso mientras espera. | Línea de tiempo, Comparación, Código |
-| 3.2 | Signal, Query y Update | Se elige según si escribes, lees o necesitas una respuesta. | Historial grabado, Opciones, Código |
-| 3.3 | Cancelar no es terminar | Cancelar permite limpiar; terminar cierra sin avisar al código. | Historial grabado, Opciones, Código |
+| 3.2 | Signal, Query y Update | Se elige según si escribís, leés o necesitás una respuesta. | Historial grabado, Opciones, Código |
+| 3.3 | Cancelar no es cerrar a la fuerza | Cancelar permite limpiar; Terminate cierra sin avisarle al código. | Historial grabado, Opciones, Código |
 | 3.4 | Schedules: un cron que se puede operar | La superposición y la recuperación son decisiones explícitas. | Línea de tiempo, Diagrama, Opciones |
 | 3.5 | Paralelo primero, Child Workflow después | Un Child Workflow se justifica por límites, ciclo de vida u otro responsable. | Línea de tiempo, Historial grabado, Comparación |
-| 3.6 | Procesos sin final | Continue-As-New mantiene el proceso y renueva su historial. | Diagrama, Historial grabado, Código |
-| 4.1 | Probar tres días en segundos | El entorno de pruebas puede saltar el tiempo. | Línea de tiempo, Código |
+| 3.6 | Workflows sin final | Continue-As-New sigue con el mismo Id y un historial nuevo. | Diagrama, Historial grabado, Código |
+| 4.1 | Probar tres días en segundos | El ambiente de test puede saltar el tiempo. | Línea de tiempo, Código |
 | 4.2 | Replay en CI | Los historiales reales detectan cambios incompatibles antes de desplegar. | Historial grabado, Opciones, Código |
 | 4.3 | Patching: dos caminos en un código | Un patch separa las ejecuciones que ya pasaron por un lugar de las que no, y después se retira. | Historial grabado, Opciones, Código |
 | 4.4 | Worker Versioning | Cada ejecución puede quedar asociada a una versión del Worker. | Línea de tiempo, Comparación, Opciones |
-| 4.5 | Volver de un mal despliegue | Primero se frena el daño; después se elige rollback, corrección o Reset. | Historial grabado, Comparación, Opciones |
+| 4.5 | Volver de un mal despliegue | Primero se frena el daño; después se elige volver atrás, corregir o hacer un Reset. | Historial grabado, Comparación, Opciones |
 | 5.1 | Cloud o self-hosted | La diferencia principal es qué parte opera tu equipo. | Línea de tiempo, Código |
 | 5.2 | Workers listos para producción | Redundancia, cierre ordenado y separación por Task Queue. | Línea de tiempo, Opciones, Código |
 | 5.3 | Las primeras cinco alertas | Se empieza por lo que detiene ejecuciones. | Código |
 | 5.4 | Encontrar y seguir una ejecución | Search Attributes, logs y trazas responden preguntas distintas. | Línea de tiempo, Historial grabado, Código |
 | 5.5 | Dónde está el cuello de botella | Pollers, slots, máquina o proveedor: la demora está en el eslabón más angosto. | Diagrama, Opciones, Código |
 | 5.6 | Datos: tamaño y privacidad | Lo que entra en el historial se guarda, pesa y puede leerse. | Diagrama, Código |
-| 6.1 | Namespaces, Task Queues y responsables | Los límites técnicos deben seguir el aislamiento y la propiedad. | Diagrama, Código |
+| 6.1 | Namespaces, Task Queues y responsables | Los límites técnicos deben seguir el aislamiento y quién responde por cada parte. | Diagrama, Código |
 | 6.2 | Nexus: contratos entre equipos | Un equipo ofrece operaciones sin exponer sus Workflows. | Diagrama, Historial grabado, Código |
 | 6.3 | Volumen sin saturar a nadie | Se protege al proveedor y a cada cliente, además del Worker. | Línea de tiempo, Opciones, Código |
-| 6.4 | Revisar una arquitectura | Las decisiones se defienden con fallos, costos y responsables. | Diagrama |
+| 6.4 | Revisar una arquitectura | Una decisión se defiende diciendo qué falla, cuánto cuesta y quién responde. | Diagrama |
 
 Se siguen en orden: ninguna depende de una lección posterior. "Qué muestra" nombra los recursos principales de cada una. Los simuladores A, C y D son los tres escenarios de la sección 5. La 6.4 cierra el camino con la revisión de una arquitectura y el mapa de todo lo aprendido.
 
