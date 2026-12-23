@@ -89,7 +89,7 @@ function update(change: Partial<Progress>, asked: Omit<State, "progress"> = getS
 // This page shows it too. Signed out there, signed out here; if someone else
 // signed in, the server says who.
 function changedElsewhere({ key: changed }: StorageEvent) {
-  // Stryker disable next-line ConditionalExpression: after any other key, it would find the same.
+  // Stryker disable next-line ConditionalExpression: after any other key, it would find the same. The comment turns off three more, which the tests detect.
   if (changed !== key && changed !== null) return;
   const { account, offline } = getSnapshot();
   const progress = read();
