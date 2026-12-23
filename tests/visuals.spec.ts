@@ -1463,6 +1463,8 @@ test.describe(() => {
       await page.goto(`/${lang}/learn/cancel-or-terminate/practice/`);
       const group = page.getByRole("group", { name: ask });
       await expect(group.getByText(count)).toBeVisible();
+      // Not what the lesson says: search leaves it out.
+      await expect(group.getByText(count)).toHaveAttribute("data-pagefind-ignore", "");
       await expect(group).toHaveAccessibleDescription(count);
       await expect(group.getByRole("radio", { checked: true })).toHaveCount(0);
       const panels = group.locator("[aria-live=polite]");
