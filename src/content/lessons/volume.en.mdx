@@ -1,16 +1,16 @@
 <Stage name="idea">
 
-<h2 id="recall">Norte submits 5,000 tablets and everyone else waits</h2>
+<h2 id="recall">Norte submits 5,000 repairs and everyone else waits</h2>
 
-A manufacturer recalls a tablet model, and the Norte branch submits 5,000. Each repair orders its part with `orderPart`, and the supplier handles 5 orders at a time, 2 s each (<Lesson to="bottlenecks" />): 5,000 orders take 33 minutes.
+A manufacturer recalls a tablet model, and the Norte branch submits 5,000 repairs. Each repair orders its part with `orderPart`, and the supplier handles 5 orders at a time, 2 s each (<Lesson to="bottlenecks" />): 5,000 orders take 33 minutes.
 
 A minute later, the other 199 branches submit three repairs each to the same Task Queue:
 
 <Timeline title="The `repairs` queue after Norte's batch" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
-  <Track name="Norte, 5,000 tablets">
+  <Track name="Norte, 5,000 repairs">
     <Span from={0} to={33.3}>5 orders at a time</Span>
   </Track>
-  <Track name="199 other branches: 597 tablets">
+  <Track name="199 other branches: 597 repairs">
     <Span from={1} to={33.3} as="wait">wait behind Norte</Span>
     <Span from={33.3} to={37.3}>their orders</Span>
   </Track>
@@ -20,7 +20,7 @@ More Workers do not fix it: the supplier rejects whatever goes past 5, and each 
 
 <h2 id="decide">Someone waits: decide who</h2>
 
-When there is more work than capacity, someone waits. **If you do not decide, whoever arrived later waits**, even with three tablets against five thousand. Three controls decide it:
+When there is more work than capacity, someone waits. **If you do not decide, whoever arrived later waits**, even with three repairs against five thousand. Three controls decide it:
 
 - **A limit protects the supplier:** it holds back what reaches it, per second or at once.
 - **Fairness protects each branch or customer:** each one carries its own fairness key, and the queue alternates between the keys.
@@ -191,7 +191,7 @@ With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 an
 </Table>
 
 - **Priority** goes from 1 to 5: 1 leaves first, and a task without `priorityKey` gets 3. It is strict: with a steady flow of urgent work, the rest may never leave.
-- **Fairness** alternates between the keys according to their weight, `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On self-hosted you turn it on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Temporal Cloud you turn it on and pay for it separately.
+- **Fairness** alternates between the keys according to their weight, `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On a self-hosted service you turn it on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Temporal Cloud you turn it on and pay for it separately.
 
 `orderPart` inherits the priority and the key of its Workflow.
 

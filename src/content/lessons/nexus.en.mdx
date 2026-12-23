@@ -142,7 +142,7 @@ With a plain `Error` from the handler, or with the Parts Worker down, the call i
 
 Nexus calls a handler in a Worker. An HTTP API is called from an Activity.
 
-In Temporal Cloud, only the Namespaces on an Endpoint's list can call it. On self-hosted, your Authorizer decides, and without one any Namespace can call it.
+In Temporal Cloud, only the Namespaces on an Endpoint's list can call it. On a self-hosted service, your Authorizer decides, and without one any Namespace can call it.
 
 It also works inside a single Namespace: in one run, an Endpoint pointing at `workshop-prd` worked the same.
 

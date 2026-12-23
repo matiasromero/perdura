@@ -149,6 +149,32 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();
 });
 
+test("with forced colours only the stage that is open has a line of its own", async ({ page }) => {
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await page.goto("/es/learn/heartbeat/practice/");
+    const list = page.getByRole("navigation", { name: "Etapas de la lección" }).getByRole("list");
+    // In the middle of each stage: above the line of the list, and on it.
+    const { y, height } = (await list.boundingBox())!;
+    const bottom = Math.round(y + height) - Math.floor(y);
+    const middles = await list.evaluate((list) =>
+      [...list.querySelectorAll("a")].map((stage) => {
+        const { left, width } = stage.getBoundingClientRect();
+        return left + width / 2 - list.getBoundingClientRect().left;
+      }),
+    );
+    const colors = await painted(
+      list,
+      [bottom - 2, bottom - 1].flatMap((y) => middles.map((x) => ({ x, y }))),
+    );
+    const blank = colors[0];
+    expect(colors.map((color) => color !== blank), colorScheme).toEqual([
+      ...[false, true, false, false],
+      ...[true, true, true, true],
+    ]);
+  }
+});
+
 test("a lesson page names its stage for search, and leads to the versions and the labels", async ({ page }) => {
   const main = page.getByRole("main");
   await page.goto("/es/learn/heartbeat/practice/");
@@ -715,7 +741,7 @@ test("the practice of 0.3 shows the two programs that run", async ({ page }) => 
     await page.goto(`/${lang}/learn/who-does-what/practice/`);
     await expect(page.locator("figcaption")).toHaveText(["client.ts", "worker.ts"]);
     for (const file of ["client.ts", "worker.ts"]) {
-      const listing = page.locator(`pre[aria-label="${file}"]`);
+      const listing = page.getByRole("figure", { name: file }).locator("pre");
       expect(await listing.textContent()).toBe(
         readFileSync(`examples/typescript/src/${file}`, "utf8"),
       );
@@ -734,7 +760,7 @@ test("lesson 1.1 shows the four files of its project", async ({ page }) => {
       await page.goto(`/${lang}/learn/first-workflow/${stage}`);
       await expect(page.locator("figcaption")).toHaveText([...files]);
       for (const file of files)
-        expect(await page.locator(`pre[aria-label="${file}"]`).textContent()).toBe(
+        expect(await page.getByRole("figure", { name: file }).locator("pre").textContent()).toBe(
           readFileSync(`examples/first-workflow/${file}`, "utf8"),
         );
     }
@@ -841,7 +867,7 @@ test("lesson 1.2 compares two functions that only differ in their name", async (
 
   await page.goto("/es/learn/workflows-and-activities/practice/");
   for (const file of ["activities.ts", "workflows.ts"])
-    expect(await page.locator(`pre[aria-label="${file}"]`).textContent()).toBe(
+    expect(await page.getByRole("figure", { name: file }).locator("pre").textContent()).toBe(
       readFileSync(`${folder}/${file}`, "utf8"),
     );
 });
@@ -3207,6 +3233,55 @@ test("a definition takes the focus in a page that a link of the site opened too,
   expect(loaded).toBe(1);
 });
 
+test("a definition closes when the focus leaves it, and the focus goes where it was going", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  await page.goto("/es/learn/workflow-id/explanation/");
+  const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+  const links = definition.getByRole("link");
+  // What the page left for a moment later has run.
+  const settled = () => page.evaluate(() => new Promise((done) => setTimeout(done)));
+  const open = async () => {
+    await word.press("Enter");
+    await expect(definition).toBeFocused();
+  };
+
+  // Forward, past its last link, to the next one of the lesson.
+  await open();
+  for (const link of await links.all()) {
+    await page.keyboard.press("Tab");
+    await settled();
+    await expect(link).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(definition).toBeHidden();
+  await expect(word.locator("xpath=following::a[1]")).toBeFocused();
+
+  // And back, to its word.
+  await open();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(definition).toBeHidden();
+  await expect(word).toBeFocused();
+
+  // A press takes the focus to the word before the click, which closes it.
+  await open();
+  await word.hover();
+  await page.mouse.down();
+  await settled();
+  await page.mouse.up();
+  await expect(definition).toBeHidden();
+
+  // A window that loses the focus takes it nowhere.
+  await open();
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await settled();
+  await expect(definition).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a definition opens beside its word, whole on the screen, and in the middle where they cannot be tied", async ({
   page,
 }) => {
@@ -3287,7 +3362,7 @@ test("each word that a lesson marks opens its own definition, out of its paragra
   );
 });
 
-// What the tab remembers, and what the first two groups of a page have to say of it.
+// What the tab remembers, and what the groups of a page have to say of it.
 const saved = (page: Page) => page.evaluate(() => sessionStorage.getItem("perdura.answers"));
 const groups = (page: Page) =>
   page.locator("fieldset").evaluateAll((all) =>
@@ -3296,6 +3371,27 @@ const groups = (page: Page) =>
       options: [...group.querySelectorAll("input")].map((input) => input.value),
     })),
   );
+const option = (page: Page, group: number, index: number) =>
+  page.locator("fieldset").nth(group).getByRole("radio").nth(index);
+// The options that were opened, and the case that starts chosen: each of these
+// pages has one. The page marks them once its scripts run.
+const marked = (page: Page) => page.locator("fieldset [data-seen]");
+const answerable = async (page: Page, path: string) => {
+  await page.goto(path);
+  await expect(marked(page)).toHaveCount(1);
+};
+
+// On a slow network the scripts arrive long after the page was drawn: here,
+// when the function that this gives is called.
+const holdScripts = async (page: Page) => {
+  let arrive = () => {};
+  const wait = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/*.js", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  return arrive;
+};
 
 test("what was chosen is there again after another stage and after a reload, and it is not announced", async ({
   page,
@@ -3310,17 +3406,14 @@ test("what was chosen is there again after another stage and after a reload, and
   });
   const regions = () => page.evaluate(() => (globalThis as unknown as { regions: string[] }).regions);
 
-  // A question, and a group of three cases, which are all opened.
-  await page.goto("/es/learn/cancel-or-terminate/practice/");
-  const [question, cases] = await groups(page);
-  const choose = (group: number, option: number) =>
-    page.locator("fieldset").nth(group).getByRole("radio").nth(option).check();
-  await choose(0, 2);
-  await choose(0, 1);
-  await choose(0, 2);
-  for (const option of [2, 0, 1]) await choose(1, option);
+  // A question, and a group of three cases, which are all opened. The first one
+  // starts chosen, which is nothing to remember.
+  await answerable(page, "/es/learn/workflow-id/practice/");
+  const [question, , cases] = await groups(page);
+  for (const index of [2, 1, 2]) await option(page, 0, index).check();
+  for (const index of [2, 0, 1]) await option(page, 2, index).check();
   const kept = JSON.stringify({
-    "cancel-or-terminate/practice": {
+    "workflow-id/practice": {
       [question.ask]: [question.options[1], question.options[2]],
       [cases.ask]: [cases.options[2], cases.options[0], cases.options[1]],
     },
@@ -3339,8 +3432,8 @@ test("what was chosen is there again after another stage and after a reload, and
   const before = await state();
   expect(before.map(([checked]) => checked)).toEqual([
     ...[false, false, true],
-    ...[false, true, false],
     ...[false, false, false],
+    ...[false, true, false],
   ]);
   expect(await regions()).toEqual([]);
 
@@ -3350,32 +3443,115 @@ test("what was chosen is there again after another stage and after a reload, and
   await stages.getByRole("link", { name: "Práctica" }).click();
   await expect(page).toHaveURL(/\/practice\/$/);
   await expect.poll(state).toEqual(before);
-  await page.reload();
-  await expect.poll(state).toEqual(before);
   // Both say nothing while they come back. After that, they announce again.
   await expect.poll(regions).toEqual(["off", "off", "polite", "polite"]);
+  await page.reload();
+  await expect.poll(state).toEqual(before);
+  // Loaded again, the page has them from the start: there is nothing to silence.
+  expect(await regions()).toEqual([]);
   expect(await saved(page)).toBe(kept);
 });
 
 test("an answer given while the page loads wins over the one of before", async ({ page }) => {
-  await page.goto("/es/learn/who-does-what/practice/");
-  const [{ ask, options }] = await groups(page);
-  const radios = page.locator("fieldset").first().getByRole("radio");
-  await radios.first().check();
-  // On a slow network, the scripts arrive after the answer.
-  let arrive = () => {};
-  const answered = new Promise<void>((resolve) => (arrive = resolve));
-  await page.route("**/*.js", async (route) => {
-    await answered;
-    await route.continue();
-  });
+  await answerable(page, "/es/learn/timeouts/practice/");
+  const [question, cases, other] = await groups(page);
+  await option(page, 0, 0).check();
+  await option(page, 1, 1).check();
+  const arrive = await holdScripts(page);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await radios.nth(1).check();
+  // Both are back before any script arrives.
+  await expect(option(page, 0, 0)).toBeChecked();
+  await expect(option(page, 1, 1)).toBeChecked();
+  await option(page, 0, 1).check();
+  // The case that starts chosen is a choice too, and this question had no answer.
+  await option(page, 1, 0).check();
+  await option(page, 2, 2).check();
   arrive();
   await expect
     .poll(() => saved(page))
-    .toBe(JSON.stringify({ "who-does-what/practice": { [ask]: options.slice(0, 2) } }));
-  await expect(radios.nth(1)).toBeChecked();
+    .toBe(
+      JSON.stringify({
+        "timeouts/practice": {
+          [question.ask]: question.options.slice(0, 2),
+          [cases.ask]: [cases.options[1], cases.options[0]],
+          [other.ask]: [other.options[2]],
+        },
+      }),
+    );
+  for (const [group, index] of [[0, 1], [1, 0], [2, 2]])
+    await expect(option(page, group, index)).toBeChecked();
+});
+
+test("a page that was answered does not move when it is loaded again", async ({ page }) => {
+  await page.addInitScript(() => {
+    const moved: number[] = [];
+    Object.assign(globalThis, { moved });
+    new PerformanceObserver((shifts) =>
+      moved.push(...shifts.getEntries().map((shift) => (shift as unknown as { value: number }).value)),
+    ).observe({ type: "layout-shift", buffered: true });
+  });
+  // Until what the page has now was drawn, and measured.
+  const drawn = () =>
+    page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))),
+    );
+  await answerable(page, "/es/learn/timeouts/practice/");
+  const asked = page.locator("fieldset");
+  for (const group of await asked.all()) await group.getByRole("radio").last().check();
+  const all = await marked(page).count();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await asked.first().evaluate((group) => group.scrollIntoView());
+    const arrive = await holdScripts(page);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await drawn();
+    arrive();
+    await expect(marked(page)).toHaveCount(all);
+    await drawn();
+    const moved = await page.evaluate(() => (globalThis as unknown as { moved: number[] }).moved);
+    expect(moved, `at ${width}px`).toEqual([]);
+  }
+});
+
+test("the arrows go through the options of a question, and only Space or Enter answers it", async ({
+  page,
+}) => {
+  await answerable(page, "/es/learn/timeouts/practice/");
+  const question = page.locator("fieldset").first();
+  const chosen = question.getByRole("radio", { checked: true });
+  const verdict = question.locator("strong:visible");
+  await option(page, 0, 0).focus();
+  // After the last one comes the first, both ways, as the browser does it.
+  for (const [key, index] of [
+    ["ArrowDown", 1],
+    ["ArrowRight", 2],
+    ["ArrowDown", 0],
+    ["ArrowUp", 2],
+    ["ArrowLeft", 1],
+    // With one of these an arrow is the browser's: Alt and left go back a page.
+    ["Alt+ArrowDown", 1],
+    ["Control+ArrowDown", 1],
+    ["Meta+ArrowDown", 1],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(option(page, 0, index), key).toBeFocused();
+  }
+  await expect(chosen).toHaveCount(0);
+  await expect(verdict).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect(option(page, 0, 1)).toBeChecked();
+  await expect(verdict).toHaveText("No es así.");
+  await page.keyboard.press("ArrowDown");
+  await expect(option(page, 0, 2)).toBeFocused();
+  await expect(option(page, 0, 1)).toBeChecked();
+  await page.keyboard.press("Enter");
+  await expect(option(page, 0, 2)).toBeChecked();
+  await expect(verdict).toHaveText("Así es.");
+  // Tab leaves it. In a group of cases, to choose is to look: an arrow does.
+  await page.keyboard.press("Tab");
+  await expect(option(page, 1, 0)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(option(page, 1, 1)).toBeChecked();
 });
 
 test("a question that changed starts again, and one works with anything saved, or with nothing", async ({

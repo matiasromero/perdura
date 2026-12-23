@@ -112,7 +112,7 @@ export function ExampleCode({
         )}
       </figcaption>
       {t && <CopyButton t={t} />}
-      <pre aria-label={name}>
+      <pre>
         <code>
           {lines.map((line, index) => {
             const mark = marked.get(index);

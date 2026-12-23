@@ -159,7 +159,7 @@ Five minutes after it last asked for work, the Worker leaves the list, and the w
 
 <h2 id="rule">The first alert, in full</h2>
 
-This is how it looks as a <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">Prometheus rule</a>. It covers both cases: nobody asks for Activities (`sum` is 0), or nobody is left to say so, and `vector(0)` fills in that 0. It goes off if that lasts 5 minutes (`for`), even when one case turns into the other.
+This is how it looks as a <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">Prometheus rule</a>. It covers both cases: nobody asks for Activities (`sum` is 0), or nobody is left to say so (there is no series, and `vector(0)` supplies the 0). It goes off if that lasts 5 minutes (`for`), even when one case turns into the other.
 
 ```yaml
 - alert: NobodyPollsRepairs
@@ -185,7 +185,7 @@ Alerts come in a chain: full slots, pollers at 0 and, when they are Workflow Tas
 
 `Runtime.install`, before the Worker is created, opens the endpoint. With these options, TypeScript SDK 1.28 adds no `_total` to counters and measures histograms in milliseconds: a p99 above 5 s is found in `temporal_workflow_task_schedule_to_start_latency_bucket`, with `le="5000"`. The guide writes `_seconds_bucket` and `workflow_sticky_task`; here they are `_bucket` and `sticky_workflow_task`.
 
-With those names you can write the others. This one goes off when the code no longer matches the history. With `GrpcMessageTooLarge`, it is the one for the answer over the limit:
+With those names you can write three more. This one goes off when the code no longer matches the history; change `NonDeterminismError` to `GrpcMessageTooLarge` and it goes off when a Worker's response goes over the gRPC limit:
 
 ```yaml
 expr: |

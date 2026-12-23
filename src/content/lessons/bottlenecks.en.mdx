@@ -182,7 +182,7 @@ Each rejection made an attempt fail and freed its slot, so the Worker took anoth
 
 <h2 id="defaults">What a TypeScript Worker comes with</h2>
 
-In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities. The documentation recommends setting them yourself, after measuring. If you do not set the pollers, there are 5 per task type, never more than the slots. Poller Autoscaling moves them between 1 and 100. On a self-hosted Temporal, you set `type: 'autoscaling'` in `activityTaskPollerBehavior`. Temporal Cloud is turning it on per Namespace, and the Workers tab shows if it is&nbsp;on.
+In SDK 1.28, a Worker comes with 40 slots for Workflow Tasks and 100 for Activities. The documentation recommends setting them yourself, after measuring. If you do not set the pollers, there are 5 per task type, never more than the slots. Poller Autoscaling moves them between 1 and 100. On a self-hosted service, you set `type: 'autoscaling'` in `activityTaskPollerBehavior`. Temporal Cloud is turning it on per Namespace, and the Workers tab shows if it is&nbsp;on.
 
 <h2 id="thread">Node runs your Activities on one thread</h2>
 

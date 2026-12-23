@@ -20,14 +20,14 @@ One of the first two is required. With neither, the SDK throws a `TypeError`: th
 <SheetHeading id="activity-timeouts" />
 
 <Table>
-  <caption>What each one limits, its value if you do not set it and what happens when it fires.</caption>
+  <caption>What each one limits, its value if you do not set it and what happens when it runs out.</caption>
   <thead>
     <tr>
       <th scope="col">Timeout</th>
       <th scope="col">Option</th>
       <th scope="col">Limits</th>
       <th scope="col">If you do not set it</th>
-      <th scope="col">When it fires</th>
+      <th scope="col">When it runs out</th>
     </tr>
   </thead>
   <tbody>
@@ -155,7 +155,7 @@ const { chargeCard } = proxyActivities<typeof activities>({
 
 <SheetHeading id="heartbeat" />
 
-- **Without `heartbeatTimeout`, a crash shows only when Start-To-Close fires.** With it, the attempt times out one Heartbeat Timeout after the last Heartbeat the service recorded.
+- **Without `heartbeatTimeout`, a crash shows only when Start-To-Close runs out.** With it, the attempt times out one Heartbeat Timeout after the last Heartbeat the service recorded.
 - **The SDK does not send every call.** It sends at most one Heartbeat per interval: 80 % of `heartbeatTimeout`, never more than 60 s; if you did not set it, 30 s. With a 10 s timeout, the Heartbeat has 2 s to arrive.
 - **Progress:** what you pass to `heartbeat(details)` arrives in `activityInfo().heartbeatDetails` on the next attempt. Only the last one is kept; what the Worker did not send is lost if it dies. It counts toward the 2 MB per Payload limit, the default: keep a position, not the data.
 - **Cancellation arrives in the response to a Heartbeat.** `heartbeat()` does not throw: listen to `cancellationSignal()` or `Context.current().cancelled`.
@@ -190,19 +190,19 @@ Only when no attempt is left. An Activity that fails never fails the Workflow by
       <td>`ActivityFailure`; its `cause` is the last `ApplicationFailure`</td>
     </tr>
     <tr>
-      <th scope="row">Start-To-Close fired</th>
+      <th scope="row">Start-To-Close ran out</th>
       <td>`ActivityFailure`; `cause`: `TimeoutFailure` `START_TO_CLOSE`</td>
     </tr>
     <tr>
-      <th scope="row">The Heartbeat Timeout fired</th>
+      <th scope="row">The Heartbeat Timeout ran out</th>
       <td>`ActivityFailure`; `cause`: `TimeoutFailure` `HEARTBEAT`</td>
     </tr>
     <tr>
-      <th scope="row">Schedule-To-Start fired</th>
+      <th scope="row">Schedule-To-Start ran out</th>
       <td>`ActivityFailure`; `cause`: `TimeoutFailure` `SCHEDULE_TO_START`</td>
     </tr>
     <tr>
-      <th scope="row">Schedule-To-Close fired</th>
+      <th scope="row">Schedule-To-Close ran out</th>
       <td>`ActivityFailure` with `retryState` `TIMEOUT`</td>
     </tr>
     <tr>
@@ -226,7 +226,7 @@ Only when no attempt is left. An Activity that fails never fails the Workflow by
 
 No. The service counts the attempt as failed and may start another, but the timed-out attempt goes on in the Worker and holds a slot until it finishes. If its result arrives, it is discarded. Meanwhile two attempts can run at once: the Activity has to tolerate running again.
 
-<VersionNote>In the TypeScript SDK 1.28.0, the Worker cancels the Activity about 5 s after Start-To-Close or the Heartbeat Timeout fires; only code that listens for the cancellation stops.</VersionNote>
+<VersionNote>In the TypeScript SDK 1.28.0, the Worker cancels the Activity about 5 s after Start-To-Close or the Heartbeat Timeout runs out; only code that listens for the cancellation stops.</VersionNote>
 
 <Source section="still-running" docs={["encyclopedia/detecting-activity-failures#timed-out-attempt"]} />
 
@@ -249,8 +249,8 @@ No. The service counts the attempt as failed and may start another, but the time
 
 Almost never. For a business deadline, such as "if they do not pay in three days, cancel", use a Timer: your code decides what to do. A Workflow timeout closes it without your code knowing.
 
-- If Execution or Run fires, the execution ends as TimedOut.
-- If Task fires, the Workflow Task is retried, on another Worker if needed.
+- If the Execution or the Run Timeout runs out, the execution ends as TimedOut.
+- If the Task Timeout runs out, the Workflow Task is retried, on another Worker if needed.
 - The server cuts every Activity timeout down to the Run Timeout (the server code does this; the documentation does not say so).
 
 <Table>
@@ -329,7 +329,7 @@ Yes, from the CLI, the Web UI or the gRPC API, on an Activity that is already ru
   </tbody>
 </Table>
 
-<VersionNote>For the Activities of a Workflow, pause, unpause and reset need Server 1.28.0 or later; to use them from the Web UI on self-hosted, Web UI 2.47.0 or later.</VersionNote>
+<VersionNote>For the Activities of a Workflow, pause, unpause and reset need Server 1.28.0 or later; to use them from the Web UI of a self-hosted service, Web UI 2.47.0 or later.</VersionNote>
 
 <Source
   section="activity-operations"

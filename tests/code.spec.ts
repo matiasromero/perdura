@@ -495,7 +495,7 @@ test("a run that would not fit on the line below starts on the line above, and b
 test("a listing colours its code, and no word of its comments", async ({ page }) => {
   // The comment of this file says "from" twice, and it has no string in single quotes.
   await page.goto("/en/learn/cloud-or-self-hosted/explanation/");
-  const file = page.locator('pre[aria-label="temporal.toml"]');
+  const file = page.getByRole("figure", { name: "temporal.toml" }).locator("pre");
   await expect(file).toContainText("# The API key comes from TEMPORAL_API_KEY, never from this file.");
   await expect(file.locator("b, i")).toHaveCount(0);
   // Code before a comment on the same line keeps its colours.
@@ -518,7 +518,7 @@ test("a block copies and reads as the code it shows", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   // A listing: the file as it is.
   await page.goto("/en/learn/first-workflow/practice/");
-  const worker = page.locator('pre[aria-label="worker.ts"]');
+  const worker = page.getByRole("figure", { name: "worker.ts" }).locator("pre");
   const file = readFileSync("examples/first-workflow/worker.ts", "utf8");
   expect(await worker.textContent()).toBe(file);
   expect(await copied(worker)).toBe(file.slice(0, -1));
@@ -807,15 +807,14 @@ test("two listings side by side start at the same height, each as tall as its co
   const figures = page.getByRole("figure").filter({ has: page.locator("pre") });
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    // The caption names the file and the declaration, and the block the file.
+    // The caption names the file and the declaration.
     await expect(figures.locator("figcaption")).toHaveText([
       "cron.ts · everyTenMinutes",
       "workflows.ts · quoteWorkflow",
     ]);
-    await expect(figures.locator('pre[aria-label="cron.ts"]')).toHaveCount(1);
-    await expect(figures.locator('pre[aria-label="workflows.ts"]')).toHaveCount(1);
-    // Read aloud, the caption says both, without the dot.
+    // Read aloud, it says both, without the dot, and the block does not repeat it.
     await expect(page.getByRole("figure", { name: "cron.ts everyTenMinutes" })).toBeVisible();
+    await expect(figures.locator("pre[aria-label]")).toHaveCount(0);
     // Each name of the caption stays on one line.
     for (const name of await figures.locator("figcaption code").all())
       expect(

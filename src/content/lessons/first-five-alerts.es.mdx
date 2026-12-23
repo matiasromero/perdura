@@ -159,7 +159,7 @@ Cinco minutos después de la última vez que pidió tareas, el Worker sale de la
 
 <h2 id="rule">La primera alerta, completa</h2>
 
-Así queda como <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">regla de Prometheus</a>. Cubre los dos casos: nadie pide Activities (`sum` da 0), o ya no hay quién lo diga, y ese 0 lo pone `vector(0)`. Suena si dura 5 minutos (`for`), aunque pase de un caso al otro.
+Así queda como <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">regla de Prometheus</a>. Cubre los dos casos: nadie pide Activities (`sum` da 0), o ya no hay quién lo diga (no hay serie, y `vector(0)` pone el 0). Suena si eso dura 5 minutos (`for`), aunque pase de un caso al otro.
 
 ```yaml
 - alert: NobodyPollsRepairs
@@ -185,7 +185,7 @@ Las alertas llegan en cadena: slots llenos, pollers en 0 y, si son de Workflow T
 
 `Runtime.install`, antes de crear el Worker, abre el endpoint. Con estas opciones, el SDK de TypeScript 1.28 no agrega `_total` a los contadores y mide los histogramas en milisegundos: el p99 sobre 5 s se busca en `temporal_workflow_task_schedule_to_start_latency_bucket`, con `le="5000"`. La guía escribe `_seconds_bucket` y `workflow_sticky_task`; acá son `_bucket` y `sticky_workflow_task`.
 
-Con esos nombres podés escribir las otras. Esta suena si el código dejó de coincidir con el historial. Con `GrpcMessageTooLarge`, es la de la respuesta que supera el límite:
+Con esos nombres podés escribir otras tres. Esta suena si el código dejó de coincidir con el historial; si cambiás `NonDeterminismError` por `GrpcMessageTooLarge`, suena cuando una respuesta del Worker supera el límite de gRPC:
 
 ```yaml
 expr: |
@@ -272,7 +272,7 @@ curl -s localhost:9464/metrics \
 ```
 
 4. Deshacé el cambio, reiniciá el Worker, ejecutá `node client.ts 18 19 20` y repetí el `curl` del paso 2 antes de 30 s: `activity_task` y `ActivityWorker` están en 0.
-5. Detené el Worker: el `curl` ya no conecta, y `temporal task-queue describe --task-queue repairs` dice cuánto hace que cada Worker pidió trabajo.
+5. Detené el Worker: el `curl` ya no conecta, y `temporal task-queue describe --task-queue repairs` dice cuánto hace que cada Worker pidió tareas.
 
 <h2 id="takeaway">Lo que te llevás</h2>
 

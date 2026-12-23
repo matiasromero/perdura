@@ -129,7 +129,7 @@ Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow su
   right={1}
   why={[
     "The total adds up the attempts and the waits between them. When the next attempt no longer fits in the 2 minutes, the service stops retrying.",
-    "Each attempt fails at once, so Start-To-Close never expires: none of them gets to 10 s.",
+    "Each attempt fails at once, so Start-To-Close never runs out: none of them gets to 10 s.",
     "An error is not a timeout, but the clock keeps running: Schedule-To-Close limits the attempts and the waits between them.",
   ]}
 />
@@ -152,11 +152,11 @@ Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow su
 <h2 id="what-ends">Each timeout ends something different</h2>
 
 <Table>
-  <caption>When each timeout expires</caption>
+  <caption>When each timeout runs out</caption>
   <thead>
     <tr>
       <th scope="col">Timeout</th>
-      <th scope="col">When it expires</th>
+      <th scope="col">When it runs out</th>
       <th scope="col">If not set</th>
     </tr>
   </thead>
@@ -241,7 +241,7 @@ Attempt 1 kept going and ordered the part again. The service discarded its resul
   right={3}
   why={[
     "That would happen if the HTTP client's limit of 30 s were in charge. The attempt has 10 s: by the time the call answers it has expired, and the result is discarded.",
-    "The timeout expires in the service, and it does not stop your code. The cancellation comes later, but this HTTP client does not listen to it.",
+    "The timeout runs out in the service, and it does not stop your code. The cancellation comes later, but this HTTP client does not listen to it.",
     "The service stops waiting at 10 s. Your code does not find out: the call answers at 20 s, and that result is discarded.",
   ]}
 >
@@ -271,7 +271,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
    <Reveal title="See the result">
 
-   At 61 s, even though the Worker came back at once. The service waits for Start-To-Close to expire, and 1 more second.
+   At 61 s, even though the Worker came back at once. The service waits for Start-To-Close to run out, and 1 more second.
 
    </Reveal>
 
