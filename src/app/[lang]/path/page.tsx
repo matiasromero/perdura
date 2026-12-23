@@ -6,7 +6,8 @@ import { pathTexts } from "@/content/texts";
 import { dictionaries, type Locale } from "@/i18n";
 import { fill } from "@/i18n/fill";
 import { alternates, social } from "@/metadata";
-import { LessonState, PathSummary } from "@/progress/path";
+import { levelsOf } from "@/progress/levels";
+import { LessonState, LevelState, PathSummary } from "@/progress/path";
 import styles from "./page.module.css";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/path">): Promise<Metadata> {
@@ -22,23 +23,30 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
   const lang = (await params).lang as Locale;
   const t = dictionaries[lang];
   const texts = pathTexts[lang];
+  // One object, whatever the parts that take it: the page sends it once.
+  const levels = levelsOf(lang);
 
   return (
     <main id="content" className={styles.path}>
       <h1>{t.pathTitle}</h1>
       <p>{fill(t.pathCount, { total: lessons.length, levels: path.length })}</p>
-      <PathSummary total={lessons.length} t={t.progress} />
+      <PathSummary lang={lang} levels={levels} t={t.progress} />
 
       {path.map((level) => (
         <section key={level.id} className={styles.level} aria-labelledby={`level-${level.id}`}>
           <div className={styles.about}>
             <h2 id={`level-${level.id}`}>{texts.levels[level.id].name}</h2>
             <p>{texts.levels[level.id].outcome}</p>
-            <p className={styles.count}>
+            <LevelState
+              levels={levels}
+              number={level.number}
+              className={styles.count}
+              t={t.progress}
+            >
               {/* Not a full stop: "Nivel 1. 4" reads as lesson 1.4, listed below. */}
               {fill(t.level, { number: level.number })} ·{" "}
               {fill(t.levelCount, { total: level.lessons.length })}
-            </p>
+            </LevelState>
           </div>
           <ol>
             {level.lessons.map(({ slug, number }) => (
@@ -47,7 +55,7 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
                 <div>
                   <Link href={`/${lang}/${lessonPath(slug)}`}>{texts.lessons[slug].title}</Link>
                   <p>{texts.lessons[slug].summary}</p>
-                  <LessonState id={slug} t={t.progress} />
+                  <LessonState id={slug} levels={levels} t={t.progress} />
                 </div>
               </li>
             ))}

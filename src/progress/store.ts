@@ -29,22 +29,33 @@ export type State = {
 // the account before the page is drawn.
 export const key = "perdura.progress";
 
-const empty: Progress = { owner: null, done: {}, pending: [] };
+// The name the reader wrote for the diploma (name.ts), apart from all of the
+// above because it never leaves this browser.
+export const nameKey = "perdura.diploma";
+
+const empty: Progress = { owner: null, done: {}, pending: [], signingIn: false };
 
 let state: State | undefined;
 const listeners = new Set<() => void>();
 
-export const getSnapshot = (): State => {
-  if (!state) {
-    let progress = empty;
-    // Storage may be off, or hold something else.
-    try {
-      progress = { ...empty, ...JSON.parse(localStorage.getItem(key)!) };
-    } catch {}
-    state = { progress };
-  }
-  return state;
-};
+// This browser refused to keep a change, as it does when its storage is full:
+// what this page knows is then the newest.
+let refused = false;
+
+// What this browser holds now. Another tab may have changed it since this page
+// last looked. Storage may be off, or hold something else: then, what this
+// page knows.
+function read(): Progress {
+  try {
+    const progress = { ...empty, ...JSON.parse(localStorage.getItem(key)!) };
+    const { owner, done, pending } = progress;
+    const ours = (owner === null || typeof owner === "string") && done instanceof Object && Array.isArray(pending);
+    if (ours && !refused) return progress;
+  } catch {}
+  return state?.progress ?? empty;
+}
+
+export const getSnapshot = (): State => (state ??= { progress: read() });
 
 // What the page was drawn with on the server: no progress is known yet.
 // Stryker disable next-line ArrowFunction: every reader takes undefined as it takes null, as not known yet.
@@ -52,28 +63,52 @@ export const getServerSnapshot = () => null;
 
 export const subscribe = (listener: () => void) => {
   listeners.add(listener);
+  // One function, so it is added once, however many parts of the page listen.
+  window.addEventListener("storage", changedElsewhere);
   // Stryker disable next-line ArrowFunction: a leftover listener changes nothing on screen.
   return () => listeners.delete(listener);
 };
 
-function update(next: State) {
+function show(next: State) {
   state = next;
-  try {
-    localStorage.setItem(key, JSON.stringify(next.progress));
-  } catch {}
   // Read by the header's CSS, as the script of the layout sets it on load.
   if (next.progress.owner) document.documentElement.dataset.account = "in";
   else delete document.documentElement.dataset.account;
   for (const listener of listeners) listener();
 }
 
-const progressOf = (owner: string | null, done: Progress["done"], pending: string[] = []) => ({
-  ...getSnapshot().progress,
-  owner,
-  done,
-  pending,
-  signingIn: false,
-});
+// Every change starts from what this browser holds at that moment. From what
+// this page remembers, it would undo what another tab did.
+function update(change: Partial<Progress>, asked: Omit<State, "progress"> = getSnapshot()) {
+  const progress = { ...read(), ...change };
+  try {
+    localStorage.setItem(key, JSON.stringify(progress));
+  } catch {
+    refused = true;
+  }
+  show({ ...asked, progress });
+}
+
+// The name goes with the copy of the account it was written beside: whoever uses
+// this browser next is somebody else.
+function forgetName() {
+  try {
+    localStorage.removeItem(nameKey);
+  } catch {}
+}
+
+// Another tab changed what this browser holds; with no key, it cleared it all.
+// This page shows it too. Signed out there, signed out here; if someone else
+// signed in, the server says who.
+function changedElsewhere({ key: changed }: StorageEvent) {
+  // Stryker disable next-line ConditionalExpression: after any other key, it would find the same. The comment turns off three more, which the tests detect.
+  if (changed !== key && changed !== null) return;
+  const { account, offline } = getSnapshot();
+  const progress = read();
+  const same = progress.owner === (account?.id ?? null);
+  show({ progress, offline, account: same ? account : progress.owner ? undefined : null });
+  if (!same) void sync();
+}
 
 // Asks the server who is signed in, saves what the account is missing, and
 // takes the account's lessons. A browser that never signed in has nothing to
@@ -82,9 +117,9 @@ const progressOf = (owner: string | null, done: Progress["done"], pending: strin
 let running: Promise<void> | undefined;
 export const sync = (always?: boolean) => (running ??= ask(always).finally(() => (running = undefined)));
 
-async function ask(always?: boolean) {
-  const { progress } = getSnapshot();
-  if (!always && !progress.owner && !progress.signingIn) return;
+async function ask(always?: boolean): Promise<void> {
+  const { owner, done, pending, signingIn } = read();
+  if (!always && !owner && !signingIn) return;
   try {
     // The answer says that no cache may keep it.
     let response = await fetch("/api/progress");
@@ -92,64 +127,63 @@ async function ask(always?: boolean) {
     const answer = await response.json();
     const user: Account | null = answer.user;
     let lessons: { id: string; completedAt: string }[] = answer.lessons;
-    if (!user) {
-      // Signed out, here or somewhere else. The account's copy goes, but not
-      // what it never got: that is this browser's again.
-      const { done, pending } = getSnapshot().progress;
-      const left = progress.owner ? pending : Object.keys(done);
-      update({ progress: progressOf(null, Object.fromEntries(left.map((id) => [id, done[id]]))), account: null });
-      return;
-    }
     // This browser's lessons are its own, or this account's: they join it. The
     // first time all of them, after that the ones it has not saved. Another
     // account's copy gives nothing.
-    const mine = progress.owner === null || progress.owner === user.id;
+    const mine = owner === null || owner === user?.id;
     // Stryker disable next-line ArrayDeclaration: the server leaves out a lesson it does not have.
-    const send = mine ? (progress.owner ? progress.pending : Object.keys(progress.done)) : [];
+    const send = user && mine ? (owner ? pending : Object.keys(done)) : [];
     if (send.length) {
       response = await fetch("/api/progress", {
         method: "POST",
-        body: JSON.stringify({ lessons: send.map((id) => ({ id, completedAt: progress.done[id] })) }),
+        body: JSON.stringify({ lessons: send.map((id) => ({ id, completedAt: done[id] })) }),
       });
       // An answer without lessons, such as a 503, throws below.
       ({ lessons } = await response.json());
     }
+    const now = read();
+    // Someone signed in or out meanwhile, here or in another tab: this answer is old.
+    if (now.owner !== owner) return await ask(always);
+    if (owner && owner !== user?.id) forgetName();
+    if (!user) {
+      // Signed out, here or somewhere else. The account's copy goes, but not
+      // what it never got: that is this browser's again.
+      const left = owner ? now.pending : Object.keys(now.done);
+      update({ ...empty, done: Object.fromEntries(left.map((id) => [id, now.done[id]])) }, { account: null });
+      return;
+    }
     const saved: Progress["done"] = Object.fromEntries(lessons.map(({ id, completedAt }) => [id, completedAt]));
-    // A lesson completed while this was on its way is kept, and saved the next time.
-    const done = mine ? { ...getSnapshot().progress.done, ...saved } : saved;
-    update({
-      progress: progressOf(user.id, done, Object.keys(done).filter((id) => !saved[id])),
-      account: user,
-    });
+    // A lesson completed while this was on its way is kept, and saved the next
+    // time. One that was sent and not saved is one the site no longer has.
+    const kept = mine ? { ...now.done, ...saved } : saved;
+    for (const id of send) if (!saved[id]) delete kept[id];
+    update(
+      { owner: user.id, done: kept, pending: Object.keys(kept).filter((id) => !saved[id]), signingIn: false },
+      { account: user },
+    );
   } catch {
     // The change stays in this browser until it can be saved.
-    update({ ...getSnapshot(), offline: true });
+    show({ ...getSnapshot(), offline: true });
   }
 }
 
 export async function complete(id: string) {
-  const { progress } = getSnapshot();
+  const { owner, done, pending } = read();
   update({
-    ...getSnapshot(),
-    progress: {
-      ...progress,
-      done: { ...progress.done, [id]: new Date().toISOString() },
-      pending: progress.owner ? [...progress.pending, id] : progress.pending,
-    },
+    done: { ...done, [id]: new Date().toISOString() },
+    pending: owner ? [...pending, id] : pending,
   });
   // A request already on its way does not carry this lesson: the next one does.
   await running;
   return sync();
 }
 
-export function dismiss() {
-  update({ ...getSnapshot(), progress: { ...getSnapshot().progress, dismissed: true } });
-}
+export const dismiss = () => update({ dismissed: true });
 
 // Leaves for Google, and comes back to `back`; to `failed`, if it goes wrong.
 // Returns only if Google could not be reached.
 export async function signIn(back: string, failed: string) {
-  update({ ...getSnapshot(), progress: { ...getSnapshot().progress, signingIn: true } });
+  update({ signingIn: true });
   try {
     const response = await fetch("/api/auth/sign-in/social", {
       method: "POST",
@@ -159,17 +193,18 @@ export async function signIn(back: string, failed: string) {
     if (!response.ok) throw response;
     location.assign((await response.json()).url);
   } catch {
-    update({ ...getSnapshot(), progress: { ...getSnapshot().progress, signingIn: false } });
+    update({ signingIn: false });
     // Google could not be reached.
     throw new Error();
   }
 }
 
 // The device may be shared: signing out, or deleting the account, also clears
-// the account's copy in this browser.
+// the account's copy in this browser, and the name on the diploma.
 async function leave(request: Promise<Response>) {
   if (!(await request).ok) throw new Error();
-  update({ progress: progressOf(null, {}), account: null });
+  forgetName();
+  update(empty, { account: null });
 }
 
 export const signOut = () =>
@@ -183,9 +218,23 @@ export const signOut = () =>
 
 export const deleteAccount = () => leave(fetch("/api/account", { method: "DELETE" }));
 
-// The first lesson of the path not completed yet.
-export const nextLesson = <Lesson extends { id: string }>(lessons: Lesson[], done: Progress["done"]) =>
-  lessons.find(({ id }) => !done[id]);
+// The lessons of the path that are completed, in its order. Every page counts
+// them here: a lesson the site no longer has does not count, nor one whose
+// date cannot be read.
+export const completed = <Lesson extends { id: string }>(lessons: Lesson[], done: Progress["done"]) =>
+  lessons.filter(({ id }) => !Number.isNaN(Date.parse(done[id])));
+
+// The same ones, the last one completed first.
+export const latest = <Lesson extends { id: string }>(lessons: Lesson[], done: Progress["done"]) =>
+  completed(lessons, done)
+    .reverse()
+    .sort((a, b) => Date.parse(done[b.id]) - Date.parse(done[a.id]));
+
+// The first lesson of the path to complete: none, once all of them are.
+export const nextLesson = <Lesson extends { id: string }>(lessons: Lesson[], done: Progress["done"]) => {
+  const saved = completed(lessons, done);
+  return lessons.find((lesson) => !saved.includes(lesson));
+};
 
 // Where the progress shown is kept, as the page says it.
 export const where = ({ progress }: State) =>

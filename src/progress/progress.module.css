@@ -1,13 +1,16 @@
 /* Progress and the account. A dark blue surface means saved: a completed
    lesson, and the primary buttons, the one exception (PRD.md, section 7). */
 
+/* A link can wear them too. */
 .primary,
 .secondary {
+  display: inline-block;
   padding: 0.625rem 1.25rem;
   border: 2px solid var(--navy);
   border-radius: 4px;
   font-weight: 600;
   line-height: 1.4;
+  text-decoration: none;
   cursor: pointer;
   /* With very large text a long label breaks, and the button stays on the page. */
   overflow-wrap: break-word;
@@ -32,6 +35,13 @@
 .secondary:hover {
   border-color: var(--link);
   color: var(--link);
+}
+
+/* Something is missing first. It can still be pressed, and leads to what. */
+.primary[aria-disabled="true"] {
+  border-color: var(--control-border);
+  background: none;
+  color: var(--text-secondary);
 }
 
 /* A way out that asks for nothing: a link's look, a button's job. */
@@ -93,23 +103,132 @@
 .complete {
   min-height: 3.25rem;
   margin-top: 3rem;
+  text-wrap: pretty;
 }
 
 .saved {
-  display: flex;
-  gap: 0.625rem;
-  align-items: flex-start;
   padding: 0.875rem 1.125rem;
   border-radius: 4px;
   background: var(--saved);
   color: var(--saved-text);
-  font-weight: 600;
+  /* With very large text, a long word breaks too. */
+  overflow-wrap: anywhere;
   --mark: var(--saved-completed);
   --cut: var(--saved);
+  /* The line's colours here (line.module.css). */
+  --open: var(--saved-control);
+  --box: transparent;
+  --full: var(--saved-completed);
 }
 
-.saved:focus-visible {
-  outline-color: var(--navy);
+.saved > p:first-child {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+/* The line of text takes the focus: the ring goes around the whole block. */
+.saved > p:focus-visible {
+  outline: none;
+}
+
+.saved:has(> p:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
+
+/* A count or a short link goes whole to the next line. It is split only if it
+   is wider than one, as with very large text. */
+.saved a,
+.tally,
+.together {
+  display: inline-block;
+}
+
+.saved a {
+  color: var(--saved-text);
+}
+
+.saved a:focus-visible {
+  outline-color: var(--saved-text);
+}
+
+.tally {
+  color: var(--saved-text-secondary);
+  font-weight: 400;
+}
+
+/* The path is done. */
+.finished {
+  margin-top: 1rem;
+  font-family: var(--font-heading), sans-serif;
+  font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* The main button, on dark blue. */
+.saved .primary {
+  margin-block: 1rem 0.375rem;
+  border-color: var(--saved-text);
+  background: var(--saved-text);
+  color: var(--navy);
+}
+
+.saved .primary:hover {
+  border-color: var(--saved-text-secondary);
+  background: var(--saved-text-secondary);
+}
+
+/* What each level leaves, once the path is done; and in the last lesson of the
+   path, the lessons left before it. A class more than a lesson's own rules for
+   headings and lists. */
+.complete .closing h2 {
+  margin-top: 2.25rem;
+  font-size: 1.375rem;
+}
+
+.closing p {
+  margin-top: 1rem;
+}
+
+:is(.closing, .behind) .rows {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:is(.closing, .behind) .rows li {
+  display: grid;
+  gap: 0 0.75rem;
+  margin: 0;
+  padding-block: 0.25rem;
+}
+
+.closing .rows li {
+  grid-template-columns: 10rem minmax(0, 1fr);
+}
+
+.behind {
+  flex-basis: 100%;
+}
+
+.behind .rows li {
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+}
+
+.behind .rows span {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 30rem) {
+  .closing .rows li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Discreet: a frame of hairline, the size of a note. */
@@ -131,13 +250,43 @@
   margin-top: 0.5rem;
 }
 
-/* The path: the line of the whole, and the state of each lesson. */
-.summary {
-  margin-top: 0.25rem;
-  color: var(--text-secondary);
+/* The home page: how far the reader is, under the way into the path. Two
+   classes win over the page's own paragraphs. */
+.note.far {
+  margin-top: 0.625rem;
+  font-size: 1rem;
 }
 
-.summary[data-unknown] {
+/* Whole on the next line too, without the margin of the page's own links. */
+.note.far a {
+  display: inline-block;
+  margin-top: 0;
+}
+
+/* The path: the line of the whole with what comes next, the piece of each
+   level, and the state of each lesson. */
+.whole {
+  max-width: 42rem;
+  margin-top: 1.25rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.whole p {
+  margin-top: 0.5rem;
+}
+
+.whole strong {
+  font-weight: 600;
+}
+
+.level {
+  margin-top: 0.875rem;
+}
+
+/* Known only in the browser: meanwhile, the place is kept. */
+:is(.whole, .level)[data-unknown] {
   visibility: hidden;
 }
 
@@ -148,6 +297,7 @@
   margin-top: 0.375rem;
   font-size: 0.9375rem;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .state[data-done] {
@@ -156,61 +306,18 @@
   --cut: var(--saved);
 }
 
-/* The account page. */
-.part > p {
-  margin-top: 0.75rem;
+/* The account and the diploma, without JavaScript: the page says it needs it. */
+.needed {
+  margin-top: 1.25rem;
 }
 
-.person {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  margin-top: 1.5rem;
-}
-
-.person img {
-  flex: none;
-  border-radius: 50%;
-}
-
-.person dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.25rem 1rem;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.person dt {
-  color: var(--text-secondary);
-}
-
-.person dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.lessons {
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lessons li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.625rem;
-  padding-block: 0.25rem;
-}
-
-.warning {
-  margin-top: 1rem;
-  padding: 1rem 1.125rem 1.125rem;
-  border: 2px solid var(--text);
-  border-radius: 4px;
-  background: var(--process);
-}
-
-.warning p {
-  font-weight: 600;
+/* Without it, no progress will ever be known: nothing is said of it, nor
+   looked for. */
+@media (scripting: none) {
+  .whole,
+  .level,
+  .state,
+  .loading {
+    display: none;
+  }
 }

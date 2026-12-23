@@ -6,7 +6,8 @@ import { alternates } from "@/metadata";
 import { siteUrl } from "@/site";
 
 // Every page, by its path after the language: the home page, the path, the
-// reference, search, the account, privacy and each stage of each lesson.
+// reference, search, the account, privacy and each stage of each lesson. The
+// diploma is not for a search engine: whoever comes from one has none yet.
 const pages = [
   "",
   "path/",

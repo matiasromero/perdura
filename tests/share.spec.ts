@@ -96,6 +96,7 @@ const others = [
   "reference/versions/",
   "account/",
   "privacy/",
+  "diploma/",
   "learn/retries/",
   "learn/retries/explanation/",
 ];
@@ -255,6 +256,15 @@ test("the sitemap lists every page in both languages once, with its translations
   );
   // 35 lessons of four stages and nine other pages, in two languages.
   expect(new Set(entries.map(({ loc }) => loc)).size).toBe(2 * (35 * 4 + 9));
+});
+
+// As every page until launch, and this one after it too. Nor is it in the
+// sitemap: whoever comes from a search has no diploma yet.
+test("the diploma asks search engines to leave it out", async ({ page }) => {
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/diploma/`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  }
 });
 
 test("robots.txt lets crawlers read every page and names the sitemap", async ({

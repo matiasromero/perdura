@@ -47,20 +47,21 @@ test("the path lists every lesson with its summary", async ({ page }) => {
   ]);
   // Not "Nivel 1. 4", which reads as lesson 1.4.
   await expect(levels.getByRole("paragraph").filter({ hasText: /^Nivel/ })).toHaveText([
-    "Nivel 0 · 4 lecciones",
-    "Nivel 1 · 4 lecciones",
-    "Nivel 2 · 6 lecciones",
-    "Nivel 3 · 6 lecciones",
-    "Nivel 4 · 5 lecciones",
-    "Nivel 5 · 6 lecciones",
-    "Nivel 6 · 4 lecciones",
+    "Nivel 0 · 0 de 4 lecciones completadas",
+    "Nivel 1 · 0 de 4 lecciones completadas",
+    "Nivel 2 · 0 de 6 lecciones completadas",
+    "Nivel 3 · 0 de 6 lecciones completadas",
+    "Nivel 4 · 0 de 5 lecciones completadas",
+    "Nivel 5 · 0 de 6 lecciones completadas",
+    "Nivel 6 · 0 de 4 lecciones completadas",
   ]);
 
   // Every lesson can be read, none is locked: its number, its title, its idea
   // and whether it is completed.
   await expect(path.getByRole("listitem")).toHaveText(
     lessons.map(
-      ({ slug, number }) => `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}Sin completar`,
+      ({ slug, number }, index) =>
+        `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}Sin completar${index ? "" : " · es la que sigue"}`,
     ),
   );
   await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
@@ -73,13 +74,13 @@ test("the path lists every lesson with its summary", async ({ page }) => {
   // The same line in English.
   await page.goto("/en/path/");
   await expect(levels.getByRole("paragraph").filter({ hasText: /^Level/ })).toHaveText([
-    "Level 0 · 4 lessons",
-    "Level 1 · 4 lessons",
-    "Level 2 · 6 lessons",
-    "Level 3 · 6 lessons",
-    "Level 4 · 5 lessons",
-    "Level 5 · 6 lessons",
-    "Level 6 · 4 lessons",
+    "Level 0 · 0 of 4 lessons completed",
+    "Level 1 · 0 of 4 lessons completed",
+    "Level 2 · 0 of 6 lessons completed",
+    "Level 3 · 0 of 6 lessons completed",
+    "Level 4 · 0 of 5 lessons completed",
+    "Level 5 · 0 of 6 lessons completed",
+    "Level 6 · 0 of 4 lessons completed",
   ]);
 });
 
@@ -286,7 +287,7 @@ const recap = {
     account: "El enlace abre un issue en GitHub; necesitás una cuenta.",
     following: "Continuar",
     next: "Siguiente lección",
-    last: "Esta fue la última lección del camino.",
+    last: "Esta es la última lección del camino.",
     back: ["Volver a la explicación", "Ver el camino completo"],
   },
   en: {
@@ -297,7 +298,7 @@ const recap = {
     account: "The link opens an issue on GitHub; you need an account.",
     following: "Continue",
     next: "Next lesson",
-    last: "This was the last lesson of the path.",
+    last: "This is the last lesson of the path.",
     back: ["Back to the explanation", "See the full path"],
   },
 };
