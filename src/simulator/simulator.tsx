@@ -296,7 +296,7 @@ export function Simulator<Choice extends string, F extends Frame>({
     const view = listing.current!;
     const watch = new ResizeObserver(() => {
       const { overflowY, lineHeight } = getComputedStyle(view);
-      if (overflowY !== "auto") return;
+      if (overflowY !== "auto") return view.removeAttribute("tabindex");
       view.tabIndex = 0;
       const row = parseFloat(lineHeight);
       const marks = view.querySelectorAll("[data-active] > svg, [data-fresh], [data-soon]");

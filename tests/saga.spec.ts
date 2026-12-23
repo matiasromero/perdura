@@ -768,8 +768,10 @@ test("on a phone the code has a window, that finds its line again when the phone
   // Where there is room, a line has the two rows that come before it.
   const { over } = await inWindow(page);
   expect(over).toBeCloseTo(42, 0);
+  // All of it is seen, and there is nothing to move.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect.poll(() => listing.evaluate((pre) => pre.scrollHeight - pre.clientHeight)).toBe(0);
+  await expect(listing).not.toHaveAttribute("tabindex");
+  expect(await listing.evaluate((pre) => pre.scrollHeight - pre.clientHeight)).toBe(0);
   await page.setViewportSize({ width: 375, height: 812 });
   await expect.poll(async () => (await inWindow(page)).over).toBe(over);
   expect(errors).toEqual([]);
