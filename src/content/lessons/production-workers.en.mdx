@@ -2,7 +2,7 @@
 
 <h2 id="deploy">A deploy cuts an order in half</h2>
 
-At noon, the shop deploys a new version of its Workers. Worker A is 5 seconds into `orderPart`: it has already ordered the part, and the supplier takes 20 seconds to confirm. Then it gets `SIGTERM`, the signal a platform such as Kubernetes uses to ask a process to shut down. Worker B, with the new version, is already running.
+At noon, the workshop deploys a new version of its Workers. Worker A is 5 seconds into `orderPart`: it has already ordered the part, and the supplier takes 20 seconds to confirm. Then it gets `SIGTERM`, the signal a platform such as Kubernetes uses to ask a process to shut down. Worker B, with the new version, is already running.
 
 <Timeline title="`orderPart` during the deploy, with the defaults" end={30} ticks={["0 s", "15 s", "30 s"]} unit="s">
   <Track name="Worker A">

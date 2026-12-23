@@ -44,7 +44,7 @@ La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de al
     </tr>
     <tr>
       <th scope="row">El servicio rechaza inicios, Signals o Updates</th>
-      <td>`temporal_request_failure`, con `RESOURCE_EXHAUSTED`. TypeScript 1.28 no cuenta estos rechazos: contalos en tu código.</td>
+      <td>`temporal_request_failure`, con `RESOURCE_EXHAUSTED`. El SDK 1.28 no cuenta estos rechazos: contalos en tu código.</td>
       <td>Averiguá qué límite alcanzaste.</td>
     </tr>
   </tbody>
@@ -220,7 +220,7 @@ Si agregás `globalTags: { team: 'repairs' }` junto a `prometheus`, cada línea 
 
 <Question
   ask="Tus Workers usan el SDK de TypeScript con las opciones por defecto. Tu alerta de latencia consulta una serie que termina en `_seconds_bucket`, y no sonó en seis meses. ¿Qué revisás primero?"
-  options={["Que el umbral de 5 s no sea alto.", "Que el servicio exponga esa métrica.", "Que esa serie exista en tu endpoint."]}
+  options={["Que el umbral de 5 s no sea muy alto.", "Que el servicio exponga esa métrica.", "Que esa serie exista en tu endpoint."]}
   right={3}
   why={[
     "Un umbral necesita un valor para comparar. Si la serie no existe, la alerta no suena con 5 s ni con 1 s.",

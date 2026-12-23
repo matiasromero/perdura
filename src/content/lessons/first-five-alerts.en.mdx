@@ -44,7 +44,7 @@ Temporal's <a href="https://docs.temporal.io/best-practices/worker-alerting">ale
     </tr>
     <tr>
       <th scope="row">The service rejects starts, Signals or Updates</th>
-      <td>`temporal_request_failure`, with `RESOURCE_EXHAUSTED`. TypeScript 1.28 does not count these: count them in your code.</td>
+      <td>`temporal_request_failure`, with `RESOURCE_EXHAUSTED`. SDK 1.28 does not count these: count them in your code.</td>
       <td>Find out which limit you reached.</td>
     </tr>
   </tbody>
@@ -124,7 +124,7 @@ The example's Worker has 2 Activity slots and exposes its metrics at `localhost:
 
 <Question
   ask="3. Now every Worker stops. Which line of the endpoint tells you?"
-  options={["The pollers one, at 0.", "The Workflow Task latency one, going up.", "None."]}
+  options={["The pollers line, at 0.", "The Workflow Task latency line, going up.", "None."]}
   right={3}
   why={[
     "A 0 is written by a Worker that is running, as at moment A. Without Workers, the endpoint does not answer: there is no 0, there is nothing.",
