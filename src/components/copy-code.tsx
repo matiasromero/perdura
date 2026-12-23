@@ -9,6 +9,7 @@ import styles from "./code-block.module.css";
 export function CopyCode({ copied }: { copied: string }) {
   const [said, setSaid] = useState(false);
 
+  // Stryker disable ArrayDeclaration: a value that never changes runs the effect once either way.
   useEffect(() => {
     let pressed: Element | undefined;
     let timer: ReturnType<typeof setTimeout>;
@@ -40,7 +41,6 @@ export function CopyCode({ copied }: { copied: string }) {
     document.addEventListener("click", copy);
     // Stryker disable next-line ArrowFunction,StringLiteral: a leftover listener changes nothing on screen.
     return () => document.removeEventListener("click", copy);
-    // Stryker disable next-line ArrayDeclaration: a value that never changes runs the effect once either way.
   }, []);
 
   return (

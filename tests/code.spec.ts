@@ -578,7 +578,9 @@ test("a button copies the exact code of its block, and says so for two seconds",
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
+  await page.clock.install({ time: 0 });
   await page.goto("/es/learn/first-workflow/practice/");
+  await page.clock.pauseAt(60_000);
   const status = page.getByRole("main").getByRole("status");
   const [commands, worker] = [
     page.getByRole("main").locator("div", { hasText: "npm init -y" }),
@@ -603,6 +605,7 @@ test("a button copies the exact code of its block, and says so for two seconds",
   // Commands written in the lesson: each on its line, and none run on pasting.
   await commands.getByRole("button", { name: "Copiar", exact: true }).click();
   await expect(commands.getByRole("button", { name: "Copiado", exact: true })).toBeVisible();
+  await page.clock.runFor(1_500);
   await expect(status).toHaveText("Copiado");
   const text = (await clipboard(page)).split("\n");
   expect(text.slice(0, 2)).toEqual(["npm init -y", "npm pkg set type=module"]);
@@ -616,10 +619,12 @@ test("a button copies the exact code of its block, and says so for two seconds",
   await expect(commands.getByRole("button", { name: "Copiar", exact: true })).toBeVisible();
   expect(await width()).toBe(before);
   expect(`${await clipboard(page)}\n`).toBe(readFileSync("examples/first-workflow/worker.ts", "utf8"));
-  // The word stays two seconds, as long as a mutation run waits for anything.
-  await expect(worker.getByRole("button", { name: "Copiar", exact: true })).toBeFocused({
-    timeout: 5_000,
-  });
+  // Two seconds of its own, not what the other button had left.
+  await page.clock.runFor(1_900);
+  await expect(status).toHaveText("Copiado");
+  await expect(worker.getByRole("button", { name: "Copiado", exact: true })).toBeFocused();
+  await page.clock.runFor(100);
+  await expect(worker.getByRole("button", { name: "Copiar", exact: true })).toBeFocused();
   await expect(status).toHaveText("");
   // A screen reader says only what changes: the second copy is said too.
   expect(await said.jsonValue()).toEqual(["Copiado", "", "Copiado", ""]);
