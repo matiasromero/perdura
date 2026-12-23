@@ -25,7 +25,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "backfill": {
     spanish: [],
     definition:
-      "Una operación sobre un Schedule: inicia ahora todo lo que le habría tocado iniciar en un rango de tiempo que indicás, por ejemplo mientras estuvo en pausa o antes de que existiera. Con BufferAll las inicia de a una; con AllowAll, todas a la vez. Con el CLI, si no ponés `--overlap-policy`, usa Skip y puede saltear inicios.",
+      "Una operación sobre un Schedule: inicia ahora todo lo que le habría tocado iniciar en un rango de tiempo que indicás, por ejemplo mientras estuvo en pausa o antes de que existiera. Con BufferAll lo inicia de a uno; con AllowAll, todo a la vez. Con el CLI, si no ponés `--overlap-policy`, usa Skip y puede saltear inicios.",
   },
   "backoff": {
     spanish: ["espera entre reintentos"],
@@ -60,7 +60,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "compensation": {
     spanish: ["compensación", "compensar"],
     definition:
-      "La acción contraria que deshace el efecto de un paso en otro sistema: liberar una reserva, cancelar la visita del técnico, devolver un cobro. Es otra Activity, no un rollback: deja su propio rastro y tiene que poder repetirse sin daño, aunque no encuentre nada que deshacer.",
+      "La acción contraria que deshace el efecto de un paso en otro sistema: liberar una reserva, cancelar la visita del técnico, devolver un cobro. Es otra Activity, no un rollback: deja su propio rastro, tiene que poder repetirse sin daño y no fallar si no encuentra nada que deshacer.",
   },
   "continue-as-new": {
     spanish: [],
@@ -180,7 +180,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "overlap-policy": {
     spanish: ["política de superposición", "solapamiento"],
     definition:
-      "La regla de un Schedule para cuando toca iniciar y la ejecución anterior sigue abierta: Skip (por defecto) descarta el inicio; BufferOne, BufferAll, CancelOther, TerminateOther y AllowAll esperan, cancelan, cierran a la fuerza o inician igual. También rige qué se recupera después de una caída.",
+      "La regla de un Schedule para cuando toca iniciar y la ejecución anterior sigue abierta. Skip (por defecto) descarta el inicio; BufferOne, BufferAll, CancelOther, TerminateOther y AllowAll esperan, cancelan, cierran a la fuerza o inician igual. También rige qué se recupera después de una caída.",
   },
   "parent-close-policy": {
     spanish: ["política de cierre del padre"],
@@ -300,7 +300,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "self-hosted": {
     spanish: ["servidor propio", "autoalojado"],
     definition:
-      "Forma de usar Temporal en la que tu equipo opera el Temporal Service y su base de datos (PostgreSQL, MySQL o Cassandra; SQLite solo para desarrollo): lo despliega, le hace backup, lo actualiza y lo protege. Es open source. La alternativa es Temporal Cloud.",
+      "Forma de usar Temporal en la que tu equipo opera el Temporal Service y su base de datos (PostgreSQL, MySQL o Cassandra; SQLite solo para desarrollo). Lo despliega, le hace backup, lo actualiza y lo protege. Es open source. La alternativa es Temporal Cloud.",
   },
   "signal": {
     spanish: ["señal"],
@@ -425,7 +425,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "workflow-id-conflict-policy": {
     spanish: ["política de conflicto"],
     definition:
-      "Una opción de inicio (`workflowIdConflictPolicy`) que decide qué pasa cuando un inicio usa el Workflow Id de una ejecución que sigue abierta: `FAIL` (por defecto) devuelve un error, `USE_EXISTING` devuelve la abierta y `TERMINATE_EXISTING` la cierra a la fuerza e inicia otra.",
+      "Una opción de inicio (`workflowIdConflictPolicy`) que decide qué pasa cuando un inicio usa el Workflow Id de una ejecución que sigue abierta. `FAIL` (por defecto) devuelve un error, `USE_EXISTING` devuelve la abierta y `TERMINATE_EXISTING` la cierra a la fuerza e inicia otra.",
   },
   "workflow-id-reuse-policy": {
     spanish: ["política de reutilización"],
