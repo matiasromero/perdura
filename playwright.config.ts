@@ -49,6 +49,11 @@ const specs = [
   ["progress/sheet", "diploma.spec.ts"],
   ["progress/name", "diploma.spec.ts"],
   ["progress/signature", "diploma.spec.ts"],
+  // These need no account, and neither do most of their tests.
+  ["progress/closing", "progress.spec.ts", "account.spec.ts", "diploma.spec.ts"],
+  ["progress/complete", "progress.spec.ts", "account.spec.ts", "diploma.spec.ts"],
+  ["progress/continue", "progress.spec.ts", "home.spec.ts", "account.spec.ts"],
+  ["progress/path", "progress.spec.ts", "account.spec.ts", "diploma.spec.ts"],
   ["progress/", "account.spec.ts", "progress.spec.ts", "diploma.spec.ts"],
   ["app/[lang]/account", "account.spec.ts", "share.spec.ts"],
   ["app/[lang]/privacy", "account.spec.ts", "share.spec.ts"],
