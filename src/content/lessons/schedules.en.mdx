@@ -190,6 +190,8 @@ The last two close the previous Workflow, but its Activity only finds out if it 
 
 After an outage, the service catches up the missed starts that are less late than `catchupWindow`, following the Overlap Policy. Without that line, the window is **365 days**.
 
+The window also runs for a start that waits in line, with `BUFFER_ONE` or `BUFFER_ALL`: depending on the version of the service, one that waits longer than that is lost. Make it longer than your slowest report.
+
 In a test, a Schedule with a start every 10 s missed seven in a 66 s outage. With the default window, the oldest one started and `SKIP` dropped the other six. With a 10 s window, only the last one was in time, and `describe` counted the other six in `MissedCatchupWindow`.
 
 <h2 id="operate">What cron does not have: you can operate it</h2>

@@ -390,7 +390,7 @@ for (const lang of languages) {
     });
 }
 
-test("a step is said whole, in the only live region of the page", async ({ page }) => {
+test("a step is said whole, in the only live region of the simulator", async ({ page }) => {
   for (const [path, text] of [
     [
       "/es/learn/durable-execution/practice/?crash=wait&step=2",
@@ -402,7 +402,7 @@ test("a step is said whole, in the only live region of the page", async ({ page 
     ],
   ]) {
     await page.goto(path);
-    const live = page.getByRole("main").locator("[aria-live], [role=status], [role=alert]");
+    const live = page.locator("[data-scenario]").locator("[aria-live], [role=status], [role=alert]");
     await expect(live).toHaveText([text]);
     await expect(live).toHaveAttribute("aria-atomic", "true");
   }

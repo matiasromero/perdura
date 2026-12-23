@@ -1181,8 +1181,8 @@ export const es = {
     compare: "Es el mismo cobro en las tres. Al final se comparan.",
     chooseHint: "Si lo cambiás, empieza otro cobro.",
     moments: {
-      "lost-answer": "La respuesta del cobro",
-      "lost-request": "La solicitud de cobro",
+      "lost-answer": "La respuesta",
+      "lost-request": "La solicitud",
       "with-key": "La respuesta, con clave de idempotencia",
     },
     results: {

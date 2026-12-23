@@ -788,9 +788,9 @@ export const en: Dictionary = {
       "ActivityTaskCompleted remindCustomer": "The customer was reminded",
       WorkflowExecutionCompleted: "The repair finished",
       WorkflowTaskFailed: "The code did not match",
-      "ActivityTaskScheduled notifyShop": "Asked to tell the shop",
-      "ActivityTaskStarted notifyShop": "A Worker took the note to the shop",
-      "ActivityTaskCompleted notifyShop": "The shop got the note",
+      "ActivityTaskScheduled notifyShop": "Asked to tell the workshop",
+      "ActivityTaskStarted notifyShop": "A Worker took the note to the workshop",
+      "ActivityTaskCompleted notifyShop": "The workshop got the note",
     },
     reading: "Being read",
     compared: { same: "Matches", different: "Does not match" },
@@ -861,7 +861,7 @@ export const en: Dictionary = {
       },
       explain: {
         label: "Read the explanation",
-        hint: "As far as the history goes, the code has to ask for the same steps, in the same order; what comes after can change.",
+        hint: "Up to the place the history has reached, the code has to ask for the same steps, in the same order; what comes after can change.",
       },
     },
     marks: { now: "in progress", ran: "ran", read: "matches", died: "does not match" },
@@ -1104,7 +1104,7 @@ export const en: Dictionary = {
         {
           did: "remindCustomer finished.",
           changed: [
-            "History: new Events 18 and 22, “Asked to tell the shop”.",
+            "History: new Events 18 and 22, “Asked to tell the workshop”.",
             "Code: Worker B runs line 4, notifyShop.",
           ],
           why: "The history had not got that far: there is nothing to compare with.",
@@ -1125,8 +1125,8 @@ export const en: Dictionary = {
     compare: "The charge is the same in all three. They are compared at the end.",
     chooseHint: "If you switch, another charge starts.",
     moments: {
-      "lost-answer": "The answer to the charge",
-      "lost-request": "The charge request",
+      "lost-answer": "The answer",
+      "lost-request": "The request",
       "with-key": "The answer, with an idempotency key",
     },
     results: {
@@ -1169,7 +1169,7 @@ export const en: Dictionary = {
       },
       explain: {
         label: "Read the explanation",
-        hint: "The Worker always sees the same error, so the Activity runs again; the idempotency key is what keeps the charge from being repeated.",
+        hint: "The Worker always sees the same error, so the Activity is repeated; the idempotency key is what keeps the charge from being repeated.",
       },
     },
     marks: { now: "in progress", ran: "ran", read: "read from the history", died: "failed" },

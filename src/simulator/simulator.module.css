@@ -25,6 +25,8 @@
   margin: 0 0 1.5rem;
   padding: 0;
   border: 0;
+  /* "Choose another" leads here: its question stays off the edge of the window. */
+  scroll-margin-top: 1rem;
 }
 
 .moments legend {

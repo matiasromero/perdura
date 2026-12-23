@@ -227,7 +227,7 @@ A loop that asks and sleeps adds Events on every round. The `sleep` alone adds f
   right={3}
   why={[
     "It is the same cron job under another name: it searches again every day. Each repair already has its Workflow, and that one knows when it handed the device back.",
-    "An Activity runs in a Worker, and would keep it busy for the seven days. A `sleep` keeps no Worker busy.",
+    "An Activity would hold a place in a Worker for the seven days and, if that Worker restarts, the wait would start from zero. A `sleep` holds none.",
     "The wait is one more step of the Workflow, with its Timer in the service.",
   ]}
 />

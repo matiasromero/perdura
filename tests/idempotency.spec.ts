@@ -353,7 +353,7 @@ test("each loss leaves its result, and after the last one comes the explanation"
 }) => {
   await page.goto(practice);
   await expect(moments(page).getByRole("radio", { checked: true })).toHaveAccessibleName(
-    /^La respuesta del cobro/,
+    /^La respuesta(?!,)/,
   );
   const untried = "Sin probar";
   const all = ["2 cobros", "1 cobro", "1 cobro"];

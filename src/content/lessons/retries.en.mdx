@@ -4,11 +4,11 @@
 
 `orderPart` fails for two repairs. For repair 17, the supplier answers 503: it is down for a few minutes. For repair 18, someone typed `x2000` instead of `x200`, and the supplier answers 404: that model does not exist.
 
-On Monday, repair 17 has its part. Repair 18 was tried all weekend, every 100 seconds: that is how the default Retry Policy retries. **Waiting fixes the first failure. It does not fix the second: someone has to correct the model.**
+On Monday, repair 17 has its part. Repair 18 was tried all weekend, every 100 seconds: that is how the default Retry Policy retries, and that Friday's code did not tell a 404 from a 503. **Waiting fixes the first failure. It does not fix the second: someone has to correct the model.**
 
 <h2 id="who-decides">The Activity says what happened; the service decides when to retry</h2>
 
-These two Activities order the same part. `orderPartByHand` retries with its own loop; `orderPart` does not:
+These two Activities order the same part. `orderPartByHand` retries with its own loop; `orderPart`, which now tells the 404 apart, does not:
 
 <Compare>
   <ExampleCode file="retries/activities.ts" only="orderPartByHand" />

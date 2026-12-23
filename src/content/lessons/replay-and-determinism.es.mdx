@@ -157,7 +157,7 @@ HistoryEvent(id: 11, TimerStarted)
   options={["Porque un Worker las retomó el jueves.", "Porque el código nuevo tarda en llegar al servicio.", "Porque el servicio reintentó en silencio hasta el jueves."]}
   right={1}
   why={[
-    "El código se compara con el historial solo cuando un Worker retoma la ejecución. Hasta el jueves estaban esperando, y nadie podía notar la diferencia.",
+    "El código se compara con el historial cuando un Worker retoma la ejecución, no cuando desplegás. Hasta el jueves estaban esperando, y ningún Worker las había retomado.",
     "El servicio nunca recibe tu código: guarda el historial y reparte tareas. El código nuevo empezó a correr el lunes, con el Worker que desplegaste.",
     "El servicio reintenta después de un error, y el primero fue el jueves. Hasta ese día las reparaciones estaban esperando, y nadie había comparado nada.",
   ]}

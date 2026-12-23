@@ -190,6 +190,8 @@ Las dos últimas cierran el Workflow anterior, pero su Activity solo se entera s
 
 Al volver de una caída, el servicio recupera los inicios perdidos con menos atraso que `catchupWindow`, según la Overlap Policy. Sin esa línea, la ventana es de **365 días**.
 
+La ventana también corre para un inicio que espera en la fila, con `BUFFER_ONE` o `BUFFER_ALL`: según la versión del servicio, si espera más que eso, se pierde. Elegila más larga que tu reporte más lento.
+
 En una prueba, un Schedule con un inicio cada 10 s perdió siete en una caída de 66 s. Con la ventana por defecto, se inició el más antiguo y `SKIP` descartó los otros seis. Con una ventana de 10 s, solo el último llegó a tiempo, y `describe` contó los otros seis en `MissedCatchupWindow`.
 
 <h2 id="operate">Lo que cron no tiene: se puede operar</h2>

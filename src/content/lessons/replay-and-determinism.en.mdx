@@ -157,7 +157,7 @@ HistoryEvent(id: 11, TimerStarted)
   options={["Because a Worker picked them up on Thursday.", "Because the new code takes time to reach the service.", "Because the service retried in silence until Thursday."]}
   right={1}
   why={[
-    "The code is compared with the history only when a Worker picks up the execution. Until Thursday they were waiting, and nobody could notice the difference.",
+    "The code is compared with the history when a Worker picks up the execution, not when you deploy. Until Thursday they were waiting, and no Worker had picked them up.",
     "The service never receives your code: it keeps the history and hands out tasks. The new code started to run on Monday, with the Worker you deployed.",
     "The service retries after an error, and the first one was on Thursday. Until that day the repairs were waiting, and nobody had compared anything.",
   ]}

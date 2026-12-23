@@ -10,7 +10,7 @@ import { expect, test } from "./test";
 // test, and other lines of work own these blocks of es.ts. Whoever joins the
 // branches empties both lists: the test then holds for the whole site.
 const PENDING_FILES = ["src/content/lessons/saga", "src/content/lessons/replay-in-ci", "examples/saga/", "examples/replay-in-ci/"];
-const PENDING_BLOCKS = ["home.simulator", "simulator", "change", "lostAnswer", "progress", "account", "privacyPage"];
+const PENDING_BLOCKS = ["progress", "account", "privacyPage"];
 
 // Whole words only. \b does not know that "á" is a letter.
 const word = (source: string, flags = "giu") =>

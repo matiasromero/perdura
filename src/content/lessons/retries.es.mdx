@@ -4,11 +4,11 @@
 
 `orderPart` falla en dos reparaciones. En la 17, el proveedor responde 503: se cayó por unos minutos. En la 18, alguien escribió `x2000` en lugar de `x200`, y el proveedor responde 404: ese modelo no existe.
 
-El lunes, la 17 tiene su repuesto. La 18 se siguió intentando todo el fin de semana, cada 100 segundos: así reintenta la Retry Policy (política de reintentos) por defecto. **La primera falla se arregla esperando. La segunda, no: hay que corregir el modelo.**
+El lunes, la 17 tiene su repuesto. La 18 se siguió intentando todo el fin de semana, cada 100 segundos: así reintenta la Retry Policy (política de reintentos) por defecto, y el código de ese viernes no distinguía un 404 de un 503. **La primera falla se arregla esperando. La segunda, no: hay que corregir el modelo.**
 
 <h2 id="who-decides">La Activity dice qué pasó; el&nbsp;servicio decide cuándo reintentar</h2>
 
-Estas dos Activities piden el mismo repuesto. `orderPartByHand` reintenta con su propio bucle (loop); `orderPart`, no:
+Estas dos Activities piden el mismo repuesto. `orderPartByHand` reintenta con su propio bucle (loop); `orderPart`, que ya distingue el 404, no:
 
 <Compare>
   <ExampleCode file="retries/activities.ts" only="orderPartByHand" />
