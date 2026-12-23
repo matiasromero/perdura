@@ -68,7 +68,7 @@ What you choose is who operates the service and the database your repairs live i
 
 <h2 id="three-am">It is 3 a.m.: who gets woken up?</h2>
 
-If you self-host, your team operates everything. On Cloud, Temporal operates the service, its database, its upgrades and its capacity. The Client, the Workers and the code stay with your team.
+If you self-host, your team operates everything. On Cloud, Temporal operates the service, its database, its upgrades and its capacity, with limits per Namespace. The Client, the Workers and the code stay with your team.
 
 In each case, look first at which part the problem is in.
 
@@ -134,14 +134,14 @@ In each case, look first at which part the problem is in.
 
 <h2 id="choose">Now choose for two teams</h2>
 
-You are missing one fact, the price. Cloud charges per Action: each operation of the service, such as starting a Workflow or a Timer.
+You are missing one fact, the price. Cloud charges per Action: a billable operation, such as starting a Workflow or a Timer.
 
 <Question
   ask="6. A workshop of 4 people has nobody on call at night. It expects 1,000 repairs a day: on Cloud, about 6 USD a month in Actions. Its data can leave the network if it is encrypted. What do you choose?"
-  options={["Self-hosted: that way it pays for no Actions.", "Self-hosted: on Cloud, Temporal could read the data.", "Cloud: at night, nobody can look after the database."]}
+  options={["Self-hosted: that way it pays for no Actions.", "Self-hosted: on Cloud, Temporal could read the data.", "Cloud: at night, nobody at the workshop can look after the database."]}
   right={3}
   why={[
-    "It saves about 6 USD a month, but takes on a database that needs looking after at night too. Those hours cost more.",
+    "It saves what the Actions cost, about 6 USD a month, but takes on a database that needs looking after at night too. Those hours cost more.",
     "The data is encrypted before it leaves, and the encryption key stays in the workshop: Temporal stores something it cannot read.",
     "On Cloud, Temporal looks after the service and its database. The workshop only has to look after its Workers.",
   ]}
@@ -150,7 +150,7 @@ You are missing one fact, the price. Cloud charges per Action: each operation of
 </Question>
 
 <Question
-  ask="7. A hospital cannot let data leave its network, not even encrypted. Its platform team already operates PostgreSQL, with an on-call. What do you choose?"
+  ask="7. A hospital cannot let data leave its network, not even encrypted. Its platform team already operates PostgreSQL, with an on-call rotation. What do you choose?"
   options={["Self-hosted, with that team in charge of the server and its database.", "Cloud, with the data encrypted before it leaves.", "Self-hosted, with `temporal server start-dev` on a machine with a good disk."]}
   right={1}
   why={[

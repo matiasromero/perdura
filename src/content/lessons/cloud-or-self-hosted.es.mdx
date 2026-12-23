@@ -68,7 +68,7 @@ Lo que elegís es quién opera el servicio y la base donde viven tus reparacione
 
 <h2 id="three-am">Son las 3 de la mañana: ¿a quién despierta?</h2>
 
-Con self-hosted, tu equipo opera todo. Con Cloud, Temporal opera el servicio, su base, sus upgrades y su capacidad. El Client, los Workers y el código siguen a cargo de tu equipo.
+Con self-hosted, tu equipo opera todo. Con Cloud, Temporal opera el servicio, su base, sus upgrades y su capacidad, con límites por Namespace. El Client, los Workers y el código siguen a cargo de tu equipo.
 
 En cada caso, fijate primero de qué parte es el problema.
 
@@ -114,7 +114,7 @@ En cada caso, fijate primero de qué parte es el problema.
   right={1}
   why={[
     "El cambio salió de tu equipo, y solo tu equipo puede corregirlo.",
-    "Temporal guarda el historial de esa reparación, pero lo que la traba es tu código, y ese no lo tiene.",
+    "Temporal guarda el historial de esa reparación, pero lo que la traba es tu código, y Temporal no lo tiene.",
   ]}
 >
   El código se ejecuta en tus Workers: Cloud no lo ve ni lo corrige.
@@ -134,14 +134,14 @@ En cada caso, fijate primero de qué parte es el problema.
 
 <h2 id="choose">Ahora elegí por dos equipos</h2>
 
-Te falta un dato, el precio. Cloud cobra por Action: cada operación del servicio, como iniciar un Workflow o un Timer.
+Te falta un dato, el precio. Cloud cobra por Action: una operación facturable, como iniciar un Workflow o un Timer.
 
 <Question
   ask="6. Un taller de 4 personas no tiene guardia de noche. Espera 1.000 reparaciones por día: con Cloud, unos 6 USD por mes en Actions. Sus datos pueden salir de la red si van cifrados. ¿Qué elegís?"
   options={["Self-hosted: así no paga las Actions.", "Self-hosted: con Cloud, Temporal podría leer los datos.", "Cloud: de noche, nadie del taller puede cuidar la base."]}
   right={3}
   why={[
-    "Se ahorra unos 6 USD por mes, pero suma una base que hay que cuidar también de noche. Esas horas cuestan más.",
+    "Se ahorra las Actions, unos 6 USD por mes, pero suma una base que hay que cuidar también de noche. Esas horas cuestan más.",
     "Los datos se cifran antes de salir, y la clave de cifrado queda en el taller: Temporal guarda algo que no puede leer.",
     "Con Cloud, el servicio y su base los cuida Temporal. El taller solo tiene que cuidar sus Workers.",
   ]}
