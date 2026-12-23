@@ -1,16 +1,16 @@
 <Stage name="idea">
 
-<h2 id="recall">Norte carga 5.000 equipos y el resto espera</h2>
+<h2 id="recall">Norte carga 5.000 tablets y el resto espera</h2>
 
-Un fabricante llama a revisión un modelo de tablet, y la sucursal Norte carga sus 5.000 equipos. Cada reparación pide su repuesto con `orderPart`, y el proveedor atiende 5 pedidos a la vez, de 2 s cada uno (<Lesson to="bottlenecks" />): 5.000 pedidos son 33 minutos.
+Un fabricante llama a revisión un modelo de tablet, y la sucursal Norte carga 5.000. Cada reparación pide su repuesto con `orderPart`, y el proveedor atiende 5 pedidos a la vez, de 2 s cada uno (<Lesson to="bottlenecks" />): 5.000 pedidos son 33 minutos.
 
 Un minuto después, las otras 199 sucursales cargan tres reparaciones cada una en la misma Task Queue:
 
 <Timeline title="La cola `repairs` después de la carga de Norte" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
-  <Track name="Norte, 5.000 equipos">
+  <Track name="Norte, 5.000 tablets">
     <Span from={0} to={33.3}>5 pedidos a la vez</Span>
   </Track>
-  <Track name="Otras 199 sucursales: 597 equipos">
+  <Track name="Otras 199 sucursales: 597 tablets">
     <Span from={1} to={33.3} as="wait">esperan detrás de Norte</Span>
     <Span from={33.3} to={37.3}>sus pedidos</Span>
   </Track>
@@ -18,12 +18,12 @@ Un minuto después, las otras 199 sucursales cargan tres reparaciones cada una e
 
 Más Workers no lo arreglan: el proveedor rechaza lo que pasa de 5, y cada rechazo espera su reintento.
 
-<h2 id="decide">Alguien espera: decide quién</h2>
+<h2 id="decide">Alguien espera: decidí quién</h2>
 
-Cuando hay más trabajo que capacidad, alguien espera. **Si no lo decides, espera el que llegó después**, aunque traiga tres equipos y el otro cinco mil. Tres controles lo deciden:
+Cuando hay más trabajo que capacidad, alguien espera. **Si no lo decidís, espera el que llegó después**, aunque traiga tres tablets y el otro cinco mil. Tres controles lo deciden:
 
 - **Un límite protege al proveedor:** frena lo que le llega, por segundo o a la vez.
-- **Fairness protege a cada sucursal o cliente:** la cola reparte turnos entre claves.
+- **Fairness protege a cada sucursal o cliente:** cada uno lleva su clave de Fairness, y la cola alterna entre las claves.
 - **Priority protege lo urgente:** una tarea más urgente sale antes, aunque llegue última.
 
 </Stage>
@@ -36,27 +36,44 @@ Norte carga 60 reparaciones y, un segundo después, Sur y Centro cargan 3 cada u
 
 <ExampleCode file="volume/client.ts" only="startRepair" />
 
-Sin controles, Norte terminó a los 12,3 s, y Sur y Centro después: 13,0 y 13,7 s. Predice los otros casos.
+Sin controles, Norte terminó a los 12,3 s, y Sur y Centro después: 13,0 y 13,7 s. Una sucursal termina cuando termina la última de sus reparaciones. Predecí qué pasa con cada control.
 
 <Question
-  ask="1. Con la sucursal como `fairnessKey`, ¿cuándo termina Sur?"
-  options={["Cerca de 3 s: Sur entra en la rotación al llegar.", "Cerca de 13 s: las 60 de Norte ya estaban en la cola.", "Cerca de 7 s: Norte cede la mitad de sus turnos."]}
+  ask="1. Con Fairness y la sucursal como `fairnessKey`, la cola alterna entre las claves que tienen tareas. ¿Cuándo termina Sur?"
+  options={["Alrededor de 3 s: Sur entra en la ronda al llegar.", "Alrededor de 7 s: Norte cede la mitad de la cola.", "Alrededor de 13 s: las 60 de Norte ya estaban en la cola."]}
   right={1}
->
-  La cola alternó entre claves: Sur, Centro, Norte, Sur… Las seis salieron en los ocho turnos siguientes.
-</Question>
+  why={[
+    "La cola alternó entre las claves: Sur, Centro, Norte, Sur… Las seis salieron en las ocho tareas siguientes, y Sur terminó a los 2,7 s.",
+    "Fairness no reparte por mitades: alterna entre las tres claves, una tarea de cada una. Las tres de Sur salieron enseguida, y terminó a los 2,7 s.",
+    "Eso pasa sin controles, cuando sale primero lo que llegó antes. Con Fairness, una tarea de Sur espera solo detrás de las de su clave.",
+  ]}
+/>
 
 <Question
-  ask="2. Sin Fairness, `sur-1` llega con `priorityKey: 1`, la más urgente. ¿Cuándo termina Sur?"
-  options={["Cerca de 1,5 s: sus tres pasan primero.", "Cerca de 13 s: solo `sur-1` pasa primero.", "Cerca de 3 s: Priority también da turnos."]}
+  ask="2. Sin Fairness, `sur-1` llega con `priorityKey: 1`, la más urgente, y todas las demás tienen 3. ¿Cuándo termina Sur?"
+  options={["Alrededor de 1,5 s: sus tres pasan primero.", "Alrededor de 3 s: Priority también alterna.", "Alrededor de 13 s: solo `sur-1` pasa primero."]}
+  right={3}
+  why={[
+    "La prioridad es de cada ejecución, no de la sucursal. A los 1,5 s terminó `sur-1`, pero `sur-2` y `sur-3` tienen 3, como las de Norte, y llegaron después.",
+    "Priority no alterna: sale primero lo más urgente y, con la misma prioridad, lo que llegó antes. `sur-2` y `sur-3` tienen 3, como las de Norte, y esperaron detrás.",
+    "La prioridad es de cada ejecución. `sur-1` salió al liberarse el slot y terminó a los 1,5 s; `sur-2` y `sur-3` esperaron detrás de Norte.",
+  ]}
+/>
+
+<Question
+  ask="3. Sin Fairness ni Priority, ponés un límite de 2 tareas por segundo en la cola. ¿Cambia quién espera?"
+  options={["Sí: Norte va más lento, y Sur y Centro pasan antes.", "No: el orden es el mismo, y todas terminan más tarde.", "No: con un solo slot, el límite no se nota."]}
   right={2}
->
-  La prioridad es de cada ejecución. `sur-1` salió al liberarse el slot; `sur-2` y `sur-3` esperaron detrás de Norte.
-</Question>
+  why={[
+    "El límite no mira de quién es cada tarea: frena la cola entera. Las de Norte siguen adelante, y Sur terminó a los 30,7 s, no a los 13.",
+    "El límite frena la cola entera y no cambia el orden: Norte terminó a los 29,2 s, Sur a los 30,7 y Centro a los 32,2.",
+    "Una a la vez no es una por segundo: de 0,2 s cada una, por ese slot pasan casi 5 por segundo. Con el límite de 2, Centro terminó a los 32,2 s.",
+  ]}
+/>
 
-Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
+Primero respondé. Después abrí cada caso y comprobá.
 
-<Options ask="¿Qué control usas?">
+<Options ask="¿Con qué control cargás las 66 reparaciones?">
   <Option name="Ninguno">
 
     Sur y Centro esperan.
@@ -78,7 +95,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
   </Option>
   <Option name="Fairness">
 
-    Las tres se turnan.
+    La cola alterna entre las tres.
 
     <Timeline title="Con la sucursal como clave" end={36} ticks={["0", "9", "18", "27", "36 s"]} unit="s">
       <Track name="Norte, 60">
@@ -115,7 +132,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
     </Timeline>
 
   </Option>
-  <Option name="2 por segundo">
+  <Option name="Límite de 2 por segundo">
 
     El mismo orden, más lento.
 
@@ -160,7 +177,7 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
     <tr>
       <th scope="row">Fairness</th>
       <td>Cada cliente</td>
-      <td>La clave grande, por turnos</td>
+      <td>La clave con más tareas, que deja pasar a las demás</td>
     </tr>
     <tr>
       <th scope="row">Límite por segundo, en una cola propia</th>
@@ -175,50 +192,65 @@ Antes de abrir «2 por segundo», decide si un límite cambia quién espera.
   </tbody>
 </Table>
 
-**Priority** va de 1 a 5: el 1 sale primero, y sin `priorityKey` una tarea tiene 3. Es estricta: con un flujo constante de urgentes, lo demás puede no salir nunca. **Fairness** da turnos a cada clave según su `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">recorrido interactivo</a>). En self-hosted, Fairness se activa con la configuración dinámica `matching.enableFairness`: sin ella, el servidor ignora las claves y no da error. En Cloud se activa y se paga aparte. `orderPart` hereda la prioridad y la clave de su Workflow.
+- **Priority** va de 1 a 5: el 1 sale primero, y sin `priorityKey` una tarea tiene 3. Es estricta: con un flujo constante de urgentes, lo demás puede no salir nunca.
+- **Fairness** alterna entre las claves según su peso, `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">recorrido interactivo</a>). En self-hosted se activa con la configuración dinámica `matching.enableFairness`: sin ella, el servidor ignora las claves y no da error. En Temporal Cloud se activa y se paga aparte.
+
+`orderPart` hereda la prioridad y la clave de su Workflow.
 
 <h2 id="rate">Por segundo no es a la vez</h2>
 
-Un límite por segundo cuenta las tareas que **empiezan**, no las que siguen en curso. Con 2 por segundo y pedidos de 3 s, un Worker de 10 slots tuvo casi siempre 6 o 7 en curso. El servicio lo aplica a toda la cola: con dos Workers de 5 slots, siguió en 2 por segundo. Es un promedio: deja margen. Al empezar pasaron 7 de golpe, también porque `orderPart` comparte la cola con su Workflow y llega al Worker por *eager dispatch*, sin pasar por el límite.
+Un límite por segundo cuenta las tareas que **empiezan**, no las que siguen en curso. Con 2 por segundo y pedidos de 3 s, un Worker de 10 slots tuvo casi siempre 6 o 7 en curso. El servicio lo aplica a toda la cola: con dos Workers de 5 slots, siguió en 2 por segundo.
 
-El servicio no limita cuántas tareas de una cola corren a la vez. Si el proveedor acepta 5, dale a `orderPart` una cola propia cuyos Workers sumen 5 slots (<Lesson to="bottlenecks" />), y, con la sucursal como clave, Norte deja de bloquear a las demás.
+Es un promedio, así que dejá margen: al empezar pasaron 7 de golpe. En parte fue por el *eager dispatch*. Como `orderPart` comparte la cola con su Workflow, el Worker que ejecuta ese Workflow la puede recibir directo, sin pasar por la cola ni por el límite.
+
+El servicio no limita cuántas tareas de una cola corren a la vez. Si el proveedor acepta 5, poné `orderPart` en una cola propia cuyos Workers sumen 5 slots (<Lesson to="bottlenecks" />). Con la sucursal como clave de Fairness, Norte además deja de bloquear a las demás.
 
 <h2 id="waiting">Solo deciden cuando hay espera</h2>
 
-Con 100 slots, nada esperó: con cualquier control, las 66 terminaron a los 1,4 s. Por defecto, el servicio parte cada cola en 4 filas internas, las particiones: cada tarea cae en una al azar, y Priority y Fairness se cumplen dentro de cada una. El ejemplo usa una sola. Con 4 y Fairness, Sur y Centro terminaron entre los 2,3 y los 10,5 s; con miles de tareas, las particiones se equilibran.
+Con 100 slots, nada esperó: con cualquier control, las 66 terminaron a los 1,4 s.
+
+Por defecto, el servicio parte cada cola en 4 filas internas, las particiones. Cada tarea cae en una al azar, y Priority y Fairness se cumplen dentro de cada una. El ejemplo usa una sola. Con 4 y Fairness, Sur y Centro terminaron entre los 2,3 y los 10,5 s; con miles de tareas, las particiones se equilibran.
 
 <h2 id="production">En producción</h2>
 
-- **Elige la clave por quién no debe esperar a quién.**
-- **Mide la espera de cada clave, no el promedio.**
-- **Reserva la prioridad 1 para lo urgente de verdad:** si todo es urgente, nada se adelanta.
-- **No inicies 5.000 de golpe.** Cada inicio cuenta para el límite del Namespace, que en Cloud parte de 500 Actions por segundo y sube con tu uso. Recorre la lista con una ventana de N en curso o por páginas con Continue-As-New (<Lesson to="continue-as-new" />).
+- **Elegí la clave de Fairness pensando quién no debe esperar a quién.**
+- **Medí la espera de cada clave, no el promedio.**
+- **Reservá la prioridad 1 para lo urgente de verdad:** si todo es urgente, nada se adelanta.
+- **No inicies 5.000 de golpe.** Cada inicio cuenta para el límite del Namespace, que en Temporal Cloud parte de 500 Actions por segundo y sube con tu uso. Recorré la lista con un máximo de N en curso, o por páginas con Continue-As-New (<Lesson to="continue-as-new" />).
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="La API de cobros acepta 10 cobros a la vez, y cada uno tarda 4 s. Sus Workers tienen 100 slots y pones un límite de 5 por segundo en su cola. ¿La protege?"
+  ask="La API de pagos acepta 10 cobros a la vez, y cada uno tarda 4 s. Tus Workers suman 100 slots, y ponés un límite de 5 por segundo en su cola. ¿Queda protegida la API?"
   options={["Sí: nunca le llegan más de 5.", "No: le llegan unos 20 a la vez.", "No: le llegan 100, uno por slot."]}
   right={2}
+  why={[
+    "El límite cuenta los que empiezan en cada segundo. Los de los segundos anteriores siguen en curso, porque cada cobro tarda 4 s.",
+    "Empiezan 5 por segundo y cada uno sigue 4 s: son unos 20 en curso, el doble de lo que acepta.",
+    "Los slots son el máximo de tus Workers. Con 5 por segundo y 4 s cada uno, los cobros en curso ocupan unos 20.",
+  ]}
 >
-  5 inicios por segundo, de 4 s cada uno, son unos 20 en curso.
+  Para que sean 10 a la vez, usá una cola propia con 10 slots en total.
 </Question>
 
 <Question
-  ask="Una cadena de tiendas, cliente del taller, carga 2.000 reparaciones de golpe. Los demás clientes no deben esperarla, pero la cadena debe seguir avanzando. ¿Qué usas?"
-  options={["Fairness, con el cliente como clave.", "Priority 1 para los demás clientes.", "Un límite por segundo en la cola."]}
-  right={1}
->
-  Fairness da un turno a cada cliente con tareas, y la cadena es uno más. Con Priority, la cadena se detendría mientras quede una reparación de otro cliente.
-</Question>
+  ask="Una cadena de locales, cliente del taller, carga 2.000 reparaciones de golpe. Los demás clientes no deben esperarla, pero la cadena debe seguir avanzando. ¿Qué usás?"
+  options={["Un límite por segundo en la cola.", "Priority 1 para los demás clientes.", "Fairness, con el cliente como clave."]}
+  right={3}
+  why={[
+    "El límite frena a todos y no cambia el orden: los demás clientes siguen detrás de las 2.000, y encima más lento.",
+    "Los demás clientes no la esperarían, pero la cadena quedaría detenida mientras haya una sola reparación de otro cliente.",
+    "La cola alterna entre los clientes que tienen tareas, y la cadena es uno más: avanza sin que nadie espere a sus 2.000.",
+  ]}
+/>
 
-<h2 id="run">Compruébalo en tu máquina</h2>
+<h2 id="run">Cargá las 66 reparaciones con cada control</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/volume">examples/volume</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Este servidor activa Fairness y usa una partición por cola:
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/volume">examples/volume</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Este servidor activa Fairness y usa una partición por cola:
 
 ```bash
 temporal server start-dev \
@@ -230,12 +262,12 @@ temporal server start-dev \
     matching.numTaskqueueWritePartitions=1
 ```
 
-1. Clona el repositorio, entra en esa carpeta, ejecuta `npm install` e inicia el servidor.
-2. En otra terminal, inicia el Worker con `node worker.ts`.
-3. En una tercera, ejecuta `node client.ts`: Norte termina primero, cerca de los 12 s.
-4. Ejecuta `node client.ts fairness`: Sur y Centro terminan cerca de los 3 s.
-5. Ejecuta `node client.ts priority`: muestra `urgent sur-1 ran after 6 others` (o 7).
-6. Pon el límite con el comando de abajo y repite el paso 3: cerca de 30 s. Se quita con `default` en lugar de `2`.
+1. Cloná el repositorio, entrá en esa carpeta, ejecutá `npm install` e iniciá el servidor.
+2. En otra terminal, iniciá el Worker con `node worker.ts`.
+3. En una tercera, ejecutá `node client.ts`: Norte termina primero, alrededor de los 12 s.
+4. Ejecutá `node client.ts fairness`: Sur y Centro terminan alrededor de los 3 s.
+5. Ejecutá `node client.ts priority`: muestra `urgent sur-1 ran after 6 others` (o 7).
+6. Poné el límite con el comando de abajo y repetí el paso 3: tarda alrededor de 30 s. Se saca con `default` en lugar de `2`.
 
 ```bash
 temporal task-queue config set \
@@ -244,10 +276,10 @@ temporal task-queue config set \
   --queue-rps-limit 2
 ```
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. Cuando hay más trabajo que capacidad, alguien espera: sin controles, el que llegó después.
-2. Fairness reparte turnos entre clientes, Priority adelanta lo urgente y un límite protege al proveedor.
-3. Un límite por segundo cuenta inicios, no tareas en curso. Para N a la vez, usa una cola propia con N slots en total.
+2. Fairness alterna entre clientes, Priority adelanta lo urgente y un límite protege al proveedor.
+3. Un límite por segundo cuenta inicios, no tareas en curso. Para N a la vez, usá una cola propia con N slots en total.
 
 </Stage>
