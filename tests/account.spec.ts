@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { lessons } from "../src/content/path";
 import { pathEs } from "../src/content/path.es";
-import { alreadyDone, dated, rows, signIn, someone, stored } from "./people";
+import { dated, rows, signIn, someone, stored } from "./people";
 import { expect, fits, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -192,6 +192,8 @@ test("the account page shows each level, what comes next and when each lesson wa
   const level = levels.getByRole("link", { name: "Nivel 2, Resistir: 1 de 6 lecciones completadas", exact: true });
   await expect(level).toHaveAttribute("href", "/es/path/#level-endure");
   await expect(levels.getByRole("listitem").filter({ has: page.locator("svg") })).toHaveText("0Orientarse4 de 4");
+  await expect(levels.getByText("4 de 4")).toHaveCSS("font-weight", "600");
+  await expect(levels.getByText("1 de 6")).toHaveCSS("font-weight", "400");
 
   // The last one done first, with its day.
   await expect(listed(page)).toContainText(["6.2Nexus", "0.4", "0.3", "0.2", "0.1", "2.4Idempotencia"]);
@@ -242,12 +244,18 @@ test("with the last lesson done, the account leads to the diploma, whichever les
 });
 
 test("without an account, the page shows this browser's progress under the way in", async ({ page }) => {
-  await alreadyDone(page, [second, first]);
+  // Two of them at the same time, as the account dates those of a computer
+  // whose clock is ahead: the one further on in the path goes first.
+  const [before, last] = dated([second, first]).map(({ completedAt }) => completedAt);
+  await page.addInitScript(
+    (progress) => localStorage.setItem("perdura.progress", progress),
+    JSON.stringify({ owner: null, done: { [second]: before, [third]: before, [first]: last }, pending: [] }),
+  );
   await page.goto("/es/account/");
-  await saysDone(page, 2, "Guardado en este navegador");
-  await expect(listed(page)).toContainText([first, second].map((slug) => pathEs.lessons[slug].title));
+  await saysDone(page, 3, "Guardado en este navegador");
+  await expect(listed(page)).toContainText([first, third, second].map((slug) => pathEs.lessons[slug].title));
   await expect(page.getByRole("region")).toHaveCount(4);
-  await expect(page.getByRole("region", { name: "Diploma" })).toContainText("Te faltan 33 lecciones.");
+  await expect(page.getByRole("region", { name: "Diploma" })).toContainText("Te faltan 32 lecciones.");
   // Nothing to sign out of or to delete.
   await expect(page.getByRole("main").getByRole("button")).toHaveText(["Entrar con Google"]);
   const way = (await page.getByRole("button", { name: "Entrar con Google" }).boundingBox())!;

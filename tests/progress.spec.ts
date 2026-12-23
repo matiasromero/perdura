@@ -23,7 +23,8 @@ const start = (page: Page) =>
   page.getByRole("main").getByRole("link", { name: /^(Empezar|Continuar|Start|Continue): |^(Ver tu|See your) diploma$/ });
 
 // Without JavaScript from the site: only what the HTML does by itself.
-const withoutScripts = (page: Page) => page.route(/\/_next\/static\/chunks\/[^?]*\.js(\?|$)/, (route) => route.abort());
+const chunks = /\/_next\/static\/chunks\/[^?]*\.js(\?|$)/;
+const withoutScripts = (page: Page) => page.route(chunks, (route) => route.abort());
 
 test("a lesson completed without an account is saved in this browser, by its id", async ({ page }) => {
   // Without an account there is no one to ask: the server hears nothing.
@@ -174,11 +175,20 @@ test("the path shows the state of each lesson and where progress is kept", async
 test("the path shows how far the reader is, level by level, and what comes next", async ({ page }) => {
   // The first six, and one further on.
   await alreadyDone(page, [...slugs.slice(0, 6), "timeouts"]);
-  await page.goto("/es/path/");
   const main = page.getByRole("main");
+  // Until it is known, nothing is said of it, and its place is kept.
+  await withoutScripts(page);
+  await page.goto("/es/path/");
+  const level = main.getByRole("heading", { name: pathEs.levels[path[0].id].name });
+  const { y: place } = (await level.boundingBox())!;
+  for (const unknown of [main.getByText(/lecciones completadas/), main.getByText(/^Sigue/), main.locator("i")])
+    await expect(unknown.filter({ visible: true })).toHaveCount(0);
+  await page.unrouteAll();
+  await page.goto("/es/path/");
   const next = pathEs.lessons["read-an-event-history"].title;
   await expect(main.getByText(/^Sigue: /)).toHaveText(`Sigue: 1.3 ${next}`);
   await expect(main.getByRole("link", { name: `1.3 ${next}` })).toHaveAttribute("href", "/es/learn/read-an-event-history/");
+  expect((await level.boundingBox())!.y).toBe(place);
   await expect(main.getByRole("listitem").filter({ hasText: "Sin completar · es la que sigue" })).toContainText([next]);
   await expect(main.getByRole("region").getByRole("paragraph").filter({ hasText: /^Nivel/ })).toHaveText([
     "Nivel 0 · 4 de 4 lecciones completadas",
@@ -246,6 +256,31 @@ test("the home page continues with the next lesson to do, from its first paint",
   await expect(start(page)).toHaveText([english, english]);
   for (const link of await start(page).all()) await expect(link).toHaveAttribute("href", `/en/learn/${second}/`);
   await expect(page.getByText("2 of 35 lessons completed · Saved in this browser", { exact: true })).toBeVisible();
+});
+
+test("the home page says where the progress is kept, in the account or still only here", async ({ page }) => {
+  // The server does not answer: what this browser holds is all there is to say.
+  await page.route("**/api/progress", (route) => route.abort());
+  await page.goto("/es/path/");
+  for (const [pending, kept] of [
+    [[], "Guardado en tu cuenta"],
+    [[first], "Guardado en este navegador hasta poder guardarlo en tu cuenta"],
+  ] as const) {
+    await page.evaluate(
+      (progress) => localStorage.setItem("perdura.progress", progress),
+      JSON.stringify({ owner: "someone", done: { [first]: "2026-01-02T03:04:05.000Z" }, pending }),
+    );
+    const far = page.getByText(`1 de 35 lecciones completadas · ${kept}`, { exact: true });
+    // By the page's own script, and by React.
+    await withoutScripts(page);
+    await page.goto("/es/");
+    await expect(far).toBeVisible();
+    await page.unroute(chunks);
+    await page.goto("/es/path/");
+    await page.getByRole("banner").getByRole("link", { name: "Perdura" }).click();
+    await expect(page).toHaveURL(/\/es\/$/);
+    await expect(far).toBeVisible();
+  }
 });
 
 test("with every lesson done, the home page and the path lead to the diploma", async ({ page }) => {
