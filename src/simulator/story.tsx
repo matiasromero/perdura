@@ -39,13 +39,15 @@ const which =
   /(?<=\b(?:Events?|Worker|líneas?|lines?|intento|attempt|[Cc]ambio|[Cc]hange|salida|code)) (?=(?:[ABC]|\d+)\b)/g;
 
 // Sets Activity names, and what they send and get, in the code font. The words
-// around them keep each number with its unit.
+// around them keep each number with its unit, and a command stays in one piece.
 export function WithCode({ text }: { text: string }) {
   return text
     .split(names)
     .map((part, index) =>
       index % 2 ? (
-        <code key={index}>{breakable(part)}</code>
+        <code key={index} className={part === "npm test" ? styles.command : undefined}>
+          {breakable(part)}
+        </code>
       ) : (
         withUnits(part).replace(which, "\u00a0")
       ),

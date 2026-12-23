@@ -617,6 +617,14 @@ test("sets names, commands and files in the code font, and keeps each number wit
   expect(await story(page).locator("p").first().textContent()).toBe(
     `replay.ts terminó con código de salida${nbsp}0.`,
   );
+  // A command takes one row: in the story, in the table and under the change.
+  await page.setViewportSize({ width: 320, height: 640 });
+  const commands = page
+    .locator("[data-scenario] code")
+    .filter({ hasText: /^npm test$/, visible: true });
+  const rows = (all: Element[]) =>
+    all.map((one) => new Set([...one.getClientRects()].map(({ top }) => top)).size);
+  expect(await commands.evaluateAll(rows)).toEqual([1, 1, 1]);
 });
 
 test.describe(() => {

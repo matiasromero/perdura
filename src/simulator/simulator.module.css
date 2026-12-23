@@ -198,6 +198,11 @@
   margin: 0;
 }
 
+/* A command goes to the next line whole. */
+.command {
+  display: inline-block;
+}
+
 .moments code,
 .guide code,
 .saved .pending code {
