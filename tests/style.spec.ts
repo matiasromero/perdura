@@ -64,12 +64,14 @@ const rules: [RegExp, string][] = [
 const noOrder =
   /^(?:límite|trámite|satélite|intérprete)$|[áéí]r(?:se|me|te|nos)?l[oa]s?$|ndo(?:se|me|te|nos)l[oa]s?$|^(?!dí)\p{L}+[áéí](?:me|te|se|nos)l[oa]s?$/iu;
 
-// The titles every lesson repeats, by the id that never changes.
-const titles: Record<string, string[]> = {
-  check: ["Comprobá lo que entendiste"],
-  takeaway: ["Lo que te llevás"],
-  run: ["Comprobalo en tu máquina", "Ejecutalo en tu máquina"],
-  extend: ["Agregá un paso"],
+// The titles every lesson repeats, by the id that never changes, and what a
+// lesson says of its own for the other two: an order of "vos", as in "Matá un
+// Worker" or "Buscalas".
+const titles: Record<string, [RegExp, string]> = {
+  check: [/^Comprobá lo que entendiste$/, "Comprobá lo que entendiste"],
+  takeaway: [/^Lo que te llevás$/, "Lo que te llevás"],
+  run: [/^\p{L}+(?:[áéí]|[aei]l[oa]s?) /u, "una orden de vos: Comprobalo en tu máquina"],
+  extend: [/^\p{L}+(?:[áéí]|[aei]l[oa]s?) /u, "una orden de vos: Agregá un paso"],
 };
 
 // Spaces in place of what is not text, so each line keeps its number.
@@ -118,7 +120,7 @@ function faults(file: string, source: string) {
     const at = `${file}:${index + 1}`;
     const [, id, title] = /<h2 id="(check|takeaway|run|extend)">(.*)<\/h2>/.exec(line) ?? [];
     return [
-      ...(id && !titles[id].includes(title) ? [`${at} ${title} → ${titles[id].join(", o ")}`] : []),
+      ...(id && !titles[id][0].test(title) ? [`${at} ${title} → ${titles[id][1]}`] : []),
       ...rules.flatMap(([rule, say]) =>
         [...text[index].matchAll(rule)]
           .filter(([found]) => !noOrder.test(found))
@@ -157,6 +159,10 @@ test("the search for style finds what the guide replaces, and not what it keeps"
     "Usa el límite del Worker para recordárselo, que el presupuesto falló en el ciclo de vida.",
     '<h2 id="run">Ejecutalo en tu máquina</h2>',
     "¿Estudias en dos dispositivos? Mientras entras, decíselo y pasámelo. Nunca “díselo” ni “pásamelo”.",
+    '<h2 id="run">Matá un Worker a mitad de la copia</h2>',
+    '<h2 id="run">Mata un Worker a mitad de la copia</h2>',
+    '<h2 id="extend">Escribí el test que faltaba</h2>',
+    '<h2 id="extend">Escribe el test que faltaba</h2>',
   ].join("\n");
   expect(faults("lesson.es.mdx", mdx)).toEqual([
     "lesson.es.mdx:1 Tú → vos",
@@ -174,6 +180,8 @@ test("the search for style finds what the guide replaces, and not what it keeps"
     "lesson.es.mdx:10 entras → presente de vos: -ás, -és, -ís",
     "lesson.es.mdx:10 díselo → imperativo de vos, sin tilde: usalo",
     "lesson.es.mdx:10 pásamelo → imperativo de vos, sin tilde: usalo",
+    "lesson.es.mdx:12 Mata un Worker a mitad de la copia → una orden de vos: Comprobalo en tu máquina",
+    "lesson.es.mdx:14 Escribe el test que faltaba → una orden de vos: Agregá un paso",
   ]);
   const dictionary = [
     "export const es = {",

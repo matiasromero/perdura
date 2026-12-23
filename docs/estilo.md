@@ -28,14 +28,14 @@ Tono profesional y directo. Sin signos de exclamación, sin festejos, sin "por f
 
 ## 2. Títulos que se repiten
 
-Van idénticos en todas las lecciones. Los `id` no se tocan nunca: son los enlaces.
+Los `id` no se tocan nunca: son los enlaces.
 
 | `id` | Título |
 |---|---|
-| `check` | Comprobá lo que entendiste |
-| `takeaway` | Lo que te llevás |
-| `run` | Comprobalo en tu máquina, o Ejecutalo en tu máquina |
-| `extend` | Agregá un paso |
+| `check` | Comprobá lo que entendiste. Idéntico en todas las lecciones |
+| `takeaway` | Lo que te llevás. Idéntico en todas las lecciones |
+| `run` | Uno que diga qué vas a hacer: "Matá un Worker a mitad de la copia". Si no hay uno mejor, "Comprobalo en tu máquina" |
+| `extend` | Uno que diga qué vas a hacer: "Escribí el test que faltaba". Si no hay uno mejor, "Agregá un paso" |
 
 ## 3. Una palabra para cada cosa
 
