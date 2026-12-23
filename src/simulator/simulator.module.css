@@ -720,6 +720,12 @@
   background: none;
 }
 
+/* Dashed while the code waits there: nobody runs it, and it is not over. */
+.line[data-active="wait"]::before {
+  border: 2px dashed var(--text);
+  background: none;
+}
+
 .line[data-active="new"] i {
   color: var(--text);
 }

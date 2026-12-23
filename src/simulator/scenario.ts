@@ -20,6 +20,8 @@ export type Frame = {
   worker: "A" | "B" | "C" | null;
   // Line of the workflow body the Worker is on, from 1.
   line: number | null;
+  // The code waits on that line: until the time comes, nobody runs it.
+  waits?: boolean;
   // How many Events the service has saved.
   saved: number;
   // Event that replay is reading.

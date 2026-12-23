@@ -234,6 +234,8 @@ export function Simulator<Choice extends string, F extends Frame>({
   // What is marked comes from the step before, whichever way led here.
   const before = frames[step - 1] as F | undefined;
   const { kind, worker, line, quote } = frame;
+  // What happens on that line. While the code waits there, nobody runs it.
+  const active = frame.waits ? "wait" : frame.reading || frame.compared ? "read" : "new";
   const last = frames.length - 1;
   const asks = frame.asks && !predicted;
   // Until the script runs, as without JavaScript, no button would answer.
@@ -375,8 +377,8 @@ export function Simulator<Choice extends string, F extends Frame>({
     pressed.current = "on";
     setPredicted(answer);
   };
-  const status = ({ kind, worker }: Frame) =>
-    together(fill(t.status[kind], { worker: String(worker) }));
+  const status = ({ kind, waits, worker }: Frame) =>
+    together(fill(t.status[waits ? "waiting" : kind], { worker: String(worker) }));
   // What was chosen: where it will happen, in the code, and when, among the steps.
   const sign = scenario.sign ?? <MarkIcon mark="died" />;
 
@@ -594,7 +596,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                         key={index}
                         className={styles.line}
                         data-quiet={scenario.quiet(choice).includes(index) || undefined}
-                        data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
+                        data-active={index === line ? active : undefined}
                       >
                         {notes.map((note, column) =>
                           note?.mark ? (

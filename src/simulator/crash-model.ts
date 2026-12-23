@@ -47,6 +47,7 @@ export function simulate(crash: Crash): CrashFrame[] {
     stage: stage.id,
     worker,
     line: stages.indexOf(stage) + 1,
+    waits: !stage.activity,
     saved: stage.opened,
     pending: stage.activity && { activity: stage.activity, attempt: 1, state: "running" },
     quote: stage.id === "quote" ? null : "known",

@@ -54,8 +54,8 @@ const runningQuote: Step = {
   pending: ["createQuote, intento 1", "En curso"],
   press: "Dejar que createQuote termine",
 };
-const runningWait: Step = {
-  status: A,
+const waiting: Step = {
+  status: "Worker A, esperando",
   line: 2,
   saved: 11,
   quote: "known",
@@ -117,7 +117,7 @@ const scenarios: Record<Crash, Step[]> = {
   wait: [
     ready,
     runningQuote,
-    { ...runningWait, ...kill, flight: "save recall" },
+    { ...waiting, ...kill, flight: "save recall" },
     { ...down, quote: "lost", saved: 11, press: "Dejar pasar los 3 días" },
     { ...down, quote: "lost", saved: 13, ...start },
     { ...replay(1, 7, 14, toWait), flight: "recall" },
@@ -130,14 +130,14 @@ const scenarios: Record<Crash, Step[]> = {
     { ...runningQuote, ...kill },
     ...cut("createQuote", 5, undefined, "save"),
     { ...replay(1, 7, 9, toWait), flight: "recall" },
-    { ...runningWait, status: B },
+    { ...waiting, status: "Worker B, esperando" },
     { ...runningReminder, status: B },
     { ...done, press: "Probar la caída durante remindCustomer" },
   ],
   reminder: [
     ready,
     runningQuote,
-    { ...runningWait, flight: "save recall" },
+    { ...waiting, flight: "save recall" },
     { ...runningReminder, ...kill },
     ...cut("remindCustomer", 16, "lost"),
     { ...replay(1, 7, 20, toWait), flight: "recall" },
@@ -360,14 +360,14 @@ for (const crash of crashes) {
       // In a box, when the step changed it.
       const changed = index > 0 && step.status !== steps[index - 1].status;
       await expect(status.and(page.locator("[data-fresh]"))).toHaveCount(changed ? 1 : 0);
-      // Running and reading a saved result do not look the same.
+      // Running, waiting and reading a saved result do not look the same.
       await expect(page.locator("[data-active] > :nth-child(3)")).toHaveText(
         step.line ? [code[step.line]] : [],
       );
       if (step.line)
         await expect(page.locator("[data-active]")).toHaveAttribute(
           "data-active",
-          step.reading ? "read" : "new",
+          step.reading ? "read" : step.line === 2 ? "wait" : "new",
         );
       expect(await marksOf(page)).toEqual(marks[crash][index]);
       const words = expectedWords(crash, index);

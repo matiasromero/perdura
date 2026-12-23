@@ -126,6 +126,7 @@ const words = {
       read && !same && `Se lee el Event ${read}`,
     ],
     nothing: "Sin Events nuevos",
+    runs: /ejecutando|intento/,
     lost: /se perdió/,
     empty: /nada todavía|sin memoria/,
     got: /^Worker: recibió (?:un error, )?(.+)\.$/,
@@ -145,6 +146,7 @@ const words = {
       read && !same && `Event ${read} is being read`,
     ],
     nothing: "No new Events",
+    runs: /running|attempt/,
     lost: /\blost\b/,
     empty: /nothing yet|with no memory/,
     got: /^Worker: it got (?:an error, )?(.+)\.$/,
@@ -195,6 +197,10 @@ const look = (page: Page) =>
         })
         .map((word) => plain(word.closest("tr")!)),
       status: texts("[data-empty] > div > span")[0],
+      // The line that is filled, if there is one.
+      filled: [...document.querySelectorAll("[data-active]")].filter(
+        (line) => getComputedStyle(line, "::before").backgroundColor !== "rgba(0, 0, 0, 0)",
+      ).length,
       memory: texts("[data-empty] > p").at(-1)!,
       charges: texts("ul[aria-label] > li"),
       total: texts("[role=group] [role=group] > p").at(-1),
@@ -246,6 +252,8 @@ function agree(lang: Language, where: string, fact: Fact, seen: Look, before?: L
   const news = w.news(fact).filter(Boolean).join(". ") || w.nothing;
   expect(seen.news, `${where}: beside the title`).toBe(before ? news : "");
 
+  // The line is filled only while a Worker runs it: nobody runs the one of the wait.
+  expect(seen.filled, `${where}: the line`).toBe(w.runs.test(seen.status) ? 1 : 0);
   expect(count(seen.boxed, seen.status), `${where}: status`).toBe(
     before && seen.status !== before.status ? 1 : 0,
   );

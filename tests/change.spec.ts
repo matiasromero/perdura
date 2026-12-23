@@ -281,7 +281,7 @@ for (const change of changes)
       if (step.line)
         await expect(page.locator("[data-active]")).toHaveAttribute(
           "data-active",
-          step.compared ? "read" : "new",
+          step.compared ? "read" : step.pending ? "new" : "wait",
         );
       expect(await marksOf(page)).toEqual(step.marks);
       // "B coincide 5": a mark is new when it says something else than before.
