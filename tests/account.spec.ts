@@ -535,6 +535,17 @@ test("signing in or out in a tab shows in another one already open", async ({ pa
   await expect(accountLink(page)).toHaveAccessibleName("Entrar");
 });
 
+test("a page without progress on it follows another tab too: its header says who is in", async ({ page, context, baseURL }) => {
+  await signIn(page, baseURL!);
+  const lesson = await context.newPage();
+  await lesson.goto(`/es/learn/${first}/explanation/`);
+  await expect(accountLink(lesson)).toHaveAccessibleName("Entrar");
+  await page.goto("/es/account/");
+  await expect(accountLink(lesson)).toHaveAccessibleName("Cuenta");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(accountLink(lesson)).toHaveAccessibleName("Entrar");
+});
+
 test("an answer that arrives after signing out in another tab brings nothing back", async ({ page, context, baseURL }) => {
   await signIn(page, baseURL!);
   await page.request.post("/api/progress", { data: { lessons: dated([first]) } });
