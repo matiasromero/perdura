@@ -105,6 +105,10 @@ test("a lesson the browser cannot keep says so, and stays beside those of anothe
   await button(page).click();
   const lost = "Este navegador no lo pudo guardar: se pierde al cerrar la página.";
   await expect(savedLine(page)).toHaveText(`Completaste esta lección. ${lost} Llevás 1 de 35.`);
+  // Dark blue is for what is saved.
+  const block = savedLine(page).locator("..");
+  await expect(block).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(block).toHaveCSS("border-top-style", "dashed");
   expect(await stored(page)).toBeNull();
   await button(other).click();
   await expect(savedLine(page)).toHaveText(`Completaste esta lección. ${lost} Llevás 2 de 35.`);
@@ -112,6 +116,7 @@ test("a lesson the browser cannot keep says so, and stays beside those of anothe
   await room(page);
   await page.getByRole("button", { name: "No, gracias" }).click();
   await expect(savedLine(page)).toHaveText("Completaste esta lección. Guardado en este navegador. Llevás 2 de 35.");
+  await expect(block).toHaveCSS("background-color", navy);
   expect(Object.keys((await stored(page)).done)).toEqual([first, second]);
   // From then on, what the browser holds is all there is.
   await other.evaluate(() => localStorage.clear());

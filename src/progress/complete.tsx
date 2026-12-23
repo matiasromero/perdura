@@ -47,8 +47,8 @@ export function Complete({
     <div className={styles.complete}>
       {state &&
         (done ? (
-          // Saved, so dark blue.
-          <div className={styles.saved}>
+          // Saved, so dark blue: unless nothing could keep it.
+          <div className={styles.saved} data-nowhere={where(state) === "nowhere" || undefined}>
             <p ref={line} tabIndex={-1}>
               <Mark done />
               <span>
