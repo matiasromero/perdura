@@ -149,7 +149,7 @@ De ahí salen tres reglas:
 - **Cada `sleep` cuenta desde que el código llega a él.** El atraso de una espera pasa a la siguiente.
 - **Un Timer en curso no cambia.** En el cron, cambiar `-3 days` afecta a todos los presupuestos pendientes. En el Workflow, solo a las esperas nuevas. Para mover un plazo en curso, el Workflow tiene que recibir un mensaje (<Lesson to="signal-query-update" />).
 
-Tampoco es un reloj de precisión: la documentación avisa que no hay que contar con fracciones de segundo.
+Un Timer tampoco es un reloj de precisión: la documentación avisa que no hay que contar con fracciones de segundo.
 
 <h2 id="which">Cada espera tiene su herramienta</h2>
 
@@ -181,7 +181,7 @@ Tampoco es un reloj de precisión: la documentación avisa que no hay que contar
   </tbody>
 </Table>
 
-Un bucle (loop) que pregunta y duerme suma Events en cada vuelta. El `sleep`, por sí solo, suma cinco: `TimerStarted`, `TimerFired` y los tres del turno del Worker que despierta. El historial tiene un límite (<Lesson to="read-an-event-history" />), y los intentos fallidos de una Activity no quedan en él.
+Un bucle (loop) que pregunta y duerme suma Events en cada vuelta. El `sleep`, por sí solo, suma cinco: `TimerStarted`, `TimerFired` y los tres del siguiente turno del Worker. El historial tiene un límite (<Lesson to="read-an-event-history" />), y los intentos fallidos de una Activity no quedan en él.
 
 <h2 id="production">En producción</h2>
 

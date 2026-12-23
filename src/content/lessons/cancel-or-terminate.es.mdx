@@ -10,7 +10,7 @@ Las dos sirven para detenerla. Solo una le avisa a este código:
 
 <h2 id="ask-or-close">Cancelar es pedir, Terminate es cerrar a la fuerza</h2>
 
-- **Cancelar es pedir.** El servicio guarda la solicitud y le da trabajo al Worker. Tu código la recibe como un error en el `await` donde estaba esperando: acá, el `sleep`. El `catch` comprueba con `isCancellation` que es una cancelación, y libera el repuesto. `nonCancellable` hace falta porque, con la cancelación ya pedida, toda Activity nueva se cancela antes de empezar, también `releasePart`.
+- **Cancelar es pedir.** El servicio guarda la solicitud y le da una tarea al Worker. Tu código la recibe como un error en el `await` donde estaba esperando: acá, el `sleep`. El `catch` comprueba con `isCancellation` que es una cancelación, y libera el repuesto. `nonCancellable` hace falta porque, con la cancelación ya pedida, toda Activity nueva se cancela antes de empezar, también `releasePart`.
 - **Terminate es cerrar a la fuerza, desde afuera.** El servicio escribe el último Event del historial, ningún Worker vuelve a ejecutar este código, y el repuesto sigue reservado.
 
 <Table>
@@ -110,7 +110,7 @@ Primero respondé. Después abrí cada caso y comprobá. Son ejecuciones grabada
     "Atender la solicitud exige ejecutar el código que falla. Mientras tanto, el servicio la tiene guardada.",
   ]}
 >
-  En una prueba, siguió abierta hasta volver al código anterior (<Lesson to="replay-and-determinism" />), y entonces liberó el repuesto. Si no podés volver atrás, ni corregir el código, ni hacer un <Term id="reset">Reset</Term> (<Lesson to="recover-from-a-bad-deploy" />), queda Terminate.
+  En una prueba, siguió abierta hasta que volvió el código anterior (<Lesson to="replay-and-determinism" />), y entonces liberó el repuesto. Si no podés volver atrás, ni corregir el código, ni hacer un <Term id="reset">Reset</Term> (<Lesson to="recover-from-a-bad-deploy" />), queda Terminate.
 </Question>
 
 </Stage>

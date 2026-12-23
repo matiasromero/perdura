@@ -149,7 +149,7 @@ Three rules follow:
 - **Each `sleep` counts from when the code reaches it.** The delay of one wait carries over to the next.
 - **A running Timer does not change.** In the cron job, changing `-3 days` affects every pending quote. In the Workflow, only new waits. To move a deadline that is already running, the Workflow has to receive a message (<Lesson to="signal-query-update" />).
 
-Nor is it a precision clock: the documentation warns not to count on fractions of a second.
+Nor is a Timer a precision clock: the documentation warns not to count on fractions of a second.
 
 <h2 id="which">Each wait has its tool</h2>
 
@@ -181,7 +181,7 @@ Nor is it a precision clock: the documentation warns not to count on fractions o
   </tbody>
 </Table>
 
-A loop that asks and sleeps adds Events on every round. The `sleep` alone adds five: `TimerStarted`, `TimerFired` and the three of the turn of the Worker that wakes up. The history has a limit (<Lesson to="read-an-event-history" />), and an Activity's failed attempts do not stay in it.
+A loop that asks and sleeps adds Events on every round. The `sleep` alone adds five: `TimerStarted`, `TimerFired` and the three of the next Workflow Task. The history has a limit (<Lesson to="read-an-event-history" />), and an Activity's failed attempts do not stay in it.
 
 <h2 id="production">In production</h2>
 
@@ -218,7 +218,7 @@ A loop that asks and sleeps adds Events on every round. The `sleep` alone adds f
     "That is what a cron job does: it looks every so often. A Timer does not need it: when the time comes, the service leaves a task in the Task Queue.",
   ]}
 >
-  You can restart or replace your Workers during the wait. When the Timer fires, any Worker of the Task Queue goes on.
+  You can restart or replace your Workers during the wait. When the Timer fires, any Worker of the Task Queue can take over.
 </Question>
 
 <Question
