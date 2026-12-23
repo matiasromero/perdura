@@ -78,7 +78,7 @@ Here, the second one was missing.
   right={3}
   why={[
     "At 15 s attempt 1 is cut off, not finished: it was 5 s short of the confirmation.",
-    "26 s is what it takes with no grace, when the cut comes at 5 s. With 10 s, Worker A does not cut it off until 15 s.",
+    "26 s is what it takes with 0 s of grace, when the cut comes at 5 s. With 10 s, Worker A does not cut it off until 15 s.",
     "The 10 s of grace end at 15 s, before the confirmation. Worker A cancels attempt 1, and Worker B repeats it from scratch.",
   ]}
 >
@@ -107,7 +107,7 @@ Here, the second one was missing.
   </Option>
   <Option name="10 seconds">
 
-    Two orders. `orderPart` finishes at 36 s, 10 s later than with no grace.
+    Two orders. `orderPart` finishes at 36 s, 10 s later than with 0 s of grace.
 
     <Timeline title="With 10 s of grace" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
       <Track name="Worker A">
