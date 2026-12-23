@@ -613,7 +613,7 @@ const routes = [
   {
     path: "reference/timeouts-and-retries/",
     es: ["Timeouts y reintentos", "Qué timeout poner, qué pasa al vencer, la Retry Policy por defecto y los Heartbeats, con el SDK de TypeScript."],
-    en: ["Timeouts and retries", "Which timeout to set, what happens when it fires, the default Retry Policy and Heartbeats, with the TypeScript SDK."],
+    en: ["Timeouts and retries", "Which timeout to set, what happens when it runs out, the default Retry Policy and Heartbeats, with the TypeScript SDK."],
   },
   {
     path: "reference/versions/",

@@ -202,7 +202,7 @@ export const en: Dictionary = {
       "The glossary, timeouts and retries, and Temporal versions: to come back to a fact without redoing the lesson.",
     lead: "To come back to a fact without redoing the lesson: the vocabulary, the defaults and the versions. Every fact links to the official documentation.",
     timeouts:
-      "Which timeout to set, what happens when it fires and how an Activity is retried, with the TypeScript SDK.",
+      "Which timeout to set, what happens when it runs out and how an Activity is retried, with the TypeScript SDK.",
     glossary: "{count} terms from the lessons, from {first} to {last}, each with the lesson that teaches it.",
     versions:
       "The code of {count} of the {total} lessons was tested with Temporal CLI {cli} (Server {server}) and the TypeScript SDK {sdk}. As of {date}, the latest are Server {latestServer} and CLI {latestCli}, not tested here yet.",
@@ -230,8 +230,8 @@ export const en: Dictionary = {
   sheet: {
     title: "Timeouts and retries",
     description:
-      "Which timeout to set, what happens when it fires, the default Retry Policy and Heartbeats, with the TypeScript SDK.",
-    lead: "Which timeout to set, what happens when it fires and how an Activity is retried, with the TypeScript SDK. Every fact links to its source.",
+      "Which timeout to set, what happens when it runs out, the default Retry Policy and Heartbeats, with the TypeScript SDK.",
+    lead: "Which timeout to set, what happens when it runs out and how an Activity is retried, with the TypeScript SDK. Every fact links to its source.",
     tested: "The examples were tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
     checked: "The other facts were checked against the documentation and the types of SDK {sdk}.",
   },

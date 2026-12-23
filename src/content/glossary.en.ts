@@ -228,11 +228,11 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "schedule-to-close-timeout": {
     definition:
-      "The longest a whole Activity Execution may take, counting every attempt and the waits between them. When it expires, the Activity times out and no further attempt is scheduled. By default there is no limit: a failing Activity can be retried without end.",
+      "The longest a whole Activity Execution may take, counting every attempt and the waits between them. When it runs out, the Activity times out and no further attempt is scheduled. By default there is no limit: a failing Activity can be retried without end.",
   },
   "schedule-to-start-timeout": {
     definition:
-      "The longest an Activity Task may wait in the Task Queue for a Worker, counted for each attempt. When it expires, the Activity times out and is not retried. It is rarely worth setting: watching that wait with a metric is usually better.",
+      "The longest an Activity Task may wait in the Task Queue for a Worker, counted for each attempt. When it runs out, the Activity times out and is not retried. It is rarely worth setting: watching that wait with a metric is usually better.",
   },
   "search-attribute": {
     definition:
@@ -260,7 +260,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "start-to-close-timeout": {
     definition:
-      "The longest one Activity attempt may run; it is how the service notices a crashed Worker. When it expires, the attempt fails and may be retried, but its code keeps running. Unset, it takes the Schedule-To-Close value; one of the two is required.",
+      "The longest one Activity attempt may run; it is how the service notices a crashed Worker. When it runs out, the attempt fails and may be retried, but its code keeps running. Unset, it takes the Schedule-To-Close value; one of the two is required.",
   },
   "task-queue": {
     definition:
@@ -332,7 +332,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "workflow-execution-timeout": {
     definition:
-      "A limit on how long a Workflow Execution may stay open, counting retries and Continue-As-New. By default there is none. When it expires, the service closes the execution as TimedOut without running more of your code; for business deadlines, use a Timer.",
+      "A limit on how long a Workflow Execution may stay open, counting retries and Continue-As-New. By default there is none. When it runs out, the service closes the execution as TimedOut without running more of your code; for business deadlines, use a Timer.",
   },
   "workflow-id": {
     definition:

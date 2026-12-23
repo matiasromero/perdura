@@ -48,7 +48,7 @@ The Workflow calls `orderPart` with no retry options, so the default Retry Polic
 
 <Question
   ask="2. You run it again, but the Worker dies at 5 s, between attempts 3 and 4, and by 6 s another one is already running. Which attempt does the new Worker run, and when?"
-  options={["Attempt 4, at 7 s, as if nothing had happened.", "Attempt 1, at 6 s: the count died with the Worker.", "Attempt 4, at 15 s: Start-To-Close has to expire first."]}
+  options={["Attempt 4, at 7 s, as if nothing had happened.", "Attempt 1, at 6 s: the count died with the Worker.", "Attempt 4, at 15 s: Start-To-Close has to run out first."]}
   right={1}
   why={[
     "At 5 s no attempt was running. The service keeps the count and the wait: attempt 4 starts at 7 s, on any Worker that is running.",
