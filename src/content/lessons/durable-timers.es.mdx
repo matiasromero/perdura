@@ -51,7 +51,7 @@ El Worker A crea el presupuesto y se detiene a las 12 h. El Worker B arranca rec
   why={[
     "A las 24 h se disparó el Timer. Pero el recordatorio es código tuyo: el servicio no lo tiene, y a esa hora no había ningún Worker para ejecutarlo.",
     "El Timer se disparó a las 24 h y dejó una tarea en la Task Queue. El Worker B la tomó cuando arrancó, a las 36 h, y ejecutó `remindCustomer`.",
-    "60 es 36 + 24, como si la espera empezara de nuevo con el Worker B. Esa cuenta la lleva el servicio, con Workers o sin ellos, y terminó a las 24 h.",
+    "60 es 36 + 24, como si la espera empezara de nuevo con el Worker B. Pero la espera corre en el servicio, con Workers o sin ellos, y terminó a las 24 h.",
     "Un Timer que se dispara sin Workers no se pierde: deja una tarea en la Task Queue, y la tarea espera ahí hasta que un Worker la toma.",
   ]}
 >
@@ -75,7 +75,7 @@ El Worker A crea el presupuesto y se detiene a las 12 h. El Worker B arranca rec
   why={[
     "72 son los tres días contados desde el presupuesto. Pero el segundo `sleep` empieza a contar cuando el código llega a esa línea, y llegó a las 36 h, después del recordatorio.",
     "`sleep(expireAfter)` pidió su Timer cuando el código llegó a esa línea, a las 36 h. Y 36 + 48 son 84.",
-    "96 les suma a los tres días las 24 h sin Worker. Pero 12 de esas 24 pasaron mientras el primer Timer todavía corría: solo las otras 12 atrasaron algo.",
+    "96 son los tres días más las 24 h sin Worker. Pero 12 de esas 24 pasaron mientras el primer Timer todavía corría: solo las otras 12 atrasaron algo.",
   ]}
 >
   El recordatorio salió 12 h tarde, y el presupuesto vence 12 h tarde:

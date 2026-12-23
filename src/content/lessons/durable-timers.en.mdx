@@ -51,7 +51,7 @@ Worker A creates the quote and stops at hour 12. Worker B does not start until h
   why={[
     "The Timer fired at hour 24. But the reminder is your code: the service does not have it, and at that time there was no Worker to run it.",
     "The Timer fired at hour 24 and left a task in the Task Queue. Worker B took it when it started, at hour 36, and ran `remindCustomer`.",
-    "60 is 36 + 24, as if the wait started again with Worker B. The service does that counting, with or without Workers, and it ended at hour 24.",
+    "60 is 36 + 24, as if the wait started again with Worker B. But the wait runs in the service, with or without Workers, and it ended at hour 24.",
     "A Timer that fires with no Workers is not lost: it leaves a task in the Task Queue, and the task waits there until a Worker takes it.",
   ]}
 >
@@ -75,7 +75,7 @@ Worker A creates the quote and stops at hour 12. Worker B does not start until h
   why={[
     "72 is the three days counted from the quote. But the second `sleep` starts counting when the code reaches that line, and it got there at hour 36, after the reminder.",
     "`sleep(expireAfter)` asked for its Timer when the code reached that line, at hour 36. And 36 + 48 is 84.",
-    "96 adds the 24 hours without a Worker to the three days. But 12 of those 24 went by while the first Timer was still running: only the other 12 delayed anything.",
+    "96 is the three days plus the 24 hours without a Worker. But 12 of those 24 went by while the first Timer was still running: only the other 12 delayed anything.",
   ]}
 >
   The reminder went out 12 hours late, and the quote expires 12 hours late:
