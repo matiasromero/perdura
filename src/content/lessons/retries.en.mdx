@@ -17,7 +17,7 @@ These two Activities order the same part. `orderPartByHand` retries with its own
 
 If the supplier comes back soon, both get the part equally fast. The difference is who decides:
 
-- **The loop lives in the Worker.** While it sleeps, it holds a slot (the place of a task in progress) that another Activity could use. If the Worker dies, the count and the wait die with it. The service sees one attempt, with no errors.
+- **The loop lives in the Worker.** While it sleeps, it holds a slot (room for one task in progress) that another Activity could use. If the Worker dies, the count and the wait die with it. The service sees one attempt, with no errors.
 - **`orderPart` only says what happened.** An ordinary `Error` means “this may work later”; `ApplicationFailure.nonRetryable`, “do not try again”.
 - **The Retry Policy decides when.** The service keeps it, counts and waits. Between attempts, your Worker runs nothing.
 
@@ -217,8 +217,8 @@ With `x2000`, the repair goes back to the counter; any other failure is thrown a
   right={1}
   why={[
     "The same card will get the same answer. The Workflow finds out at once, reads the reason in the type and asks for another card.",
-    "Retrying does not change the answer: it is the same card. And while the service retries, the Workflow finds out nothing.",
-    "The three tries of its own get the same answer. And the ordinary `Error` at the end makes the service start it all over again.",
+    "Retrying does not change the answer: it is the same card. And while the service retries, the Workflow hears nothing.",
+    "Its own three tries all get the same answer. And the ordinary `Error` at the end makes the service start it all over again.",
   ]}
 />
 
@@ -228,7 +228,7 @@ With `x2000`, the repair goes back to the counter; any other failure is thrown a
   right={3}
   why={[
     "That counts attempts, not time. With the default waits, the five are over at 15 s, not at 15 minutes.",
-    "That is the longest wait between two attempts: it only spaces them. Nothing stops the retries, and the Workflow does not find out.",
+    "That is the longest wait between two attempts: it only spaces them out. Nothing stops the retries, and the Workflow does not find out.",
     "It is a total limit: it counts the attempts and the waits. When the next attempt no longer fits, the Temporal Service stops retrying and the Workflow gets the cause.",
   ]}
 />
