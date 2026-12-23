@@ -25,12 +25,12 @@ const shared = [
   },
   {
     path: "/es/learn/durable-execution/practice/",
-    title: "Práctica: Durable Execution en una pantalla · Perdura",
+    title: "Durable Execution en una pantalla · Práctica · Perdura",
     description: pathEs.lessons["durable-execution"].summary,
   },
   {
     path: "/en/learn/durable-execution/practice/",
-    title: "Practice: Durable Execution on one screen · Perdura",
+    title: "Durable Execution on one screen · Practice · Perdura",
     description: pathEn.lessons["durable-execution"].summary,
   },
   {

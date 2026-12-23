@@ -518,7 +518,7 @@ test("on paper the drawing of the pieces is dark blue, and whole or cut at its l
 const durable = {
   es: {
     title: "Durable Execution en una pantalla",
-    stages: ["", "Práctica: ", "Explicación: ", "Repaso: "],
+    stages: ["", " · Práctica", " · Explicación", " · Repaso"],
     sections: [
       ["El mismo taller, en una función", "Las piezas"],
       ["Matá el Worker"],
@@ -539,7 +539,7 @@ const durable = {
   },
   en: {
     title: "Durable Execution on one screen",
-    stages: ["", "Practice: ", "Explanation: ", "Recap: "],
+    stages: ["", " · Practice", " · Explanation", " · Recap"],
     sections: [
       ["The same workshop, in one function", "The pieces"],
       ["Kill the Worker"],
@@ -572,7 +572,7 @@ for (const [lang, texts] of Object.entries(durable)) {
   test(`${path} gives each stage its own page`, async ({ page }) => {
     for (const [index, stage] of stages.entries()) {
       await page.goto(path + stage);
-      await expect(page).toHaveTitle(`${texts.stages[index]}${texts.title} · Perdura`);
+      await expect(page).toHaveTitle(`${texts.title}${texts.stages[index]} · Perdura`);
       await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S{3}/);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",

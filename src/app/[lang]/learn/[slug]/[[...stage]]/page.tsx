@@ -62,7 +62,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug, stage, t, texts } = await load(params);
   const { title, summary } = texts.lessons[slug];
   return {
-    title: `${stage === "idea" ? "" : `${t.stages[stage]}: `}${title} · Perdura`,
+    // The lesson first: it is what tells one tab from another.
+    title: `${title}${stage === "idea" ? "" : ` · ${t.stages[stage]}`} · Perdura`,
     description: summary,
     alternates: alternates(lang, lessonPath(slug, stage)),
     ...social(lang, lessonPath(slug, stage)),

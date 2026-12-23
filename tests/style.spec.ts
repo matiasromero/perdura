@@ -6,11 +6,9 @@ import { expect, test } from "./test";
 // that is also a noun or a third person ("usa", "copias", "aviso") is left to
 // whoever reads the text.
 
-// NOT CONVERTED YET. The lessons and the examples are rewritten after this
-// test, and other lines of work own these blocks of es.ts. Whoever joins the
-// branches empties both lists: the test then holds for the whole site.
+// NOT CONVERTED YET: two lessons, which are being rewritten around a new
+// simulator each. Whoever joins the branches empties the list.
 const PENDING_FILES = ["src/content/lessons/saga", "src/content/lessons/replay-in-ci", "examples/saga/", "examples/replay-in-ci/"];
-const PENDING_BLOCKS = ["progress", "account", "privacyPage"];
 
 // Whole words only. \b does not know that "á" is a letter.
 const word = (source: string, flags = "giu") =>
@@ -77,32 +75,18 @@ const titles: Record<string, [RegExp, string]> = {
 // Spaces in place of what is not text, so each line keeps its number.
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
-// The key each line of the dictionary is under, as "home.simulator.question".
-function keys(source: string) {
-  const path: string[] = [];
-  return source.split("\n").map((line) => {
-    const [, indent, key] = /^( +)(\w+):/.exec(line) ?? [];
-    if (key) path.splice(indent.length / 2 - 1, Infinity, key);
-    return path.join(".");
-  });
-}
-
 // The text of a file a person reads, line by line. Of TypeScript, its strings
 // that are not keys, without the other names of the glossary and the words the
 // search drops, which are there to be searched for. Of MDX and Markdown,
 // everything but code, addresses and the attributes that are not text.
 function prose(file: string, source: string) {
-  if (file.endsWith(".ts")) {
-    const under = keys(source);
+  if (file.endsWith(".ts"))
     return source
       .replace(/spanish: \[[^\]]*\]|stopWords:[^"]*"[^"]*"/g, blank)
       .split("\n")
-      .map((line, index) =>
-        PENDING_BLOCKS.some((block) => `${under[index]}.`.startsWith(`${block}.`))
-          ? ""
-          : [...line.matchAll(/"((?:[^"\\]|\\.)*)"(?!:)/g)].map(([, text]) => text.replace(/`[^`]*`/g, " ")).join(" · "),
+      .map((line) =>
+        [...line.matchAll(/"((?:[^"\\]|\\.)*)"(?!:)/g)].map(([, text]) => text.replace(/`[^`]*`/g, " ")).join(" · "),
       );
-  }
   return source
     .replace(/^ *```[^]*?^ *```/gm, blank)
     .replace(/`[^`\n]*`/g, blank)
