@@ -151,7 +151,7 @@ A pattern in the <a href="https://docs.temporal.io/design-patterns">catalog</a> 
   </tbody>
 </Table>
 
-In the proposal, piece A does not say how much its history grows; C and G, who finds out if they stop; and D, what happens if it fails halfway. E does not say which limit it reaches first, nor F which data stays written.
+In the proposal, piece A does not say how much its history grows. C and G do not say who finds out if they stop. D does not say what happens if it fails halfway, E does not say which limit it reaches first, and F does not say which data stays written.
 
 <h2 id="estimate">The numbers come before the build</h2>
 
@@ -220,7 +220,7 @@ Another proposal, for the warranties:
 - **J.** `textCustomer` uses as its idempotency key a `crypto.randomUUID()` created inside the Activity.
 - **K.** There are two Workers, on two machines, and an alert if the queue is left with none.
 
-Ask each piece the eight questions: What happens if it fails halfway? Can it happen twice? How much does it grow? Which limit does it reach? How does it change? Who finds out? Which data stays? Who is the owner?
+Ask each piece the eight questions: What happens if it fails halfway? Can it happen twice? How much does its history grow? Which limit does it reach first? How does the code change with executions open? Who finds out that it stopped? Which data stays written? Who is the owner?
 
 <Question
   ask="In the proposal for the warranties, which piece fails on the first day, with no error at all?"

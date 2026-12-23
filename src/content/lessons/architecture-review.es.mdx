@@ -151,7 +151,7 @@ Un patrón del <a href="https://docs.temporal.io/design-patterns">catálogo</a> 
   </tbody>
 </Table>
 
-En la propuesta, la pieza A no dice cuánto crece su historial; C y G, quién se entera si se detienen; y D, qué pasa si falla a la mitad. E no dice qué límite encuentra primero, y F, qué datos quedan escritos.
+En la propuesta, la pieza A no dice cuánto crece su historial. C y G no dicen quién se entera si se detienen. D no dice qué pasa si falla a la mitad, E no dice qué límite encuentra primero y F no dice qué datos quedan escritos.
 
 <h2 id="estimate">La cuenta se hace antes de construir</h2>
 
@@ -220,7 +220,7 @@ Otra propuesta, para las garantías:
 - **J.** `textCustomer` usa como clave de idempotencia un `crypto.randomUUID()` creado dentro de la Activity.
 - **K.** Hay dos Workers, en dos máquinas, y una alerta si la cola se queda sin ninguno.
 
-Hacele a cada pieza las ocho preguntas: ¿Qué pasa si falla a la mitad? ¿Puede ocurrir dos veces? ¿Cuánto crece? ¿Qué límite encuentra? ¿Cómo cambia? ¿Quién se entera? ¿Qué datos quedan? ¿Quién responde?
+Hacele a cada pieza las ocho preguntas: ¿Qué pasa si falla a la mitad? ¿Puede ocurrir dos veces? ¿Cuánto crece su historial? ¿Qué límite encuentra primero? ¿Cómo cambia el código con ejecuciones abiertas? ¿Quién se entera de que se detuvo? ¿Qué datos quedan escritos? ¿Quién es el responsable?
 
 <Question
   ask="En la propuesta de las garantías, ¿qué pieza falla el primer día, sin ningún error?"
