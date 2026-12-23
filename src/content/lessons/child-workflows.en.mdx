@@ -66,8 +66,8 @@ Each way ran twice. The first time, to the end. The second time, the Workflow th
   options={["They go on and finish their diagnosis.", "They get a cancellation request and can clean up.", "The service terminates them too."]}
   right={3}
   why={[
-    "You have to ask for that in each child, with `ABANDON`. Nobody did here, and the service closed them along with the parent.",
-    "You have to ask for that in each child, with `REQUEST_CANCEL`. Nobody did here: they closed without their code finding out.",
+    "You have to set that for each child, with `ABANDON`. Nobody did here, and the service closed them along with the parent.",
+    "You have to set that for each child, with `REQUEST_CANCEL`. Nobody did here: they closed without their code finding out.",
     "That is what the service does by default: unless you ask for something else, it closes the children along with the parent. In the test, all 12 ended as `TERMINATED`.",
   ]}
 >
