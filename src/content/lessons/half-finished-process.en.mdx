@@ -143,7 +143,7 @@ To cover those gaps you add a `reminding` status, a date for every step, a searc
 </Question>
 
 <Question
-  ask="To stop double reminders, you change the cron: it notes `'reminded'` and then puts the reminder in the queue. The process dies between the two. How many reminders does the customer get?"
+  ask="Every hour, the cron looks for the repairs that are `'quoted'`. To stop double reminders, you change it: first it notes `'reminded'`, and then it puts the reminder in the queue. The process dies between the two. How many reminders does the customer get?"
   options={["No reminder.", "One reminder.", "Two reminders."]}
   right={1}
   why={[

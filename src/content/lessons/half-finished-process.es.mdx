@@ -143,7 +143,7 @@ Para cubrir esos huecos agregás un estado `reminding`, una fecha por cada paso,
 </Question>
 
 <Question
-  ask="Para no avisar dos veces, cambiás el cron: anota `'reminded'` y después pone el aviso en la cola. El proceso muere entre las dos cosas. ¿Cuántos avisos recibe el cliente?"
+  ask="El cron busca cada hora las reparaciones que están en `'quoted'`. Para no avisar dos veces, lo cambiás: primero anota `'reminded'` y después pone el aviso en la cola. El proceso muere entre las dos cosas. ¿Cuántos avisos recibe el cliente?"
   options={["Ningún aviso.", "Un aviso.", "Dos avisos."]}
   right={1}
   why={[
