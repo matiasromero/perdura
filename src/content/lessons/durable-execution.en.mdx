@@ -65,7 +65,7 @@ That is why what runs again depends on when the Worker died:
   <tbody>
     <tr>
       <th scope="row">The wait</th>
-      <td>**Nothing.** `createQuote` (Event&nbsp;7) and the wait (Event&nbsp;12) were already saved when Worker B started.</td>
+      <td>**Nothing.** `createQuote` (Event&nbsp;7) and the wait (Event&nbsp;12) were already saved when Worker&nbsp;B started.</td>
     </tr>
     <tr>
       <th scope="row">`createQuote`</th>
@@ -87,7 +87,7 @@ With an Activity, it all depends on whether the Worker got to report the result:
 - **If the result was saved, the Activity does not run again.**
 - **If the Worker died before reporting it, it runs once more.** The service does not know whether it managed to do anything. It waits for the timeout to run out, 10 seconds in this code, and tries again.
 
-**Now try it:** change when the Worker dies and see how many times the quote gets created. In both cases, Worker A creates it in the first second.
+**Now try it:** change when the Worker dies and see how many times the quote gets created. In both cases, Worker&nbsp;A creates it in the first second.
 
 <Options ask="When does Worker A die?">
   <Option name="After reporting the result">
@@ -113,7 +113,7 @@ With an Activity, it all depends on whether the Worker got to report the result:
   </Option>
   <Option name="Before reporting the result">
 
-    The service does not know what happened. It waits the 10 seconds, lets 1 more go by (the default pause before a retry) and hands the Activity to Worker B. The quote is created twice.
+    The service does not know what happened. It waits the 10 seconds, lets 1 more go by (the default pause before a retry) and hands the Activity to Worker&nbsp;B. The quote is created twice.
 
     <Timeline title="`createQuote`, with 10 seconds to answer" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
       <Track name="Worker A">
@@ -166,9 +166,9 @@ With an Activity, it all depends on whether the Worker got to report the result:
   options={["A new quote.", "An error, because it already ran.", "The result saved in the history."]}
   right={3}
   why={[
-    "For that, the Activity would have to run again, and there is no need: its result is saved in Event 7.",
+    "For that, the Activity would have to run again, and there is no need: its result is saved in Event\u00a07.",
     "Asking again for something already done is not an error. In a replay it is normal: the code goes through every step again.",
-    "Event 7 holds what the Activity returned, `quote-17`. The code gets that value and moves on.",
+    "Event\u00a07 holds what the Activity returned, `quote-17`. The code gets that value and moves on.",
   ]}
 >
   The Activity does not run, and the customer gets no second quote.

@@ -64,11 +64,11 @@ await db.save(repair, {
   right={2}
   why={[
     "A retry does not go on from where it was cut off: it starts over. The cron takes care of the wait by looking at the database, and nothing was noted there.",
-    "The retry starts at the first line of job 1, and that line is `createQuote`.",
-    "To see the quote, job 1 would have to look for one, and it looks for nothing: its first line is `createQuote`.",
+    "The retry starts at the first line of job\u00a01, and that line is `createQuote`.",
+    "To see the quote, job\u00a01 would have to look for one, and it looks for nothing: its first line is `createQuote`.",
   ]}
 >
-  The quote exists, but nobody noted it. For the queue, job 1 did not finish, so it runs the whole job again.
+  The quote exists, but nobody noted it. For the queue, job&nbsp;1 did not finish, so it runs the whole job again.
 </Question>
 
 <Question
@@ -85,13 +85,13 @@ await db.save(repair, {
 </Question>
 
 <Question
-  ask="3. The cron already put the reminder in the queue, but the queue is slow: an hour has gone by and job 2 has not started. The cron runs again. What does it do with that repair?"
+  ask="3. The cron already put the reminder in the queue, but the queue is slow: an hour has gone by and job&nbsp;2 has not started. The cron runs again. What does it do with that repair?"
   options={["It adds the same reminder a second time.", "It skips it: the reminder is already in the queue.", "It marks it as reminded."]}
   right={1}
   why={[
-    "The cron does not look at the queue, only at the database. And nothing changed there: job 2 writes its note only after reminding the customer.",
+    "The cron does not look at the queue, only at the database. And nothing changed there: job\u00a02 writes its note only after reminding the customer.",
     "To skip it, the cron would have to look at the queue, and it only looks at the database.",
-    "Job 2 does that, after reminding the customer. The cron searches and adds to the queue: it notes nothing.",
+    "Job\u00a02 does that, after reminding the customer. The cron searches and adds to the queue: it notes nothing.",
   ]}
 >
   For the cron, `status` is still `'quoted'`. Nobody noted that the reminder was on its way, and the customer may get two.

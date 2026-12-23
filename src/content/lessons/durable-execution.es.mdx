@@ -65,7 +65,7 @@ Por eso, lo que se repite depende de cuándo murió el Worker:
   <tbody>
     <tr>
       <th scope="row">La espera</th>
-      <td>**Nada.** `createQuote` (Event&nbsp;7) y la espera (Event&nbsp;12) ya estaban guardados cuando arrancó el Worker B.</td>
+      <td>**Nada.** `createQuote` (Event&nbsp;7) y la espera (Event&nbsp;12) ya estaban guardados cuando arrancó el Worker&nbsp;B.</td>
     </tr>
     <tr>
       <th scope="row">`createQuote`</th>
@@ -87,7 +87,7 @@ Con una Activity, todo depende de si el Worker llegó a informar el resultado:
 - **Si el resultado quedó guardado, la Activity no se repite.**
 - **Si el Worker murió antes de informarlo, se ejecuta otra vez.** El servicio no sabe si llegó a hacer algo. Espera a que venza el timeout, 10 segundos en este código, y lo intenta de nuevo.
 
-**Ahora probá:** cambiá cuándo muere el Worker y mirá cuántas veces se crea el presupuesto. En los dos casos, el Worker A lo crea en el primer segundo.
+**Ahora probá:** cambiá cuándo muere el Worker y mirá cuántas veces se crea el presupuesto. En los dos casos, el Worker&nbsp;A lo crea en el primer segundo.
 
 <Options ask="¿Cuándo muere el Worker A?">
   <Option name="Después de informar el resultado">
@@ -113,7 +113,7 @@ Con una Activity, todo depende de si el Worker llegó a informar el resultado:
   </Option>
   <Option name="Antes de informar el resultado">
 
-    El servicio no sabe qué pasó. Espera los 10 segundos, deja pasar 1 más (la pausa que pone por defecto antes de reintentar) y le da la Activity al Worker B. El presupuesto se crea dos veces.
+    El servicio no sabe qué pasó. Espera los 10 segundos, deja pasar 1 más (la pausa que pone por defecto antes de reintentar) y le da la Activity al Worker&nbsp;B. El presupuesto se crea dos veces.
 
     <Timeline title="`createQuote`, con 10 segundos para responder" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
       <Track name="Worker A">
@@ -166,9 +166,9 @@ Con una Activity, todo depende de si el Worker llegó a informar el resultado:
   options={["Un presupuesto nuevo.", "Un error, porque ya se ejecutó.", "El resultado guardado en el historial."]}
   right={3}
   why={[
-    "Para eso la Activity tendría que ejecutarse otra vez, y no hace falta: su resultado está guardado en el Event 7.",
+    "Para eso la Activity tendría que ejecutarse otra vez, y no hace falta: su resultado está guardado en el Event\u00a07.",
     "Volver a pedir algo que ya se hizo no es un error. En un replay es lo normal: el código pasa de nuevo por cada paso.",
-    "El Event 7 guarda lo que devolvió la Activity, `quote-17`. El código recibe ese valor y sigue.",
+    "El Event\u00a07 guarda lo que devolvió la Activity, `quote-17`. El código recibe ese valor y sigue.",
   ]}
 >
   La Activity no se ejecuta y el cliente no recibe otro presupuesto.

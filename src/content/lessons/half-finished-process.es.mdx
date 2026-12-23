@@ -64,11 +64,11 @@ await db.save(repair, {
   right={2}
   why={[
     "Un reintento no sigue desde donde se cortó: empieza de nuevo. De la espera se ocupa el cron, que mira la base, y ahí no quedó nada anotado.",
-    "El reintento empieza por la primera línea del job 1, y esa línea es `createQuote`.",
-    "Para verlo tendría que buscarlo, y el job 1 no busca nada: su primera línea es `createQuote`.",
+    "El reintento empieza por la primera línea del job\u00a01, y esa línea es `createQuote`.",
+    "Para verlo tendría que buscarlo, y el job\u00a01 no busca nada: su primera línea es `createQuote`.",
   ]}
 >
-  El presupuesto existe, pero nadie lo anotó. Para la cola, el job 1 no terminó, así que lo ejecuta entero otra vez.
+  El presupuesto existe, pero nadie lo anotó. Para la cola, el job&nbsp;1 no terminó, así que lo ejecuta entero otra vez.
 </Question>
 
 <Question
@@ -85,13 +85,13 @@ await db.save(repair, {
 </Question>
 
 <Question
-  ask="3. El cron ya puso el aviso en la cola, pero la cola está lenta: pasó una hora y el job 2 todavía no empezó. El cron corre otra vez. ¿Qué hace con esa reparación?"
+  ask="3. El cron ya puso el aviso en la cola, pero la cola está lenta: pasó una hora y el job&nbsp;2 todavía no empezó. El cron corre otra vez. ¿Qué hace con esa reparación?"
   options={["Agrega el mismo aviso por segunda vez.", "La saltea: el aviso ya está en la cola.", "La marca como avisada."]}
   right={1}
   why={[
-    "El cron no mira la cola, solo la base. Y ahí nada cambió: el job 2 anota recién cuando termina de avisar.",
+    "El cron no mira la cola, solo la base. Y ahí nada cambió: el job\u00a02 anota recién cuando termina de avisar.",
     "Para saltearla tendría que mirar la cola, y el cron solo mira la base.",
-    "Eso lo hace el job 2, después de avisar. El cron busca y agrega a la cola: no anota nada.",
+    "Eso lo hace el job\u00a02, después de avisar. El cron busca y agrega a la cola: no anota nada.",
   ]}
 >
   Para el cron, `status` sigue en `'quoted'`. Nadie anotó que el aviso ya estaba en camino, y el cliente puede recibir dos.
