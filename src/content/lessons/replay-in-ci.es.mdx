@@ -57,7 +57,7 @@ FAIL repair-17.json
 
 <h2 id="three-changes">Probá tres cambios antes de desplegarlos</h2>
 
-En `histories/` hay dos historiales, guardados con el código original: `repair-17` todavía espera la aprobación y `repair-18` ya terminó. Elegí un cambio, ejecutá `npm test` y predecí con cuáles falla el replay. Después probá los otros dos. ¿Qué ve un test que el otro no? Los números al lado del código dicen con qué Event se comparó cada línea.
+En la carpeta `histories/` hay dos historiales, guardados con el código original: `repair-17` todavía espera la aprobación y `repair-18` ya terminó. Elegí un cambio, ejecutá `npm test` y predecí con cuáles falla el replay. Después probá los otros dos. ¿Qué ve un test que el otro no? Los números al lado del código dicen con qué Event se comparó cada línea.
 
 <ReplayTestSimulator />
 
@@ -230,7 +230,7 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 
 1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`.
 2. Ejecutá `node replay.ts`, sin servidor. Entre las líneas `INFO` del SDK, muestra `ok` para los dos historiales.
-3. En `changes/` están los tres cambios de la práctica. Probalos: `echo $?` muestra el código de salida de cada uno. ¿Cuáles terminan con 1?
+3. En `changes/` están los tres cambios de la práctica. `replay.ts` prueba el archivo que le pases, y `echo $?` muestra el código de salida. ¿Cuáles terminan con 1?
 
    ```bash
    node replay.ts changes/order-first.ts; echo $?
