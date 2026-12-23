@@ -176,6 +176,8 @@ test("with nothing done yet, the diploma starts the path and lists it all, by le
 });
 
 test("with every lesson done, no page says that a diploma without a name is signed", async ({ page }) => {
+  // The account page asks the server first, and the first answer of all takes longer.
+  await page.request.get("/api/progress");
   await alreadyDone(page, slugs);
   for (const [lang, offer, unsigned] of [
     ["es", "Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.", "Diploma · sin firmar"],
