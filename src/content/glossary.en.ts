@@ -92,7 +92,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "fairness": {
     definition:
-      "A way to share a Task Queue: each task carries a `fairnessKey`, such as the customer, and the queue takes turns between keys according to their `fairnessWeight` (1 by default). It is off until you turn it on, and Temporal Cloud charges for it separately.",
+      "A way to share a Task Queue: each task carries a `fairnessKey`, such as the customer, and the queue alternates between keys according to their `fairnessWeight` (1 by default). It is off until you turn it on, and Temporal Cloud charges for it separately.",
   },
   "heartbeat": {
     definition:

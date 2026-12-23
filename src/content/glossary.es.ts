@@ -115,7 +115,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "fairness": {
     spanish: [],
     definition:
-      "Una forma de compartir una Task Queue: cada tarea lleva una clave de Fairness (`fairnessKey`), como el cliente, y la cola reparte turnos entre esas claves según su `fairnessWeight` (1 por defecto). Está desactivada hasta que la activás, y Temporal Cloud la cobra aparte.",
+      "Una forma de compartir una Task Queue: cada tarea lleva una clave de Fairness (`fairnessKey`), como el cliente, y la cola alterna entre esas claves según su `fairnessWeight` (1 por defecto). Está desactivada hasta que la activás, y Temporal Cloud la cobra aparte.",
   },
   "heartbeat": {
     spanish: ["señal de vida", "latido", "aviso"],
