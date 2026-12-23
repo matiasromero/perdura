@@ -65,9 +65,10 @@ export type SagaFrame = Frame & {
   // What happened on each line, and the Event it left, if any.
   marks: Partial<Record<number, [Mark, number?]>>;
   // The list of the code, in its order, and how many of it the catch ran. There
-  // is none until the code starts.
+  // is none until the code starts. And how long it gets in this run.
   undo: string[] | null;
   undone: number;
+  most: number;
   reversed: boolean;
   outside: Outside;
 };
@@ -88,6 +89,7 @@ export function simulate(failure: Failure): SagaFrame[] {
     marks: {},
     undo: null,
     undone: 0,
+    most: 0,
     reversed: false,
     outside: { part: "none", visit: "none", card: "none" },
   };
@@ -176,5 +178,6 @@ export function simulate(failure: Failure): SagaFrame[] {
     "lost-answer-after": "empty",
   };
   frames.find(({ kind }) => kind === known[failure])!.resolves = true;
-  return frames;
+  // Nothing is ever taken out of the list.
+  return frames.map((frame) => ({ ...frame, most: state.undo!.length }));
 }

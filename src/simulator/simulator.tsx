@@ -276,23 +276,6 @@ export function Simulator<Choice extends string, F extends Frame>({
     }
   }, [flight]);
 
-  // On a phone, a long code is seen through a window. It goes to the last line with
-  // something new or running, under two more rows, and the keyboard can move it too.
-  const listing = useRef<HTMLPreElement>(null);
-  useEffect(() => {
-    const view = listing.current!;
-    const watch = new ResizeObserver(() => {
-      const { overflowY, lineHeight } = getComputedStyle(view);
-      if (overflowY !== "auto") return;
-      view.tabIndex = 0;
-      const marks = view.querySelectorAll("[data-active] > svg, [data-fresh], [data-soon]");
-      const line = [...marks].at(-1)!.parentElement!;
-      view.scrollTop = line.offsetTop - 2 * parseFloat(lineHeight);
-    });
-    watch.observe(view);
-    return () => watch.disconnect();
-  }, [choice, step]);
-
   const moments = useRef<HTMLFieldSetElement>(null);
   const main = useRef<HTMLElement>(null);
   const run = useRef<HTMLDivElement>(null);
@@ -300,6 +283,36 @@ export function Simulator<Choice extends string, F extends Frame>({
   const news = useRef<HTMLSpanElement>(null);
   const controls = useRef<HTMLDivElement>(null);
   const pressed = useRef<"start" | "on" | "back">(null);
+  // Where a press takes the page: to the choice being tried, where there is room for
+  // its line, or to the story.
+  const place = () =>
+    (!matchMedia("(max-height: 44rem)").matches && run.current) || story.current!;
+  // On a phone, a long code is seen through a window, that the keyboard can move too.
+  // It starts at the first line with something new, or two rows over the last one. If
+  // that one would be under the buttons once a press takes the page to its place, it
+  // starts further down, for it to have a row and a half to spare.
+  const listing = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const view = listing.current!;
+    const watch = new ResizeObserver(() => {
+      const { overflowY, lineHeight } = getComputedStyle(view);
+      if (overflowY !== "auto") return;
+      view.tabIndex = 0;
+      const row = parseFloat(lineHeight);
+      const marks = view.querySelectorAll("[data-active] > svg, [data-fresh], [data-soon]");
+      const lines = [...marks].map((mark) => mark.parentElement!);
+      const last = lines.at(-1)!;
+      const start = Math.min(lines[0].offsetTop, last.offsetTop - 2 * row);
+      const top = view.getBoundingClientRect().top - place().getBoundingClientRect().top;
+      const seen = innerHeight - controls.current!.offsetHeight - top;
+      const under = last.offsetTop + last.offsetHeight + 1.5 * row - seen;
+      const whole = Math.ceil(under / row) * row;
+      view.scrollTop = Math.min(Math.max(start, whole), last.offsetTop);
+    });
+    watch.observe(view);
+    return () => watch.disconnect();
+  }, [choice, step]);
+
   useEffect(() => {
     if (!pressed.current) return;
     // A press can remove the control that had the focus: it moves to the next one.
@@ -315,10 +328,7 @@ export function Simulator<Choice extends string, F extends Frame>({
       const { top, bottom } = part.current!.getBoundingClientRect();
       return top >= 0 && bottom <= end;
     });
-    if (pressed.current === "start" || (pressed.current === "on" && !inView)) {
-      const short = matchMedia("(max-height: 44rem)").matches;
-      show((!short && run.current) || story.current!);
-    }
+    if (pressed.current === "start" || (pressed.current === "on" && !inView)) show(place());
     pressed.current = null;
   });
 

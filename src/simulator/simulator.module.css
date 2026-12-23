@@ -1637,10 +1637,6 @@
       padding-top: 0.375rem;
     }
 
-    .simulator[data-scenario="undo"] .bar {
-      justify-content: flex-start;
-    }
-
     /* Beside the first line, which has no mark. */
     .simulator[data-scenario="undo"] .workers {
       position: relative;
@@ -1789,14 +1785,21 @@
 }
 
 /* The code of scenario E is long. On a phone it has a window: the list and the
-   line that runs are read together, over the button. Half a row says there is
-   more below. */
+   lines the step is about are read together, over the buttons. Half a row says
+   there is more below. */
 @media screen and (max-width: 44rem) and (min-height: 30rem) and (scripting: enabled) {
   .simulator[data-scenario="undo"] .panel pre {
     position: relative;
     overflow: hidden auto;
     height: calc(6.5 * 1.5em);
     padding-block: 0 0.75em;
+  }
+
+  /* For a line at the end of the code to go up too, there is room under it. */
+  .simulator[data-scenario="undo"] .panel pre::after {
+    display: block;
+    height: calc(5 * 1.5em);
+    content: "";
   }
 
   /* Any line may be the first in sight: each number says what it is. */
@@ -1815,10 +1818,103 @@
   }
 }
 
+/* And what is over it takes as little as it can: each panel has its title on its
+   edge, and the list, no more rows than it fills in this run. */
+@media (max-width: 30rem) {
+  .simulator[data-scenario="undo"] :is(.world, .panel) {
+    position: relative;
+    margin-top: 0.75rem;
+  }
+
+  .simulator[data-scenario="undo"] :is(.world > p:first-child, .bar) {
+    position: absolute;
+    top: -0.6875rem;
+    left: 0.4375rem;
+    padding: 0 0.375rem;
+    border: 0;
+    border-radius: 3px;
+    background: inherit;
+    line-height: 1.375rem;
+    white-space: nowrap;
+  }
+
+  .simulator[data-scenario="undo"] .bar code {
+    display: none;
+  }
+
+  .simulator[data-scenario="undo"] .world ul {
+    padding-top: 0.5rem;
+  }
+
+  .simulator[data-scenario="undo"] .memory {
+    padding-top: 0.75rem;
+  }
+
+  .undo[data-most="1"] {
+    grid-template-rows: 1.5rem;
+  }
+
+  .undo[data-most="0"] {
+    display: none;
+  }
+
+  /* The network between them, at the other end. */
+  .simulator[data-scenario="undo"] .world::after {
+    right: 1.5rem;
+    left: auto;
+  }
+}
+
+/* The end is over the code too: as low as it can be. */
+@media (max-width: 44rem) {
+  .simulator[data-scenario="undo"] :is(.results, .results + p) {
+    margin-bottom: 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  /* What nobody tried yet takes one row. */
+  @media (min-width: 22.5rem) {
+    .simulator[data-scenario="undo"] .results {
+      table-layout: fixed;
+    }
+
+    .simulator[data-scenario="undo"] .results tr:has(button) th {
+      white-space: nowrap;
+    }
+
+    .simulator[data-scenario="undo"] .results td:has(button) {
+      text-align: right;
+    }
+  }
+}
+
 /* The same texts take one more line. */
 @media (max-width: 23rem) {
   .memory {
     min-height: 4.125rem;
+  }
+
+  /* Only the title fits on the edge: what it says of the systems goes under it. */
+  .simulator[data-scenario="undo"] .world > p:first-child {
+    position: static;
+    padding: 0.5rem 0.75rem 0;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .simulator[data-scenario="undo"] .world > p:first-child strong {
+    position: absolute;
+    top: -0.625rem;
+    left: 0.4375rem;
+    padding: 0 0.375rem;
+    border-radius: 3px;
+    background: var(--page);
+    line-height: 1.25rem;
+  }
+
+  .simulator[data-scenario="undo"] .world ul {
+    padding-top: 0.125rem;
   }
 }
 

@@ -47,7 +47,7 @@ function Undo({
   frame: SagaFrame;
   before?: SagaFrame;
 }) {
-  const { undo, reversed } = frame;
+  const { undo, reversed, most } = frame;
   if (!undo?.length)
     return (
       <>
@@ -59,7 +59,7 @@ function Undo({
         ) : (
           t.nothing
         )}
-        <span className={styles.undo} />
+        <span className={styles.undo} data-most={most} />
       </>
     );
   // A list of one is the same from either end.
@@ -69,7 +69,7 @@ function Undo({
     <>
       <code>undo</code>{" "}
       {turned && <span data-fresh={now}>{t.list.reversed}</span>}
-      <span className={styles.undo} role="list" data-turned={now}>
+      <span className={styles.undo} data-most={most} role="list" data-turned={now}>
         {undo.map((name) => {
           const state = stateOf(frame, name)!;
           const was = stateOf(before, name);
@@ -102,7 +102,7 @@ function World({
   return (
     <div className={styles.world} role="group" aria-label={world.title}>
       <p>
-        <strong>{world.title}</strong> {world.note}
+        <strong>{world.title}</strong> <span>{world.note}</span>
       </p>
       <ul>
         {(Object.keys(world.systems) as (keyof Outside)[]).map((system) => {

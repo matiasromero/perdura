@@ -707,7 +707,7 @@ test("the button that starts the repair is in view on a laptop", async ({ page }
   }
 });
 
-// Where the code has a window, on a phone: the line that runs or was marked last.
+// Where the code has a window, on a phone: the lines that run or were just marked.
 const inWindow = (page: Page) =>
   page.evaluate(async () => {
     // The window moves as the step is drawn.
@@ -715,50 +715,59 @@ const inWindow = (page: Page) =>
     const box = (part: Element) => part.getBoundingClientRect();
     const view = document.querySelector("[data-scenario] pre")!;
     const marks = view.querySelectorAll("[data-active] > svg, [data-fresh], [data-soon]");
-    const line = box([...marks].at(-1)!.parentElement!);
+    const lines = [...marks].map((mark) => box(mark.parentElement!));
+    const last = lines.at(-1)!;
     return {
-      // What is seen over it, in the window, and under it, before its end and
-      // before the sticky controls.
-      over: line.top - box(view).top,
-      under: box(view).bottom - line.bottom,
-      free: box(document.querySelector("[class*='_controls']")!).top - line.bottom,
+      // What is seen in the window over the first and the last one, and under it,
+      // before its end and before the sticky controls.
+      first: lines[0].top - box(view).top,
+      over: last.top - box(view).top,
+      under: box(view).bottom - last.bottom,
+      free: box(document.querySelector("[class*='_controls']")!).top - last.bottom,
     };
   });
 
-test("on a phone the code follows its line, read under the list and over the button at every step", async ({
+for (const lang of ["es", "en"])
+  for (const height of [812, 667])
+    test(`${lang}: on a phone ${height} pixels high, every line a press marks is seen in the code, over the button`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 375, height });
+      await page.goto(practice.replace("es", lang));
+      await expect(shows(page, 0)).toBeVisible();
+      // From the first press of the first failure to the end of the third.
+      const explanation = page
+        .locator("[data-scenario]")
+        .getByRole("link", { name: /^(Leer|Read) / });
+      for (let press = 1; !(await explanation.count()); press++) {
+        const pressed = await told.press(page, 0);
+        const { first, under, free } = await inWindow(page);
+        const when = `press ${press}: ${pressed}`;
+        expect(first, when).toBeGreaterThanOrEqual(0);
+        expect(under, when).toBeGreaterThanOrEqual(0);
+        expect(free, when).toBeGreaterThanOrEqual(0);
+      }
+    });
+
+test("on a phone the code has a window, that finds its line again when the phone turns", async ({
   page,
 }) => {
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 375, height: 812 });
-  const listing = page.locator("[data-scenario] pre");
-  for (const path of [practice, practice.replace("es", "en")]) {
-    await page.goto(path);
-    // It moves with the keyboard too.
-    await expect(listing).toHaveAttribute("tabindex", "0");
-    // From the first step of the first failure to the last one of the third.
-    const explanation = page.locator("[data-scenario]").getByRole("link", { name: /^(Leer|Read) / });
-    while (!(await explanation.count())) {
-      const position = (await story(page).locator("> span").first().textContent())!;
-      const [step, last] = position.match(/\d+/g)!;
-      const { over, under, free } = await inWindow(page);
-      // With at least a row of what comes before it.
-      expect(over, position).toBeGreaterThanOrEqual(20);
-      expect(under, position).toBeGreaterThanOrEqual(0);
-      // The first step is told over the code, and the last one has its results there.
-      if (step !== "0" && step !== last) expect(free, position).toBeGreaterThanOrEqual(0);
-      await told.press(page, 0);
-    }
-  }
-  // Without the names of the columns over it, each number says what it is.
   await page.goto(at("card-declined", 7));
   await expect(shows(page, 7)).toBeVisible();
+  const listing = page.locator("[data-scenario] pre");
+  // It moves with the keyboard too.
+  await expect(listing).toHaveAttribute("tabindex", "0");
+  // Without the names of the columns over it, each number says what it is.
   const number = listing.locator("[data-active] > :nth-child(2)");
   await expect(number).toHaveText("35");
   expect(await number.evaluate((one) => getComputedStyle(one, "::before").content)).toBe('"Event "');
-  // Turned and back, it finds its place again.
+  // Where there is room, a line has the two rows that come before it.
   const { over } = await inWindow(page);
+  expect(over).toBeCloseTo(42, 0);
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect.poll(() => listing.evaluate((pre) => pre.scrollHeight - pre.clientHeight)).toBe(0);
   await page.setViewportSize({ width: 375, height: 812 });
