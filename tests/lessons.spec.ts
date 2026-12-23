@@ -1194,8 +1194,7 @@ test("the practices of 2.2 and 2.3 show what a question is answered with before 
       "startToCloseTimeout: '10 seconds'",
       "scheduleToCloseTimeout: '2 minutes'",
       "1. Con 1 minuto",
-      // The cases answer the first question, so they come after it, and say so.
-      "Primero respondé. Después abrí cada caso y comprobá.",
+      // The cases answer the first question, so they come after it.
       "Ahora probá: cambiá el plazo",
       "¿Cuánto le ponés a startToCloseTimeout?",
       "2. Con el código de arriba",
@@ -1245,14 +1244,13 @@ test("lesson 2.4 says what was repeated in each case, as the runs recorded it", 
 
 test("lesson 2.5 asks first, and shows what happened on request", async ({ page }) => {
   // Each question comes right after the data it asks with. The cases answer
-  // question 2: they come after it, and the lesson says so.
+  // question 2: they come after it.
   await page.goto("/es/learn/heartbeat/practice/");
   await expect(page.locator("main :is(p:has(+ fieldset), legend, fieldset + p)")).toHaveText([
     /60\sbloques de un segundo .* de 90\ss a 30\ss/,
     /^1\. /,
     /es de 6\ss, .* en el segundo\s44\. Antes del intento\s2, .* espera 1\ss\.$/,
     /^2\. /,
-    "Primero respondé. Después abrí cada caso y comprobá.",
     "Ahora probá: cambiá lo que envía la copia y mirá desde dónde sigue.",
     "¿Qué envía la copia?",
   ]);
