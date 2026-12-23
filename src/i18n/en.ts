@@ -1477,6 +1477,7 @@ export const en: Dictionary = {
       },
     },
     marks: { now: "in progress", ran: "ran", read: "read from the history", died: "failed" },
+    column: "Event {id}",
     changed: "in another place",
     joined: "…: if it fails, it writes that to the log and goes on",
     list: {

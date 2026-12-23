@@ -1806,6 +1806,11 @@
     font-size: 0.9375rem;
   }
 
+  /* The end of the longest line fits whole. */
+  .simulator[data-scenario="undo"] {
+    --second: 1.625rem;
+  }
+
   /* The longest name of a system goes on two rows. */
   .simulator[data-scenario="undo"] .world li {
     grid-template-columns: 5.25rem minmax(0, 1fr);

@@ -161,7 +161,11 @@ export function SagaSimulator({
           return mark
             ? [
                 // The loop runs the same line again, for another Event.
-                { key: `${mark} ${event}`, mark, label: t.marks[mark] },
+                {
+                  key: `${mark} ${event}`,
+                  mark,
+                  label: (event ? `${fill(t.column, { id: event })}: ` : "") + t.marks[mark],
+                },
                 event ? { key: "event", text: String(event) } : null,
               ]
             : [null, null];

@@ -1536,6 +1536,8 @@ export const es = {
       },
     },
     marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "falló" },
+    // The Event a line of the code left, for whoever hears its mark.
+    column: "Event {id}",
     changed: "cambió de lugar",
     // The lines of the code that are drawn as one.
     joined: "…: si falla, lo escribe en el log y sigue",
