@@ -629,10 +629,10 @@ test("sets names, commands and files in the code font, and keeps each number wit
   page,
 }) => {
   const nbsp = "\u00a0";
+  const did = () => story(page).locator("p").first().textContent();
   await page.goto(at("higher-price", 0));
-  expect(await story(page).locator("p").first().textContent()).toBe(
-    `Falta probar el cambio${nbsp}C.`,
-  );
+  // The page is first the one of the first change.
+  await expect.poll(did).toBe(`Falta probar el cambio${nbsp}C.`);
   for (const [step, names] of [
     [0, ["chargeCard", "chargeCard"]],
     [1, ["npm test", "chargeCard", "price + 15"]],
@@ -644,9 +644,7 @@ test("sets names, commands and files in the code font, and keeps each number wit
     await expect(shows(page, step)).toBeVisible();
     await expect(story(page).locator("code")).toHaveText([...names]);
   }
-  expect(await story(page).locator("p").first().textContent()).toBe(
-    `replay.ts terminó con código de salida${nbsp}0.`,
-  );
+  expect(await did()).toBe(`replay.ts terminó con código de salida${nbsp}0.`);
   // A command takes one row: in the story, in the table and under the change.
   await page.setViewportSize({ width: 320, height: 640 });
   const commands = page
