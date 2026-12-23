@@ -205,7 +205,7 @@ Si un `setInterval` aparte envía los Heartbeats, siguen llegando aunque la copi
   why={[
     "Para eso, el último `i` que llegó tendría que estar al día. El SDK espacia los Heartbeats, así que puede estar atrasado: lo enviado después sale otra vez.",
     "El último `i` que llegó puede estar atrasado. Los mensajes enviados después de ese salen otra vez.",
-    "Para eso, el Worker tendría que morir después del último envío, y el intento siguiente, empezar de cero. Acá empieza después del último `i` que llegó, y repite solo los que siguen.",
+    "Eso pasaría solo si el Worker muriera después del último envío y el intento siguiente empezara de cero. Acá empieza después del último `i` que llegó, y repite solo los que siguen.",
   ]}
 >
   Para que ningún mensaje llegue dos veces, cada uno necesita su clave de idempotencia (<Lesson to="idempotency" />).

@@ -205,7 +205,7 @@ If a separate `setInterval` sends the Heartbeats, they keep arriving even when t
   why={[
     "For that, the last `i` that arrived would have to be up to date. The SDK spaces the Heartbeats out, so it can be behind: whatever was sent after it goes out again.",
     "The last `i` that arrived can be behind. The messages sent after that one go out again.",
-    "For that, the Worker would have to die after the last send, and the next attempt to start from zero. Here it starts after the last `i` that arrived, and repeats only what follows.",
+    "That would happen only if the Worker died after the last send and the next attempt started from zero. Here it starts after the last `i` that arrived, and repeats only what follows.",
   ]}
 >
   For no message to arrive twice, each one needs its idempotency key (<Lesson to="idempotency" />).
