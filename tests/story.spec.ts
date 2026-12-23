@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { buttons, events, moved, places, press, story } from "./story";
+import { buttons, events, missed, moved, places, press, story } from "./story";
 import { expect, test } from "./test";
 
 // What each step of each recorded run did: the Events it brought, among those
@@ -403,6 +403,33 @@ for (const lang of languages) {
       }
     });
 }
+
+// A laptop, and the two phones that have the least room for all of it.
+for (const [lang, width, height] of [
+  ["es", 1280, 900],
+  ["en", 1280, 900],
+  ["es", 375, 812],
+  ["en", 375, 812],
+  ["es", 375, 667],
+  ["en", 375, 667],
+] as const)
+  test(`${lang}: what each press did is on a screen of ${width} by ${height}`, async ({ page }) => {
+    // A scroll is then instant.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height });
+    for (const name of names) {
+      await page.goto(`/${lang}/learn/${lessons[name].path}/practice/`);
+      const steps = Object.values(lessons[name].runs).flat().length;
+      // Every step of the three runs, after each one's first, with an answer in each,
+      // and what leads to the next one.
+      for (let count = 1; count <= steps + 2; count++) {
+        const pressed = await press(page, 0);
+        expect(await missed(page), `${name}, press ${count}: ${pressed}`).toEqual([]);
+      }
+      // To the very end.
+      await expect(story(page)).toHaveText(/^\w+ (\d+) \w+ \1\. /);
+    }
+  });
 
 test("a lesson opens with its choices and its first button in sight", async ({ page }) => {
   const [choices, first] = [page.locator("label:has(small)"), buttons(page).first()];

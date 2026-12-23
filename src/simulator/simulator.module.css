@@ -1735,9 +1735,9 @@
   }
 }
 
-/* A low window, or a phone, shows the rows the step is about. So does the home
-   page, that is read at once. */
-@media (max-height: 56rem), (max-width: 52rem) and (max-height: 60rem) {
+/* Where all the rows may not fit, only those the step is about: a low window, and
+   a narrow one, whose texts take more lines. */
+@media (max-height: 56rem), (max-width: 70rem) and (max-height: 75rem) {
   .fold {
     display: table-row;
   }
@@ -1747,6 +1747,18 @@
   }
 }
 
+/* The other two lessons have a taller panel, or more Events, over the last ones. */
+@media (max-height: 62rem) {
+  .simulator:not([data-scenario="crash"]) .fold {
+    display: table-row;
+  }
+
+  .simulator:not([data-scenario="crash"]) table:not([data-open]) tr[data-old] {
+    display: none;
+  }
+}
+
+/* The home page is read at once. */
 .simulator[data-scenario="home"] .fold {
   display: table-row;
 }

@@ -735,7 +735,8 @@ test("on a desktop, the name of an Event leaves the rest of its row to what the 
   const rows = events(page);
   const error = rows.locator("code", { hasText: "fetch failed" });
   for (const path of [at("lost-answer", 5), "/en/learn/idempotency/practice/?cut=lost-answer&step=5"]) {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    // A window with room for all the rows.
+    await page.setViewportSize({ width: 1280, height: 1000 });
     await page.goto(path);
     await expect(error).toBeVisible();
     // Event 6 takes one line, as Event 5 does.
@@ -744,7 +745,7 @@ test("on a desktop, the name of an Event leaves the rest of its row to what the 
       .evaluateAll((both) => both.map((row) => row.getBoundingClientRect().height));
     expect(six, path).toBe(five);
     // With less room, the error of the attempt before moves to the next line whole.
-    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.setViewportSize({ width: 1000, height: 1250 });
     expect(await error.evaluate((code) => code.getClientRects().length), path).toBe(1);
   }
 });
