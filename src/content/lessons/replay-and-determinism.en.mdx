@@ -50,7 +50,7 @@ That is why the code of a Workflow has to be **deterministic**: with the same da
 
 <h2 id="simulator">Change the code during the wait</h2>
 
-Repair 17 is in the middle of its 3-day wait, and the shop wants to change the code. Choose a change and predict what will happen to the repair. Then try the other two. With which ones can it go on?
+Repair 17 is in the middle of its 3-day wait, and the shop wants to change the code. Choose a change and predict what will happen to the repair. Then try the other two. Which ones let it go on? The numbers next to the code say which Event each line left, or which one it was compared with.
 
 <ChangeSimulator />
 
@@ -95,7 +95,7 @@ Replay compares which step the code asks for, and in which place. It does not co
     <tr>
       <th scope="row">Wait 5 days instead of 3</th>
       <td>No</td>
-      <td>It is still a wait. The one already running lasts 3 days all the same</td>
+      <td>It is still a wait. The one already running still lasts 3 days</td>
     </tr>
     <tr>
       <th scope="row">Change the data an Activity receives, or its timeout</th>
@@ -115,11 +115,11 @@ Replay compares which step the code asks for, and in which place. It does not co
   </tbody>
 </Table>
 
-As far as the history goes, the code has to ask for the same steps, in the same order. What comes after that can change.
+Up to the place the history has reached, the code has to ask for the same steps, in the same order. What comes after that can change.
 
 <h2 id="reach">The same change can break one repair and not another</h2>
 
-Adding a step between the wait and the reminder is safe for repair 17, because its history has not reached that place yet. Another repair, which already reminded the customer, has `remindCustomer` in that place, and it breaks.
+Adding a step between the wait and the reminder is safe for repair 17, because its history has not reached that place yet. Another repair, which has already asked for the reminder and is still open, has `remindCustomer` in that place, and it breaks.
 
 Before you deploy, ask yourself this: **has any open execution already reached the place I am changing?**
 
@@ -179,7 +179,7 @@ HistoryEvent(id: 11, TimerStarted)
   options={["It asks for a new quote.", "It goes on, with the quote it already had.", "It gets stuck, because the data does not match."]}
   right={2}
   why={[
-    "It would ask if the history had none. It already has one, so the code gets that saved result.",
+    "It would ask for one if the history had none. It already has one, so the code gets that saved result.",
     "It is the same step in the same place, so it matches. The code gets the saved result.",
     "Replay does not compare the data. It compares which step it is and in which place, and it is still `createQuote` in the same place.",
   ]}

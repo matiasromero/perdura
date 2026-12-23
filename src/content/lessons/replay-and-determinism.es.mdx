@@ -50,7 +50,7 @@ Por eso el código de un Workflow tiene que ser **determinista**: con los mismos
 
 <h2 id="simulator">Cambiá el código durante la espera</h2>
 
-La reparación 17 está en plena espera de 3 días, y el taller quiere cambiar el código. Elegí un cambio y predecí qué le va a pasar a la reparación. Después probá los otros dos. ¿Con cuáles puede seguir?
+La reparación 17 está en plena espera de 3 días, y el taller quiere cambiar el código. Elegí un cambio y predecí qué le va a pasar a la reparación. Después probá los otros dos. ¿Con cuáles puede seguir? Los números al lado del código dicen qué Event dejó cada línea o con cuál se comparó.
 
 <ChangeSimulator />
 
@@ -119,7 +119,7 @@ Hasta donde llega el historial, el código tiene que pedir los mismos pasos, en 
 
 <h2 id="reach">El mismo cambio puede romper una reparación y otra no</h2>
 
-Agregar un paso entre la espera y el aviso es seguro para la reparación 17, porque su historial todavía no llegó ahí. Otra reparación, que ya avisó al cliente, tiene `remindCustomer` en ese lugar, y se rompe.
+Agregar un paso entre la espera y el aviso es seguro para la reparación 17, porque su historial todavía no llegó ahí. Otra reparación, que ya pidió el aviso y sigue abierta, tiene `remindCustomer` en ese lugar, y se rompe.
 
 Antes de desplegar, preguntate esto: **¿alguna ejecución abierta ya llegó al lugar que cambio?**
 
