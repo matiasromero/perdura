@@ -396,7 +396,10 @@ test("the path ends with the diploma, from the first day to the last, and does n
       "See how it is coming along",
     ],
   ]) {
-    await page.goto(`/${lang}/path/`, { waitUntil: "networkidle" });
+    // Once it has loaded the last lesson, it has loaded all it was going to.
+    const last = page.waitForRequest(`**/${lang}/learn/${slugs.at(-1)}/**`);
+    await page.goto(`/${lang}/path/`);
+    await last;
     const end = page.getByRole("main").getByRole("region").last();
     await expect(end).toHaveAccessibleName(title);
     // One paragraph and a link: it counts nothing.
@@ -591,9 +594,18 @@ test("the invitation leads to Google and back to the same recap, with the lesson
   // the site's callback would, and sends the browser back to the recap.
   let id = "";
   await page.route("https://accounts.google.com/**", async (route) => {
-    // Another tab asks meanwhile who is signed in, and nobody is yet.
+    // Another tab asks meanwhile who is signed in, and nobody is yet. It keeps
+    // the progress once more when it has the answer.
     const other = await context.newPage();
-    await other.goto("/en/path/", { waitUntil: "networkidle" });
+    await other.addInitScript(() => {
+      const { setItem } = Storage.prototype;
+      Storage.prototype.setItem = function (key, value) {
+        setItem.call(this, key, value);
+        document.documentElement.dataset.kept = "";
+      };
+    });
+    await other.goto("/en/path/");
+    await other.locator("[data-kept]").waitFor();
     await other.close();
     ({ id } = await signIn(page, baseURL!));
     await route.fulfill({ status: 302, headers: { location: `${baseURL}${recap}` } });

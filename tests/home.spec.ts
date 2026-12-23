@@ -267,7 +267,10 @@ test("the home page says that a diploma comes at the end, and does not load it a
     ["es", /^Gratis y sin cuenta, en español y en inglés\. Al terminar, un diploma con tu nombre\. Los historiales/, "un diploma con tu nombre"],
     ["en", /^Free, with no account, in English and Spanish\. At the end, a diploma with your name\. The histories/, "a diploma with your name"],
   ] as const) {
-    await page.goto(`/${lang}/`, { waitUntil: "networkidle" });
+    // Once it has loaded what the last of its links leads to, it has loaded all it was going to.
+    const last = page.waitForRequest(`**/${lang}/reference/versions/**`);
+    await page.goto(`/${lang}/`);
+    await last;
     const facts = page.getByRole("paragraph").filter({ hasText: sentence });
     await expect(facts.getByRole("link")).toHaveText(link);
     await expect(facts.getByRole("link")).toHaveAttribute("href", `/${lang}/diploma/`);
