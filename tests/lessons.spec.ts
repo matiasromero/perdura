@@ -2004,6 +2004,8 @@ test("in a table, the name of each Event of a group of options is on one line, a
     const group = page.getByRole("group", { name: ask });
     const radios = await group.getByRole("radio").all();
     const history = group.locator("figure:visible");
+    // A group can start with none open.
+    await radios[0].check();
     for (const [width, padding] of paddings(await firstTable(page, history))) {
       await page.setViewportSize({ width, height: 900 });
       const says = [];
@@ -2049,6 +2051,7 @@ test("the longest name keeps room to spare in a table, and breaks between its wo
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/cancel-or-terminate/practice/");
+  await page.getByRole("radio", { name: "Cancelar", exact: true }).check();
   const longest = page
     .getByRole("main")
     .locator("figure:visible code", { hasText: /^WorkflowExecutionCancelRequested$/ });
@@ -2163,7 +2166,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   await page.setViewportSize({ width: 320, height: 900 });
   for (const [path, id, says] of [
     ["/es/learn/workflow-id/explanation/", 6, `Un Worker la tomó, intento${nbsp}1`],
-    ["/en/learn/cancel-or-terminate/practice/", 6, `A Worker took it, attempt${nbsp}1`],
+    ["/en/learn/workflow-id/explanation/", 6, `A Worker took it, attempt${nbsp}1`],
   ] as const) {
     await page.goto(path);
     const row = main.locator("figure:visible tbody tr", { hasText: /\s1$/ }).first();

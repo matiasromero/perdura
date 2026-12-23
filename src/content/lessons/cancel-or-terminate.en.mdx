@@ -56,7 +56,7 @@ You stop repair 17 in three ways: you cancel it, you terminate it, or you cancel
 
 All three are runs recorded on a real server. Before picking one, decide how it closes and what stays reserved.
 
-<Options ask="How is repair 17 stopped?">
+<Options closed ask="How is repair 17 stopped?">
   <Option name="Cancel">
 
     The `sleep` throws the error, and the `catch` releases the part before throwing it again. It closes as **Canceled**. The Worker shows:

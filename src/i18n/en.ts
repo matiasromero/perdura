@@ -95,6 +95,10 @@ export const en: Dictionary = {
   goTo: ["Go to practice", "Read the explanation", "Go to the recap"],
   backTo: ["Back to the idea", "Back to practice", "Back to the explanation"],
   question: { right: "That's right.", wrong: "Not quite.", correct: "The right one is: {option}" },
+  options: {
+    count: "There are {count} cases. Open them all and compare.",
+    closed: "Choose a case to see what happened.",
+  },
 
   // What each kind of span means, for the legend and for screen readers.
   timeline: {

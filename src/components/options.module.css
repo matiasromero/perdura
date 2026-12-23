@@ -16,6 +16,12 @@
   font-size: 0.9375em;
 }
 
+.count,
+.closed {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
 /* Side by side, each as wide as its name, with one gap between any two. A
    choice that does not fit moves to the next row whole, and a name too long
    for a row wraps inside itself. */
@@ -79,7 +85,8 @@
   border-top: 1px solid var(--control-border);
 }
 
-.panel {
+.panel,
+.options:has(.choices :checked) .closed {
   display: none;
 }
 
@@ -137,5 +144,30 @@
   .options legend,
   .panel > :not(figure, pre) {
     max-width: 42rem;
+  }
+}
+
+/* On paper there is nothing to choose: every case is there, under its name. */
+@media print {
+  .count,
+  .choices,
+  .options .closed {
+    display: none;
+  }
+
+  .options .panel {
+    display: block;
+  }
+
+  .panel + .panel {
+    margin-top: 2rem;
+  }
+
+  .panel::before {
+    content: attr(data-name);
+    display: block;
+    margin-bottom: 0.5rem;
+    break-after: avoid;
+    font-weight: 700;
   }
 }

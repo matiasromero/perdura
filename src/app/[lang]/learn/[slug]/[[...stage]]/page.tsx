@@ -106,7 +106,9 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   Moment: (props: Omit<ComponentProps<typeof Moment>, "t">) => (
     <Moment t={t.timeline} {...props} />
   ),
-  Options,
+  Options: (props: Omit<ComponentProps<typeof Options>, "t">) => (
+    <Options t={t.options} {...props} />
+  ),
   Option,
   Steps,
   Step,
