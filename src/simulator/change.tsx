@@ -47,9 +47,9 @@ export function ChangeSimulator({
         turn: "deployed",
         sign: mark,
         preview: changedLines,
-        // The first line of the function and its closing brace, which the new
-        // step moves down.
-        quiet: ({ code }) => [0, code === "new-step" ? 5 : 4],
+        // The first line of the function and its closing brace. The new step goes
+        // where the brace was.
+        quiet: (change) => (change === "new-step" ? [0, 5] : [0, 4, 5]),
         actionFor: (frames, step) => actionFor(t, frames, step),
         file: "workflows.ts",
         // Always as tall: the line below must not move.

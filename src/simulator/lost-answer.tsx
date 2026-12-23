@@ -86,8 +86,9 @@ export function LostAnswerSimulator({
           "lost-request": [requestLine.plain],
           "with-key": [requestLine.keyed],
         },
-        // The function's first line, and what it does with the answer.
-        quiet: ({ keyed }) => (keyed ? [0, 7, 8, 9] : [0, 5, 6, 7, 8, 9]),
+        // The function's first line, what it does with the answer, and the place
+        // of the lines that only the key has.
+        quiet: (loss) => (loss === "with-key" ? [0, 7, 8, 9] : [0, 5, 6, 7, 8, 9]),
         actionFor: (frames, step) => actionFor(t, frames, step),
         file: "activities.ts",
         // Always as tall, however lines wrap: the line below must not move. So,

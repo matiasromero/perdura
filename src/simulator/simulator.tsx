@@ -16,6 +16,7 @@ import { fill } from "@/i18n/fill";
 import { History, quoteOf } from "./history";
 import type { Action, Frame, Mark, Scenario, Told } from "./scenario";
 import styles from "./simulator.module.css";
+import { keep, useRuns } from "./runs";
 import { Question, Story, WithCode, type Texts } from "./story";
 import { usePosition } from "./use-position";
 
@@ -194,10 +195,6 @@ function show(part: HTMLElement) {
 // Stryker disable next-line ArrowFunction: it never calls back, so there is nothing to undo.
 const unchanging = () => () => {};
 
-// Choices finished since the page was loaded: going to the explanation and back keeps them.
-// No two scenarios have a choice with the same name.
-const finished = new Set<string>();
-
 // Goes through an execution step by step, above and below the line. Each scenario
 // says what can be chosen and what happens then.
 export function Simulator<Choice extends string, F extends Frame>({
@@ -217,7 +214,6 @@ export function Simulator<Choice extends string, F extends Frame>({
   const [{ choice, step }, go] = usePosition(scenario);
   // Which of the answers the reader gave.
   const [prediction, setPrediction] = useState<number | null>(null);
-  const [tried, setTried] = useState(() => [...finished]);
   const id = useId();
 
   const history = scenario.histories[choice];
@@ -231,10 +227,19 @@ export function Simulator<Choice extends string, F extends Frame>({
   // Until the script runs, as without JavaScript, no button would answer.
   // Stryker disable next-line ArrowFunction: for the server, undefined says no as false does.
   const live = useSyncExternalStore(unchanging, () => true, () => false);
-  const seen: string[] = step === last ? [...tried, choice] : tried;
+  // The last step seen of each run. A link to a step has seen the ones before it.
+  const name = scenario.param ?? "home";
+  const kept = useRuns()[name];
+  const reached = (other: Choice) => {
+    const at = Number(kept?.[other]);
+    return Math.max(at in scenario.simulate(other) ? at : 0, other === choice ? step : 0);
+  };
+  const furthest = reached(choice);
+  useEffect(() => keep(name, choice, furthest), [name, choice, furthest]);
+  const tried = choices.filter((other) => reached(other) === scenario.simulate(other).length - 1);
   // After the end, the next choice nobody tried yet, in order. Then, the explanation.
   const following = [...choices.slice(choices.indexOf(choice)), ...choices].find(
-    (other) => !seen.includes(other),
+    (other) => !tried.includes(other),
   );
   const { again, explain } = t.actions;
   const action: Action =
@@ -321,23 +326,25 @@ export function Simulator<Choice extends string, F extends Frame>({
     if (step === last) return start(following!);
     // The home page asks first: answering already brought it into view.
     pressed.current = step === 0 && scenario.param ? "start" : "on";
-    if (step + 1 === last) {
-      finished.add(choice);
-      setTried([...finished]);
-    }
     setMoving(true);
     go({ choice, step: step + 1 });
   };
+  // A step already seen: it is only shown.
+  const visit = (seen: number) => {
+    setMoving(false);
+    go({ choice, step: seen });
+  };
   const back = () => {
     if (step === 1) pressed.current = "back";
-    setMoving(false);
-    go({ choice, step: step - 1 });
+    visit(step - 1);
   };
   const predict = (answer: number) => {
     pressed.current = "on";
     setPrediction(answer);
   };
   const status = ({ kind, worker }: Frame) => fill(t.status[kind], { worker: String(worker) });
+  // What was chosen: where it will happen, in the code, and when, among the steps.
+  const sign = scenario.sign ?? <MarkIcon mark="died" />;
 
   return (
     <div
@@ -361,7 +368,7 @@ export function Simulator<Choice extends string, F extends Frame>({
               <p className={step > 0 ? undefined : styles.room}>{t.chooseHint}</p>
             </div>
             {choices.map((moment) => (
-              <label key={moment} data-tried={seen.includes(moment) || undefined}>
+              <label key={moment} data-tried={tried.includes(moment) || undefined}>
                 <input
                   type="radio"
                   name={id}
@@ -371,7 +378,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                 <span>
                   <WithCode text={t.moments[moment]} />
                   <small>
-                    <WithCode text={seen.includes(moment) ? t.results[moment] : t.untried} />
+                    <WithCode text={tried.includes(moment) ? t.results[moment] : t.untried} />
                   </small>
                 </span>
               </label>
@@ -405,7 +412,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                 <Story {...told} why={(frame.resolves && predicted?.verdict) || told.why} />
                 {step === last && choices.length > 1 && (
                   <span className={styles.hidden}>
-                    {fill(t.counted, { tried: new Set(seen).size, total: choices.length })}
+                    {fill(t.counted, { tried: tried.length, total: choices.length })}
                   </span>
                 )}
               </div>
@@ -417,7 +424,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                     t={t}
                     choices={choices}
                     choice={choice}
-                    tried={seen}
+                    tried={tried}
                     start={(other) => start(other as Choice)}
                   />
                 )}
@@ -463,14 +470,47 @@ export function Simulator<Choice extends string, F extends Frame>({
                   </>
                 )}
               </div>
-              <p className={styles.position}>
-                <span>{fill(t.step, { step, total: last })}</span>
-                {step > 0 && (
-                  <button type="button" onClick={back}>
-                    {t.back}
-                  </button>
-                )}
-              </p>
+              <div className={styles.position}>
+                <button
+                  type="button"
+                  className={step > 0 ? undefined : styles.room}
+                  aria-label={t.back}
+                  onClick={back}
+                >
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <path d="m10 3-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" />
+                  </svg>
+                  <span>{t.previous}</span>
+                </button>
+                {/* The steps seen can be shown again. The rest have not happened. */}
+                <fieldset className={styles.rail}>
+                  <legend className={styles.hidden}>{t.steps}</legend>
+                  {frames.map(({ kind }, at) => {
+                    const turn = kind === scenario.turn && (
+                      <span className={styles.turn}>{sign}</span>
+                    );
+                    return at > furthest ? (
+                      <span key={at} aria-hidden="true">
+                        {turn}
+                        {at}
+                      </span>
+                    ) : (
+                      <label key={at}>
+                        <input
+                          type="radio"
+                          name={`${id}-step`}
+                          checked={at === step}
+                          onChange={() => visit(at)}
+                        />
+                        {turn}
+                        <span className={styles.word}>{t.at} </span>
+                        {at}
+                        {turn && <span className={styles.hidden}>, {t.turn}</span>}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              </div>
             </div>
           </div>
 
@@ -501,6 +541,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                     <span
                       key={index}
                       className={styles.line}
+                      data-quiet={scenario.quiet(choice).includes(index) || undefined}
                       data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
                     >
                       {notes.map((note, column) =>
@@ -530,7 +571,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                       )}
                       {soon && (
                         <span className={styles.soon} role="img" aria-label={t.preview[choice]}>
-                          {scenario.sign ?? <MarkIcon mark="died" />}
+                          {sign}
                         </span>
                       )}
                     </span>

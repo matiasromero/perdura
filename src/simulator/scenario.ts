@@ -62,8 +62,8 @@ export type Scenario<Choice extends string, F extends Frame> = {
   turn: F["kind"];
   sign?: ReactNode;
   preview?: Record<Choice, number[]>;
-  // The lines that do nothing here, from 0: a phone can leave them out.
-  quiet: (frame: F) => number[];
+  // The lines that do nothing in that run, from 0: a phone leaves them out.
+  quiet: (choice: Choice) => number[];
   // The only way forward from each step but the last.
   actionFor: (frames: F[], step: number) => Action;
   code: (frame: F) => ReactNode[];

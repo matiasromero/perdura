@@ -387,14 +387,19 @@ export const es = {
     untried: "Sin probar",
     results: {
       wait: "Nada se repitió",
-      quote: "createQuote: 2 intentos",
-      reminder: "remindCustomer: 2 intentos",
+      quote: "createQuote: 2\u00a0intentos",
+      reminder: "remindCustomer: 2\u00a0intentos",
     },
     // On the line of the code where what was chosen will happen.
     preview: { wait: "Acá muere", quote: "Acá muere", reminder: "Acá muere" },
     // Over the story: which of the choices is being tried.
     run: "Caída {number} de {total}:",
     another: "Elegir otra",
+    // The steps, one by one. The last word names the one where what was chosen happens.
+    steps: "Pasos",
+    at: "Paso",
+    turn: "caída",
+    previous: "Anterior",
     // At the end, all of them together.
     resultsTitle: "Resultados",
     counted: "Resultados: {tried} de {total}.",
@@ -768,6 +773,7 @@ export const es = {
     retried: "Intento {attempt}.",
     failed: "El anterior falló:",
     historyTitle: "Historial guardado por el servicio",
+    historyShort: "Historial guardado",
     // Beside its title, what the step did to it: one Event, two, or all of a row.
     news: {
       saved: [
@@ -816,6 +822,8 @@ export const es = {
     pending: { running: "En curso", lost: "Sin respuesta", waiting: "Espera un Worker", failing: "Volverá a fallar" },
     emptyHistory: "Vacío. Acá va a aparecer cada paso que el servicio guarde.",
     shown: "Se muestran {shown} de {total} Events.",
+    // The rows the step says nothing about, where they do not all fit.
+    already: ["Ya estaba: {last}", "Ya estaban: {first} y {last}"],
     showAll: "Mostrar todos",
     showMain: "Mostrar los principales",
     note: "Simulación guiada, con el tiempo comprimido. El historial se grabó en un servidor real.",
@@ -843,6 +851,7 @@ export const es = {
     },
     run: "Cambio {number} de {total}:",
     another: "Elegir otro",
+    turn: "cambio",
     status: {
       ready: "Worker {worker}, esperando",
       deployed: "Worker {worker}, código nuevo",
@@ -1154,6 +1163,7 @@ export const es = {
       "with-key": "Sin respuesta",
     },
     run: "Falla {number} de {total}:",
+    turn: "falla",
     status: {
       ready: "Worker {worker}, esperando",
       running: "Worker {worker}, intento 1",
