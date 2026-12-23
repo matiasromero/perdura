@@ -1865,6 +1865,14 @@
      this, until all of it is over the buttons. They end in the same place. */
   .simulator[data-scenario="home"] {
     --told: 9.5rem;
+
+    @media (max-width: 23rem) {
+      --told: 10.5rem;
+    }
+
+    @media (max-width: 21rem) {
+      --told: 12rem;
+    }
   }
 
   .simulator[data-scenario="home"] .controls {

@@ -6,7 +6,7 @@ import quote from "../src/simulator/histories/quote.json";
 import reminder from "../src/simulator/histories/reminder.json";
 import wait from "../src/simulator/histories/wait.json";
 import { buttons, events, memory, results, said, shows } from "./story";
-import { expect, phoneCode, test } from "./test";
+import { expect, forget, phoneCode, test } from "./test";
 
 const histories = { wait, quote, reminder };
 type Crash = keyof typeof histories;
@@ -535,9 +535,9 @@ test("the tab keeps what was predicted in a run, until it starts again", async (
   await expect(simulator(page).getByText(`Predijiste: “${say}”.`).filter({ visible: true })).toHaveCount(1);
   await expect(question(page)).toHaveCount(0);
   // The other language knows it too, up to the step that settles it.
-  await page.goto(at("quote", 5).replace("/es/", "/en/"));
+  await page.goto(at("quote", crashedAt.quote + 2).replace("/es/", "/en/"));
   const { verdict } = en.simulator.predictions.quote.answers[1];
-  await expect(simulator(page).getByText(verdict).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByText(verdict).filter({ visible: true })).toHaveCount(1);
 
   await page.goto(practice);
   for (const name of ["Durante remindCustomer", "Durante createQuote"])
@@ -755,6 +755,7 @@ for (const crash of crashes)
       await expect(last).toHaveText(verdicts[crash][index]);
       await button(page, scenarios[crash][asked + 2].press).click();
       await expect(last).toHaveText(why(asked + 3));
+      await forget(page);
     }
 
     // Nobody is told anything without an answer.
