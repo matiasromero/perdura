@@ -4,7 +4,7 @@
 
 Every morning at 6:00, the workshop builds the report for the day before. Today at 6:00, the one that started yesterday is still running: it is waiting for a slow supplier.
 
-With cron, the line `0 6 * * *` starts another one, and both write to the same data at once. If the cron machine was off at 6:00, none starts, and nobody finds out. Cron only knows **when**.
+With cron, the line `0 6 * * *` starts another one, and both write to the same data at once. If the cron machine was off at 6:00, no report starts, and nobody finds out. Cron only knows **when**.
 
 A **Schedule** is an object in the Temporal Service, with its own Id. This program creates it once:
 
@@ -218,7 +218,7 @@ The scheduled time arrives as the `TemporalScheduledStartTime` <Term id="search-
 
 With `new Date()` instead, the three reports of the backfill covered the same day: yesterday.
 
-Without `timezone`, `spec` uses UTC, as the documentation recommends; the example uses the workshop's local time. Buenos Aires currently has no daylight saving time. Where there is, one hour a year is missing and another happens twice.
+Without `timezone`, `spec` uses UTC, as the documentation recommends; the example uses the workshop's local time. Buenos Aires currently has no daylight saving time. Where clocks do change, one hour a year is skipped and another happens twice.
 
 According to `temporal schedule list-matching-times` (experimental), a Schedule at 2:30 in `Europe/Madrid` does not start on March 29, 2026. One at 1:30 in `America/New_York` starts twice on November 1.
 
@@ -242,7 +242,7 @@ According to `temporal schedule list-matching-times` (experimental), a Schedule 
   options={["It starts at 9:00 and covers yesterday.", "It is lost: its time has passed.", "It starts tomorrow, along with the next one."]}
   right={1}
   why={[
-    "The service starts it when it comes back. It keeps its scheduled time, 6:00 today, so it covers yesterday.",
+    "The service starts it when it comes back. The report keeps its scheduled time, 6:00 today, so it covers yesterday.",
     "That happens with cron. A Schedule catches up a missed start if its delay fits in the window.",
     "It does not wait for tomorrow: the service starts it as soon as it is back. Tomorrow's starts separately, on time.",
   ]}
@@ -255,7 +255,7 @@ According to `temporal schedule list-matching-times` (experimental), a Schedule 
   options={["They start when you unpause, in line.", "They do not start, unless you ask for a backfill.", "On Monday, a single report covers both days."]}
   right={2}
   why={[
-    "The service catches up after an outage, not after a pause. What was due while paused is not kept in any line.",
+    "The service catches up after an outage, not after a pause. Nothing that was due during the pause waits in line.",
     "When you unpause, the Schedule goes on with the next start, Monday at 6:00. It does not look at what was due during the pause.",
     "Monday's covers only Sunday: each report is for the day before its scheduled time.",
   ]}
