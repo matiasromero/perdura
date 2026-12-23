@@ -28,8 +28,9 @@
   margin-bottom: 1rem;
 }
 
-/* A dark band needs more room under it than a paragraph does. */
-.lesson > figure:has(+ :is(p, ul, ol)) {
+/* A dark band needs more room under it than a paragraph does. What the terms
+   open comes between the last one and the line that follows it. */
+.lesson > figure:has(+ :is(p, ul, ol, [popover])) {
   margin-bottom: 0.75rem;
 }
 
@@ -183,5 +184,24 @@
 @media (max-width: 24rem) {
   .stages ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On paper the rows of a grid do not grow with what is moved to the next page,
+   and the text after it was printed over it: the column is a block there, in
+   the same place. A figure that fits on a page is not cut. */
+@media print and (width < 70rem) {
+  .lesson {
+    --side: max(var(--gutter), 50vw - 21rem);
+    display: block;
+    padding-inline: var(--side);
+  }
+
+  .lesson > :global([data-wide]) {
+    margin-inline: calc(-1 * var(--side));
+  }
+
+  .lesson figure {
+    break-inside: avoid;
   }
 }

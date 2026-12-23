@@ -1265,6 +1265,103 @@ test.describe(() => {
   });
 });
 
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("a group says how many cases it has, and a closed one shows none until one is chosen, without JavaScript", async ({
+    page,
+  }) => {
+    for (const [lang, ask, count, hint] of [
+      [
+        "es",
+        "¿Cómo se detiene la reparación 17?",
+        "Hay 3 casos. Abrilos todos y compará.",
+        "Elegí un caso para ver qué pasó.",
+      ],
+      [
+        "en",
+        "How is repair 17 stopped?",
+        "There are 3 cases. Open them all and compare.",
+        "Choose a case to see what happened.",
+      ],
+    ]) {
+      await page.goto(`/${lang}/learn/cancel-or-terminate/practice/`);
+      const group = page.getByRole("group", { name: ask });
+      await expect(group.getByText(count)).toBeVisible();
+      await expect(group).toHaveAccessibleDescription(count);
+      await expect(group.getByRole("radio", { checked: true })).toHaveCount(0);
+      const panels = group.locator("[aria-live=polite]");
+      await expect(panels).toHaveText(hint, { useInnerText: true });
+      await group.getByRole("radio").first().check();
+      await expect(group.getByText(hint)).toBeHidden();
+      await expect(panels.locator("figure:visible")).toHaveCount(1);
+    }
+    // One that is not closed has no hint to show.
+    await page.goto(explanation("es"));
+    await expect(options(page).locator("[aria-live=polite] > p")).toHaveCount(0);
+  });
+});
+
+test("a case that was opened shows an eye while another is open, which moves nothing", async ({
+  page,
+}) => {
+  for (const [lang, ask, name, seen] of [
+    ["es", "¿Qué Overlap Policy tiene el Schedule?", "'ALLOW_ALL', como cron", "visto"],
+    ["en", "Which Overlap Policy does the Schedule have?", "'ALLOW_ALL', like cron", "seen"],
+  ]) {
+    await page.goto(`/${lang}/learn/schedules/practice/`);
+    const group = page.getByRole("group", { name: ask });
+    const [first, second, third] = await group.getByRole("radio").all();
+    const labels = () =>
+      group.locator("label").evaluateAll((labels) =>
+        labels.map((label) => {
+          const { x, y, width, height } = label.getBoundingClientRect();
+          const eye = getComputedStyle(label.querySelector("svg")!).visibility;
+          return { eye, x, y: y + scrollY, width, height };
+        }),
+      );
+    const start = await labels();
+    const eyes = async () => {
+      const now = await labels();
+      expect(now.map((label) => ({ ...label, eye: "hidden" }))).toEqual(start);
+      return now.map(({ eye }) => eye);
+    };
+    // The one that starts open counts, once another one is open.
+    expect(await eyes()).toEqual(["hidden", "hidden", "hidden"]);
+    await expect(first).toHaveAccessibleName(name);
+    await third.check();
+    expect(await eyes()).toEqual(["visible", "hidden", "hidden"]);
+    await expect(first).toHaveAccessibleName(`${name} (${seen})`);
+    await second.check();
+    expect(await eyes()).toEqual(["visible", "hidden", "visible"]);
+    await first.check();
+    expect(await eyes()).toEqual(["hidden", "visible", "visible"]);
+    await expect(first).toHaveAccessibleName(name);
+  }
+});
+
+test("on paper every case of a group is there, under its name", async ({ page }) => {
+  // As wide as a sheet of A4.
+  await page.setViewportSize({ width: 794, height: 1123 });
+  await page.goto("/es/learn/schedules/practice/");
+  const group = page.getByRole("group", { name: "¿Qué Overlap Policy tiene el Schedule?" });
+  const cases = group.locator("[aria-live=polite] > div");
+  await expect(cases.locator("visible=true")).toHaveCount(1);
+  await page.emulateMedia({ media: "print" });
+  await expect(cases.locator("visible=true")).toHaveCount(3);
+  await expect(group.getByRole("radio").locator("visible=true")).toHaveCount(0);
+  expect(
+    await cases.evaluateAll((all) => all.map((each) => getComputedStyle(each, "::before").content)),
+  ).toEqual([`"'ALLOW_ALL', como cron"`, `"'SKIP'"`, `"'BUFFER_ONE'"`]);
+  // On a grid, Chrome prints the text after a case over the rows it moves to
+  // the next page. And a drawing that fits on a page is not cut.
+  await expect(page.getByRole("main")).toHaveCSS("display", "block");
+  await expect(cases.first().locator("figure")).toHaveCSS("break-inside", "avoid");
+  // Where none starts open, nothing asks to choose one.
+  await page.goto("/es/learn/cancel-or-terminate/practice/");
+  await expect(page.getByText("Elegí un caso para ver qué pasó.")).toBeHidden();
+  await expect(page.locator("fieldset figure:visible")).toHaveCount(3);
+});
+
 test("choices on a row are as far apart as any two, and on a phone they are a list", async ({
   page,
 }) => {

@@ -100,7 +100,16 @@ export const es = {
   // From each stage to the next one, and back.
   goTo: ["Pasar a la práctica", "Leer la explicación", "Ir al repaso"],
   backTo: ["Volver a la idea", "Volver a la práctica", "Volver a la explicación"],
-  question: { right: "Así es.", wrong: "No es así." },
+  question: { right: "Así es.", wrong: "No es así.", correct: "La correcta es: {option}" },
+  // The cases of a group: how many, what stands in their place while none is
+  // open, and the mark of one that was.
+  options: {
+    count: "Hay {count} casos. Abrilos todos y compará.",
+    closed: "Elegí un caso para ver qué pasó.",
+    seen: "visto",
+  },
+  // Where the definition that a word opens leads.
+  term: { lesson: "Se aprende en la lección {number}", glossary: "Verlo en el glosario" },
 
   // What each kind of span means, for the legend and for screen readers.
   timeline: {

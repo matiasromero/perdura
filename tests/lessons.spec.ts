@@ -1,10 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
+import { glossaryEn } from "../src/content/glossary.en";
+import { glossaryEs } from "../src/content/glossary.es";
 import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
 import { sampled } from "./sample";
-import { expect, fits, outOfSearch, painted, test } from "./test";
+import { expect, fits, hrefs, outOfSearch, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
 // The address the pages give themselves: the deployment's, or the one of a build on this machine.
@@ -1015,9 +1018,9 @@ test("a lesson names another one by its number, as a link to it", async ({ page 
   await expect(page.getByText("Lesson 2.4", { exact: true })).toBeVisible();
 });
 
-// Every page with questions, and how many options each one has, read from the
-// lessons themselves.
-const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
+// Every page of a lesson, read from the lessons themselves: its questions, with the
+// options of each one, their reasons and which is right, and the terms it opens.
+const written = readdirSync("src/content/lessons").flatMap((file) => {
   const [slug, lang] = file.split(".");
   return readFileSync(`src/content/lessons/${file}`, "utf8")
     .split('<Stage name="')
@@ -1027,14 +1030,25 @@ const questionPages = readdirSync("src/content/lessons").flatMap((file) => {
       return {
         slug,
         path: `/${lang}/learn/${slug}/${stage === "idea" ? "" : `${stage}/`}`,
-        options: [...part.matchAll(/<Question\s[\s\S]*?options=\{\[([\s\S]*?)\]\}\n/g)].map(
-          ([, list]) => list.match(/"(?:[^"\\]|\\.)*"/g)!.length,
-        ),
+        questions: [...part.matchAll(/<Question\s([\s\S]*?)\n\/?>/g)].map(([, props]) => {
+          // As the page shows them: without the marks of code.
+          const texts = (name: string) =>
+            (props.match(new RegExp(`${name}=\\{\\[([\\s\\S]*?)\\]\\}(?=\\n|$)`))?.[1] ?? "")
+              .match(/"(?:[^"\\]|\\.)*"/g)
+              ?.map((text) => (JSON.parse(text) as string).replaceAll("`", "")) ?? [];
+          return {
+            options: texts("options"),
+            why: texts("why"),
+            right: Number(props.match(/right=\{(\d)\}/)![1]),
+          };
+        }),
         right: lang === "es" ? "Así es." : "That's right.",
+        terms: [...part.matchAll(/<Term id="([^"]+)">/g)].map(([, id]) => id),
       };
-    })
-    .filter(({ options }) => options.length > 0);
+    });
 });
+const questionPages = written.filter(({ questions }) => questions.length > 0);
+const termPages = written.filter(({ terms }) => terms.length > 0);
 
 test("a flag in a sentence is not cut at its hyphens, and a block of code is left as it is", async ({
   page,
@@ -1251,7 +1265,7 @@ test("a unit of time written as a word stays with its number, and what a number 
     const group = page.getByRole("group").filter({ hasText: ask.slice(-20) });
     expect(await group.locator("legend").textContent()).toBe(ask);
     expect(await group.locator("label").allTextContents()).toEqual(options);
-    expect(await group.locator("[aria-live] p").textContent()).toContain(answer);
+    expect(await group.locator("[aria-live]").textContent()).toContain(answer);
   }
 
   // A counted noun is not a unit: the line can still break before it.
@@ -1995,6 +2009,8 @@ test("in a table, the name of each Event of a group of options is on one line, a
     const group = page.getByRole("group", { name: ask });
     const radios = await group.getByRole("radio").all();
     const history = group.locator("figure:visible");
+    // A group can start with none open.
+    await radios[0].check();
     for (const [width, padding] of paddings(await firstTable(page, history))) {
       await page.setViewportSize({ width, height: 900 });
       const says = [];
@@ -2040,6 +2056,7 @@ test("the longest name keeps room to spare in a table, and breaks between its wo
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/cancel-or-terminate/practice/");
+  await page.getByRole("radio", { name: "Cancelar", exact: true }).check();
   const longest = page
     .getByRole("main")
     .locator("figure:visible code", { hasText: /^WorkflowExecutionCancelRequested$/ });
@@ -2154,7 +2171,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   await page.setViewportSize({ width: 320, height: 900 });
   for (const [path, id, says] of [
     ["/es/learn/workflow-id/explanation/", 6, `Un Worker la tomó, intento${nbsp}1`],
-    ["/en/learn/cancel-or-terminate/practice/", 6, `A Worker took it, attempt${nbsp}1`],
+    ["/en/learn/workflow-id/explanation/", 6, `A Worker took it, attempt${nbsp}1`],
   ] as const) {
     await page.goto(path);
     const row = main.locator("figure:visible tbody tr", { hasText: /\s1$/ }).first();
@@ -2492,31 +2509,336 @@ test("an address shown as a link breaks before a slash or a hyphen, never inside
   expect(await linesOf(project)).toEqual(["examples/workflow-id"]);
 });
 
-for (const { path, options, right } of questionPages.filter(({ slug }) => sampled(slug)))
+for (const { path, questions: asked, right } of questionPages.filter(({ slug }) => sampled(slug)))
   test(`${path} has questions with one right answer, explained either way`, async ({ page }) => {
     await page.goto(path);
     // An experiment is a group of radio buttons too, with nothing to get right.
     const questions = page.getByRole("group").filter({ has: page.locator("input[data-right]") });
-    await expect(questions).toHaveCount(options.length);
+    await expect(questions).toHaveCount(asked.length);
     for (const [index, question] of (await questions.all()).entries()) {
+      const { options, why } = asked[index];
       // An explanation may show a history or a drawing after its first paragraph.
-      const explanation = question.locator("[aria-live=polite] p").first();
-      await expect(explanation).toBeHidden();
+      const explanation = question.locator("[aria-live=polite] p:visible");
+      await expect(explanation).toHaveCount(0);
       // The verdict, and not a word the explanation sets in bold.
       const verdict = question.locator("[aria-live=polite] > div > strong:visible");
       const verdicts = [];
-      for (const option of await question.getByRole("radio").all()) {
-        await option.check();
-        await expect(explanation).toBeVisible();
+      for (const [option, radio] of (await question.getByRole("radio").all()).entries()) {
+        await radio.check();
+        // Where each option has its reason, that of this one comes first.
+        await expect(explanation.first()).toHaveText(why[option] ?? /\S/);
         await expect(verdict).toHaveCount(1);
         verdicts.push(await verdict.textContent());
       }
-      expect(verdicts).toHaveLength(options[index]);
+      expect(verdicts).toHaveLength(options.length);
       expect(verdicts.filter((verdict) => verdict === right)).toHaveLength(1);
     }
     // Each question keeps its own answer.
-    await expect(questions.getByRole("radio", { checked: true })).toHaveCount(options.length);
+    await expect(questions.getByRole("radio", { checked: true })).toHaveCount(asked.length);
   });
+
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("an answer says why that option, which one was right and what holds for all, in sight of what was tapped", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const [lang, verdict, wrong, correct] of [
+      ["es", "Así es.", "No es así.", "La correcta es: "],
+      ["en", "That's right.", "Not quite.", "The right one is: "],
+    ]) {
+      const path = `/${lang}/learn/who-does-what/practice/`;
+      const { options, why, right } = questionPages.find((page) => page.path === path)!.questions[0];
+      await page.goto(path);
+      const question = page.getByRole("group").first();
+      const answer = question.locator("[aria-live=polite]");
+      // Read as a whole: another wrong option changes the reason alone.
+      await expect(answer).toHaveAttribute("aria-atomic", "true");
+      const closing = (await answer.locator(":scope > div > p").textContent())!;
+      const said = async () => (await answer.innerText()).replaceAll(nbsp, " ").split(/\n+/);
+      expect(await said()).toEqual([""]);
+      for (const [index, option] of options.entries()) {
+        const radio = question.getByRole("radio", { name: option });
+        await radio.evaluate((input) => input.scrollIntoView({ block: "center" }));
+        await radio.check();
+        expect(await said()).toEqual(
+          index + 1 === right
+            ? [verdict, why[index], closing]
+            : [wrong, why[index], correct + options[right - 1], closing],
+        );
+        await expect(answer.locator("p:visible").first()).toBeInViewport({ ratio: 1 });
+      }
+      // Of the reasons, search reads that of the right option alone. It leaves
+      // out the line that says which was right too, and reads the closing one.
+      expect(
+        await answer
+          .locator("p, b")
+          .evaluateAll((all) => all.map((text) => !text.closest('[data-pagefind-ignore=""]'))),
+      ).toEqual([...options.map((_, index) => index + 1 === right), false, true]);
+    }
+  });
+});
+
+// The word of 1.4 that opens a definition, and what it opens.
+const opened = (page: Page, name: string, id: string) => ({
+  word: page.getByRole("button", { name, exact: true }),
+  definition: page.locator(`#term-${id}`),
+});
+
+test.describe(() => {
+  test.use({ javaScriptEnabled: false });
+  test("a word that another lesson teaches opens what the glossary says of it, and takes the focus back", async ({
+    page,
+  }) => {
+    for (const [lang, glossary, lesson, entry] of [
+      ["es", glossaryEs, "Se aprende en la lección 3.6", "Verlo en el glosario"],
+      ["en", glossaryEn, "Taught in lesson 3.6", "See it in the glossary"],
+    ] as const) {
+      await page.goto(`/${lang}/learn/workflow-id/explanation/`);
+      const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+      const codec = opened(page, "Payload Codec", "payload-codec");
+      await expect(definition).toBeHidden();
+      // With the keyboard: it opens, its links come next, and Escape closes it.
+      await word.focus();
+      await page.keyboard.press("Enter");
+      await expect(definition).toBeVisible();
+      // Its first sentence, and not the ones that go further.
+      const [sentence, ...more] = glossary["continue-as-new"].definition.split(". ");
+      expect(more).not.toEqual([]);
+      await expect(definition.locator("strong")).toHaveText("Continue-As-New");
+      await expect(definition.locator("p")).toHaveText(`${sentence}.`);
+      const links = definition.getByRole("link");
+      await expect(links).toHaveText([lesson, entry]);
+      expect(await hrefs(definition)).toEqual([
+        `/${lang}/learn/continue-as-new/`,
+        `/${lang}/reference/glossary/#continue-as-new`,
+      ]);
+      await page.keyboard.press("Tab");
+      await expect(links.first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(definition).toBeHidden();
+      await expect(word).toBeFocused();
+      // With a click, and another word closes the one before. Names look like code.
+      await word.click();
+      await expect(definition).toBeVisible();
+      await codec.word.click();
+      await expect(definition).toBeHidden();
+      await expect(codec.definition.locator("code")).toHaveText(["encode", "decode"]);
+    }
+  });
+});
+
+test("a definition opens beside its word, whole on the screen, and in the middle where they cannot be tied", async ({
+  page,
+}) => {
+  for (const [lang, width, height] of [
+    ["es", 320, 640],
+    ["en", 1280, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/${lang}/learn/workflow-id/explanation/`);
+    const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+    // Under the word, and over it where there is no room under it.
+    for (const [block, side] of [
+      ["start", "under"],
+      ["end", "over"],
+    ] as const) {
+      await word.evaluate((word, block) => word.scrollIntoView({ block }), block);
+      await word.click();
+      await expect(definition).toBeInViewport({ ratio: 1 });
+      const at = (await word.boundingBox())!;
+      const box = (await definition.boundingBox())!;
+      const gap = side === "under" ? box.y - (at.y + at.height) : at.y - (box.y + box.height);
+      expect(gap, `${side} at ${width}px`).toBeGreaterThan(0);
+      expect(gap, `${side} at ${width}px`).toBeLessThan(12);
+      expect(box.x, `${side} at ${width}px`).toBeLessThan(at.x + at.width);
+      expect(box.x + box.width, `${side} at ${width}px`).toBeGreaterThan(at.x);
+      await page.keyboard.press("Escape");
+    }
+    await word.click();
+    // Its two links share a line where they fit, and each has its own on a phone.
+    const [first, second] = await definition
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.getBoundingClientRect()));
+    if (width === 320) expect(second.top).toBeGreaterThan(first.bottom);
+    else expect(second.top).toBe(first.top);
+    const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
+    expect(violations, `at ${width}px`).toEqual([]);
+    // A browser that knows no areas, and one that does not tie a popover to the
+    // button that opens it.
+    for (const untied of ["position-area: none", "position-anchor: --none"]) {
+      await definition.evaluate((element, untied) => (element.style.cssText = untied), untied);
+      const middle = (await definition.boundingBox())!;
+      const where = `${untied} at ${width}px`;
+      expect(Math.abs(middle.x * 2 + middle.width - width), where).toBeLessThanOrEqual(2);
+      expect(Math.abs(middle.y * 2 + middle.height - height), where).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
+test("each word that a lesson marks opens its own definition, out of its paragraph and of search", async ({
+  page,
+}) => {
+  await page.goto("/es/");
+  // The pages as they are published, all of them from this one.
+  const pages = await page.evaluate(
+    (paths) =>
+      Promise.all(
+        paths.map(async (path) => {
+          const html = await (await fetch(path)).text();
+          const page = new DOMParser().parseFromString(html, "text/html");
+          return {
+            path,
+            words: [...page.querySelectorAll("[popovertarget]")].map((word) =>
+              word.getAttribute("popovertarget"),
+            ),
+            definitions: [...page.querySelectorAll('main > [popover][data-pagefind-ignore=""]')].map(
+              ({ id }) => id,
+            ),
+          };
+        }),
+      ),
+    termPages.map(({ path }) => path),
+  );
+  expect(pages).toEqual(
+    termPages.map(({ path, terms }) => {
+      const targets = terms.map((id) => `term-${id}`);
+      return { path, words: targets, definitions: [...new Set(targets)] };
+    }),
+  );
+});
+
+// What the tab remembers, and what the first two groups of a page have to say of it.
+const saved = (page: Page) => page.evaluate(() => sessionStorage.getItem("perdura.answers"));
+const groups = (page: Page) =>
+  page.locator("fieldset").evaluateAll((all) =>
+    all.map((group) => ({
+      ask: group.getAttribute("data-ask")!,
+      options: [...group.querySelectorAll("input")].map((input) => input.value),
+    })),
+  );
+
+test("what was chosen is there again after another stage and after a reload, and it is not announced", async ({
+  page,
+}) => {
+  // Each change of a region that announces, in every page that loads.
+  await page.addInitScript(() => {
+    const regions: string[] = [];
+    Object.assign(globalThis, { regions });
+    new MutationObserver((changes) =>
+      regions.push(...changes.map(({ target }) => (target as Element).getAttribute("aria-live")!)),
+    ).observe(document, { subtree: true, attributeFilter: ["aria-live"] });
+  });
+  const regions = () => page.evaluate(() => (globalThis as unknown as { regions: string[] }).regions);
+
+  // A question, and a group of three cases, which are all opened.
+  await page.goto("/es/learn/cancel-or-terminate/practice/");
+  const [question, cases] = await groups(page);
+  const choose = (group: number, option: number) =>
+    page.locator("fieldset").nth(group).getByRole("radio").nth(option).check();
+  await choose(0, 2);
+  await choose(0, 1);
+  await choose(0, 2);
+  for (const option of [2, 0, 1]) await choose(1, option);
+  const kept = JSON.stringify({
+    "cancel-or-terminate/practice": {
+      [question.ask]: [question.options[1], question.options[2]],
+      [cases.ask]: [cases.options[2], cases.options[0], cases.options[1]],
+    },
+  });
+  expect(await saved(page)).toBe(kept);
+  // What is chosen, and the cases that show they were opened.
+  const state = () =>
+    page
+      .locator("fieldset label")
+      .evaluateAll((labels) =>
+        labels.map((label) => [
+          label.querySelector("input")!.checked,
+          getComputedStyle(label.lastElementChild!).visibility,
+        ]),
+      );
+  const before = await state();
+  expect(before.map(([checked]) => checked)).toEqual([
+    ...[false, false, true],
+    ...[false, true, false],
+    ...[false, false, false],
+  ]);
+  expect(await regions()).toEqual([]);
+
+  const stages = page.getByRole("navigation", { name: "Etapas de la lección" });
+  await stages.getByRole("link", { name: "Explicación" }).click();
+  await expect(page).toHaveURL(/\/explanation\/$/);
+  await stages.getByRole("link", { name: "Práctica" }).click();
+  await expect(page).toHaveURL(/\/practice\/$/);
+  await expect.poll(state).toEqual(before);
+  await page.reload();
+  await expect.poll(state).toEqual(before);
+  // Both say nothing while they come back. After that, they announce again.
+  await expect.poll(regions).toEqual(["off", "off", "polite", "polite"]);
+  expect(await saved(page)).toBe(kept);
+});
+
+test("an answer given while the page loads wins over the one of before", async ({ page }) => {
+  await page.goto("/es/learn/who-does-what/practice/");
+  const [{ ask, options }] = await groups(page);
+  const radios = page.locator("fieldset").first().getByRole("radio");
+  await radios.first().check();
+  // On a slow network, the scripts arrive after the answer.
+  let arrive = () => {};
+  const answered = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/*.js", async (route) => {
+    await answered;
+    await route.continue();
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await radios.nth(1).check();
+  arrive();
+  await expect
+    .poll(() => saved(page))
+    .toBe(JSON.stringify({ "who-does-what/practice": { [ask]: options.slice(0, 2) } }));
+  await expect(radios.nth(1)).toBeChecked();
+});
+
+test("a question that changed starts again, and one works with anything saved, or with nothing", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  await page.goto("/es/learn/who-does-what/practice/");
+  const [first, second, third] = await groups(page);
+  const radios = page.locator("fieldset").getByRole("radio");
+  const chosen = page.getByRole("radio", { checked: true });
+  for (const garbage of [
+    // An option and a question that are gone, and what is not a list.
+    JSON.stringify({
+      "who-does-what/practice": {
+        [first.ask]: ["An option of before"],
+        "A question of before": [second.options[0]],
+        [third.ask]: 1,
+      },
+    }),
+    "{",
+  ]) {
+    await page.evaluate((garbage) => sessionStorage.setItem("perdura.answers", garbage), garbage);
+    await page.reload();
+    await radios.last().check();
+    await expect.poll(() => saved(page)).toContain(JSON.stringify([third.options[2]]));
+    await expect(chosen).toHaveCount(1);
+  }
+  // A browser can refuse to give the storage at all.
+  await page.addInitScript(() =>
+    Object.defineProperty(globalThis, "sessionStorage", {
+      get: () => {
+        throw new Error("blocked");
+      },
+    }),
+  );
+  await page.reload();
+  await radios.first().check();
+  await expect(page.locator("fieldset strong:visible")).toHaveText("No es así.");
+  await expect(chosen).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
 
 test("the right answers are the right ones, and names look like code", async ({ page }) => {
   for (const [path, answers] of [
@@ -2731,9 +3053,9 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
 test("a question leaves no word alone on its last line, and a history stands apart from its answer", async ({
   page,
 }) => {
-  // The line of each of the last two words of a legend.
-  const lines = (legend: Locator) =>
-    legend.evaluate((element) => {
+  // The line of each of the last two words of a text.
+  const lines = (text: Locator) =>
+    text.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       let last = walker.currentNode;
       while (walker.nextNode()) last = walker.currentNode;
@@ -2757,6 +3079,11 @@ test("a question leaves no word alone on its last line, and a history stands apa
     page.locator("legend").filter({ hasText: "Which Overlap Policy does the Schedule have?" }),
   );
   expect(have).toBe(schedule);
+  // On a small phone, the line that counts its cases left "compare." alone.
+  await page.setViewportSize({ width: 320, height: 900 });
+  const [and, compare] = await lines(page.getByText("Open them all and compare."));
+  expect(compare).toBe(and);
+  await page.setViewportSize({ width: 390, height: 900 });
 
   // As in the lesson, 1.25rem between a paragraph and the figure under it.
   await page.goto("/es/learn/continue-as-new/practice/");

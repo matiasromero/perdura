@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { terms } from "../src/content/glossary";
+import { glossaryEs } from "../src/content/glossary.es";
 import { referenceEn } from "../src/content/reference.en";
 import { referenceEs } from "../src/content/reference.es";
 import { rows, sheet } from "../src/content/reference";
@@ -682,6 +683,17 @@ test("search indexes the glossary, the sheet and the versions, not the index nor
   await expect(main.locator("[data-pagefind-ignore]").filter({ hasText: /^Los ejemplos se probaron/ })).toHaveCount(1);
 });
 
+// A recap in Spanish says each term as a history or the code writes it, and then
+// its Spanish word, if the glossary has one.
+const spanish = (names: string) =>
+  names
+    .split(", ")
+    .map((name) => {
+      const [word] = glossaryEs[terms.find((term) => term.name === name)!.id].spanish as readonly string[];
+      return word ? `${name} (${word})` : name;
+    })
+    .join(", ");
+
 test("a recap leads to the reference: its new terms, the sheet and what is not stable", async ({
   page,
 }) => {
@@ -711,9 +723,9 @@ test("a recap leads to the reference: its new terms, the sheet and what is not s
       ["Retry Policy", "retry-policy"],
     ].map(([name, id]) => [name, `/es/reference/glossary/#${id}`]),
   );
-  await expect(block.locator("dd").first()).toHaveText(
-    "Attempt, Backoff, Default Retry Policy, Non-retryable error, Retry, Retry Policy",
-  );
+  const named = "Attempt, Backoff, Default Retry Policy, Non-retryable error, Retry, Retry Policy";
+  await expect(block.locator("dd").first()).toHaveText(spanish(named));
+  await expect(block.locator("dd").first()).toContainText(", Backoff (espera entre reintentos), ");
   expect(await links(1)).toEqual(
     [
       ["La Retry Policy por defecto: ¿qué se reintenta si no configuro nada?", "retry-policy"],
@@ -771,6 +783,7 @@ test("a recap leads to the reference: its new terms, the sheet and what is not s
     "What it uses that is not stable yet",
   ]);
   expect((await links(0))[0]).toEqual(["Attempt", "/en/reference/glossary/#attempt"]);
+  await expect(block.locator("dd").first()).toHaveText(named);
   await expect(
     main.getByRole("link", { name: "Tested with the TypeScript SDK 1.28.0 and Temporal Server 1.32.3." }),
   ).toHaveAttribute("href", "/en/reference/versions/#tested");
@@ -809,7 +822,7 @@ test("the recaps that gained a term name each of their terms and lead to it", as
       await page.goto(`/${lang}/learn/${slug}/recap/`);
       // The terms come first; a block may go on with what is not stable.
       const named = block.locator("dd").first();
-      await expect(named).toHaveText(names);
+      await expect(named).toHaveText(lang === "es" ? spanish(names) : names);
       expect(await hrefs(named)).toEqual(ids.map((id) => `/${lang}/reference/glossary/#${id}`));
       if (slug !== "volume") continue;
       await expect(main.locator("h2#reference")).toHaveText(heading);

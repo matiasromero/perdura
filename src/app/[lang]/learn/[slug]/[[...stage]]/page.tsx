@@ -2,6 +2,7 @@ import type { MDXContent } from "mdx/types";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { Answers } from "@/components/answers";
 import { breakable } from "@/components/code";
 import { code } from "@/components/code-block";
 import { EventHistory } from "@/components/event-history";
@@ -18,6 +19,7 @@ import { Question } from "@/components/question";
 import { Label, ReferenceBlock, Report } from "@/components/reference";
 import { Step, Steps } from "@/components/steps";
 import { Table } from "@/components/table";
+import { Definitions, Term } from "@/components/term";
 import { Moment, Span, Timeline, Track } from "@/components/timeline";
 import { keepUnits, Paragraph } from "@/components/units";
 import type { Slug } from "@/content/lessons";
@@ -69,7 +71,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // What a lesson can use in its MDX, besides plain Markdown.
 const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanation: string) => ({
   // A lesson is one file. Each page shows the part it is about.
-  Stage: ({ name, children }: { name: Stage; children: ReactNode }) => name === current && children,
+  Stage: ({ name, children }: { name: Stage; children: ReactNode }) =>
+    name === current && (
+      <>
+        {children}
+        <Definitions lang={lang} stage={children} />
+      </>
+    ),
+  Term,
   ExampleCode,
   Compare,
   Simulator: () => (
@@ -106,7 +115,9 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   Moment: (props: Omit<ComponentProps<typeof Moment>, "t">) => (
     <Moment t={t.timeline} {...props} />
   ),
-  Options,
+  Options: (props: Omit<ComponentProps<typeof Options>, "t">) => (
+    <Options t={t.options} {...props} />
+  ),
   Option,
   Steps,
   Step,
@@ -212,6 +223,7 @@ export default async function LessonPage({ params }: Props) {
       <Body
         components={lessonComponents(lang, t, stage, `/${lang}/${lessonPath(slug, "explanation")}`)}
       />
+      <Answers page={`${slug}/${stage}`} />
 
       {stage === "recap" && (
         <>

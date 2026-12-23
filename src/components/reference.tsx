@@ -1,5 +1,7 @@
 import { Fragment, type ComponentProps, type ReactNode } from "react";
-import { terms } from "@/content/glossary";
+import { terms, type TermId } from "@/content/glossary";
+import { glossaryEn } from "@/content/glossary.en";
+import { glossaryEs } from "@/content/glossary.es";
 import type { Slug } from "@/content/lessons";
 import { lessons } from "@/content/path";
 import {
@@ -27,6 +29,12 @@ import column from "./column.module.css";
 import styles from "./reference.module.css";
 
 export const referenceTexts: Record<Locale, ReferenceText> = { es: referenceEs, en: referenceEn };
+
+// Only the Spanish glossary says how each term is said in Spanish.
+export const glossaryTexts: Record<
+  Locale,
+  Record<TermId, { definition: string; spanish?: readonly string[] }>
+> = { es: glossaryEs, en: glossaryEn };
 
 // Each lesson's number, as "2.3", by its slug.
 export const lessonNumber = Object.fromEntries(
@@ -135,11 +143,15 @@ export function ReferenceBlock({ lang, slug }: { lang: Locale; slug: Slug }) {
       title: t.lesson.newTerms,
       count: words.length,
       items: list(
-        words.map(({ id, name }) => (
-          <a key={id} href={`/${lang}/reference/glossary/#${id}`}>
-            {name}
-          </a>
-        )),
+        words.map(({ id, name }) => {
+          const word = glossaryTexts[lang][id].spanish?.[0];
+          return (
+            <Fragment key={id}>
+              <a href={`/${lang}/reference/glossary/#${id}`}>{name}</a>
+              {word && ` (${word})`}
+            </Fragment>
+          );
+        }),
       ),
     },
     {

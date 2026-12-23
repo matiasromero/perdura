@@ -76,9 +76,9 @@ for (const { path, lang, other, heading } of pages) {
         // The stages are pages, so they work too. So do the questions.
         await page.goto(`${path}learn/half-finished-process/practice/`);
         const question = page.getByRole("group").first();
-        await expect(question.locator("p")).toBeHidden();
+        await expect(question.locator("p:visible")).toHaveCount(0);
         await question.getByRole("radio").first().check();
-        await expect(question.locator("p")).toBeVisible();
+        await expect(question.locator("p:visible").first()).toBeVisible();
 
         await page.goto(`${path}learn/durable-execution/practice/`);
         await expect(page.getByRole("row")).toHaveCount(1);
