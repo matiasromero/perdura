@@ -54,7 +54,7 @@ All three run this Workflow. Read each history before you answer, starting from 
   why={[
     "Event 11 says that the Workflow requested `orderPart`. It does not say whether it ran, let alone whether the supplier answered.",
     "If it had finished, another Event would close it, the way Event 7 closes `findPrice`.",
-    "`ActivityTaskStarted` is missing, but that does not prove that nobody took it: the service writes it only when the Activity closes.",
+    "`ActivityTaskStarted` is missing, but the service writes that Event only when the Activity closes. While it is open, the history does not say whether a Worker took it.",
   ]}
 >
   Event 11 opened it and nothing closed it: that is all you can be sure of. When this history was recorded, `orderPart` had already failed four times, and no Event says so.
@@ -151,8 +151,8 @@ Only when the execution stops at one of them:
   right={2}
   why={[
     "The wait does not depend on the Worker: even if you restart it, the wait ends at the same time.",
-    "It started yesterday and lasts two days: it ends tomorrow.",
-    "This one is not broken: it is still open, waiting. Another execution would start from zero and order the part again.",
+    "The wait started yesterday and lasts two days: the Timer fires tomorrow, and the history does not change until then.",
+    "This one is not broken: it is still open, waiting. With the same Workflow Id, the service rejects the start; with another, the new execution orders the part again.",
   ]}
 >
   A quiet history is not a problem when what is open is a wait. The service counts the time.
@@ -176,7 +176,7 @@ Only when the execution stops at one of them:
   options={["That the supplier responds.", "That the Client is still running.", "That a Worker is running on that Task Queue."]}
   right={3}
   why={[
-    "The supplier is called by an Activity, and none is pending here.",
+    "The supplier is called by an Activity, and this Event is not about one: it marks a Worker turn that has not started yet.",
     "The Client has done its part: the execution started, and from there it goes on without it.",
     "A Worker takes that task as soon as it asks. After an hour, either none is running or it polls another queue.",
   ]}

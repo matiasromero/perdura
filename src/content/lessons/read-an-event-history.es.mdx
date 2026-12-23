@@ -54,7 +54,7 @@ Las tres ejecutan este Workflow. Leé cada historial antes de responder, empezan
   why={[
     "El Event 11 dice que el Workflow pidió `orderPart`. No dice si llegó a ejecutarse, y menos si el proveedor respondió.",
     "Si hubiera terminado, otro Event la cerraría, como el 7 cierra `findPrice`.",
-    "Falta `ActivityTaskStarted`, pero eso no prueba que nadie la tomó: el servicio lo escribe recién cuando la Activity se cierra.",
+    "Falta `ActivityTaskStarted`, pero el servicio escribe ese Event recién cuando la Activity se cierra. Mientras siga abierta, el historial no dice si un Worker la tomó.",
   ]}
 >
   El Event 11 la abrió y nada la cerró: eso es lo único seguro. Al grabar este historial, `orderPart` ya había fallado cuatro veces, y ningún Event lo dice.
@@ -151,8 +151,8 @@ Solo cuando la ejecución se detiene en uno de ellos:
   right={2}
   why={[
     "La espera no depende del Worker: aunque lo reinicies, termina a la misma hora.",
-    "Empezó ayer y dura dos días: termina mañana.",
-    "Esta no está rota: sigue abierta, a la espera. Otra ejecución empezaría de cero y pediría el repuesto de nuevo.",
+    "La espera empezó ayer y dura dos días: el Timer se dispara mañana, y recién ahí cambia el historial.",
+    "Esta no está rota: sigue abierta, a la espera. Con el mismo Workflow Id, el servicio rechaza el inicio; con otro, la ejecución nueva pide el repuesto de nuevo.",
   ]}
 >
   Un historial quieto no es un problema si lo que quedó abierto es una espera. El servicio cuenta el tiempo.
@@ -176,7 +176,7 @@ Solo cuando la ejecución se detiene en uno de ellos:
   options={["Que el proveedor responda.", "Que el Client siga corriendo.", "Que haya un Worker corriendo en esa Task Queue."]}
   right={3}
   why={[
-    "Al proveedor lo llama una Activity, y acá no hay ninguna pendiente.",
+    "Al proveedor lo llama una Activity, y este Event no es de una Activity: marca un turno del Worker que todavía no empezó.",
     "El Client ya hizo su parte: la ejecución empezó, y de ahí en más avanza sin él.",
     "Un Worker toma esa tarea en cuanto pregunta. Si pasó una hora, no hay ninguno corriendo, o pregunta en otra cola.",
   ]}
