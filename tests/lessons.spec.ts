@@ -410,55 +410,87 @@ test("a drawing, a history and a timeline keep the dark blue of what is saved on
   await expect(moment).toHaveCSS("display", "none", { pseudo: "after" });
 });
 
-// The words of a page drawn over others when it is cut every `height` pixels.
-// Chrome cuts columns as it cuts the pages it prints, and a column can be measured.
-const overprinted = (page: Page, heights: number[]) =>
-  page.evaluate((heights) => {
-    const clipped = (element: Element | null): boolean =>
-      !!element && (getComputedStyle(element).clipPath !== "none" || clipped(element.parentElement));
-    const texts: Node[] = [];
-    const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const parent = walker.currentNode.parentElement!;
-      if (parent.checkVisibility({ visibilityProperty: true }) && !clipped(parent))
-        texts.push(walker.currentNode);
-    }
-    const over = (a: DOMRect, b: DOMRect) =>
-      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
-      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height / 3;
-    const range = document.createRange();
-    return heights.flatMap((height) => {
-      document.body.style.cssText = `height: ${height}px; columns: ${innerWidth}px; column-gap: 0; column-fill: auto`;
-      const lines = texts.flatMap((text) => {
-        range.selectNodeContents(text);
-        return [...range.getClientRects()].map((box) => ({ text, box }));
-      });
-      return lines.flatMap((a, index) =>
-        lines
-          .slice(index + 1)
-          .filter((b) => a.text !== b.text && over(a.box, b.box))
-          .map((b) => `${height}: ${a.text.textContent} / ${b.text.textContent}`),
-      );
-    });
-  }, heights);
-
-test("on paper nothing is printed over what follows it, wherever a page ends", async ({ page }) => {
-  // As wide as a sheet of Letter between the margins of Chrome.
+// Chrome cuts columns as it cuts the pages it prints, and what falls in a
+// column can be measured. These are as wide as Letter between its margins.
+const sheets = (height: number) =>
+  `height: ${height}px; columns: 741px; column-gap: 0; column-fill: auto`;
+const onPaper = async (page: Page, path: string) => {
   await page.setViewportSize({ width: 741, height: 900 });
   await page.emulateMedia({ media: "print" });
-  const heights = Array.from({ length: 21 }, (_, step) => 700 + 20 * step);
-  // A long history, a timeline and the drawing of the pieces.
-  for (const path of ["patching/practice/", "production-workers/", "bottlenecks/"]) {
-    await page.goto(`/es/learn/${path}`);
-    expect(await overprinted(page, heights), path).toEqual([]);
+  await page.goto(path);
+};
+
+// The words drawn over others, on sheets of any height from short to tall.
+const overprinted = (page: Page) =>
+  page.evaluate(
+    (styles) => {
+      const clipped = (element: Element | null): boolean =>
+        !!element &&
+        (getComputedStyle(element).clipPath !== "none" || clipped(element.parentElement));
+      const texts: Node[] = [];
+      const walker = document.createTreeWalker(
+        document.querySelector("main")!,
+        NodeFilter.SHOW_TEXT,
+      );
+      while (walker.nextNode()) {
+        const parent = walker.currentNode.parentElement!;
+        if (parent.checkVisibility({ visibilityProperty: true }) && !clipped(parent))
+          texts.push(walker.currentNode);
+      }
+      const over = (a: DOMRect, b: DOMRect) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height / 3;
+      const range = document.createRange();
+      return styles.flatMap((style) => {
+        document.body.style.cssText = style;
+        const lines = texts.flatMap((text) => {
+          range.selectNodeContents(text);
+          return [...range.getClientRects()].map((box) => ({ text, box }));
+        });
+        return lines.flatMap((a, index) =>
+          lines
+            .slice(index + 1)
+            .filter((b) => a.text !== b.text && over(a.box, b.box))
+            .map((b) => `${style}: ${a.text.textContent} / ${b.text.textContent}`),
+        );
+      });
+    },
+    Array.from({ length: 21 }, (_, step) => sheets(700 + 20 * step)),
+  );
+
+test("on paper nothing is printed over what follows it, wherever a page ends", async ({ page }) => {
+  // A long history and a timeline.
+  for (const path of ["patching/practice/", "production-workers/"]) {
+    await onPaper(page, `/es/learn/${path}`);
+    expect(await overprinted(page), path).toEqual([]);
   }
   // Two listings to compare, which are still as wide as the text at least.
-  await page.goto("/es/learn/workflow-id/");
+  await onPaper(page, "/es/learn/workflow-id/");
   const [listing, text] = await Promise.all(
     ["main figure", "main > p"].map((part) => page.locator(part).first().boundingBox()),
   );
   expect(listing!.width).toBeGreaterThanOrEqual(text!.width);
-  expect(await overprinted(page, heights)).toEqual([]);
+  expect(await overprinted(page)).toEqual([]);
+});
+
+test("on paper the drawing of the pieces is whole, or cut at its line if it is taller than a page", async ({
+  page,
+}) => {
+  await onPaper(page, "/es/learn/architecture-review/recap/");
+  const drawing = page.locator("main > div[data-wide]");
+  const { y, height } = (await drawing.boundingBox())!;
+  for (const [sheet, parts] of [
+    // It would end on the next one: all of it goes there.
+    [y + height - 1, 1],
+    [height - 1, 2],
+  ]) {
+    // What is cut is drawn in as many boxes as sheets it is on.
+    const boxes = await drawing.evaluate((drawing, style) => {
+      document.body.style.cssText = style;
+      return [drawing, ...drawing.children].map((part) => part.getClientRects().length);
+    }, sheets(sheet));
+    expect(boxes).toEqual([parts, 1, 1]);
+  }
 });
 
 const durable = {
