@@ -2,6 +2,7 @@
    in a process. Below it, on dark blue, what the service counts or keeps. */
 .timeline {
   --surface: var(--page);
+  print-color-adjust: exact;
   margin: 0;
   container-type: inline-size;
 }
@@ -10,9 +11,22 @@
   --surface: var(--tint);
 }
 
+/* Paper is white in every stage. The line of a moment, which nothing clips on
+   the next page, would cross the text there: its diamond says when it is. */
+@media print {
+  .timeline.timeline {
+    --surface: var(--process);
+  }
+
+  .timeline .moment .plot::after {
+    display: none;
+  }
+}
+
 .timeline figcaption {
   font-weight: 700;
   line-height: 1.4;
+  text-wrap: balance;
 }
 
 .timeline code {
@@ -37,12 +51,14 @@
   gap: 0.375rem;
   align-items: center;
   margin: 0;
+  text-wrap: balance;
 }
 
 .timeline:not(:has(.row[data-as="wait"])) .legend [data-as="wait"],
 .timeline:not(:has(.row[data-as="failed"])) .legend [data-as="failed"],
 .timeline:not(:has(.row[data-as="done"])) .legend [data-as="done"],
 .timeline:not(:has(.row[data-as="lost"])) .legend [data-as="lost"],
+.timeline:not(:has(.row[data-as="cut"])) .legend [data-as="cut"],
 .timeline:not(:has(.row[data-as="skipped"])) .legend [data-as="skipped"] {
   display: none;
 }
@@ -404,6 +420,37 @@
   content: "";
 }
 
+/* Its Worker died halfway: a bar that ran, up to a slanted cut. The end is a box
+   of its own, which leans over the piece the rest of the bar leaves free. */
+.tracks .row[data-as="cut"] .bar {
+  --cut: 0.375rem;
+  overflow: clip;
+  padding-right: var(--cut);
+  border-color: var(--text);
+  background-clip: content-box;
+}
+
+.row[data-as="cut"] .bar::before {
+  right: var(--cut);
+  border-right: 0;
+  border-radius: 2px 0 0 2px;
+}
+
+.row[data-as="cut"] .bar::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: calc(var(--cut) / 2);
+  bottom: 0;
+  width: var(--cut);
+  border: inherit;
+  border-width: var(--stroke);
+  border-left: 0;
+  background: inherit;
+  transform: skewX(-20.5deg);
+  content: "";
+}
+
 /* Nothing ran: the outline of where it would have been, with a bar across as
    its icon has. Its stroke is as dark as one that worked, so the bar tells them
    apart, not the fill. The bar across lies on the line of the rail, which
@@ -518,7 +565,7 @@
 }
 
 .track[data-saved]
-  .row:is([data-as="done"], [data-as="failed"], [data-as="lost"], [data-as="skipped"])
+  .row:is([data-as="done"], [data-as="failed"], [data-as="lost"], [data-as="cut"], [data-as="skipped"])
   .bar {
   border-color: var(--saved-text);
 }

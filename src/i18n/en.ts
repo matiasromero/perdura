@@ -108,6 +108,7 @@ export const en: Dictionary = {
     failed: "Failed or was cut short",
     done: "Finished",
     lost: "It ran, but the service did not get its result",
+    cut: "It was cut off halfway: the Worker died before it finished",
     skipped: "Did not start",
     saved: "in the Temporal Service",
     // The decimal mark of a time: 12,3 or 12.3.
@@ -308,7 +309,17 @@ export const en: Dictionary = {
     attempt: "attempt\u00a0{attempt}",
     open: "Still open: the execution",
     timer: "the wait of\u00a0{wait}",
+    deployed: "The new code was deployed here",
     left: "WorkflowTask Events left out:\u00a0{count}",
+  },
+  code: {
+    copy: "Copy",
+    copied: "Copied",
+    added: "added",
+    moved: "moved",
+    changed: "changed",
+    removed: "removed",
+    from: "from line\u00a0{line}",
   },
   simulator: {
     label: "Simulator",

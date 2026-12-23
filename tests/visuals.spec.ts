@@ -260,11 +260,12 @@ const drawn = (row: Locator) =>
 test("a span that ran and whose result was lost is drawn as one that ran, not as a wait", async ({
   page,
 }) => {
-  await page.goto("/es/learn/timeouts/practice/");
-  const figure = timeline(page);
-  const [lost, wait, done] = await Promise.all(
-    ["intento 1", "sin trabajo", "intento 2"].map((text) => drawn(row(figure, text).first())),
+  await page.goto(explanation("es"));
+  const [wait, done] = await Promise.all(
+    ["no hay nada que repetir", "crea el presupuesto"].map((text) => drawn(row(timeline(page), text))),
   );
+  await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+  const lost = await drawn(row(timeline(page), "crea el presupuesto"));
   // Dashes all round are a wait. A lost result is a bar that ran, closed by a
   // dashed end: the top, the end and the bottom of its last part.
   expect(wait.borderStyle).toBe("dashed");
@@ -364,8 +365,8 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
   // as 1, and 2.5px as 2.
   for (const [path, choice, text, style, width] of [
     ["/es/learn/timeouts/practice/", "", "sin trabajo", "dashed", "1px"],
-    ["/es/learn/timeouts/practice/", "", "intento 1", "solid", "1px"],
     ["/es/learn/timeouts/practice/", "", "intento 2", "solid", "1px"],
+    ["/es/learn/durable-execution/explanation/", "Antes de informarlo", "crea el presupuesto", "solid", "1px"],
     ["/es/learn/timeouts/practice/", "", "vence el plazo", "solid", "2px"],
     ["/es/learn/retries/explanation/", "", "intento 5", "solid", "2px"],
     ["/es/learn/schedules/practice/", "'SKIP'", "descartado", "solid", "1px"],
@@ -437,8 +438,70 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
   }
   // A lost result is drawn in the colour of a run that worked, above the line
   // as it is, and a wait is not.
-  expect(strokes.get("intento 1")).toBe(strokes.get("intento 2"));
-  expect(strokes.get("sin trabajo")).not.toBe(strokes.get("intento 1"));
+  expect(strokes.get("crea el presupuesto")).toBe(strokes.get("intento 2"));
+  expect(strokes.get("sin trabajo")).not.toBe(strokes.get("crea el presupuesto"));
+});
+
+test("a span whose Worker died halfway says so, and its bar ends in a slanted cut", async ({ page }) => {
+  for (const [lang, said, attempt, kinds] of [
+    [
+      "es",
+      "Se cortó a la mitad: el Worker murió antes de terminar",
+      "intento 1",
+      ["Falló o se cortó", "Terminó"],
+    ],
+    [
+      "en",
+      "It was cut off halfway: the Worker died before it finished",
+      "attempt 1",
+      ["Failed or was cut short", "Finished"],
+    ],
+  ] as const) {
+    await page.goto(`/${lang}/learn/timeouts/`);
+    const figure = page.locator("main figure").filter({ has: page.getByRole("list") });
+    const legend = figure.locator("[aria-hidden=true] > li:visible");
+    await expect(legend).toHaveText([...kinds, said]);
+    const cut = row(figure, attempt).first();
+    await expect(cut).toHaveText(`${said}: ${attempt} 0–3`);
+    // Half a disc and the outline of the rest, in the legend and beside its
+    // words: no kind of its own drawing, and not a lost result, has them.
+    const paths = (icon: Locator) =>
+      icon.locator("path").evaluateAll((all) => all.map((path) => path.getAttribute("d")));
+    expect(await paths(cut)).toEqual(["M8 2a6 6 0 0 0 0 12Z", "M8 2a6 6 0 0 1 0 12"]);
+    expect(await paths(legend.last())).toEqual(await paths(cut));
+    expect(await paths(legend.nth(0))).not.toEqual(await paths(cut));
+  }
+
+  // Its top edge reaches the instant it was cut, and its bottom edge stops
+  // before it. A bar that finished has both, so its corner is no cut.
+  for (const width of [1440, 320, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/es/learn/timeouts/practice/");
+    const figure = timeline(page);
+    const edges = async (text: string) => {
+      const origin = (await figure.boundingBox())!;
+      const { x, y, width, height } = await bar(row(figure, text).first());
+      const left = Math.round(x) + 3.5 - origin.x;
+      const end = Math.round(x + width) - 2.5 - origin.x;
+      const top = Math.round(y) + 0.5 - origin.y;
+      const bottom = Math.round(y + height) - 0.5 - origin.y;
+      return painted(figure, [
+        { x: left, y: top },
+        { x: end, y: top },
+        { x: left, y: bottom },
+        { x: end, y: bottom },
+      ]);
+    };
+    const { edge } = await outline(row(figure, "intento 1").first());
+    expect(edge.style).toBe("solid");
+    const surface = "rgb(224, 239, 250)";
+    expect(await edges("intento 1"), `at ${width} px`).toEqual([edge.color, edge.color, edge.color, surface]);
+    expect(await edges("intento 2"), `at ${width} px`).toEqual(Array(4).fill(edge.color));
+  }
+  // Its long text takes two lines on a phone, of about the same length.
+  const lengths = await extents(timeline(page).locator("[aria-hidden=true] > li:visible").last());
+  expect(lengths).toHaveLength(2);
+  expect(Math.min(...lengths) / Math.max(...lengths)).toBeGreaterThan(0.6);
 });
 
 // The colour of a bar's stroke, and of the surface behind it.
@@ -793,15 +856,16 @@ test("the line of a moment passes behind the bars it crosses, on a phone behind 
   // the line (the tests below look at what is painted there).
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/es/learn/timeouts/practice/");
+    await page.goto(explanation("es"));
+    await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
     const figure = timeline(page);
     const x = await instant(
       figure.getByRole("paragraph").filter({ hasText: "muere el Worker A" }),
     );
     // A long bar it crosses in the middle, and a short one that ends where it passes.
     const bar = (text: string) => row(figure, text).locator("[aria-hidden=true] > span");
-    expect(await onTop(bar("vence el plazo"), x, middle)).toBe(true);
-    expect(await onTop(bar("intento 1"), x - 0.75, middle)).toBe(true);
+    expect(await onTop(bar("se agota el plazo"), x, middle)).toBe(true);
+    expect(await onTop(bar("crea el presupuesto"), x - 0.75, middle)).toBe(true);
   }
 
   // Beside a short label, the line of words hides it from one side to the other.
@@ -888,28 +952,23 @@ test("on a phone a short bar that ends where the line of a moment passes stays a
   // they always did.
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/es/learn/timeouts/practice/");
-    for (const choice of ["10 segundos", "1 minuto"]) {
-      await options(page).getByRole("radio", { name: choice }).check();
-      const bar = row(timeline(page), "intento 1").first().locator("[aria-hidden=true] > span");
-      await bar.scrollIntoViewIfNeeded();
-      const box = (await bar.boundingBox())!;
-      const [x, y] = [Math.ceil(box.x), Math.ceil(box.y) + 2];
-      const clip = {
-        x,
-        y,
-        width: Math.floor(box.x + box.width) - x,
-        height: Math.floor(box.y + box.height) - 2 - y,
-      };
-      const drawn = await page.screenshot({ clip });
-      const style = await page.addStyleTag({
-        content: "figure p > span[aria-hidden=true]::after { visibility: hidden }",
-      });
-      expect((await page.screenshot({ clip })).equals(drawn), `${choice} at ${width} px`).toBe(
-        true,
-      );
-      await style.evaluate((style) => (style as HTMLStyleElement).remove());
-    }
+    await page.goto(explanation("es"));
+    await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+    const bar = row(timeline(page), "crea el presupuesto").locator("[aria-hidden=true] > span");
+    await bar.scrollIntoViewIfNeeded();
+    const box = (await bar.boundingBox())!;
+    const [x, y] = [Math.ceil(box.x), Math.ceil(box.y) + 2];
+    const clip = {
+      x,
+      y,
+      width: Math.floor(box.x + box.width) - x,
+      height: Math.floor(box.y + box.height) - 2 - y,
+    };
+    const drawn = await page.screenshot({ clip });
+    await page.addStyleTag({
+      content: "figure p > span[aria-hidden=true]::after { visibility: hidden }",
+    });
+    expect((await page.screenshot({ clip })).equals(drawn), `at ${width} px`).toBe(true);
   }
 });
 

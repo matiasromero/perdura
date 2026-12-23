@@ -47,7 +47,7 @@ La 2.0 agrega `inspectSafety` antes de `repairDevice`, sin `patched`. Con Pinned
 
 <Compare>
   <ExampleCode file="worker-versioning/workflows-1.0.ts" only="repairWorkflow" />
-  <ExampleCode file="worker-versioning/workflows-2.0.ts" only="repairWorkflow" />
+  <ExampleCode file="worker-versioning/workflows-2.0.ts" only="repairWorkflow" added="inspectSafety(id)" />
 </Compare>
 
 Con la 1.0 como Current Version, **repair-17** espera la aprobación y **repair-18**, ya reparada, espera que la retiren. Luego la 2.0 pasa a ser Current y empieza **repair-19**. El Worker 1.0 sigue encendido.

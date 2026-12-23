@@ -185,6 +185,45 @@ test("a lesson page names its stage for search, and leads to the versions and th
   }
 });
 
+test("a lesson downloads a simulator only if it shows one, and weighs no more than planned", async ({
+  page,
+  request,
+}) => {
+  // The scripts a page asks for itself, and not those its links bring along.
+  const scripts = async (path: string) =>
+    new Set((await (await request.get(path)).text()).match(/(?<= (?:src|href)=")[^"]+\.js(?=")/g));
+  const plain = "/es/learn/patching/practice/";
+  const simulators = [
+    "/es/learn/durable-execution/practice/",
+    "/es/learn/replay-and-determinism/practice/",
+    "/es/learn/idempotency/practice/",
+  ];
+  // Each has a script that neither a lesson without one nor the others have.
+  const [shared, ...own] = await Promise.all([plain, ...simulators].map(scripts));
+  for (const [index, path] of simulators.entries()) {
+    const others = own.toSpliced(index, 1).reduce((all, one) => all.union(one), shared);
+    expect(own[index].difference(others).size, path).toBeGreaterThan(0);
+  }
+
+  // Compressed, with what the links bring: 170 kB, or 210 with a simulator. The
+  // code of a mutation run is heavier.
+  if (process.env.MUTATION === "1") return;
+  for (const [path, most] of [
+    [plain, 170_000],
+    ...simulators.map((path) => [path, 210_000] as const),
+  ] as const) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const weight = await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .filter(({ name }) => name.endsWith(".js"))
+        .reduce((sum, file) => sum + (file as PerformanceResourceTiming).encodedBodySize, 0),
+    );
+    expect(weight, path).toBeGreaterThan(50_000);
+    expect(weight, path).toBeLessThan(most);
+  }
+});
+
 test("the way on is a button in even lines, solid unless a simulator leads, and the ways back stay together", async ({
   page,
 }) => {
@@ -334,6 +373,39 @@ test("the line on a recap's review moves its date and its link to the next line 
         expect(await lines(line, date), where).toBe(1);
         expect(await lines(line, t.report), where).toBe(1);
       }
+});
+
+test("the link to report a mistake is at least 24 px high", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const [path, name] of [
+    ["/es/learn/timeouts/", recap.es.report],
+    ["/en/learn/timeouts/recap/", recap.en.report],
+    ["/es/reference/glossary/", recap.es.report],
+  ]) {
+    await page.goto(path);
+    const link = page.getByRole("link", { name });
+    expect((await link.boundingBox())!.height, path).toBeGreaterThanOrEqual(24);
+  }
+});
+
+test("a history and a timeline keep the dark blue of what is saved on paper", async ({ page }) => {
+  // A browser prints no backgrounds unless a page asks for them: without them
+  // the light text is left on white, and the bars of a timeline are gone.
+  for (const path of ["/es/learn/patching/practice/", "/es/learn/timeouts/"]) {
+    await page.goto(path);
+    const drawing = page.locator("main figure:visible:not(:has(pre))").first();
+    await expect(drawing).toHaveCSS("print-color-adjust", "exact");
+  }
+  // The line of a moment goes on far above and below its timeline, which cuts
+  // it on a screen. Paper has none: it would cross the text of the next page.
+  const moment = page
+    .getByRole("figure")
+    .locator("p", { hasText: "muere el Worker A" })
+    .locator("[aria-hidden]")
+    .first();
+  await expect(moment).not.toHaveCSS("display", "none", { pseudo: "after" });
+  await page.emulateMedia({ media: "print" });
+  await expect(moment).toHaveCSS("display", "none", { pseudo: "after" });
 });
 
 const durable = {
@@ -536,6 +608,46 @@ test("lesson 1.1 shows the four files of its project", async ({ page }) => {
     `${repository}/tree/main/examples/first-workflow`,
   );
 });
+
+for (const javaScriptEnabled of [true, false])
+  test.describe(`${javaScriptEnabled ? "with" : "without"} JavaScript`, () => {
+    test.use({ javaScriptEnabled });
+
+    test("a solution waits closed until the reader asks for it, and is open on paper", async ({
+      page,
+    }) => {
+      for (const [lang, title] of [
+        ["es", "Ver una solución"],
+        ["en", "See a solution"],
+      ]) {
+        await page.goto(`/${lang}/learn/first-workflow/recap/`);
+        const solution = page.locator("main details");
+        const summary = solution.locator("summary");
+        const code = solution.locator("pre").last();
+        await expect(summary).toHaveText(title);
+        expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+        await expect(code).toBeHidden();
+        await summary.click();
+        await expect(code).toBeVisible();
+        await expect(solution.locator("p code").first()).toHaveText("activities.ts");
+        // It is the file of the example with one more step.
+        const solved = (await code.textContent())!;
+        const without = solved
+          .replace("diagnoseDevice, ", "")
+          .replace(/ {2}const diagnosis = .*\n/, "")
+          .replace("${diagnosis}, ", "");
+        expect(solved).toContain("${diagnosis}, ");
+        const file = readFileSync("examples/first-workflow/workflows.ts", "utf8");
+        expect(file.endsWith(`\n\n${without}`)).toBe(true);
+        // Closed again, with the keyboard.
+        await summary.press("Enter");
+        await expect(code).toBeHidden();
+        await page.emulateMedia({ media: "print" });
+        await expect(code).toBeVisible();
+        await page.emulateMedia({ media: null });
+      }
+    });
+  });
 
 test("lesson 1.2 compares two functions that only differ in their name", async ({ page }) => {
   const folder = "examples/workflows-and-activities";
@@ -1677,7 +1789,7 @@ test("the histories of a group of options keep their columns where the others ha
         radio.checked = true;
         const figure = [...fieldset.querySelectorAll("figure")].find((each) => each.getClientRects().length)!;
         const { left } = figure.getBoundingClientRect();
-        const { cells } = figure.querySelector("tbody tr") as HTMLTableRowElement;
+        const { cells } = figure.querySelector("tbody tr[data-turn]") as HTMLTableRowElement;
         return [cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left];
       }),
     );
@@ -1980,7 +2092,7 @@ const names = (history: Locator) =>
 // From the right of the first name of a history to where what it says starts.
 const gapAfterName = (history: Locator) =>
   history
-    .locator("tbody tr")
+    .locator("tbody tr[data-turn]")
     .first()
     .evaluate((row: HTMLTableRowElement) => [
       row.cells[1].querySelector("code")!.getBoundingClientRect().right,
@@ -1996,6 +2108,58 @@ const paddings = (first: number) => [
   [1024, 8],
   [1440, 16],
 ];
+
+test("a history says where the new code was deployed, in a row that is no Event", async ({ page }) => {
+  for (const [lang, ask, said] of [
+    ["es", "¿Qué reparación quieres ver?", "Acá se desplegó el código nuevo"],
+    ["en", "Which repair do you want to see?", "The new code was deployed here"],
+  ] as const) {
+    await page.goto(`/${lang}/learn/patching/practice/`);
+    const group = page.getByRole("group", { name: ask });
+    const history = group.locator("figure:visible");
+    // The Events before and after it. Repair 19 started after the deployment.
+    for (const [repair, before, after] of [
+      ["repair-19", undefined, "1"],
+      ["repair-17", "7", "11"],
+      ["repair-18", "17", "21"],
+    ] as const) {
+      await group.getByRole("radio", { name: repair }).check();
+      const rows = await history
+        .locator("tbody tr")
+        .evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)));
+      const at = rows.findIndex((cells) => cells.includes(said));
+      expect(rows[at], repair).toEqual(["", said]);
+      expect([rows[at - 1]?.[0], rows[at + 1][0]], repair).toEqual([before, after]);
+      expect(rows.filter((cells) => cells.includes(said)), repair).toHaveLength(1);
+    }
+  }
+
+  // The page shows through, from one side to the other, between two rows on the
+  // dark blue of what the service saved. Its words start where the names do.
+  for (const width of [1440, 375, 320]) {
+    await page.setViewportSize({ width, height: 1200 });
+    const history = page.locator("main figure:visible:has(table)");
+    const row = history.locator("tr", { hasText: "The new code was deployed here" });
+    const places = await row.evaluate((row) => {
+      const origin = row.closest("figure")!.getBoundingClientRect();
+      return [row.previousElementSibling!, row, row.nextElementSibling!].map((each) => {
+        const { left, right, top, height } = each.getBoundingClientRect();
+        const start = document.createRange();
+        start.selectNodeContents((each as HTMLTableRowElement).cells[1]);
+        const y = top + height / 2 - origin.top;
+        return {
+          ends: [left + 3, right - 3].map((x) => ({ x: x - origin.left, y })),
+          words: start.getBoundingClientRect().left,
+        };
+      });
+    });
+    const colors = await painted(history, places.flatMap(({ ends }) => ends));
+    const [saved, tint] = ["rgb(4, 41, 92)", "rgb(224, 239, 250)"];
+    expect(colors, `at ${width}px`).toEqual([saved, saved, tint, tint, saved, saved]);
+    for (const { words } of places)
+      expect(Math.abs(words - places[1].words), `at ${width}px`).toBeLessThanOrEqual(0.5);
+  }
+});
 
 test("in a table, the name of each Event of a group of options is on one line, and what it says starts after the room of the longest", async ({
   page,

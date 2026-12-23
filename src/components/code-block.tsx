@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
+import type { Dictionary } from "@/i18n";
 import { breakable, fits, part, units } from "./code";
 import styles from "./code-block.module.css";
 
@@ -208,6 +209,35 @@ export const lines = (code: string) =>
         {"\n"}
       </CodeLine>
     ));
+
+// What copies a block: CopyCode, one for the whole page, hears it. It holds the
+// two words, and CSS shows one, so its width never changes. CopyCode says that
+// the code was copied: a panel around the button, which says what changes in
+// it, is not to say it again.
+export const CopyButton = ({ t }: { t: Dictionary["code"] }) => (
+  <button type="button" className={styles.copy} data-copy="" aria-live="off" data-pagefind-ignore="">
+    <span>{t.copy}</span>
+    <span>{t.copied}</span>
+  </button>
+);
+
+// A block written in Markdown. What a program printed, in the language `text`,
+// is there to be read: nobody runs it.
+export const Block = ({
+  t,
+  children,
+}: {
+  t: Dictionary["code"];
+  children: ReactElement<{ className?: string }>;
+}) =>
+  children.props.className === "language-text" ? (
+    <pre className={styles.block}>{children}</pre>
+  ) : (
+    <div className={styles.block}>
+      <CopyButton t={t} />
+      <pre>{children}</pre>
+    </div>
+  );
 
 // Code in the Markdown of a lesson or a reference page. A block has a
 // language, and each of its lines is its own.

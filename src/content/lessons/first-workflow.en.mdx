@@ -148,6 +148,33 @@ The workshop should not set a price without looking at the device. Add the diagn
 
 It has to print `phone: broken screen, 85 USD`. In the Web UI, the new execution has 17 Events instead of 11: the extra six belong to the step you added.
 
+<Reveal title="See a solution">
+
+In `activities.ts`, the new Activity:
+
+```ts
+export async function diagnoseDevice(device: string): Promise<string> {
+  console.log(`diagnoseDevice: ${device}`);
+  return 'broken screen';
+}
+```
+
+In `workflows.ts`, what goes after the `import` lines:
+
+```ts
+const { diagnoseDevice, createQuote } = proxyActivities<typeof activities>({
+  startToCloseTimeout: '10 seconds',
+});
+
+export async function quoteWorkflow(device: string): Promise<string> {
+  const diagnosis = await diagnoseDevice(device);
+  const price = await createQuote(device);
+  return `${device}: ${diagnosis}, ${price} USD`;
+}
+```
+
+</Reveal>
+
 <h2 id="takeaway">Takeaways</h2>
 
 1. A development server, a Worker and a Client are enough to start.

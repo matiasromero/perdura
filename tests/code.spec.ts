@@ -45,9 +45,12 @@ const rowsOf = (element: Locator) =>
 const textsOf = async (element: Locator) => (await rowsOf(element)).map(({ text }) => text);
 
 // Every block keeps its code inside it: none scrolls sideways, and the text of
-// no line is drawn past either side of it, over its padding. Each option of
-// every <Options> is chosen in turn, in the page, so that the code of each is
-// in sight once; a question's answer holds no code.
+// no line is drawn past either side of it, over its padding. The button that
+// copies it is beside code that needs no more room, or on a row above it, where
+// the code takes the whole width: it is never over the code, nor makes a line
+// break. What a <Reveal> holds is opened, and each option of every <Options> is
+// chosen in turn, in the page, so that the code of each is in sight once; a
+// question's answer holds no code.
 const cutIn = (page: Page) =>
   page.getByRole("main").evaluate((main) => {
     const cut = new Set<string>();
@@ -83,8 +86,18 @@ const cutIn = (page: Page) =>
         for (const line of block.querySelectorAll("span[style*='--indent']"))
           for (const side of sides(line, block))
             cut.add(`${start}: ${line.textContent!.slice(0, 40)} is cut on the ${side}`);
+        const button = block.parentElement!.querySelector(":scope > [data-copy]");
+        if (!button) continue;
+        const [copy, code] = [button, block].map((element) => element.getBoundingClientRect());
+        const rows = [...block.querySelectorAll("span[style*='--indent']")].map(
+          (line) => line.getBoundingClientRect().height,
+        );
+        if (copy.bottom > code.top && copy.left < code.right) cut.add(`${start} is under its button`);
+        if (copy.bottom > code.top && Math.max(...rows) > 1.5 * Math.min(...rows))
+          cut.add(`${start} has less room beside its button`);
       }
     };
+    for (const reveal of main.querySelectorAll("details")) reveal.open = true;
     look("");
     main.querySelectorAll("fieldset[class*='_options'] input").forEach((radio, index) => {
       (radio as HTMLInputElement).checked = true;
@@ -251,7 +264,7 @@ test("a line breaks at a space, but not after a keyword nor inside a short strin
 
   // A keyword and what follows it that would not fit on a line below either:
   // the line breaks after the keyword, and the next starts where the others do.
-  await page.goto("/en/learn/test-days-in-seconds/explanation/");
+  await page.goto("/en/learn/test-days-in-seconds/");
   expect(await rowsOf(line(page, "env = await TestWorkflowEnvironment"))).toEqual([
     { text: "  env = await ", left: 0 },
     { text: "TestWorkflowEnvironment", left: 5 },
@@ -544,12 +557,204 @@ test("a block copies and reads as the code it shows", async ({ page }) => {
   expect(await code.innerText()).toContain(lines[0]);
 });
 
-test("a block is no Tab stop: its lines fit, so there is nothing to scroll", async ({ page }) => {
+test("a block is no Tab stop, only its button: its lines fit, so there is nothing to scroll", async ({
+  page,
+}) => {
   await page.goto("/en/learn/first-workflow/practice/");
   await expect(page.locator("pre[tabindex]")).toHaveCount(0);
   await page.getByRole("link", { name: "Temporal CLI" }).focus();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Copy" }).first()).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "the complete project" })).toBeFocused();
+});
+
+const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
+test("a button copies the exact code of its block, and says so for two seconds", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.goto("/es/learn/first-workflow/practice/");
+  const status = page.getByRole("main").getByRole("status");
+  const [commands, worker] = [
+    page.getByRole("main").locator("div", { hasText: "npm init -y" }),
+    // A whole file goes by its name, and nothing else.
+    page.getByRole("figure", { name: "worker.ts", exact: true }),
+  ];
+  // At the end of the row of the first command, which leaves it room.
+  const [copy, code] = [
+    (await commands.getByRole("button").boundingBox())!,
+    (await commands.locator("pre").boundingBox())!,
+  ];
+  expect(copy.x).toBeGreaterThanOrEqual(code.x + code.width);
+  expect(copy.y).toBeLessThan(code.y + 4);
+  // The rest of the page copies nothing.
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(status).toHaveText("");
+  // Commands written in the lesson: each on its line, and none run on pasting.
+  await commands.getByRole("button", { name: "Copiar", exact: true }).click();
+  await expect(commands.getByRole("button", { name: "Copiado", exact: true })).toBeVisible();
+  await expect(status).toHaveText("Copiado");
+  const text = (await clipboard(page)).split("\n");
+  expect(text.slice(0, 2)).toEqual(["npm init -y", "npm pkg set type=module"]);
+  expect(text.at(-1)).toMatch(/^npm install @temporalio\/workflow@[\d.]+$/);
+
+  // A listing: its file. Only the last button pressed says so, with the keyboard too.
+  const width = async () => (await worker.getByRole("button").boundingBox())!.width;
+  const before = await width();
+  await worker.getByRole("button", { name: "Copiar", exact: true }).press("Enter");
+  await expect(worker.getByRole("button", { name: "Copiado", exact: true })).toBeFocused();
+  await expect(commands.getByRole("button", { name: "Copiar", exact: true })).toBeVisible();
+  expect(await width()).toBe(before);
+  expect(`${await clipboard(page)}\n`).toBe(readFileSync("examples/first-workflow/worker.ts", "utf8"));
+  await expect(worker.getByRole("button", { name: "Copiar", exact: true })).toBeFocused();
+  await expect(status).toHaveText("");
+
+  // At least 24 px each way. Search does not read its words, and a panel of
+  // options that says what changes in it does not say them again.
+  for (const button of await page.locator("[data-copy]").all()) {
+    const box = (await button.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+    await expect(button).toHaveAttribute("data-pagefind-ignore");
+    await expect(button).toHaveAttribute("aria-live", "off");
+  }
+  expect(errors).toEqual([]);
+});
+
+test("the reference has the button too, and what a program printed has none", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/reference/timeouts-and-retries/");
+  await page.getByRole("button", { name: "Copy" }).first().click();
+  await expect(page.getByRole("button", { name: "Copied" })).toHaveCount(1);
+  expect(await clipboard(page)).toMatch(/^const \{ orderPart \} = [^]*\n\}\);$/);
+
+  // What two commands printed, and the code of a simulator.
+  await page.goto("/en/learn/find-and-follow/explanation/");
+  await expect(page.locator("pre:visible")).toHaveCount(2);
+  await expect(page.locator("[data-copy]")).toHaveCount(0);
+  await page.goto("/en/learn/durable-execution/practice/");
+  await expect(page.locator("pre:visible")).not.toHaveCount(0);
+  await expect(page.locator("[data-copy]")).toHaveCount(0);
+});
+
+test("a browser that does not let a page copy gets the code selected", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
+  });
+  await page.goto("/es/learn/first-workflow/practice/");
+  const worker = page.getByRole("figure", { name: "worker.ts" });
+  await worker.getByRole("button", { name: "Copiar" }).click();
+  await expect
+    .poll(() => page.evaluate(() => getSelection()!.toString()))
+    .toBe(readFileSync("examples/first-workflow/worker.ts", "utf8").slice(0, -1));
+  await expect(worker.getByRole("button", { name: "Copiar", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("");
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a block has no button", async ({ page }) => {
+    await page.goto("/es/learn/first-workflow/practice/");
+    await expect(page.locator("pre").first()).toBeVisible();
+    await expect(page.locator("[data-copy]")).not.toHaveCount(0);
+    await expect(page.locator("[data-copy]:visible")).toHaveCount(0);
+  });
+});
+
+test("a block has no button on paper", async ({ page }) => {
+  await page.goto("/es/learn/first-workflow/practice/");
+  await expect(page.locator("[data-copy]:visible")).not.toHaveCount(0);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("[data-copy]:visible")).toHaveCount(0);
+});
+
+test("a listing points out what is new in a file, with a stroke and a word that are no part of its code", async ({
+  page,
+}) => {
+  const words = {
+    es: { added: "agregada", changed: "cambiada", from: "desde la línea" },
+    en: { added: "added", changed: "changed", from: "from line" },
+  };
+  const linesOf = (file: string) => readFileSync(`examples/${file}`, "utf8").split(/(?<=\n)/);
+  for (const [lang, t] of Object.entries(words))
+    for (const { path, file, other, first, marks } of [
+      {
+        path: "test-days-in-seconds/explanation/",
+        file: "test-days-in-seconds/approved.test.ts",
+        other: "test-days-in-seconds/expired.test.ts",
+        first: "  const result =",
+        marks: [t.changed, t.changed, t.changed, t.added, t.added, t.added, t.changed, t.changed],
+      },
+      {
+        path: "worker-versioning/practice/",
+        file: "worker-versioning/workflows-2.0.ts",
+        other: "worker-versioning/workflows-1.0.ts",
+        first: "export async function repairWorkflow",
+        marks: [t.added],
+      },
+    ]) {
+      await page.goto(`/${lang}/learn/${path}`);
+      const [all, before] = [linesOf(file), linesOf(other)];
+      const start = all.findIndex((line) => line.startsWith(first));
+      const shown = all.slice(start);
+      const caption = first.includes("repairWorkflow") ? "repairWorkflow" : `${t.from} ${start + 1}`;
+      const listing = page.getByRole("figure", { name: `${file.split("/")[1]} ${caption}`, exact: true });
+      await expect(listing).toBeVisible();
+      // The code is that of the file, from where the caption says, and each line
+      // the other file does not have is marked, but for one of brackets alone.
+      expect(await listing.locator("pre").textContent()).toBe(shown.join(""));
+      const marked = listing.locator("pre code > span:has([role=img])");
+      expect(await marked.allTextContents()).toEqual(
+        shown.filter((line) => /\w/.test(line) && !before.includes(line)),
+      );
+      const named = marked.getByRole("img");
+      await expect(named).toHaveCount(marks.length);
+      for (const [index, name] of marks.entries())
+        await expect(named.nth(index)).toHaveAccessibleName(name);
+
+      // How it is drawn, with the longer words.
+      for (const width of lang === "es" ? [320, 1280] : []) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const line of await marked.all()) {
+          const where = `${await line.textContent()} at ${width}px`;
+          expect(
+            await line.evaluate((line) => {
+              const [mark, block] = [line.lastElementChild!, line.closest("pre")!];
+              const text = document.createRange();
+              text.selectNodeContents(line);
+              text.setEndBefore(mark);
+              const code = [...text.getClientRects()].at(-1)!;
+              const word = mark.getBoundingClientRect();
+              const box = getComputedStyle(block);
+              const stroke = getComputedStyle(line, "::before");
+              const end = parseFloat(stroke.left) + parseFloat(stroke.borderLeftWidth);
+              return {
+                // After the code or, with no room there, on a row below it.
+                after: word.left > code.right || word.top >= code.bottom - 4,
+                inside: word.right <= block.getBoundingClientRect().right - parseFloat(box.paddingRight),
+                drawn: word.width > 40,
+                // In the padding of the block, on its left.
+                stroke: stroke.borderLeftStyle === "solid" && end < 0 && end > -parseFloat(box.paddingLeft),
+              };
+            }),
+            where,
+          ).toEqual({ after: true, inside: true, drawn: true, stroke: true });
+          // The word makes no line of code break where it did not.
+          const rows = await textsOf(line);
+          await line.locator("[role=img]").evaluate((mark) => (mark.style.display = "none"));
+          expect(rows, where).toEqual(await textsOf(line));
+          await line.locator("[role=img]").evaluate((mark) => (mark.style.display = ""));
+        }
+      }
+    }
 });
 
 test("two listings side by side start at the same height, each as tall as its code", async ({
@@ -611,8 +816,8 @@ test("a caption that does not fit takes the dot down with the declaration", asyn
   }
 });
 
-// The width of a character of a block, and how far in from its edge its lines
-// start.
+// The width of a character of a block, and how far in from the edge of its box
+// its lines start.
 const setting = (block: Locator) =>
   block.evaluate((pre) => {
     const probe = document.createElement("span");
@@ -621,7 +826,8 @@ const setting = (block: Locator) =>
     pre.querySelector("span[style*='--indent']")!.prepend(probe);
     const { width, left } = probe.getBoundingClientRect();
     probe.remove();
-    return { ch: width / 10, inset: left - pre.getBoundingClientRect().left };
+    const box = pre.closest("[class*='_block']")!;
+    return { ch: width / 10, inset: left - box.getBoundingClientRect().left };
   });
 
 test("on a phone a block is set smaller and nearer its edges, in a page and in an option", async ({

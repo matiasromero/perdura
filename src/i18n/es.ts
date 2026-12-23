@@ -117,6 +117,7 @@ export const es = {
     failed: "Falló o se cortó",
     done: "Terminó",
     lost: "Se ejecutó, pero el servicio no recibió su resultado",
+    cut: "Se cortó a la mitad: el Worker murió antes de terminar",
     skipped: "No empezó",
     saved: "en el Temporal Service",
     // The decimal mark of a time: 12,3 or 12.3.
@@ -327,8 +328,22 @@ export const es = {
     // The last row, when the execution is still open. Its open steps follow.
     open: "Sin cerrar: la ejecución",
     timer: "la espera de\u00a0{wait}",
+    // A row between two Events: the service does not save it.
+    deployed: "Acá se desplegó el código nuevo",
     // Under a history without the Worker's turns.
     left: "Events WorkflowTask omitidos:\u00a0{count}",
+  },
+  code: {
+    // The button that copies a block, before and after.
+    copy: "Copiar",
+    copied: "Copiado",
+    // What a listing says of a line it points out.
+    added: "agregada",
+    moved: "movida",
+    changed: "cambiada",
+    removed: "borrada",
+    // Beside the name of a file that is not shown from its start.
+    from: "desde la línea\u00a0{line}",
   },
   simulator: {
     label: "Simulador",

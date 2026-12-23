@@ -48,6 +48,12 @@ a.release:hover {
   }
 }
 
+/* It starts a line, away from other words: a finger needs more than the
+   height of its letters. */
+.report {
+  padding-block: 0.25rem;
+}
+
 /* The recap's links to the reference: each list under its name. */
 .refs dt {
   margin-top: 1rem;

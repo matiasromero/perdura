@@ -150,23 +150,6 @@
   background: var(--process);
 }
 
-.panel > pre {
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
-  background: var(--process);
-  font-size: 0.9375rem;
-  line-height: 1.75;
-}
-
-/* On a phone every character of a line counts. */
-@media (max-width: 52rem) {
-  .panel > pre {
-    padding-inline: 0.75rem;
-    font-size: 0.875rem;
-  }
-}
-
 /* As wide as a figure, with the words still in the column of text. */
 @media (min-width: 70rem) {
   .options {
@@ -174,7 +157,7 @@
   }
 
   .options legend,
-  .panel > :not(figure, pre) {
+  .panel > :not(figure, pre, :has(> pre)) {
     max-width: 42rem;
   }
 }

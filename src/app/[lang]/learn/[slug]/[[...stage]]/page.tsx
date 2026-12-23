@@ -8,8 +8,8 @@ import { code } from "@/components/code-block";
 import { EventHistory } from "@/components/event-history";
 import {
   chargeVersions,
+  codeComponents,
   Compare,
-  ExampleCode,
   repairVersions,
   repairWorkflow,
 } from "@/components/example-code";
@@ -17,6 +17,7 @@ import { Option, Options } from "@/components/options";
 import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
 import { Question } from "@/components/question";
 import { Label, ReferenceBlock, Report } from "@/components/reference";
+import { Reveal } from "@/components/reveal";
 import { Step, Steps } from "@/components/steps";
 import { Table } from "@/components/table";
 import { Definitions, Term } from "@/components/term";
@@ -32,9 +33,7 @@ import { dictionaries, type Dictionary, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { alternates, social } from "@/metadata";
 import { Complete } from "@/progress/complete";
-import { ChangeSimulator } from "@/simulator/change";
-import { CrashSimulator } from "@/simulator/crash";
-import { LostAnswerSimulator } from "@/simulator/lost-answer";
+import { ChangeSimulator, CrashSimulator, LostAnswerSimulator } from "@/simulator/lazy";
 import { repositoryUrl } from "@/site";
 // Before the lesson's own rules, which win where both set the same thing.
 // components/reference loads it first, so the CSS of the steps and of the
@@ -79,7 +78,7 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
       </>
     ),
   Term,
-  ExampleCode,
+  ...codeComponents(t.code),
   Compare,
   Simulator: () => (
     <CrashSimulator t={t.simulator} code={repairWorkflow} explanation={explanation} />
@@ -121,6 +120,7 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   Option,
   Steps,
   Step,
+  Reveal,
   Question: (props: Omit<ComponentProps<typeof Question>, "t">) => (
     <Question t={t.question} {...props} />
   ),

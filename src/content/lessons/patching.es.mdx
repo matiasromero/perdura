@@ -92,21 +92,21 @@ Responde antes de mirar. Esto quedó en cada historial:
 
     Marca e inspección.
 
-    <EventHistory of="patching/repair-19" brief caption="La reparación 19, iniciada después del despliegue" />
+    <EventHistory of="patching/repair-19" brief deployedAfter={0} caption="La reparación 19, iniciada después del despliegue" />
 
   </Option>
   <Option name="repair-17, sin aprobar">
 
     Empezó antes del despliegue: marca e inspección.
 
-    <EventHistory of="patching/repair-17" brief caption="La reparación 17, aprobada después del despliegue" />
+    <EventHistory of="patching/repair-17" brief deployedAfter={7} caption="La reparación 17, aprobada después del despliegue" />
 
   </Option>
   <Option name="repair-18, ya reparada">
 
     Sin marca ni inspección, aun con el código nuevo.
 
-    <EventHistory of="patching/repair-18" brief caption="La reparación 18, retirada después del despliegue" />
+    <EventHistory of="patching/repair-18" brief deployedAfter={17} caption="La reparación 18, retirada después del despliegue" />
 
   </Option>
 </Options>
