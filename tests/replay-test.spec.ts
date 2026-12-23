@@ -399,6 +399,11 @@ test("before it is tested, the code shows what the change will touch", async ({ 
       original[changed[change][0]],
     ]);
   }
+  // The charge, and no other line, keeps the room that change C needs.
+  const longer = page.locator("[class*='_longer']");
+  await expect(lines(page).filter({ has: longer }).locator("> :nth-child(3)")).toHaveText([
+    chargeCard,
+  ]);
   await button(page, ready.press).click();
   await expect(page.locator("[data-soon]")).toHaveCount(0);
 });
