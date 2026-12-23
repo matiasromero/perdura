@@ -159,7 +159,9 @@ const languages = Object.keys(words) as Language[];
 const look = (page: Page) =>
   page.evaluate(() => {
     const plain = (one: Element) =>
-      (one.getAttribute("aria-label") ?? one.textContent).replaceAll("\u00a0", " ").trim();
+      (one.getAttribute("aria-label") ?? one.getAttribute("data-word") ?? one.textContent)
+        .replaceAll("\u00a0", " ")
+        .trim();
     const texts = (selector: string) =>
       [...document.querySelectorAll(`[data-scenario] ${selector}`)]
         .filter((one) => one.checkVisibility({ visibilityProperty: true }))
@@ -179,7 +181,7 @@ const look = (page: Page) =>
       },
       news: texts("caption span")[0],
       // The word of each new row or attempt, and of each line of the code.
-      words: [...texts("tbody strong"), ...texts("pre code > span > span:nth-child(4)")],
+      words: [...texts("tbody strong"), ...texts("[data-word]")],
       status: texts("[data-empty] > div > span")[0],
       memory: texts("[data-empty] > p").at(-1)!,
       charges: texts("ul[aria-label] > li"),

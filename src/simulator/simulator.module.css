@@ -357,7 +357,10 @@
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.625rem;
-  user-select: none;
+}
+
+.tag::after {
+  content: attr(data-word) / "";
 }
 
 @container (width < 33rem) {

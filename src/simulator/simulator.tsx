@@ -679,11 +679,13 @@ export function Simulator<Choice extends string, F extends Frame>({
                         ),
                       )}
                       <span data-stop={index === source ? "source" : undefined}>{content}</span>
-                      {/* The mark has it as its name, and the story said it. */}
+                      {/* The mark has it as its name, and the story said it. The
+                          code is copied without it. */}
                       {(read || fresh) && (
-                        <span className={styles.tag} aria-hidden="true">
-                          {read ? t.read : t.marks[fresh!.mark!]}
-                        </span>
+                        <span
+                          className={styles.tag}
+                          data-word={read ? t.read : t.marks[fresh!.mark!]}
+                        />
                       )}
                     </span>
                   );

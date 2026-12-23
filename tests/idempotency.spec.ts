@@ -190,7 +190,9 @@ const marksOf = (page: Page) =>
 const wordsOf = (page: Page) =>
   lines(page).evaluateAll((all) =>
     all.flatMap((line, index) =>
-      line.children[3]?.textContent ? [`${index} ${line.children[3].textContent}`] : [],
+      [...line.querySelectorAll<HTMLElement>("[data-word]")].map(
+        (word) => `${index} ${word.dataset.word}`,
+      ),
     ),
   );
 

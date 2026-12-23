@@ -233,7 +233,11 @@ const marksOf = (page: Page) =>
 const wordsOf = (page: Page) =>
   page
     .locator("pre code > span")
-    .evaluateAll((lines) => lines.slice(1, 4).map((line) => line.children[3]?.textContent ?? ""));
+    .evaluateAll((lines) =>
+      lines
+        .slice(1, 4)
+        .map((line) => line.querySelector<HTMLElement>("[data-word]")?.dataset.word ?? ""),
+    );
 
 function expectedWords(crash: Crash, index: number) {
   const { line, reading } = scenarios[crash][index];

@@ -196,7 +196,9 @@ const marksOf = (page: Page) =>
 
 // The word at the end of each line whose mark changed.
 const wordsOf = (page: Page) =>
-  lines(page).evaluateAll((all) => all.flatMap((line) => line.children[3]?.textContent ?? []));
+  lines(page)
+    .locator("[data-word]")
+    .evaluateAll((words) => words.map((word) => word.dataset.word));
 
 // The main Events, as plain rows. The last word is what the step did to each.
 const rows = (page: Page) =>
