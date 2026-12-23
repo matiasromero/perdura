@@ -3207,6 +3207,55 @@ test("a definition takes the focus in a page that a link of the site opened too,
   expect(loaded).toBe(1);
 });
 
+test("a definition closes when the focus leaves it, and the focus goes where it was going", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  await page.goto("/es/learn/workflow-id/explanation/");
+  const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+  const links = definition.getByRole("link");
+  // What the page left for a moment later has run.
+  const settled = () => page.evaluate(() => new Promise((done) => setTimeout(done)));
+  const open = async () => {
+    await word.press("Enter");
+    await expect(definition).toBeFocused();
+  };
+
+  // Forward, past its last link, to the next one of the lesson.
+  await open();
+  for (const link of await links.all()) {
+    await page.keyboard.press("Tab");
+    await settled();
+    await expect(link).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
+  await expect(definition).toBeHidden();
+  await expect(word.locator("xpath=following::a[1]")).toBeFocused();
+
+  // And back, to its word.
+  await open();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(definition).toBeHidden();
+  await expect(word).toBeFocused();
+
+  // A press takes the focus to the word before the click, which closes it.
+  await open();
+  await word.hover();
+  await page.mouse.down();
+  await settled();
+  await page.mouse.up();
+  await expect(definition).toBeHidden();
+
+  // A window that loses the focus takes it nowhere.
+  await open();
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await settled();
+  await expect(definition).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a definition opens beside its word, whole on the screen, and in the middle where they cannot be tied", async ({
   page,
 }) => {
