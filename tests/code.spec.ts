@@ -866,11 +866,12 @@ test("with room, the code of a practice is beside each of its questions, and lea
       const question = page.locator("main fieldset").nth(asked);
       const where = `${slug}, question ${asked + 1}`;
       await question.evaluate((question) => question.scrollIntoView());
-      const before = await place(code);
-      await question.getByRole("radio").first().check();
+      const before = [await place(question), await place(code)];
+      await question.locator("label").first().click();
       const [answered, shown] = [await place(question), await place(code)];
-      // Its answer opens under it, and the code does not move.
-      expect(Math.abs(shown.y - before.y), where).toBeLessThan(1);
+      // Its answer opens under it, and neither of them moves.
+      expect(Math.abs(answered.y - before[0].y), where).toBeLessThan(1);
+      expect(Math.abs(shown.y - before[1].y), where).toBeLessThan(1);
       expect(answered.height, where).toBeGreaterThan(200);
       // From its first line, at the top of the window, and never over the question.
       expect(shown.y, where).toBeGreaterThan(0);
@@ -896,6 +897,16 @@ test("code taller than the window scrolls in its place, also from the keyboard",
   await page.keyboard.press("End");
   await expect(last).toBeInViewport({ ratio: 1 });
   expect(await question.boundingBox()).toEqual(place);
+});
+
+test("from the code, the keyboard comes to a question that is whole in sight", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/es/learn/who-does-what/practice/");
+  await page.getByRole("button", { name: "Copiar" }).nth(1).focus();
+  await page.keyboard.press("Tab");
+  const question = page.locator("main fieldset").first();
+  await expect(question.getByRole("radio").first()).toBeFocused();
+  expect((await question.boundingBox())!.y).toBeGreaterThan(0);
 });
 
 test("in a narrow window and on paper, the code of a practice and its questions are where they would be with nothing around them", async ({

@@ -89,6 +89,12 @@
     margin-top: 0;
   }
 
+  /* With the keyboard the code comes first, and going through it may move the
+     page: the question that follows is seen whole, not only its first answer. */
+  .view input:focus-visible {
+    scroll-margin-top: 11rem;
+  }
+
   /* As tall as the window at most, and then it scrolls inside. */
   .view > .listings {
     display: grid;
