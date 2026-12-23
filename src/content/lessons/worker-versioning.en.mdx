@@ -164,7 +164,7 @@ Answer first. Then open each case and check.
     chargeCard 18 120 USD
     ```
 
-    The task in Event 22 went to Worker 1.0's own queue, where the service puts the Workflow Tasks of the executions that Worker has in memory. That Worker was stopped: nobody took the task, and it timed out after 10 s, the default `stickyQueueScheduleToStartTimeout`. That does not make the repair fail: the task in Event 24 waits in `repairs` until a Worker 1.0 is back.
+    The task in Event 22 went to Worker 1.0's own queue, where the service puts the Workflow Tasks of the executions that Worker has in memory. That Worker was stopped, so nobody took the task, and it timed out after 10 s, the default `stickyQueueScheduleToStartTimeout`. The repair does not fail: the task in Event 24 waits in `repairs` until a Worker 1.0 is back.
 
   </Option>
 </Options>

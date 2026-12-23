@@ -164,7 +164,7 @@ Primero respondé. Después abrí cada caso y comprobá.
     chargeCard 18 120 USD
     ```
 
-    La tarea del Event 22 fue a la cola propia del Worker 1.0, donde el servicio deja las Workflow Tasks de las ejecuciones que ese Worker tiene en memoria. Ese Worker estaba detenido: nadie tomó la tarea, y venció a los 10 s, el `stickyQueueScheduleToStartTimeout` por defecto. Eso no hace fallar la reparación: la tarea del Event 24 espera en `repairs` hasta que vuelva un Worker 1.0.
+    La tarea del Event 22 fue a la cola propia del Worker 1.0, donde el servicio deja las Workflow Tasks de las ejecuciones que ese Worker tiene en memoria. Como estaba detenido, nadie tomó la tarea, y venció a los 10 s, el `stickyQueueScheduleToStartTimeout` por defecto. La reparación no falla: la tarea del Event 24 espera en `repairs` hasta que vuelva un Worker 1.0.
 
   </Option>
 </Options>
