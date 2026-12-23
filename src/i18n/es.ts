@@ -23,8 +23,7 @@ export const es = {
           answers: [
             {
               say: "Sí",
-              verdict:
-                "Predijiste que sí. No se crea otro: el resultado ya estaba guardado, fuera del proceso.",
+              verdict: "Predijiste que sí. No se crea otro: ya estaba guardado, fuera del proceso.",
             },
             {
               say: "No",

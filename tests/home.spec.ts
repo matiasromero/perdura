@@ -18,8 +18,7 @@ const words = {
     more: "Ver el simulador completo",
     right:
       "Predijiste que no, y así fue: el resultado ya estaba guardado, fuera del proceso.",
-    wrong:
-      "Predijiste que sí. No se crea otro: el resultado ya estaba guardado, fuera del proceso.",
+    wrong: "Predijiste que sí. No se crea otro: ya estaba guardado, fuera del proceso.",
     position: "Paso {} de 4",
     steps: ["Worker A, ejecutando", "Sin Worker", "Worker B, en replay", "Worker B, ejecutando"],
     lost: "Memoria: quote = 'quote-17' se perdió",
@@ -36,8 +35,7 @@ const words = {
     reminder: "Let the code reach remindCustomer",
     more: "See the whole simulator",
     right: "You said no, and so it was: the result was already saved, outside the process.",
-    wrong:
-      "You said yes. Another one is not created: the result was already saved, outside the process.",
+    wrong: "You said yes. No new one is created: it was already saved, outside the process.",
     position: "Step {} of 4",
     steps: ["Worker A, running", "No Worker", "Worker B, replaying", "Worker B, running"],
     lost: "Memory: quote = 'quote-17' lost",

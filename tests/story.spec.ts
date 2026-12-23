@@ -182,6 +182,13 @@ const look = (page: Page) =>
       news: texts("caption span")[0],
       // The word of each new row or attempt, and of each line of the code.
       words: [...texts("tbody strong"), ...texts("[data-word]")],
+      // The rows where that word is too close to their state.
+      crowded: [...document.querySelectorAll("tbody strong")]
+        .filter((word) => {
+          const { right } = word.previousElementSibling!.getBoundingClientRect();
+          return word.getBoundingClientRect().left - right < 8;
+        })
+        .map((word) => plain(word.closest("tr")!)),
       status: texts("[data-empty] > div > span")[0],
       memory: texts("[data-empty] > p").at(-1)!,
       charges: texts("ul[aria-label] > li"),
@@ -214,6 +221,7 @@ function agree(lang: Language, where: string, fact: Fact, seen: Look, before?: L
     different: different ? [different] : [],
   };
   expect(seen.events, `${where}: rows`).toEqual(events);
+  expect(seen.crowded, `${where}: rows`).toEqual([]);
   expect(
     {
       saved: named(w.saved),

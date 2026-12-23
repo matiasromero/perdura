@@ -21,7 +21,7 @@ export const en: Dictionary = {
             {
               say: "Yes",
               verdict:
-                "You said yes. Another one is not created: the result was already saved, outside the process.",
+                "You said yes. No new one is created: it was already saved, outside the process.",
             },
             {
               say: "No",

@@ -471,7 +471,7 @@
    the attempt before failed goes on the same line as its Event. */
 .simulator[data-scenario="cut"] {
   --said: 14rem;
-  --state: 13rem;
+  --state: 13.5rem;
 }
 
 .simulator[data-scenario="cut"] .guide {
@@ -653,7 +653,7 @@
 }
 
 .inner :is(th, td):last-child {
-  width: var(--state, 15rem);
+  width: var(--state, 15.5rem);
   padding-right: 0;
 }
 
@@ -820,7 +820,7 @@
 }
 
 .simulator[data-scenario="home"] .guide {
-  padding-bottom: 1rem;
+  padding-bottom: 0.625rem;
 }
 
 /* The story and the button above the code, in one column. */
