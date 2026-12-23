@@ -4,12 +4,16 @@ import type { AccountTexts } from "./account";
 import type { Level } from "./levels";
 import { ProgressLine } from "./line";
 import { Mark } from "./mark";
-import { completed, latest, nextLesson, where, type State } from "./store";
+import { completed, latest, nextLesson, where, type Progress, type State } from "./store";
 import styles from "./account.module.css";
 import shared from "./progress.module.css";
 
+// The day it was where the reader is: this is drawn only in the browser.
+const day = (date: string, lang: string, dateStyle: "medium" | "long") =>
+  new Intl.DateTimeFormat(lang, { dateStyle }).format(new Date(date));
+
 // The reader's progress on the account page: how far they are and what comes
-// next, each level, and the lessons done with their dates.
+// next, and each level.
 export function Overview({
   lang,
   levels,
@@ -27,9 +31,6 @@ export function Overview({
   const next = nextLesson(lessons, done);
   const total = lessons.length;
   const kept = where(state);
-  // The day it was where the reader is: this is drawn only in the browser.
-  const date = (id: string, dateStyle: "medium" | "long") =>
-    new Intl.DateTimeFormat(lang, { dateStyle }).format(new Date(done[id]));
 
   return (
     <div className={styles.overview}>
@@ -69,7 +70,7 @@ export function Overview({
             </>
           ) : (
             <>
-              <p>{fill(t.finished, { total, date: date(saved[0].id, "long") })}</p>
+              <p>{fill(t.finished, { total, date: day(done[saved[0].id], lang, "long") })}</p>
               <a className={shared.primary} href={`/${lang}/diploma/`}>
                 {t.diplomaOpen}
               </a>
@@ -106,24 +107,41 @@ export function Overview({
           })}
         </ol>
       </section>
-
-      {saved.length > 0 && (
-        <section aria-labelledby="lessons">
-          <h2 id="lessons">{t.lessons}</h2>
-          <p className={shared.note}>{t.lessonsOrder}</p>
-          {/* Saved, so dark blue. */}
-          <ol className={styles.lessons} role="list">
-            {saved.map(({ id, number, title, href }) => (
-              <li key={id}>
-                <Mark done />
-                <span className={styles.number}>{number}</span>
-                <a href={href}>{title}</a>
-                <time dateTime={done[id]}>{date(id, "medium")}</time>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
     </div>
+  );
+}
+
+// The lessons done with their dates, if there are any. As long as the path in
+// the end, so the page leaves it for last.
+export function Lessons({
+  lang,
+  levels,
+  done,
+  t,
+}: {
+  lang: string;
+  levels: Level[];
+  done: Progress["done"];
+  t: AccountTexts;
+}) {
+  const saved = latest(levels.flatMap((level) => level.lessons), done);
+  return (
+    saved.length > 0 && (
+      <section className={styles.list} aria-labelledby="lessons">
+        <h2 id="lessons">{t.lessons}</h2>
+        <p className={shared.note}>{t.lessonsOrder}</p>
+        {/* Saved, so dark blue. */}
+        <ol className={styles.lessons} role="list">
+          {saved.map(({ id, number, title, href }) => (
+            <li key={id}>
+              <Mark done />
+              <span className={styles.number}>{number}</span>
+              <a href={href}>{title}</a>
+              <time dateTime={done[id]}>{day(done[id], lang, "medium")}</time>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
   );
 }

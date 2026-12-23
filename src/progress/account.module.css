@@ -1,6 +1,6 @@
 /* The account page. Up to 70rem, one column in the order of the page. From
    there, what is about the account itself goes to the margin column of
-   components/column.module.css, beside the progress. The rules of that column
+   components/column.module.css, beside the rest. The rules of that column
    for headings, lists and rows are outweighed here by a class more. */
 
 /* On a phone, no word is left alone on the last line. And a word wider than
@@ -39,11 +39,12 @@
   margin-top: 2.25rem;
 }
 
-.panel section + section {
+.panel section + section,
+.list {
   margin-top: 3rem;
 }
 
-.panel .overview h2 {
+.panel :is(.overview, .list) h2 {
   margin-top: 0;
   font-size: 1.375rem;
 }
@@ -331,12 +332,15 @@
   }
 
   .way,
-  .overview {
+  .overview,
+  .list {
     grid-column: 1;
   }
 
+  /* Beside the progress and the lessons, which follow each other. */
   .side {
     grid-column: 2;
+    grid-row: span 2;
     margin: 2.25rem 0 0 7rem;
   }
 }

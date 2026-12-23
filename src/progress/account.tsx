@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import type { Level } from "./levels";
-import { Overview } from "./overview";
+import { Lessons, Overview } from "./overview";
 import { Expired, SignIn } from "./sign-in";
 import { completed, deleteAccount, goOn, signOut, sync, where } from "./store";
 import { useProgress } from "./use-progress";
@@ -191,6 +191,8 @@ export function AccountPanel({
           </>
         )}
       </div>
+
+      <Lessons lang={lang} levels={levels} done={progress.done} t={t} />
     </div>
   );
 }

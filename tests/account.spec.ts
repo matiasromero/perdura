@@ -272,8 +272,19 @@ test("the account page shows each level, what comes next and when each lesson wa
     return right.x > left.x + left.width;
   };
   expect(await beside()).toBe(true);
+  const [above, list] = await Promise.all(
+    ["Por nivel", "Lecciones completadas"].map((name) => page.getByRole("region", { name }).boundingBox()),
+  );
+  expect(list!.y - (above!.y + above!.height)).toBe(48);
   await page.setViewportSize({ width: 1100, height: 800 });
   expect(await beside()).toBe(false);
+  // In one column, the list goes last, as long as it can be. So does the focus.
+  const parts = page.getByRole("main").getByRole("region");
+  await expect(parts).toHaveCount(6);
+  for (const [index, name] of ["Tu progreso", "Por nivel", "Diploma", "Sesión", "Borrar tu cuenta", "Lecciones completadas"].entries())
+    await expect(parts.nth(index)).toHaveAccessibleName(name);
+  const tops = await parts.evaluateAll((all) => all.map((part) => part.getBoundingClientRect().y));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
 });
 
 test("with the last lesson done, the account leads to the diploma, whichever lesson it was", async ({
