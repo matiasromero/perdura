@@ -135,7 +135,7 @@ Answer first. Then open each case and check.
 
 With the limit, no change in the Worker could go below 24 s: that is 60 prices, 5 at a time, 2 s each.
 
-Each rejection made an attempt fail, and the default Retry Policy waits 1 s, 2, 4, 8, up to 100 s (<Lesson to="retries" />). In the first round, the 55 left over came back 1 s later and were turned away again: 110. After that, 5 got in per round, and the rest waited twice as long.
+Each rejection made an attempt fail and freed its slot, so the Worker took another task at once. That is why the supplier got all 60 requests in the first second, not just 20: it took 5 and turned 55 away. The default Retry Policy waits 1 s, 2, 4, 8, up to 100 s (<Lesson to="retries" />): the 55 came back 1 s later and were turned away again. That makes 110. After that, 5 got in per round, and the rest waited twice as long.
 
 <h2 id="signals">Each link has its signal</h2>
 

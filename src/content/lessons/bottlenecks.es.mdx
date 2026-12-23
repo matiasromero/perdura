@@ -135,7 +135,7 @@ Primero respondé. Después abrí cada caso y comprobá.
 
 Con el límite, ningún cambio en el Worker podía bajar de 24 s: son 60 precios, 5 a la vez, 2 s cada uno.
 
-Cada rechazo hizo fallar un intento, y la Retry Policy por defecto espera 1 s, 2, 4, 8, hasta 100 s (<Lesson to="retries" />). En la primera tanda, las 55 que sobraban volvieron 1 s después, y el proveedor las rechazó otra vez: 110. De ahí en más entraban 5 por tanda, y el resto esperaba el doble.
+Cada rechazo hizo fallar un intento y dejó libre su slot, así que el Worker tomó otra tarea enseguida. Por eso el proveedor recibió las 60 solicitudes en el primer segundo, y no solo 20: aceptó 5 y rechazó 55. La Retry Policy por defecto espera 1 s, 2, 4, 8, hasta 100 s (<Lesson to="retries" />): las 55 volvieron 1 s después, y el proveedor las rechazó otra vez. Van 110. De ahí en más entraban 5 por tanda, y el resto esperaba el doble.
 
 <h2 id="signals">Cada eslabón tiene su señal</h2>
 
