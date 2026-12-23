@@ -52,7 +52,7 @@ The service did not see Worker A die: it saw 10 seconds go by with no answer. It
 
 <ExampleCode file="timeouts/workflows.ts" only="orderPart" />
 
-Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow supplier. Worker A dies again at 3 s, and Worker B has been running since second 4.
+Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow supplier. Worker A dies again at 3 s, and Worker B has been up since second 4.
 
 <Question
   ask="1. With 1 minute, when does attempt 2 start?"
