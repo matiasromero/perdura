@@ -513,6 +513,37 @@ test("on a phone, the phrase of the history is over the button until the history
   await expect(strip.filter({ visible: true })).toHaveCount(0);
 });
 
+test("on a phone, the Tab key stops at nothing that is under the buttons", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`/es/learn/${lessons.change.path}/practice/`);
+  const step = page.getByRole("radio", { name: /^Paso \d/, checked: true });
+  const stops = new Set<string>();
+  const covered: string[] = [];
+  // Every step of the three runs, and the end with all their results: the buttons
+  // are the highest there.
+  for (let left = Object.values(lessons.change.runs).flat().length + 2; left > 0; left--) {
+    const pressed = await press(page, 0);
+    // What follows the buttons, up to what the simulator ends with.
+    await step.focus();
+    for (let name = ""; !name.startsWith("Leer las tres"); stops.add(name)) {
+      await page.keyboard.press("Tab");
+      const stop = await page.evaluate(() => {
+        const one = document.activeElement as HTMLElement;
+        const { left, top, width, height } = one.getBoundingClientRect();
+        const front = document.elementFromPoint(left + width / 2, top + height / 2);
+        return { name: one.innerText, seen: one.contains(front) };
+      });
+      name = stop.name;
+      if (!stop.seen) covered.push(`${pressed}: ${name}`);
+    }
+  }
+  expect(covered).toEqual([]);
+  expect([...stops]).toEqual(
+    expect.arrayContaining(["Ya estaban: 1 y 5", "Ver el error grabado", "Mostrar todos"]),
+  );
+});
+
 for (const lang of languages)
   test(`${lang}: a letter or a number stays on the line of what it names`, async ({ page }) => {
     for (const name of names) {

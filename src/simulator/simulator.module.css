@@ -1676,8 +1676,12 @@
     order: 2;
   }
 
+  /* The Tab key leaves them over the buttons, also when those are the highest: at
+     the end, with every result. */
+  .fold button,
+  .event summary,
   .toggle {
-    scroll-margin-bottom: 14rem;
+    scroll-margin-bottom: 22rem;
   }
 
   /* The room it leaves is for what the step changed in the code. */
