@@ -149,7 +149,7 @@ function roomsOf<Choice extends string, F extends Frame>(
         return (
           <>
             {step === last && choices.length > 1 && (
-              <Results t={t} choices={choices} tried={choices} />
+              <Results t={t} choices={choices} choice={choice} tried={choices} />
             )}
             {hint && (
               <p>
@@ -228,7 +228,10 @@ export function Simulator<Choice extends string, F extends Frame>({
     return Math.max(at in scenario.simulate(other) ? at : 0, other === choice ? step : 0);
   };
   const furthest = reached(choice);
-  useEffect(() => keep(name, choice, furthest), [name, choice, furthest]);
+  // Until the page is live nobody knows what the tab kept: it would be written over.
+  useEffect(() => {
+    if (live) keep(name, choice, furthest);
+  }, [live, name, choice, furthest]);
   const tried = choices.filter((other) => reached(other) === scenario.simulate(other).length - 1);
   // After the end, the next choice nobody tried yet, in order. Then, the explanation.
   const following = [...choices.slice(choices.indexOf(choice)), ...choices].find(
@@ -370,8 +373,14 @@ export function Simulator<Choice extends string, F extends Frame>({
                 />
                 <span>
                   <WithCode text={t.moments[moment]} />
+                  {/* There is room, from the start, for what it will say at the end. */}
                   <small>
-                    <WithCode text={tried.includes(moment) ? t.results[moment] : t.untried} />
+                    <span className={styles.room} aria-hidden="true">
+                      <WithCode text={t.results[moment]} />
+                    </span>
+                    <span>
+                      <WithCode text={tried.includes(moment) ? t.results[moment] : t.untried} />
+                    </span>
                   </small>
                 </span>
               </label>
@@ -473,17 +482,14 @@ export function Simulator<Choice extends string, F extends Frame>({
                 )}
               </div>
               <div className={styles.position}>
-                <button
-                  type="button"
-                  className={step > 0 ? undefined : styles.room}
-                  aria-label={t.back}
-                  onClick={back}
-                >
-                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                    <path d="m10 3-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" />
-                  </svg>
-                  <span>{t.previous}</span>
-                </button>
+                {step > 0 && (
+                  <button type="button" aria-label={t.back} onClick={back}>
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                      <path d="m10 3-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" />
+                    </svg>
+                    <span>{t.previous}</span>
+                  </button>
+                )}
                 {/* The steps seen can be shown again. The rest have not happened. */}
                 <fieldset className={styles.rail}>
                   <legend className={styles.hidden}>{t.steps}</legend>
@@ -501,13 +507,13 @@ export function Simulator<Choice extends string, F extends Frame>({
                         <input
                           type="radio"
                           name={`${id}-step`}
+                          aria-label={`${t.at} ${at}${turn ? `, ${t.turn}` : ""}`}
                           checked={at === step}
                           onChange={() => visit(at)}
                         />
                         {turn}
                         <span className={styles.word}>{t.at} </span>
                         {at}
-                        {turn && <span className={styles.hidden}>, {t.turn}</span>}
                       </label>
                     );
                   })}

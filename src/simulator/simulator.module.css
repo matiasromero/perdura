@@ -54,6 +54,7 @@
   padding: 0.625rem 1rem;
   border: 1px solid var(--control-border);
   background: var(--process);
+  font-weight: 600;
   line-height: 1.4;
   cursor: pointer;
 }
@@ -70,11 +71,11 @@
   border-radius: 0 4px 4px 0;
 }
 
+/* Not in bold: a name that needs one more line would move all that is below. */
 .moments label:has(:checked) {
   z-index: 1;
   outline: 2px solid var(--text);
   outline-offset: -2px;
-  font-weight: 600;
 }
 
 .moments input {
@@ -87,10 +88,14 @@
 }
 
 .moments small {
-  display: block;
+  display: grid;
   color: var(--text-secondary);
   font-size: 1rem;
   font-weight: 400;
+}
+
+.moments small > span {
+  grid-area: 1 / 1;
 }
 
 .moments [data-tried] small {
@@ -154,8 +159,7 @@
 
 /* Only for screen readers. */
 .hidden,
-.rail input,
-.word {
+.rail input {
   position: absolute;
   overflow: hidden;
   width: 1px;
@@ -397,10 +401,13 @@
 }
 
 /* The word goes with the current one, where the longest run leaves room for it. */
+.word {
+  display: none;
+}
+
 @container (width >= 20.5rem) {
   .rail :checked ~ .word {
-    position: static;
-    clip-path: none;
+    display: inline;
   }
 }
 
@@ -1443,14 +1450,6 @@
       display: inline;
     }
 
-    .inner caption > div {
-      justify-content: flex-start;
-    }
-
-    .news {
-      flex-basis: auto;
-    }
-
     .inner :is(th, td) {
       padding-right: 0.5rem;
     }
@@ -1575,10 +1574,6 @@
     border: 1px solid var(--control-border);
     border-radius: 4px;
     background: var(--process);
-  }
-
-  .position .room {
-    display: none;
   }
 
   .rail {
