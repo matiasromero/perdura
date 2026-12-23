@@ -78,7 +78,7 @@ Primero respondé. Después abrí cada caso y comprobá. Son ejecuciones grabada
   </Option>
   <Option name="Cerrar a la fuerza">
 
-    Con Terminate, el servicio escribe el último Event sin consultar a nadie. Cierra como **Terminated**, con el repuesto reservado. El Worker muestra:
+    Con Terminate, el servicio escribe el último Event sin preguntarle a nadie. Cierra como **Terminated**, con el repuesto reservado. El Worker muestra:
 
     ```text
     reservePart 17
@@ -175,7 +175,7 @@ Un `CancellationScope` también sirve para cancelar solo una parte: por ejemplo,
 
 <Question
   ask="El cliente retira el equipo mientras se ejecuta `repairDevice`, que llama a `heartbeat` cada segundo y tiene un `heartbeatTimeout` de 5 s. Su `cancellationType` sigue en `TRY_CANCEL`. Cancelás la reparación. ¿Qué pasa?"
-  options={["El repuesto se libera enseguida, y `repairDevice` se entera en la respuesta a un Heartbeat.", "El Workflow espera a que `repairDevice` se detenga, y después libera el repuesto.", "El repuesto se libera enseguida, y `repairDevice` no se entera hasta terminar su trabajo."]}
+  options={["El repuesto se libera enseguida, y `repairDevice` se entera en la respuesta a un Heartbeat.", "El Workflow espera a que `repairDevice` se detenga, y después libera el repuesto.", "El repuesto se libera enseguida, y `repairDevice` no se entera hasta que termina."]}
   right={1}
   why={[
     "Con `TRY_CANCEL`, el `await` falla enseguida y el `catch` libera el repuesto. La Activity se entera en la respuesta al siguiente Heartbeat que envía el SDK.",
