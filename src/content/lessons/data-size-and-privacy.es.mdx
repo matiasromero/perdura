@@ -177,10 +177,10 @@ Un historial dura lo que dure abierta la ejecución, más el Retention Period de
   why={[
     "El script no tiene el codec, así que el código viajó sin cifrar. El primer Event mostró `unlockCode: 4321`.",
     "Cuando el Worker recibe el argumento, el servicio ya lo guardó en el primer Event. Además, al recibir, el codec descifra: no cifra.",
-    "El Worker lo lee sin problema: este codec acepta lo que llega sin cifrar. Y el primer Event ya estaba guardado antes de que el Worker leyera nada.",
+    "El Worker lo lee sin problema. Y el primer Event ya estaba guardado antes de que el Worker leyera nada.",
   ]}
 >
-  Cada proceso cifra solo lo que envía.
+  Cada proceso cifra solo lo que envía. Este codec acepta lo que llega sin cifrar, así que el Worker pudo leer ese argumento.
 </Question>
 
 <h2 id="run">Mirá el historial en tu máquina</h2>

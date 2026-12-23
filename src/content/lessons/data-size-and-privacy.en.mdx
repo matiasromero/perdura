@@ -177,10 +177,10 @@ A history lasts while the execution is open, plus the Namespace's Retention Peri
   why={[
     "The script does not have the codec, so the code was sent unencrypted. The first Event showed `unlockCode: 4321`.",
     "When the Worker gets the argument, the service has already saved it in the first Event. And the codec decrypts what the Worker receives.",
-    "The Worker reads it with no problem: this codec accepts what arrives unencrypted. And the first Event was already saved before the Worker read anything.",
+    "The Worker reads it with no problem. And the first Event was already saved before the Worker read anything.",
   ]}
 >
-  Each process encrypts only what it sends.
+  Each process encrypts only what it sends. This codec accepts what arrives unencrypted, so the Worker could read that argument.
 </Question>
 
 <h2 id="run">Look at the history on your machine</h2>
