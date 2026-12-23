@@ -99,10 +99,10 @@ The tablet supplier is down, and the console's part is no longer made. For the t
   why={[
     "That finds the console 25, which failed and closed. With the tablets, `orderPart` is retried with no limit, and the execution stays `Running`.",
     "The code of these Workflows does not fail: it waits for `orderPart`. What fails is the Activity, so the service does not set the mark.",
-    "`orderPart` is retried with no limit, and the execution stays `Running`. A laptop spends 3 days in `waiting-part`. A repair that has been there longer is stuck.",
+    "`orderPart` is retried with no limit: the execution stays `Running` and does not get to `moveTo('ready')`, so its `Stage` stays at `waiting-part`.",
   ]}
 >
-  That is what `StageSince` is for: it says since when the repair has been in its stage.
+  A laptop spends 3 days in `waiting-part`; a repair that has been there longer is stuck. That is what `StageSince` is for: it says when the repair entered its stage.
 </Question>
 
 </Stage>

@@ -99,10 +99,10 @@ El proveedor de tablets está caído, y el repuesto de la consola ya no se fabri
   why={[
     "Así encontrás la consola 25, que falló y se cerró. Con las tablets, `orderPart` se reintenta sin límite, y la ejecución sigue `Running`.",
     "El código de estos Workflows no falla: espera a `orderPart`. La que falla es la Activity, así que el servicio no les pone la marca.",
-    "`orderPart` se reintenta sin límite, y la ejecución sigue `Running`. Una computadora pasa 3 días en `waiting-part`. Una reparación que lleva más está trabada.",
+    "`orderPart` se reintenta sin límite: la ejecución sigue `Running` y no llega a `moveTo('ready')`, así que su `Stage` queda en `waiting-part`.",
   ]}
 >
-  Para eso está `StageSince`: dice desde cuándo la reparación está en su etapa.
+  Una computadora pasa 3 días en `waiting-part`; una reparación que lleva más está trabada. Para eso está `StageSince`: dice desde cuándo la reparación está en su etapa.
 </Question>
 
 </Stage>
