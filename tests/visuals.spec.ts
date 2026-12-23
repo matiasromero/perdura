@@ -1398,6 +1398,30 @@ test("a case that was opened shows an eye while another is open, which moves not
   }
 });
 
+test("the cases of 4.4 start closed, and each one proves an answer to the questions above", async ({
+  page,
+}) => {
+  for (const [lang, ask, ...names] of [
+    ["es", "¿Cómo desplegás la 2.0?", "Con Pinned", "Con Auto-Upgrade", "Con Pinned, sin Worker 1.0"],
+    ["en", "How do you deploy 2.0?", "With Pinned", "With Auto-Upgrade", "With Pinned, without Worker 1.0"],
+  ]) {
+    await page.goto(`/${lang}/learn/worker-versioning/practice/`);
+    const group = page.getByRole("group", { name: ask });
+    const output = group.locator("pre:visible");
+    await expect(group.getByRole("radio")).toHaveCount(names.length);
+    await expect(output).toHaveCount(0);
+    // Who repaired 17, where 18 got stuck, and what charged it in the end.
+    for (const [index, proof] of [
+      /^Worker 1\.0:\nrepairDevice 18\nrepairDevice 17\n/,
+      /^inspectSafety 17\n[^]*'repairDevice' does not match\n/m,
+      /^ {2}24 {2}WorkflowTaskScheduled\n\n.* node worker\.ts 1\.0\nchargeCard 18 /m,
+    ].entries()) {
+      await group.getByRole("radio", { name: names[index], exact: true }).check();
+      await expect(output).toHaveText(proof);
+    }
+  }
+});
+
 test("on paper every case of a group is there, under its name", async ({ page }) => {
   // As wide as a sheet of A4.
   await page.setViewportSize({ width: 794, height: 1123 });
