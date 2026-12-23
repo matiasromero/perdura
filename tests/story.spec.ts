@@ -21,7 +21,12 @@ const charged = (first?: string, second?: string): Fact[] => [
   { saved: [6, 7], charge: second },
   { saved: [11] },
 ];
-const lessons: Record<"crash" | "change" | "cut", { path: string; runs: Record<string, Fact[]> }> = {
+// Each of the two histories of a replay test starts the same.
+const replayed: Fact = { read: 7, same: 5 };
+const lessons: Record<
+  "crash" | "change" | "cut" | "replay",
+  { path: string; runs: Record<string, Fact[]> }
+> = {
   crash: {
     path: "durable-execution",
     runs: {
@@ -105,6 +110,33 @@ const lessons: Record<"crash" | "change" | "cut", { path: string; runs: Record<s
       "with-key": charged("charge-1"),
     },
   },
+  replay: {
+    path: "replay-in-ci",
+    runs: {
+      "order-first": [{}, {}, replayed, { different: 11 }, replayed, { different: 11 }, {}],
+      "charge-first": [
+        {},
+        {},
+        replayed,
+        { same: 11 },
+        replayed,
+        { read: 12, same: 11 },
+        { different: 17 },
+        {},
+      ],
+      "higher-price": [
+        {},
+        {},
+        replayed,
+        { same: 11 },
+        replayed,
+        { read: 12, same: 11 },
+        { read: 19, same: 17 },
+        { same: 23 },
+        {},
+      ],
+    },
+  },
 };
 type Lesson = keyof typeof lessons;
 const names = Object.keys(lessons) as Lesson[];
@@ -116,7 +148,7 @@ const words = {
   es: {
     saved: /nuevos? Events? (\d+)(?: y (\d+))?/gi,
     read: /se lee el Event (\d+)/gi,
-    same: /coincide con el Event (\d+)/g,
+    same: /coincide con el Event (\d+)|(?<!no )coincide el Event (\d+)/gi,
     different: /No coincide el Event (\d+)/g,
     news: ({ saved = [], read, same, different }: Fact) => [
       saved.length === 1 && `Nuevo: Event ${saved[0]}`,
@@ -135,7 +167,7 @@ const words = {
   en: {
     saved: /new Events? (\d+)(?: and (\d+))?/gi,
     read: /Event (\d+) is being read/g,
-    same: /matches Event (\d+)/g,
+    same: /matches Event (\d+)|Event (\d+) matches/g,
     different: /Event (\d+) does not match/g,
     news: ({ saved = [], read, same, different }: Fact) => [
       saved.length === 1 && `New: Event ${saved[0]}`,
@@ -185,6 +217,8 @@ const look = (page: Page) =>
         .map((row) => plain(row.firstElementChild!))
         .filter(Boolean),
       news: texts("caption span").at(-1),
+      // Where the history is kept, if its title says so.
+      file: texts("caption div > span:first-child > span")[0] ?? "",
       // The word of each new row or attempt, and of each line of the code.
       words: [...texts("tbody strong"), ...texts("[data-word]")],
       // The rows where that word is too close to their state.
@@ -206,7 +240,10 @@ const look = (page: Page) =>
       boxed: [...document.querySelectorAll("[data-scenario] [data-fresh]:is(svg, span, code)")]
         .filter((one) => {
           const box = getComputedStyle(one, one.matches("svg") ? null : "::after");
-          return box.outlineStyle === "solid" || box.borderTopStyle === "solid";
+          return (
+            one.checkVisibility({ visibilityProperty: true }) &&
+            (box.outlineStyle === "solid" || box.borderTopStyle === "solid")
+          );
         })
         .map(plain),
     };
@@ -275,18 +312,26 @@ function agree(lang: Language, where: string, fact: Fact, seen: Look, before?: L
   }
 
   // The memory: a step that gives the Worker the value, or takes it, says so.
+  const value = /'quote-17'|\b120\b/;
   const state = (text: string) =>
-    w.lost.test(text) ? "lost" : text.includes("quote-17") ? "known" : "empty";
+    w.lost.test(text) ? "lost" : value.test(text) ? "known" : "empty";
   const now = state(seen.memory);
   const was = before && state(before.memory);
   const line =
     seen.lines.find((line) => /^Memor/.test(line)) ?? seen.lines.find((line) => w.empty.test(line));
   const changed = before && now !== was && [now, was].includes("known");
   if (changed || line) expect(line && state(line), `${where}: memory`).toBe(now);
-  // In a box there, and in the history when the Event that keeps it is.
-  const recalled = changed && now === "known" ? 1 : 0;
+  // In a box there, also when it is that of another history, and in the history
+  // when the Event that keeps it is.
+  const other = before && seen.file !== before.file;
+  const recalled = (changed || other) && now === "known" ? 1 : 0;
   const stored = [...saved, read].includes(7) ? 1 : 0;
-  expect(count(seen.boxed, "'quote-17'"), `${where}: value`).toBe(recalled + stored);
+  expect(
+    seen.boxed.filter((text) => text.replace(value, "") === "").length,
+    `${where}: value`,
+  ).toBe(recalled + stored);
+  // The name of a file is in one when it is another.
+  expect(count(seen.boxed, seen.file), `${where}: file`).toBe(other ? 1 : 0);
 }
 
 // Opens a run at its first step, once the script runs: only then is another
@@ -391,8 +436,8 @@ for (const lang of languages) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await open(page, lang, name);
       const steps = Object.values(lessons[name].runs).flat().length;
-      // Three narrow ones and three wide ones: every run gets there each of its
-      // three answers.
+      // Three narrow ones and three wide ones: every run gets there three answers,
+      // all it has, or all but one of the four of a replay test.
       for (const [index, width] of [320, 360, 375, 768, 1024, 1280].entries()) {
         await page.setViewportSize({ width, height: 900 });
         const seen = await places(page, index);

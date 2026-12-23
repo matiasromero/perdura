@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import type { Told } from "../src/simulator/scenario";
 
-// What a step did: the only thing a simulator says aloud.
-export const story = (page: Page) => page.locator("[aria-live=polite]");
+// What a step did: the only thing a simulator says aloud. The page around it may
+// have other things to say.
+export const story = (page: Page) => page.locator("[data-scenario] [aria-live=polite]");
 
 // All of a step's story, as the page joins it. When the step settles a
 // prediction, what its answer is told takes the place of the why.

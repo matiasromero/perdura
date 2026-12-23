@@ -15,7 +15,7 @@ import {
 } from "react";
 import { fill } from "@/i18n/fill";
 import { arrived, rowsOf } from "./changes";
-import { History, newsOf, quoteOf } from "./history";
+import { History, literal, newsOf, quoteOf } from "./history";
 import type { Action, Answer, Frame, Mark, Scenario } from "./scenario";
 import styles from "./simulator.module.css";
 import { keep, unchanging, useRuns } from "./runs";
@@ -208,12 +208,16 @@ export function Simulator<Choice extends string, F extends Frame>({
   const id = useId();
   const rail = useId();
 
-  const history = scenario.histories[choice];
+  const historyAt = (at: F) =>
+    scenario.history?.(at) ?? { file: "", events: scenario.histories[choice] };
   const frames = scenario.simulate(choice);
   const frame = frames[step];
   // What is marked comes from the step before, whichever way led here.
   const before = frames[step - 1] as F | undefined;
   const { kind, worker, line, quote } = frame;
+  const { file, events: history } = historyAt(frame);
+  // The step went on to another history.
+  const other = before && historyAt(before).file !== file;
   const last = frames.length - 1;
   const asks = frame.asks && !predicted;
   // Until the script runs, as without JavaScript, no button would answer.
@@ -252,16 +256,19 @@ export function Simulator<Choice extends string, F extends Frame>({
   // result of the step: the motion, all in CSS, tells how it came to be.
   const [moving, setMoving] = useState(false);
   const stored = quoteOf(history);
-  const value = `'${stored.result}'`;
+  const value = literal(stored.result!);
+  const variable = scenario.variable ?? "quote";
   const source = scenario.source?.(frame) ?? 1;
-  // The value goes down when it is saved, and up when a Worker gets it.
-  const recalled = before && before.quote !== "known" && quote === "known";
+  // The value goes down when it is saved, and up when a Worker gets it: again,
+  // when it is that of another history.
+  const recalled = before && (before.quote !== "known" || other) && quote === "known";
   const flight =
     moving &&
     [before!.saved < stored.id && frame.saved >= stored.id && "save", recalled && "recall"]
       .filter(Boolean)
       .join(" ");
   const root = useRef<HTMLDivElement>(null);
+  const token = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const box = root.current!.getBoundingClientRect();
     for (const stop of root.current!.querySelectorAll<HTMLElement>("[data-stop]")) {
@@ -271,7 +278,10 @@ export function Simulator<Choice extends string, F extends Frame>({
         `${left - box.left}px ${top - box.top}px`,
       );
     }
-  }, [flight]);
+    // The value waits for its way to be measured: Chrome draws a motion with the
+    // places it had when it started, those of the step before or none.
+    token.current?.style.removeProperty("display");
+  }, [flight, step]);
 
   const moments = useRef<HTMLFieldSetElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -353,8 +363,8 @@ export function Simulator<Choice extends string, F extends Frame>({
     pressed.current = "on";
     setPredicted(answer);
   };
-  const status = ({ kind, worker }: Frame) =>
-    together(fill(t.status[kind], { worker: String(worker) }));
+  const status = (at: F) =>
+    together(fill(t.status[at.kind], { worker: String(at.worker), file: historyAt(at).file }));
   // What was chosen: where it will happen, in the code, and when, among the steps.
   const sign = scenario.sign ?? <MarkIcon mark="died" />;
 
@@ -574,8 +584,8 @@ export function Simulator<Choice extends string, F extends Frame>({
                         data-quiet={scenario.quiet(choice).includes(index) || undefined}
                         data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
                       >
-                        {notes.map((note, column) =>
-                          note?.mark ? (
+                      {notes.map((note, column) => {
+                        const icon = note?.mark && (
                             <MarkIcon
                               key={note.key}
                               mark={note.mark}
@@ -583,10 +593,16 @@ export function Simulator<Choice extends string, F extends Frame>({
                               fresh={note === fresh}
                               moving={moving}
                             />
+                        );
+                        return icon && !note.text ? (
+                          icon
                           ) : (
-                            <span key={column}>{note?.text}</span>
-                          ),
-                        )}
+                          <span key={column}>
+                            {icon}
+                            {note?.text}
+                          </span>
+                        );
+                      })}
                         <span data-stop={index === source ? "source" : undefined}>{content}</span>
                         {/* The mark has it as its name, and the story said it. The
                             code is copied without it. */}
@@ -627,7 +643,10 @@ export function Simulator<Choice extends string, F extends Frame>({
                     {quote === "lost" && (
                       <>
                         <s>
-                          <code>quote = {value}</code>
+                        <code>
+                          {`${variable} = `}
+                          {value}
+                        </code>
                         </s>{" "}
                         <span>{t.lost}</span>
                       </>
@@ -635,7 +654,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                     {quote === "known" && (
                       <>
                         <code>
-                          quote ={" "}
+                        {`${variable} =`}{" "}
                           <span data-stop="memory" data-fresh={recalled || undefined}>
                             {value}
                           </span>
@@ -652,6 +671,7 @@ export function Simulator<Choice extends string, F extends Frame>({
           <History
             t={t}
             history={history}
+            file={<span data-fresh={other || undefined}>{file}</span>}
             frame={frame}
             before={before}
             moving={moving}
@@ -686,7 +706,13 @@ export function Simulator<Choice extends string, F extends Frame>({
         </div>
       </div>
       {flight && (
-        <code key={step} className={styles.token} aria-hidden="true">
+        <code
+          key={step}
+          ref={token}
+          className={styles.token}
+          style={{ display: "none" }}
+          aria-hidden="true"
+        >
           {value}
         </code>
       )}

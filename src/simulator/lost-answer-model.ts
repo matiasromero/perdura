@@ -116,7 +116,7 @@ export function simulate(loss: Loss): LossFrame[] {
     saved: completed.id,
     pending: null,
     tries: ["died", "ran"],
-    got: completed.result!,
+    got: String(completed.result),
     charges: all,
     resolves: true,
   };

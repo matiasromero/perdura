@@ -13,3 +13,6 @@ export const ChangeSimulator = dynamic(() =>
 export const LostAnswerSimulator = dynamic(() =>
   import("./lost-answer").then((file) => file.LostAnswerSimulator),
 );
+export const ReplayTestSimulator = dynamic(() =>
+  import("./replay-test").then((file) => file.ReplayTestSimulator),
+);

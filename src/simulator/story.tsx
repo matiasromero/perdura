@@ -32,23 +32,26 @@ export type Texts = Omit<
 };
 
 const names =
-  /(quote = 'quote-17'|'(?:quote-17|charge-\d|\d days)'|createQuote|remindCustomer|notifyShop|chargeCard|fetch failed|charge-\d|repair-17-charge)/;
+  /(quote = 'quote-17'|'(?:quote-17|charge-\d|\d days)'|createQuote|remindCustomer|notifyShop|orderPart|chargeCard|fetch failed|charge-\d|repair-17-charge|npm test|replay\.ts|(?:(?:FAIL|ok) )?repair-1[78](?:\.json)?|price(?: = 120| \+ 15)?|\bapprove\b)/;
 
 // The letter or the number that says which one it is.
 const which =
-  /(?<=\b(?:Events?|Worker|líneas?|lines?|lección|lesson|[Ii]ntento|[Aa]ttempt)) (?=(?:[ABC]|\d+)\b)/g;
+  /(?<=\b(?:Events?|Worker|líneas?|lines?|lección|lesson|[Ii]ntento|[Aa]ttempt|[Cc]ambio|[Cc]hange|salida|code)) (?=(?:[ABC]|\d+)\b)/g;
 
 // How the simulator writes any text: that letter or number stays on the line of its
 // name, and each number, on the line of its unit.
 export const together = (text: string) => withUnits(text).replace(which, "\u00a0");
 
-// The same, with the names of Activities, and what they send and get, in the code font.
+// The same, with the names of Activities, and what they send and get, in the code
+// font. A command stays in one piece.
 export function WithCode({ text }: { text: string }) {
   return text
     .split(names)
     .map((part, index) =>
       index % 2 ? (
-        <code key={index}>{breakable(part)}</code>
+        <code key={index} className={part === "npm test" ? styles.command : undefined}>
+          {breakable(part)}
+        </code>
       ) : (
         together(part)
       ),

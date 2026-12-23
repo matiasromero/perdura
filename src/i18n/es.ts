@@ -848,6 +848,8 @@ export const es = {
       Completed: "Completado",
       Fired: "Cumplido",
       Failed: "Falló",
+      Signaled: "Recibido",
+      Canceled: "Cancelado",
     },
     events: {
       WorkflowExecutionStarted: "Empezó la reparación",
@@ -1502,6 +1504,388 @@ export const es = {
             "Historial: nuevo Event 11, “Terminó el cobro”.",
             "Sistema de pagos: igual, 1 cobro, 85 USD.",
           ],
+        },
+      ],
+    },
+  },
+  // What the fourth simulator says in its own words: the rest is the same.
+  replayTest: {
+    choose: "¿Qué cambio probás antes de desplegar?",
+    compare: "Los tres se prueban con los mismos historiales. Al final se comparan.",
+    chooseHint: "Si lo cambiás, empieza otra prueba.",
+    moments: {
+      "order-first": "Cambio A: pedir el repuesto antes",
+      "charge-first": "Cambio B: cobrar antes de pedir",
+      "higher-price": "Cambio C: sumar 15\u00a0USD al cobro",
+    },
+    results: {
+      "order-first": "Falla el replay de los dos, en el Event 11",
+      "charge-first": "Falla el replay de repair-18, en el Event 17",
+      "higher-price": "Solo falla npm test",
+    },
+    preview: {
+      "order-first": "Se adelanta",
+      "charge-first": "Se adelanta",
+      "higher-price": "Suma 15\u00a0USD",
+    },
+    run: "{number} de {total},",
+    another: "Elegir otro",
+    turn: "cambio",
+    status: {
+      ready: "Código original",
+      tested: "npm test terminó",
+      replay: "replay.ts: {file}",
+      passed: "ok {file}",
+      failed: "FAIL {file}",
+      done: "replay.ts terminó",
+    },
+    actions: {
+      ready: { label: "Ejecutar npm test con el cambio" },
+      tested: {
+        label: "Ejecutar replay.ts",
+        hint: "replay.ts ejecuta el código nuevo contra cada historial.",
+      },
+      follow: {
+        wait: "Dejar que el código llegue a la espera",
+        step: "Dejar que el código llegue a {activity}",
+      },
+      next: { label: "Seguir con repair-18" },
+      finish: { label: "Dejar que replay.ts termine" },
+      again: {
+        "order-first": "Probar el cambio A",
+        "charge-first": "Probar el cambio B",
+        "higher-price": "Probar el cambio C",
+      },
+      explain: {
+        label: "Leer la explicación",
+        hint: "npm test prueba una reparación nueva: solo falló con C. El replay prueba si las que ya empezaron pueden seguir, y solo hasta donde llegó cada historial.",
+      },
+    },
+    marks: { now: "en curso", ran: "ejecutado", read: "coincide", died: "no coincide" },
+    read: "coincide",
+    changed: "línea cambiada",
+    // The two columns next to the code, and the blocks that are closed in it.
+    repairs: "17 y 18: reparaciones",
+    closed: "sin cambios",
+    predictions: {
+      "order-first": {
+        ask: "¿Con qué historiales falla replay.ts?",
+        answers: [
+          {
+            say: "Ninguno",
+            verdict:
+              "Predijiste “ninguno”. Fallan los dos: en el Event 11 tienen la espera, y ahí el código nuevo pide orderPart.",
+          },
+          {
+            say: "Solo repair-17",
+            verdict:
+              "Predijiste solo repair-17. También falla repair-18: ya terminó, pero esperó antes de pedir el repuesto.",
+          },
+          {
+            say: "Solo repair-18",
+            verdict:
+              "Predijiste solo repair-18. También falla repair-17: ya está en la espera, y ahí el código nuevo pide orderPart.",
+          },
+          {
+            say: "Los dos",
+            verdict:
+              "Predijiste los dos, y así fue: en el Event 11 tienen la espera, y ahí el código nuevo pide orderPart.",
+          },
+        ],
+      },
+      "charge-first": {
+        ask: "¿Con qué historiales falla replay.ts?",
+        answers: [
+          {
+            say: "Ninguno",
+            verdict:
+              "Predijiste “ninguno”. Falla repair-18: su Event 17 es orderPart, y ahí el código nuevo pide chargeCard.",
+          },
+          {
+            say: "Solo repair-17",
+            verdict:
+              "Predijiste solo repair-17. Pasa: su historial termina en la espera. Falla repair-18, que ya había pedido el repuesto.",
+          },
+          {
+            say: "Solo repair-18",
+            verdict:
+              "Predijiste solo repair-18, y así fue: su Event 17 es orderPart, y ahí el código nuevo pide chargeCard.",
+          },
+          {
+            say: "Los dos",
+            verdict:
+              "Predijiste los dos. repair-17 pasa: su historial termina en la espera, y lo que sigue es trabajo nuevo.",
+          },
+        ],
+      },
+      "higher-price": {
+        ask: "¿Con qué historiales falla replay.ts?",
+        answers: [
+          {
+            say: "Ninguno",
+            verdict:
+              "Predijiste “ninguno”, y así fue: el replay compara qué pasos pide el código y en qué orden, no con qué datos.",
+          },
+          {
+            say: "Solo repair-17",
+            verdict:
+              "Predijiste solo repair-17. Pasan los dos: su historial no llega al cobro, y el replay no compara los montos.",
+          },
+          {
+            say: "Solo repair-18",
+            verdict:
+              "Predijiste solo repair-18. Su Event 23 guarda 120 y el código pide 135, pero el replay no compara los datos.",
+          },
+          {
+            say: "Los dos",
+            verdict:
+              "Predijiste los dos. El replay no compara los montos: chargeCard sigue en el mismo lugar, y por eso coincide.",
+          },
+        ],
+      },
+    },
+    historyTitle: "Historial guardado en {file}",
+    historyShort: "{file}",
+    events: {
+      WorkflowExecutionStarted: "Empezó la reparación",
+      WorkflowTaskScheduled: "El servicio pidió un Worker",
+      WorkflowTaskStarted: "Un Worker tomó el código",
+      WorkflowTaskCompleted: "El Worker dijo qué sigue",
+      "ActivityTaskScheduled createQuote": "Se pidió createQuote",
+      "ActivityTaskStarted createQuote": "Un Worker tomó createQuote",
+      "ActivityTaskCompleted createQuote": "createQuote terminó",
+      TimerStarted: "Empezó la espera de 3\u00a0días",
+      WorkflowExecutionSignaled: "Llegó la Signal approve",
+      TimerCanceled: "Se canceló la espera de 3\u00a0días",
+      "ActivityTaskScheduled orderPart": "Se pidió orderPart",
+      "ActivityTaskStarted orderPart": "Un Worker tomó orderPart",
+      "ActivityTaskCompleted orderPart": "orderPart terminó",
+      "ActivityTaskScheduled chargeCard": "Se pidió chargeCard, con 120\u00a0USD",
+      "ActivityTaskStarted chargeCard": "Un Worker tomó chargeCard",
+      "ActivityTaskCompleted chargeCard": "chargeCard terminó",
+      WorkflowExecutionCompleted: "Terminó la reparación",
+    },
+    // Too many to name them: the first steps show all of them.
+    already: ["Otro Event", "Otros {count} Events"],
+    note: "Simulación guiada. Los historiales se grabaron en un servidor real, y los resultados son los que dieron los dos tests.",
+    transcript: "Leer las tres pruebas como texto, con su resultado",
+    noScript:
+      "Sin JavaScript no se puede avanzar. Abajo están las tres pruebas, contadas paso a paso.",
+    stories: {
+      "order-first": [
+        {
+          did: "Falta probar el cambio A.",
+          changed: [
+            "Código: orderPart va después de la espera.",
+            "repair-18: terminó. La espera es el Event 11 y orderPart, el 17.",
+            "repair-17: igual hasta el Event 11. Sigue en la espera.",
+          ],
+          why: "El cambio A adelanta orderPart, para que el repuesto llegue antes.",
+        },
+        {
+          did: "Ejecutaste npm test y pasó.",
+          changed: [
+            "Código: orderPart quedó antes de la espera.",
+            "npm test: esperaba un cobro de 120, y fue de 120.",
+            "Historiales: sin cambios. El test empieza con uno vacío.",
+          ],
+          why: "Falta saber si las reparaciones que ya empezaron pueden seguir.",
+        },
+        {
+          did: "Ejecutaste replay.ts con repair-17.",
+          changed: [
+            "Código: empieza desde arriba y pide createQuote.",
+            "Historial: también empieza por createQuote. Coincide el Event 5.",
+            "Memoria: price = 120. Se lee el Event 7.",
+          ],
+          why: "No se ejecuta ninguna Activity: el resultado ya está guardado.",
+        },
+        {
+          did: "El código llegó a orderPart.",
+          changed: [
+            "Código: pide orderPart.",
+            "Historial: en ese lugar tiene la espera. No coincide el Event 11.",
+            "replay.ts: FAIL repair-17.json",
+          ],
+          why: "El replay compara paso por paso, y el segundo ya no es el mismo.",
+        },
+        {
+          did: "replay.ts siguió con repair-18.",
+          changed: [
+            "Código: vuelve a empezar desde arriba.",
+            "Historial: ahora, el de repair-18. Coincide el Event 5.",
+            "Memoria: price = 120. Se lee el Event 7.",
+          ],
+          why: "Que un historial falle no frena el resto: se prueban todos.",
+        },
+        {
+          did: "El código llegó a orderPart.",
+          changed: [
+            "Código: pide orderPart.",
+            "Historial: también tiene la espera en ese lugar. No coincide el Event 11.",
+            "replay.ts: FAIL repair-18.json",
+          ],
+          why: "repair-18 ya terminó, pero también esperó antes de pedir el repuesto.",
+        },
+        {
+          did: "replay.ts terminó con código de salida 1.",
+          changed: [
+            "replay.ts: fallaron los dos historiales.",
+            "CI: el paso falla y el cambio no se despliega.",
+          ],
+          why: "npm test no podía verlo: empieza una reparación nueva, con el código nuevo.",
+        },
+      ],
+      "charge-first": [
+        {
+          did: "Falta probar el cambio B.",
+          changed: [
+            "Código: chargeCard va después de orderPart.",
+            "repair-18: terminó. orderPart es el Event 17 y chargeCard, el 23.",
+            "repair-17: igual hasta el Event 11. Sigue en la espera.",
+          ],
+          why: "El cambio B adelanta chargeCard, para no comprar repuestos que nadie pagó.",
+        },
+        {
+          did: "Ejecutaste npm test y pasó.",
+          changed: [
+            "Código: chargeCard quedó antes de orderPart.",
+            "npm test: esperaba un cobro de 120, y fue de 120.",
+            "Historiales: sin cambios. El test empieza con uno vacío.",
+          ],
+          why: "Falta saber si las reparaciones que ya empezaron pueden seguir.",
+        },
+        {
+          did: "Ejecutaste replay.ts con repair-17.",
+          changed: [
+            "Código: empieza desde arriba y pide createQuote.",
+            "Historial: también empieza por createQuote. Coincide el Event 5.",
+            "Memoria: price = 120. Se lee el Event 7.",
+          ],
+          why: "No se ejecuta ninguna Activity: el resultado ya está guardado.",
+        },
+        {
+          did: "El código llegó a la espera.",
+          changed: [
+            "Código: pide la espera.",
+            "Historial: tiene la espera y llega hasta ahí. Coincide el Event 11.",
+            "replay.ts: ok repair-17.json",
+          ],
+          why: "Lo que el código pida después es trabajo nuevo: no hay con qué comparar.",
+        },
+        {
+          did: "replay.ts siguió con repair-18.",
+          changed: [
+            "Código: vuelve a empezar desde arriba.",
+            "Historial: ahora, el de repair-18. Coincide el Event 5.",
+            "Memoria: price = 120. Se lee el Event 7.",
+          ],
+          why: "Cada historial se prueba por separado, desde el principio.",
+        },
+        {
+          did: "El código llegó a la espera.",
+          changed: [
+            "Código: pide la espera.",
+            "Historial: coincide el Event 11. Se lee el Event 12, la aprobación.",
+          ],
+          why: "repair-18 sí se aprobó: el código sigue después de la espera.",
+        },
+        {
+          did: "El código llegó a chargeCard.",
+          changed: [
+            "Código: pide chargeCard.",
+            "Historial: en ese lugar tiene orderPart. No coincide el Event 17.",
+            "replay.ts: FAIL repair-18.json",
+          ],
+          why: "repair-18 ya pidió el repuesto: ese paso no puede cambiar de lugar.",
+        },
+        {
+          did: "replay.ts terminó con código de salida 1.",
+          changed: [
+            "replay.ts: pasó repair-17 y falló repair-18.",
+            "CI: el paso falla y el cambio no se despliega.",
+          ],
+          why: "Sin repair-18 habría pasado: repair-17 no llega hasta ese cambio.",
+        },
+      ],
+      "higher-price": [
+        {
+          did: "Falta probar el cambio C.",
+          changed: [
+            "Código: chargeCard cobra el presupuesto.",
+            "repair-18: terminó. chargeCard es el Event 23, con 120 USD.",
+            "repair-17: igual hasta el Event 11. Sigue en la espera.",
+          ],
+          why: "El cambio C suma 15 USD de diagnóstico a cada cobro.",
+        },
+        {
+          did: "Ejecutaste npm test y falló.",
+          changed: [
+            "Código: chargeCard cobra price + 15.",
+            "npm test: esperaba un cobro de 120, y fue de 135.",
+            "Historiales: sin cambios. El test empieza con uno vacío.",
+          ],
+          why: "Falta saber si las reparaciones que ya empezaron pueden seguir.",
+        },
+        {
+          did: "Ejecutaste replay.ts con repair-17.",
+          changed: [
+            "Código: empieza desde arriba y pide createQuote.",
+            "Historial: también empieza por createQuote. Coincide el Event 5.",
+            "Memoria: price = 120. Se lee el Event 7.",
+          ],
+          why: "No se ejecuta ninguna Activity: el resultado ya está guardado.",
+        },
+        {
+          did: "El código llegó a la espera.",
+          changed: [
+            "Código: pide la espera.",
+            "Historial: tiene la espera y llega hasta ahí. Coincide el Event 11.",
+            "replay.ts: ok repair-17.json",
+          ],
+          why: "Lo que el código pida después es trabajo nuevo: no hay con qué comparar.",
+        },
+        {
+          did: "replay.ts siguió con repair-18.",
+          changed: [
+            "Código: vuelve a empezar desde arriba.",
+            "Historial: ahora, el de repair-18. Coincide el Event 5.",
+            "Memoria: price = 120. Se lee el Event 7.",
+          ],
+          why: "Cada historial se prueba por separado, desde el principio.",
+        },
+        {
+          did: "El código llegó a la espera.",
+          changed: [
+            "Código: pide la espera.",
+            "Historial: coincide el Event 11. Se lee el Event 12, la aprobación.",
+          ],
+          why: "repair-18 sí se aprobó: el código sigue después de la espera.",
+        },
+        {
+          did: "El código llegó a orderPart.",
+          changed: [
+            "Código: pide orderPart.",
+            "Historial: coincide el Event 17. Se lee el Event 19: orderPart ya terminó.",
+          ],
+          why: "Nadie pide otro repuesto: el replay lee, no ejecuta.",
+        },
+        {
+          did: "El código llegó a chargeCard.",
+          changed: [
+            "Código: pide chargeCard, con 135.",
+            "Historial: tiene chargeCard, con 120. Coincide el Event 23.",
+            "replay.ts: ok repair-18.json",
+          ],
+          why: "El replay compara qué pide el código y en qué orden, no con qué datos.",
+        },
+        {
+          did: "replay.ts terminó con código de salida 0.",
+          changed: [
+            "replay.ts: pasaron los dos historiales.",
+            "CI: el cambio se frena igual, porque npm test falló.",
+          ],
+          why: "El monto lo mira el test; los pasos y su orden, el replay.",
         },
       ],
     },

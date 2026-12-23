@@ -1,6 +1,6 @@
-import { Fragment, useState, type Ref } from "react";
+import { Fragment, useState, type ReactNode, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
-import { fill } from "@/i18n/fill";
+import { fill, fillNodes } from "@/i18n/fill";
 import { arrived, rowsOf } from "./changes";
 import type { Frame, RecordedEvent } from "./scenario";
 import styles from "./simulator.module.css";
@@ -28,7 +28,7 @@ function eventText(t: Texts, event: RecordedEvent) {
 }
 
 function StateIcon({ state }: { state: EventState | "Pending" }) {
-  const closed = state === "Completed" || state === "Fired";
+  const closed = state === "Completed" || state === "Fired" || state === "Signaled";
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" data-state={state}>
       <circle
@@ -42,12 +42,17 @@ function StateIcon({ state }: { state: EventState | "Pending" }) {
       />
       {state === "Started" && <path d="M8 2a6 6 0 0 0 0 12Z" fill="currentColor" />}
       {state === "Failed" && <path d="m5.5 5.5 5 5m0-5-5 5" stroke="currentColor" strokeWidth="1.75" />}
+      {state === "Canceled" && <path d="M5 8h6" stroke="currentColor" strokeWidth="1.75" />}
       {closed && (
         <path d="m5 8.2 2.1 2.1L11 6.2" fill="none" stroke="var(--saved)" strokeWidth="1.75" />
       )}
     </svg>
   );
 }
+
+// A value as the code writes it.
+export const literal = (value: string | number) =>
+  typeof value === "string" ? `'${value}'` : String(value);
 
 // The Event that keeps what createQuote returned.
 export const quoteOf = (history: RecordedEvent[]) => history.find((event) => event.result)!;
@@ -71,6 +76,7 @@ export const newsOf = ({ news }: Texts, brought: number[] | undefined, frame: Fr
 export function History({
   t,
   history,
+  file,
   frame,
   before,
   moving,
@@ -79,6 +85,8 @@ export function History({
 }: {
   t: Texts;
   history: RecordedEvent[];
+  // Where it is kept, for a title that says so.
+  file: ReactNode;
   frame: Frame;
   before: Frame | undefined;
   // The rows that the step brought have to be seen arriving.
@@ -119,8 +127,8 @@ export function History({
         <table data-all={showAll} data-open={unfolded || undefined}>
           <caption>
             <div>
-              <span>{t.historyTitle}</span>
-              <span className={styles.short}>{t.historyShort}</span>
+              <span>{fillNodes(t.historyTitle, { file })}</span>
+              <span className={styles.short}>{fillNodes(t.historyShort, { file })}</span>
               {/* The story already said it, and the name of the table stays the
                   same. On a phone it has a line of its own, that is there when
                   it says nothing: the rows below stay where they are. */}
@@ -145,6 +153,7 @@ export function History({
                     {fill(t.already[Math.min(folded.length, 2) - 1], {
                       first: folded.slice(0, -1).join(", "),
                       last: folded.at(-1)!,
+                      count: folded.length,
                     })}
                   </button>
                 </td>
@@ -168,7 +177,9 @@ export function History({
                   <td>{id}</td>
                   <td>
                     <div className={styles.event}>
-                      <span>{eventText(t, event)}</span>
+                      <span>
+                        <WithCode text={eventText(t, event)} />
+                      </span>
                       <EventType name={type} />
                       {event.result && (
                         <span>
@@ -177,7 +188,11 @@ export function History({
                             data-stop="stored"
                             data-fresh={fresh || id === reading || undefined}
                           >
-                            &apos;{event.result}&apos;
+                            {typeof event.result === "string" ? (
+                              <>&apos;{event.result}&apos;</>
+                            ) : (
+                              event.result
+                            )}
                           </code>
                         </span>
                       )}

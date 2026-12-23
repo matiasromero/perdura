@@ -230,6 +230,11 @@
   margin: 0;
 }
 
+/* A command goes to the next line whole. */
+.command {
+  display: inline-block;
+}
+
 .moments code,
 .guide code,
 .saved .pending code {
@@ -532,7 +537,7 @@
 .workers,
 .line {
   display: grid;
-  grid-template-columns: 1.125rem var(--second, 1.125rem) minmax(0, 1fr);
+  grid-template-columns: var(--first, 1.125rem) var(--second, 1.125rem) minmax(0, 1fr);
   padding-inline: 0.75rem 1.25rem;
 }
 
@@ -562,9 +567,23 @@
   --second: 2rem;
 }
 
-.simulator[data-scenario="change"] .workers span {
+.simulator:is([data-scenario="change"], [data-scenario="replay"]) .workers span {
   width: auto;
   text-align: left;
+}
+
+/* Each column is a history: the mark of whether the line was the same there, and
+   the Event it was compared with. */
+.simulator[data-scenario="replay"] {
+  --first: 2.75rem;
+  --second: 2.75rem;
+}
+
+.simulator[data-scenario="replay"] .line > span:nth-child(-n + 2) {
+  display: flex;
+  gap: 0.1875rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .line {
@@ -609,7 +628,7 @@
   position: absolute;
   top: 0.125em;
   bottom: 0.125em;
-  left: calc(0.75rem + 1.125rem + var(--second));
+  left: calc(0.75rem + var(--first, 1.125rem) + var(--second));
 }
 
 .legend .changed {
@@ -680,9 +699,30 @@
   content: attr(data-word) / "";
 }
 
+/* The wait of a replay test takes two rows: the word goes on the last one. */
+.simulator[data-scenario="replay"] .tag {
+  top: auto;
+  bottom: 0;
+}
+
 @container (width < 33rem) {
   .tag {
     display: none;
+  }
+}
+
+@container (width < 34rem) {
+  .simulator[data-scenario="replay"] .tag {
+    display: none;
+  }
+}
+
+/* With one column the wait may fit in one row, and leave no room for the word. */
+@media (max-width: 52rem) {
+  @container (width < 40.5rem) {
+    .simulator[data-scenario="replay"] .tag {
+      display: none;
+    }
   }
 }
 
@@ -879,9 +919,11 @@
   font-weight: 600;
 }
 
-/* Only what this scenario shows: no replay, and a changed line only with the
-   key. Its place stays, so the legend is always as tall. */
-.simulator[data-scenario="cut"] .legend span:has(> [data-mark="read"]) {
+/* Only what each scenario shows. In a charge there is no replay, and a changed
+   line only with the key: its place stays, so the legend is always as tall. A
+   replay test runs no line. */
+.simulator[data-scenario="cut"] .legend span:has(> [data-mark="read"]),
+.simulator[data-scenario="replay"] .legend span:has(> :is([data-mark="now"], [data-mark="ran"])) {
   display: none;
 }
 
@@ -938,6 +980,12 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 0 1rem;
+}
+
+/* The name of a file in it, with room for its box when the step goes on to
+   another. */
+.inner caption div > span:first-child > span {
+  margin-left: 0.1875rem;
 }
 
 /* What the step did to it. */
@@ -1107,7 +1155,7 @@
   color: var(--saved-started);
 }
 
-.state svg:is([data-state="Completed"], [data-state="Fired"]) {
+.state svg:is([data-state="Completed"], [data-state="Fired"], [data-state="Signaled"]) {
   color: var(--saved-completed);
 }
 
@@ -1317,6 +1365,16 @@
     padding-right: 0.25rem;
   }
 
+  .simulator[data-scenario="replay"] {
+    --first: 2.3125rem;
+    --second: 2.3125rem;
+  }
+
+  .simulator[data-scenario="replay"] .line > span:nth-child(-n + 2) {
+    gap: 0.125rem;
+    font-size: 0.8125rem;
+  }
+
   .legend {
     gap: 0 0.5rem;
     padding-right: 0.5rem;
@@ -1506,7 +1564,7 @@
 
     .bar code,
     .line[data-quiet],
-    .inner caption span:first-child {
+    .inner caption div > span:first-child {
       display: none;
     }
 
@@ -1518,6 +1576,12 @@
 
     .panel pre {
       padding-top: 0.375rem;
+    }
+
+    /* Every line that is left starts two characters in: the numbers of two
+       histories take most of that room. */
+    .simulator[data-scenario="replay"] .line > span:nth-child(3) {
+      margin-inline: -1.75ch -0.125rem;
     }
 
     .short {
@@ -1769,6 +1833,26 @@
 
 .simulator[data-scenario="home"] table:not([data-open]) tr[data-old] {
   display: none;
+}
+
+/* The longer history of a replay test, too: what is compared would be out of
+   sight. A step that compares nothing leaves all of it there to be read. */
+.simulator[data-scenario="replay"] table:has([data-same]):has(tr:nth-child(8)) .fold {
+  display: table-row;
+}
+
+.simulator[data-scenario="replay"]
+  table:has([data-same]):has(tr:nth-child(8)):not([data-open])
+  tr[data-old] {
+  display: none;
+}
+
+.simulator[data-scenario="replay"] table:not(:has([data-same])) .fold {
+  display: none;
+}
+
+.simulator[data-scenario="replay"] table:not(:has([data-same])) tr[data-old] {
+  display: table-row;
 }
 
 /* Without a script none of this would answer. The lessons tell their runs in the
