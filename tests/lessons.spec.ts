@@ -2664,21 +2664,15 @@ test("a definition opens beside its word, whole on the screen, and in the middle
     else expect(second.top).toBe(first.top);
     const { violations } = await new AxeBuilder({ page }).setLegacyMode().analyze();
     expect(violations, `at ${width}px`).toEqual([]);
-    // A browser that does not know how to tie them skips the rule that does it.
-    const skipped = await page.evaluate(() => {
-      let skipped = 0;
-      for (const sheet of document.styleSheets)
-        for (let index = sheet.cssRules.length - 1; index >= 0; index--)
-          if (sheet.cssRules[index].cssText.startsWith("@supports (position-area")) {
-            sheet.deleteRule(index);
-            skipped++;
-          }
-      return skipped;
-    });
-    expect(skipped).toBe(1);
-    const middle = (await definition.boundingBox())!;
-    expect(Math.abs(middle.x * 2 + middle.width - width), `at ${width}px`).toBeLessThanOrEqual(2);
-    expect(Math.abs(middle.y * 2 + middle.height - height), `at ${width}px`).toBeLessThanOrEqual(2);
+    // A browser that knows no areas, and one that does not tie a popover to the
+    // button that opens it.
+    for (const untied of ["position-area: none", "position-anchor: --none"]) {
+      await definition.evaluate((element, untied) => (element.style.cssText = untied), untied);
+      const middle = (await definition.boundingBox())!;
+      const where = `${untied} at ${width}px`;
+      expect(Math.abs(middle.x * 2 + middle.width - width), where).toBeLessThanOrEqual(2);
+      expect(Math.abs(middle.y * 2 + middle.height - height), where).toBeLessThanOrEqual(2);
+    }
   }
 });
 
