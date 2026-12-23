@@ -54,7 +54,7 @@ Watch out for Event 50: the service writes `ActivityTaskStarted` only when the A
   options={["Only those of the second, from the one that carries the file.", "The 55 of the first run and those of the second.", "Only those of the 5 visits, without the one that carries the file."]}
   right={1}
   why={[
-    "The replay starts at the first Event of this run, `WorkflowExecutionStarted`, which carries the file with Bruno and 10 visits. Then come the 5 visits.",
+    "The replay starts at the first Event of the second run, `WorkflowExecutionStarted`, which carries the file with Bruno and 10 visits. Then come the 5 visits.",
     "The 55 stay in the closed run. What the new run needs from them is already in the file: Bruno and 10 visits.",
     "With only the 5 visits, the Worker would not know that the file is Bruno's or that it already had another 10. The first Event, `WorkflowExecutionStarted`, carries that, and the replay starts there.",
   ]}

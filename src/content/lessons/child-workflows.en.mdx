@@ -49,13 +49,13 @@ You have seen two: one at a time, and with Activities in parallel. The third sta
 Each way ran twice. The first time, to the end. The second time, the Workflow that asks for the 12 diagnoses, the parent, was terminated at second&nbsp;1, as if the company took its laptops back.
 
 <Question
-  ask="1. With Activities, the parent's history writes 3 Events per laptop: requested, started and finished. How many does it write with a child per laptop?"
+  ask="1. With Activities, the parent's history keeps 3 Events per laptop: requested, started and finished. How many does it keep with a child per laptop?"
   options={["None: it all stays in the child's history.", "3, the same as with an Activity.", "11, all of the child's."]}
   right={2}
   why={[
     "The child's steps stay in the child's history. But the parent starts it and waits for its result, and that goes in the parent's.",
-    "The parent writes the same: that it asked, that it started and that it finished. What happens inside the child stays in the child's history.",
-    "11 is what each child writes in its own history. The parent only writes that it asked, that it started and that it finished.",
+    "The parent writes the same three: requested, started and finished. What happens inside the child stays in the child's history.",
+    "11 is what each child writes in its own history. The parent writes only three: requested, started and finished.",
   ]}
 >
   The 12 children add up to 132 Events, 11 each, in their own histories.

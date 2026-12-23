@@ -229,7 +229,7 @@ Una ejecución admite 2.000 Activities y 2.000 hijos pendientes. Con 2.001 Activ
   why={[
     "`ABANDON` cuenta recién cuando la reparación se cierra. Antes de eso, el SDK ya le pidió a la garantía que se cancele.",
     "Eso lo hace `TERMINATE`, la política por defecto, cuando el padre se cierra. Esta garantía tiene `ABANDON`.",
-    "Al cancelar la reparación, el SDK les pide a sus hijos que se cancelen, antes de que se cierre. `ABANDON` cuenta recién al cierre.",
+    "Al cancelar la reparación, el SDK les pide a sus hijos que se cancelen, y lo hace antes de que la reparación se cierre. `ABANDON` cuenta recién al cierre.",
   ]}
 >
   Para que la garantía siga, dale también `cancellationType: 'ABANDON'`.

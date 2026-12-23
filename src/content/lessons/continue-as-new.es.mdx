@@ -54,7 +54,7 @@ Cuidado con el Event 50: el servicio escribe `ActivityTaskStarted` recién cuand
   options={["Solo los de la segunda, desde el que trae la ficha.", "Los 55 de la primera y los de la segunda.", "Solo los de las 5 visitas, sin el que trae la ficha."]}
   right={1}
   why={[
-    "El replay empieza por el primer Event de esta ejecución, `WorkflowExecutionStarted`, que trae la ficha con Bruno y 10 visitas. Después siguen las 5 visitas.",
+    "El replay empieza por el primer Event de la segunda, `WorkflowExecutionStarted`, que trae la ficha con Bruno y 10 visitas. Después siguen las 5 visitas.",
     "Los 55 quedan en la ejecución cerrada. Lo que hace falta de ellos ya viene en la ficha: Bruno y 10 visitas.",
     "Con solo las 5 visitas, el Worker no sabría que la ficha es de Bruno ni que ya tenía otras 10. Eso lo trae `WorkflowExecutionStarted`, el primer Event, y el replay empieza por ahí.",
   ]}

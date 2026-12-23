@@ -14,7 +14,7 @@ The code makes three decisions:
 
 - **`spec`, when:** every day at 6:00, Buenos Aires time (UTC-3). In UTC, that is 09:00.
 - **`overlap`, what to do if the previous one is still open:** with `'BUFFER_ONE'`, today's waits for yesterday's to close.
-- **`catchupWindow`, what to do with a missed start:** if the service was down, it starts it on return, up to a day late.
+- **`catchupWindow`, what to do with a missed start:** if the service was down, it starts the report when it comes back, up to a day late.
 
 <Diagram>
   <Programs>
@@ -192,7 +192,7 @@ After an outage, the service catches up the missed starts that are less late tha
 
 In a test, a Schedule with a start every 10 s missed seven in a 66 s outage. With the default window, the oldest one started and `SKIP` dropped the other six. With a 10 s window, only the last one was in time, and `describe` counted the other six in `MissedCatchupWindow`.
 
-<h2 id="operate">What cron does not have: you operate it</h2>
+<h2 id="operate">What cron does not have: you can operate it</h2>
 
 ```bash
 temporal schedule toggle -s nightly-report \
@@ -243,7 +243,7 @@ According to `temporal schedule list-matching-times` (experimental), a Schedule 
   right={1}
   why={[
     "The service starts it when it comes back. It keeps its scheduled time, 6:00 today, so it covers yesterday.",
-    "That happens with cron. A Schedule still makes a missed start if it is less late than the window.",
+    "That happens with cron. A Schedule catches up a missed start if its delay fits in the window.",
     "It does not wait for tomorrow: the service starts it as soon as it is back. Tomorrow's starts separately, on time.",
   ]}
 >
@@ -274,7 +274,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 <h2 id="takeaway">Takeaways</h2>
 
 1. A Schedule is an object in the service: when to start, what to do on overlap and what to do with missed starts. You operate it without touching the code.
-2. By default, what overlaps is dropped. After an outage, only the oldest missed start runs, up to a year late.
+2. By default, what overlaps is dropped and, after an outage, only the oldest missed start runs, up to a year late.
 3. Each execution uses its scheduled time, not the current one.
 
 </Stage>

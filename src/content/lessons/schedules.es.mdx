@@ -51,7 +51,7 @@ Como no tiene la línea `overlap`, usa la **Overlap Policy** por defecto, `'SKIP
   right={3}
   why={[
     "Para eso el Schedule tendría que guardar los inicios en fila, como hace con `'BUFFER_ALL'`. `'SKIP'` no guarda ninguno.",
-    "En el minuto 20, el primero todavía sigue abierto: tarda 25. Se descartan los dos inicios, el del 10 y el del 20.",
+    "En el minuto 20, el primero sigue abierto: tarda 25. Se descartan los dos inicios, el del 10 y el del 20.",
     "El primero sigue abierto hasta el minuto 25, así que el del 10 y el del 20 se descartan. En el 30 ya no hay ninguno abierto.",
   ]}
 >
@@ -274,7 +274,7 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 <h2 id="takeaway">Lo que te llevás</h2>
 
 1. Un Schedule es un objeto del servicio: cuándo iniciar, qué hacer si se superponen y qué hacer con lo perdido. Lo operás sin tocar el código.
-2. Por defecto, lo que se superpone se descarta. Después de una caída, solo se recupera el inicio más antiguo, hasta un año tarde.
+2. Por defecto, lo que se superpone se descarta y, después de una caída, solo se recupera el inicio más antiguo, hasta un año tarde.
 3. Cada ejecución usa su hora programada, no la actual.
 
 </Stage>
