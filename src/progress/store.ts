@@ -172,7 +172,7 @@ async function ask(always?: boolean): Promise<void> {
     }
     const now = read();
     // Someone signed in or out meanwhile, here or in another tab: this answer is old.
-    if (now.owner !== owner) return await ask(always);
+    if (now.owner !== owner || (signingIn && !now.signingIn)) return await ask(always);
     if (owner && owner !== user?.id) forgetName();
     // Another tab may be at Google now: its mark stays, until a page that always
     // asks, as the one Google sends back to when it says no, finds no account.

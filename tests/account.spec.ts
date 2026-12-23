@@ -554,6 +554,30 @@ test("an answer that arrives after signing out in another tab brings nothing bac
   expect(await stored(page)).toEqual(nothing);
 });
 
+test("nor does the answer to a page just back from Google, which asked before this browser had an account", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto("/es/privacy/");
+  await page.evaluate(
+    (progress) => localStorage.setItem("perdura.progress", progress),
+    JSON.stringify({ ...nothing, signingIn: true }),
+  );
+  await signIn(page, baseURL!);
+  const { answer, arrive } = await late(page);
+  await page.goto("/es/account/");
+  await answer;
+  const other = await context.newPage();
+  await other.goto("/es/account/");
+  await other.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(other.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  await other.close();
+  arrive();
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  expect(await stored(page)).toEqual(nothing);
+});
+
 test("an answer from before another tab saved a lesson does not leave it waiting", async ({ page, context, baseURL }) => {
   const { id, email } = await signIn(page, baseURL!);
   await page.goto("/es/account/");
