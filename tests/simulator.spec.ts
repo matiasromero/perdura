@@ -54,8 +54,8 @@ const runningQuote: Step = {
   pending: ["createQuote, intento 1", "En curso"],
   press: "Dejar que createQuote termine",
 };
-const runningWait: Step = {
-  status: A,
+const waiting: Step = {
+  status: "Worker A, esperando",
   line: 2,
   saved: 11,
   quote: "known",
@@ -117,7 +117,7 @@ const scenarios: Record<Crash, Step[]> = {
   wait: [
     ready,
     runningQuote,
-    { ...runningWait, ...kill, flight: "save recall" },
+    { ...waiting, ...kill, flight: "save recall" },
     { ...down, quote: "lost", saved: 11, press: "Dejar pasar los 3 días" },
     { ...down, quote: "lost", saved: 13, ...start },
     { ...replay(1, 7, 14, toWait), flight: "recall" },
@@ -130,14 +130,14 @@ const scenarios: Record<Crash, Step[]> = {
     { ...runningQuote, ...kill },
     ...cut("createQuote", 5, undefined, "save"),
     { ...replay(1, 7, 9, toWait), flight: "recall" },
-    { ...runningWait, status: B },
+    { ...waiting, status: "Worker B, esperando" },
     { ...runningReminder, status: B },
     { ...done, press: "Probar la caída durante remindCustomer" },
   ],
   reminder: [
     ready,
     runningQuote,
-    { ...runningWait, flight: "save recall" },
+    { ...waiting, flight: "save recall" },
     { ...runningReminder, ...kill },
     ...cut("remindCustomer", 16, "lost"),
     { ...replay(1, 7, 20, toWait), flight: "recall" },
@@ -360,14 +360,14 @@ for (const crash of crashes) {
       // In a box, when the step changed it.
       const changed = index > 0 && step.status !== steps[index - 1].status;
       await expect(status.and(page.locator("[data-fresh]"))).toHaveCount(changed ? 1 : 0);
-      // Running and reading a saved result do not look the same.
+      // Running, waiting and reading a saved result do not look the same.
       await expect(page.locator("[data-active] > :nth-child(3)")).toHaveText(
         step.line ? [code[step.line]] : [],
       );
       if (step.line)
         await expect(page.locator("[data-active]")).toHaveAttribute(
           "data-active",
-          step.reading ? "read" : "new",
+          step.reading ? "read" : step.line === 2 ? "wait" : "new",
         );
       expect(await marksOf(page)).toEqual(marks[crash][index]);
       const words = expectedWords(crash, index);
@@ -546,6 +546,23 @@ test("the tab keeps what was predicted in a run, until it starts again", async (
   await expect(question(page)).toBeVisible();
 });
 
+test("the link to the practice, from the practice, starts it again", async ({ page }) => {
+  await page.goto(at("quote", 2));
+  await button(page, "createQuote").click();
+  await button(page, "Dejar pasar los 10 segundos").click();
+  await page.getByRole("link", { name: "Práctica", exact: true }).click();
+  // The page shows what the address says.
+  await expect(page).toHaveURL(practice);
+  await expect(shows(page, 0)).toBeVisible();
+  await expect(moments(page).getByRole("radio", { checked: true })).toHaveAccessibleName(
+    /^Durante la espera/,
+  );
+  // What was answered was about the other crash.
+  for (const name of [ready.press, "Dejar que createQuote termine", kill.press])
+    await button(page, name).click();
+  await expect(question(page)).toBeVisible();
+});
+
 test("what the tab kept can be broken, or out of reach", async ({ page }) => {
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
@@ -595,6 +612,69 @@ test("pressing twice, by habit, does not answer what comes up in the place of th
   // One press does answer.
   await button(page, "Nada").click();
   await expect(question(page)).toHaveCount(0);
+});
+
+test("pressing twice, by habit, passes one step, and never the end of a run", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const step of [1, 7]) {
+    await page.goto(at("wait", step));
+    await run(page).evaluate((line) => line.scrollIntoView());
+    await buttons(page).first().dblclick();
+    await expect(page).toHaveURL(at("wait", step + 1));
+  }
+});
+
+// Clicks in a row on what goes on by then, or on the first answer, as a browser
+// sends them: which one of the row each says it is, and how long after the last one
+// it comes, in ms, which nobody waits for. Tells which ones were stopped.
+const clicks = (page: Page, row: [count: number, later: number][]) =>
+  page.evaluate(async (row) => {
+    const stopped = [];
+    let last = performance.now();
+    for (const [detail, later] of row) {
+      const on = [...document.querySelectorAll("[class*='_action'] > button, [tabindex] > button")]
+        .find((one) => !one.closest("[aria-hidden=true]"))!;
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail });
+      Object.defineProperty(click, "timeStamp", { value: last + later });
+      on.dispatchEvent(click);
+      stopped.push(click.defaultPrevented);
+      await new Promise((drawn) => setTimeout(drawn));
+      last = performance.now();
+    }
+    return stopped;
+  }, row);
+
+test("with a finger too, on a phone where every tap says it is the first one", async ({ page }) => {
+  await page.goto(at("wait", 1));
+  expect(await clicks(page, [[1, 0], [1, 100]])).toEqual([false, true]);
+  await expect(shows(page, 2)).toBeVisible();
+  // Apart, each one is a press. The question comes up under the second, and then
+  // what goes on, under the fourth.
+  const twice = [[1, 400], [1, 100], [1, 400], [1, 100]] as [number, number][];
+  expect(await clicks(page, twice)).toEqual([false, true, false, true]);
+  await expect(shows(page, 3)).toBeVisible();
+  await expect(question(page)).toHaveCount(0);
+  // A mouse set to count slower clicks as double: a second later, it is another press.
+  expect(await clicks(page, [[1, 400], [2, 500], [2, 1000]])).toEqual([false, true, false]);
+  await expect(shows(page, 5)).toBeVisible();
+  // At the end, what goes on is another run.
+  expect(await clicks(page, [[1, 400], [1, 400], [1, 400], [1, 100]])).toEqual([false, false, false, true]);
+  await expect(page).toHaveURL(at("wait", 8));
+
+  // A key counts as no click, even one pressed before the last step was drawn.
+  await page.goto(at("wait", 1));
+  expect(await clicks(page, [[1, 0], [0, -200]])).toEqual([false, false]);
+  await expect(shows(page, 3)).toBeVisible();
+
+  // Nor does it choose another run, when the choices come up under it.
+  await page.goto(at("reminder", 5));
+  const chosen = await button(page, s.another).evaluate((another: HTMLElement) => {
+    another.click();
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
+    return document.querySelector("label:has(small)")!.dispatchEvent(click);
+  });
+  expect(chosen).toBe(false);
+  await expect(page).toHaveURL(at("reminder", 5));
 });
 
 test("before the first step, the code shows where the chosen crash will be", async ({ page }) => {

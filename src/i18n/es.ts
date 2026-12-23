@@ -444,6 +444,8 @@ export const es = {
     status: {
       ready: "Worker {worker}, esperando",
       running: "Worker {worker}, ejecutando",
+      // On the line of the wait: nobody runs it.
+      waiting: "Worker {worker}, esperando",
       replay: "Worker {worker}, en replay",
       retry: "Worker {worker}, reintentando",
       saved: "Worker {worker}, esperando",
@@ -696,10 +698,10 @@ export const es = {
         {
           did: "El código llegó a la espera.",
           changed: [
-            "Código: el Worker B ejecuta la línea 2, la espera.",
+            "Código: pasó a la línea 2, la espera.",
             "Historial: nuevo Event 11, “Empezó la espera de 3 días”.",
           ],
-          why: "No estaba en el historial: es trabajo nuevo.",
+          why: "No estaba en el historial: es una espera nueva.",
         },
         {
           did: "Pasaron 3 días.",
@@ -912,7 +914,7 @@ export const es = {
     another: "Elegir otro",
     turn: "cambio",
     status: {
-      ready: "Worker {worker}, esperando",
+      waiting: "Worker {worker}, esperando",
       deployed: "Worker {worker}, código nuevo",
       replay: "Worker {worker}, en replay",
       mismatch: "Worker {worker}, en replay",

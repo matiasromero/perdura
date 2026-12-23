@@ -187,6 +187,26 @@ function show(part: HTMLElement) {
   part.scrollIntoView({ behavior: still ? "instant" : "smooth" });
 }
 
+// After a press that changed the page. When it was the first of a double one, by
+// habit, the second does nothing, wherever it falls: it would pass by what the first
+// one did, or press what came up in its place. The browser counts the clicks of a
+// mouse, as far apart as each person set theirs: a second later, it is another press.
+// Those of a finger may all say they are the first, as on an iPhone: only the time
+// tells. A key counts as none, however quick.
+function once() {
+  const since = performance.now();
+  const second = (event: MouseEvent) => {
+    const { detail, pointerType, timeStamp } = event as PointerEvent;
+    const apart = detail > 1 ? 1000 : detail && pointerType !== "mouse" ? 400 : -Infinity;
+    // Stryker disable next-line EqualityOperator: exactly then is as well one thing as the other. The comment turns off >= too, which the tests detect.
+    if (timeStamp - since < apart) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  addEventListener("click", second, { capture: true, signal: AbortSignal.timeout(1000) });
+}
+
 // Goes through an execution step by step, above and below the line. Each scenario
 // says what can be chosen and what happens then.
 export function Simulator<Choice extends string, F extends Frame>({
@@ -218,15 +238,20 @@ export function Simulator<Choice extends string, F extends Frame>({
   const { file, events: history } = historyAt(frame);
   // The step went on to another history.
   const other = before && historyAt(before).file !== file;
+  // What happens on that line. While the code waits there, nobody runs it.
+  const active = frame.waits ? "wait" : frame.reading || frame.compared ? "read" : "new";
   const last = frames.length - 1;
   // Until the script runs, as without JavaScript, no button would answer.
   // Stryker disable next-line ArrowFunction: for the server, undefined says no as false does.
   const live = useSyncExternalStore(unchanging, () => true, () => false);
   const name = scenario.param ?? "home";
   const runs = useRuns();
-  // What the reader predicted in this run. The home page forgets it, with the step.
+  // What the reader predicted in this run: a link can lead to another one, and what was
+  // just said is not for it. The home page forgets it, with the step.
   const { answers } = t.predictions[choice];
-  const predicted = said ?? (scenario.param ? answers[Number(runs[`${name}?`]?.[choice])] : undefined);
+  const predicted =
+    answers.find((answer) => answer === said) ??
+    (scenario.param ? answers[Number(runs[`${name}?`]?.[choice])] : undefined);
   const asks = frame.asks && !predicted;
   // The last step seen of each run. A link to a step has seen the ones before it.
   const kept = runs[name];
@@ -342,6 +367,7 @@ export function Simulator<Choice extends string, F extends Frame>({
 
   useEffect(() => {
     if (!pressed.current) return;
+    once();
     // A press can remove the control that had the focus: it moves to the next one.
     main.current!.focus({ preventScroll: true });
     // From the start on, the story, the code and the history are read together,
@@ -373,6 +399,7 @@ export function Simulator<Choice extends string, F extends Frame>({
     choose(other);
   };
   const reopen = () => {
+    once();
     show(moments.current!);
     moments.current!.querySelector<HTMLInputElement>(":checked")!.focus({ preventScroll: true });
   };
@@ -398,7 +425,12 @@ export function Simulator<Choice extends string, F extends Frame>({
     keep(`${name}?`, choice, answers.indexOf(answer));
   };
   const status = (at: F) =>
-    together(fill(t.status[at.kind], { worker: String(at.worker), file: historyAt(at).file }));
+    together(
+      fill(t.status[at.waits ? "waiting" : at.kind], {
+        worker: String(at.worker),
+        file: historyAt(at).file,
+      }),
+    );
   // What was chosen: where it will happen, in the code, and when, among the steps.
   const sign = scenario.sign ?? <MarkIcon mark="died" />;
 
@@ -616,7 +648,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                         key={index}
                         className={styles.line}
                         data-quiet={scenario.quiet(choice).includes(index) || undefined}
-                        data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
+                        data-active={index === line ? active : undefined}
                       >
                       {notes.map((note, column) => {
                         const icon = note?.mark && (

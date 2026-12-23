@@ -415,6 +415,7 @@ export const en: Dictionary = {
     status: {
       ready: "Worker {worker}, waiting",
       running: "Worker {worker}, running",
+      waiting: "Worker {worker}, waiting",
       replay: "Worker {worker}, replaying",
       retry: "Worker {worker}, retrying",
       saved: "Worker {worker}, waiting",
@@ -659,10 +660,10 @@ export const en: Dictionary = {
         {
           did: "The code reached the wait.",
           changed: [
-            "Code: Worker B runs line 2, the wait.",
+            "Code: it went on to line 2, the wait.",
             "History: new Event 11, “The 3-day wait started”.",
           ],
-          why: "It was not in the history: it is new work.",
+          why: "It was not in the history: it is a new wait.",
         },
         {
           did: "3 days went by.",
@@ -861,7 +862,7 @@ export const en: Dictionary = {
     another: "Choose another",
     turn: "change",
     status: {
-      ready: "Worker {worker}, waiting",
+      waiting: "Worker {worker}, waiting",
       deployed: "Worker {worker}, new code",
       replay: "Worker {worker}, replaying",
       mismatch: "Worker {worker}, replaying",

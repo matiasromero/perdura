@@ -760,6 +760,12 @@
   background: none;
 }
 
+/* Dashed while the code waits there: nobody runs it, and it is not over. */
+.line[data-active="wait"]::before {
+  border: 2px dashed var(--text);
+  background: none;
+}
+
 .line[data-active="new"] i {
   color: var(--text);
 }
@@ -1951,11 +1957,9 @@
     order: 2;
   }
 
-  /* The Tab key leaves them over the buttons, also when those are the highest: at
-     the end, with every result. */
-  .fold button,
-  .event summary,
-  .toggle {
+  /* The Tab key leaves what it reaches over the buttons, also when those are the
+     highest: at the end, with every result. */
+  .simulator :is(a, button, input, summary):not(.controls *) {
     scroll-margin-bottom: 22rem;
   }
 
