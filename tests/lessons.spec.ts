@@ -1136,6 +1136,39 @@ test("lesson 2.4 says what was repeated in each cut, as the runs recorded it", a
   }
 });
 
+test("lesson 2.5 asks first, and shows what happened on request", async ({ page }) => {
+  // The cases answer question 2: they come after it, and the lesson says so.
+  await page.goto("/es/learn/heartbeat/practice/");
+  await expect(page.locator("main :is(legend, #what-it-sends, #what-it-sends + p)")).toHaveText([
+    /^1\. /,
+    /^2\. /,
+    "Ahora probá: cambiá lo que envía la copia y mirá desde dónde sigue",
+    "Primero respondé. Después abrí cada caso y comprobá.",
+    "¿Qué envía la copia?",
+  ]);
+  // In each one, Worker A dies in the middle of a block: that is no result lost.
+  const cases = page.getByRole("group", { name: "¿Qué envía la copia?" });
+  for (const [name, blocks] of [
+    ["Nada, sin Heartbeat", "bloques 1 a 48 0–48"],
+    ["Que sigue viva, con heartbeat()", "bloques 1 a 48 0–48"],
+    ["Vida y progreso, con heartbeat(block)", "bloques 45 a 48 44–48"],
+  ]) {
+    await cases.getByRole("radio", { name }).check();
+    await expect(cases.getByRole("listitem").filter({ hasText: "Worker", visible: true })).toHaveText(
+      `Se cortó a la mitad: el Worker murió antes de terminar: ${blocks}`,
+    );
+  }
+
+  // What step 4 shows on your machine waits for your guess.
+  await page.goto("/es/learn/heartbeat/recap/");
+  const result = page.locator("main details");
+  const shown = page.locator("main code", { hasText: /^after block 0$/ });
+  await expect(result.locator("summary")).toHaveText("Ver el resultado");
+  await expect(shown).toBeHidden();
+  await result.locator("summary").click();
+  await expect(shown).toBeVisible();
+});
+
 test("a lesson names another one by its number, as a link to it", async ({ page }) => {
   // In the middle of a sentence it has the dictionary's words. At its start, the lesson's own.
   for (const [path, name, target] of [

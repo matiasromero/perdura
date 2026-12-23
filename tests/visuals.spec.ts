@@ -1206,7 +1206,7 @@ test("a label that takes two lines starts both under its first word, not under i
 }) => {
   // On a phone, and beside the bars of a drawing that is not wide enough for them.
   for (const [width, path, text] of [
-    [320, "/es/learn/heartbeat/", "bloques 1 a 44, avisados"],
+    [320, "/es/learn/heartbeat/", "bloques 1 a 44, informados"],
     [320, "/es/learn/timeouts/", "intento 1, sin respuesta"],
     [768, "/es/learn/worker-versioning/", "sin inspección"],
   ] as const) {
