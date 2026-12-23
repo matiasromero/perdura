@@ -704,6 +704,18 @@ test("lesson 1.2 counts what ran in each version", async ({ page }) => {
   }
 });
 
+test("the solution of lesson 1.2 is its Workflow with one more message", async ({ page }) => {
+  const file = readFileSync("examples/workflows-and-activities/workflows.ts", "utf8");
+  const block =
+    /if \(price > 200\) \{\n {4}await textCustomer\(device\);\n {4}return 'not worth it';\n {2}\}/;
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/learn/workflows-and-activities/recap/`);
+    const solved = (await page.locator("main details pre").textContent())!;
+    expect(solved).toMatch(block);
+    expect(file).toContain(solved.replace(block, "if (price > 200) return 'not worth it';"));
+  }
+});
+
 const historyOf = (name: string): { id: number; type: string }[] =>
   JSON.parse(readFileSync(`src/content/histories/read-an-event-history/${name}.json`, "utf8"));
 

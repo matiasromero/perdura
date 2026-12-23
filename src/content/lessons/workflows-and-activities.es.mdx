@@ -20,10 +20,10 @@ Las dos funcionan cuando nada falla. La diferencia aparece cuando algo sale mal.
 
 <h2 id="split">Decidir y actuar</h2>
 
-- **El Workflow decide:** qué paso sigue, si vale la pena hacerlo, cuánto esperar. Aquí va `if (price > 200)`.
+- **El Workflow decide:** qué paso sigue, si vale la pena hacerlo, cuánto esperar. Acá va `if (price > 200)`.
 - **La Activity actúa:** llama a otra API, escribe en una base de datos, envía un mensaje.
 
-Para ubicar una línea, pregúntate: **¿toca algo fuera de mi programa?** Si la respuesta es sí, va en una Activity.
+Para ubicar una línea, preguntate: **¿toca algo fuera de mi programa?** Si la respuesta es sí, va en una Activity.
 
 </Stage>
 
@@ -33,32 +33,51 @@ Para ubicar una línea, pregúntate: **¿toca algo fuera de mi programa?** Si la
 
 Hoy la API de mensajes anda mal: `textCustomer` falla en los dos primeros intentos y funciona en el tercero. Cuando una Activity falla, el servicio la intenta otra vez.
 
+Leé estos dos archivos y predecí qué se repite:
+
 <ExampleCode file="workflows-and-activities/activities.ts" />
 
 <ExampleCode file="workflows-and-activities/workflows.ts" />
 
 <Question
-  ask="1. Ejecutas `oneStepWorkflow`, que llama a `handleRepair`. ¿Cuántas veces se pide el repuesto?"
+  ask="1. Ejecutás `oneStepWorkflow`, que llama a `handleRepair`. ¿Cuántas veces se pide el repuesto?"
   options={["Una.", "Dos.", "Tres."]}
   right={3}
+  why={[
+    "Eso pasaría si el servicio reintentara solo el mensaje. Acá la Activity es `handleRepair`, y `orderPart` está adentro.",
+    "Dos son los intentos que fallaron. El tercero, el que sale bien, también pide el repuesto.",
+    "El mensaje falla mientras `attempt < 3`: recién el tercer intento de `handleRepair` llega al final.",
+  ]}
 >
   El reintento empieza por la primera línea de la Activity. Son tres intentos de `handleRepair` y tres repuestos, aunque solo fallaba el mensaje.
 </Question>
 
 <Question
-  ask="2. Ahora ejecutas `repairWorkflow`. ¿Cuántas veces se pide el repuesto?"
+  ask="2. Ahora ejecutás `repairWorkflow`, donde cada función es una Activity aparte. ¿Cuántas veces se pide el repuesto?"
   options={["Una.", "Tres.", "Ninguna, hasta que salga el mensaje."]}
   right={1}
+  why={[
+    "La única que falla es `textCustomer`, y los intentos son de ella, no del Workflow entero.",
+    "`handleRepair` lo pidió tres veces porque todo era una sola Activity. Acá falla otra Activity, la del mensaje.",
+    "`orderPart` va antes que `textCustomer`: cuando el mensaje empieza a fallar, el repuesto ya está pedido.",
+  ]}
 >
   `orderPart` terminó y su resultado quedó guardado. El servicio solo vuelve a intentar `textCustomer`.
 </Question>
 
+La última es sobre el código de un Workflow, que corre aislado: sin red y sin disco. Si ese código lanza un error inesperado, el servicio también lo intenta otra vez.
+
 <Question
-  ask="3. En `repairWorkflow`, cambias `orderPart(device)` por un `fetch` a la API del proveedor. ¿Qué pasa al ejecutarlo?"
+  ask="3. En `repairWorkflow`, cambiás `orderPart(device)` por un `fetch` a la API del proveedor. ¿Qué pasa al ejecutarlo?"
   options={["Funciona igual que antes.", "Se detiene ahí hasta que corrijas el código.", "La ejecución termina con un error."]}
   right={2}
+  why={[
+    "Funcionaría en `activities.ts`, que es código común de Node.js. El de un Workflow corre sin red.",
+    "Reintentar no lo arregla: esa línea falla en cada intento, hasta que la cambies.",
+    "Así termina un programa común cuando nadie atrapa el error. Acá el servicio vuelve a intentar ese código, a la espera de que lo corrijas.",
+  ]}
 >
-  El Workflow corre aislado, y ahí `fetch` no existe. El Worker muestra `fetch is not defined` y la ejecución queda abierta. Si corriges el código y reinicias el Worker, sigue donde estaba, sin buscar el precio de nuevo.
+  Dentro de un Workflow, `fetch` no existe. El Worker muestra `fetch is not defined` y la ejecución queda abierta. Si corregís el código y reiniciás el Worker, sigue donde estaba, sin buscar el precio de nuevo.
 </Question>
 
 </Stage>
@@ -68,7 +87,7 @@ Hoy la API de mensajes anda mal: `textCustomer` falla en los dos primeros intent
 <h2 id="retry">Una Activity se reintenta entera</h2>
 
 <Table>
-  <caption>Veces que se ejecutó cada función, con dos fallos del mensaje</caption>
+  <caption>Veces que se ejecutó cada función, con dos fallas del mensaje</caption>
   <thead>
     <tr>
       <th scope="col">Función</th>
@@ -97,9 +116,9 @@ Hoy la API de mensajes anda mal: `textCustomer` falla en los dos primeros intent
 
 El servicio no mira dentro de una Activity: sabe si terminó o no. Como `handleRepair` no había terminado, empezó de nuevo.
 
-Por eso una Activity no es solo una función auxiliar. **Es la unidad que el servicio guarda y reintenta.** Al separar dos acciones, eliges qué se puede repetir sin la otra.
+Por eso una Activity no es solo una función auxiliar. **Es la unidad que el servicio guarda y reintenta.** Al separar dos acciones, elegís qué se puede repetir sin la otra.
 
-<h2 id="visible">Lo que separas queda a la vista</h2>
+<h2 id="visible">Lo que separás queda a la vista</h2>
 
 El mensaje sigue fallando y alguien pregunta si el repuesto ya está pedido. Con `repairWorkflow`, el historial responde: `orderPart` está completada. Con `handleRepair`, solo dice que hay una Activity pendiente.
 
@@ -108,36 +127,47 @@ El mensaje sigue fallando y alguien pregunta si el repuesto ya está pedido. Con
 Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la primera línea: es el replay (<Lesson to="replay-and-determinism" />). Si esa función pidiera el repuesto por su cuenta, lo pediría otra vez. Por eso el SDK no le da acceso a lo de afuera:
 
 - **No hay red ni disco.** `fetch` no existe.
-- **No hay módulos de Node.js.** Si el archivo importa uno, el Worker no arranca. De las Activities se importan solo los tipos, con `import type`.
+- **Casi no hay módulos de Node.js.** Si el archivo importa `fs`, `http` o `crypto`, el Worker no arranca. Solo se admiten `assert`, `url` y `util`, sin el prefijo `node:`. De las Activities se importan solo los tipos, con `import type`.
 
 <Note>`Date` y `Math.random()` sí se pueden usar. Dentro de un Workflow, el SDK los cambia por versiones que dan lo mismo si el código se vuelve a ejecutar.</Note>
 
 <h2 id="production">En producción</h2>
 
-- **Separa lo que no quieres repetir.** Si dos acciones van en la misma Activity y falla la segunda, la primera ocurre otra vez.
+- **Separá lo que no querés repetir.** Si dos acciones van en la misma Activity y falla la segunda, la primera ocurre otra vez.
 - **No hagas una Activity por línea.** Cada una agrega Events y viajes al servicio. Los cálculos simples quedan en el Workflow, y varias lecturas seguidas pueden ir juntas: repetirlas no cambia nada.
-- **Lleva el cálculo pesado a una Activity,** aunque no toque nada de afuera. Un Workflow que calcula durante segundos demora a los demás. Pasados 5 s (el plazo del SDK de TypeScript), el Worker corta su turno y el servicio lo repite: la ejecución queda abierta, sin avanzar.
+- **Llevá el cálculo pesado a una Activity,** aunque no toque nada de afuera. Un Workflow que calcula durante segundos demora a los demás. Pasados 5 s (el plazo del SDK de TypeScript), el Worker corta su <Term id="workflow-task">turno</Term>, el tramo de código que ejecuta hasta la próxima espera. El servicio lo repite, y la ejecución queda abierta, sin avanzar.
 - **Separar no evita todos los duplicados.** Si el Worker muere después de pedir el repuesto y antes de informarlo, `orderPart` también se repite. Cómo resolverlo es el tema de la <Lesson to="idempotency" />.
-- **Pasa datos simples.** Por defecto, los argumentos y los resultados viajan por el servicio como JSON (un `Uint8Array`, como bytes). Un `Date` llega como string, y una instancia de clase, como un objeto sin sus métodos. Si el Workflow le pasa un `BigInt` a una Activity, el Worker muestra el error `Unable to convert` y la ejecución queda abierta. Para enviar esos tipos, configura en el Client y en el Worker un Payload Converter propio, la pieza que convierte cada valor.
+- **Pasá datos simples.** Por defecto, los argumentos y los resultados viajan por el servicio como JSON (un `Uint8Array`, como bytes). Un `Date` llega como string, y una instancia de clase, como un objeto sin sus métodos.
+- **Para otros tipos, usá un Payload Converter propio,** la pieza que convierte cada valor. Se configura en el Client y en el Worker. Sin él, si el Workflow le pasa un `BigInt` a una Activity, el Worker muestra el error `Unable to convert` y la ejecución queda abierta.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Quieres redondear el precio a la decena antes de usarlo. ¿Dónde va ese cálculo?"
+  ask="Querés redondear el precio a la decena antes de usarlo. ¿Dónde va ese cálculo?"
   options={["En una Activity nueva.", "En el Workflow.", "En el Client."]}
   right={2}
+  why={[
+    "Daría el mismo precio, pero una Activity solo agregaría Events y un viaje al servicio.",
+    "El Workflow ya tiene el precio, y usarlo para decidir es su trabajo.",
+    "El Client inicia el Workflow y recibe el resultado. El precio aparece en el medio, cuando termina `findPrice`.",
+  ]}
 >
-  No toca nada fuera del programa y es inmediato. Una Activity solo agregaría un viaje al servicio.
+  Redondear no toca nada fuera del programa y es inmediato.
 </Question>
 
 <Question
   ask="Una Activity cobra la reparación y después envía el recibo. El envío falla. ¿Qué hace el reintento?"
   options={["Cobra otra vez.", "Solo envía el recibo.", "Nada: el cobro ya está guardado."]}
   right={1}
+  why={[
+    "Un reintento empieza por la primera línea de la Activity, y ahí está el cobro.",
+    "Eso pasaría con dos Activities. En una sola, el reintento no puede empezar por la mitad.",
+    "El servicio guarda el resultado de una Activity cuando termina, y esta se cortó en el envío.",
+  ]}
 >
   El servicio no sabe que el cobro salió bien: para él, la Activity no terminó. Cobrar y enviar el recibo deberían ser dos Activities.
 </Question>
@@ -146,32 +176,56 @@ Cuando un Worker muere, el siguiente ejecuta la función del Workflow desde la p
   ask="El Workflow llama a una función auxiliar, `formatPrice`, que da formato al precio. ¿El historial guarda esa llamada?"
   options={["Sí, con su resultado: es un paso como cualquier Activity.", "Sí, solo su nombre: anota cada función, sin el valor.", "No: corre dentro del Workflow y no es una Activity."]}
   right={3}
+  why={[
+    "Sería un paso si `formatPrice` fuera una Activity y el Workflow se la pidiera al servicio. Acá es una función común.",
+    "El historial no sigue el código función por función: de `formatPrice` no queda ni el nombre.",
+    "`formatPrice` es una función común, y el servicio nunca se entera de que el Workflow la llamó.",
+  ]}
 >
   El historial anota lo que el Workflow le pide al servicio, como una Activity, no las funciones que llama por dentro. Si la función del Workflow se vuelve a ejecutar, llama a `formatPrice` otra vez, y da lo mismo: no toca nada de afuera.
 </Question>
 
-<h2 id="run">Compruébalo en tu máquina</h2>
+<h2 id="run">Comprobalo en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/workflows-and-activities">examples/workflows-and-activities</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/workflows-and-activities">examples/workflows-and-activities</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, inicia el Worker con `node worker.ts`. Ahí vas a ver cada función que se ejecuta.
-3. En una tercera, ejecuta `node client.ts oneStepWorkflow`. El Worker muestra `orderPart` tres veces, entre los avisos de los dos fallos.
-4. Ejecuta `node client.ts repairWorkflow`. Ahora `orderPart` aparece una sola vez.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, iniciá el Worker con `node worker.ts`. Ahí vas a ver cada función que se ejecuta.
+3. En una tercera, ejecutá `node client.ts oneStepWorkflow`. El Worker muestra `orderPart` tres veces, entre los warnings de las dos fallas.
+4. Ejecutá `node client.ts repairWorkflow`. Ahora `orderPart` aparece una sola vez.
 
-<h2 id="extend">Cambia una decisión</h2>
+<h2 id="extend">Cambiá una decisión</h2>
 
 El taller quiere avisarle al cliente también cuando el arreglo no conviene.
 
-1. En `repairWorkflow`, llama a `textCustomer` antes de devolver `'not worth it'`.
-2. Reinicia el Worker y ejecuta `node client.ts repairWorkflow laptop`.
+1. En `repairWorkflow`, llamá a `textCustomer` antes de devolver `'not worth it'`.
+2. Reiniciá el Worker y ejecutá `node client.ts repairWorkflow laptop`.
 
 Tiene que mostrar `not worth it`. En `http://localhost:8233`, la ejecución tiene 17 Events; sin el cambio serían 11. No tocaste ninguna Activity: cambió la decisión, no las acciones.
 
-<h2 id="takeaway">Para llevar</h2>
+<Reveal title="Ver una solución">
+
+En `workflows.ts`, la función entera:
+
+```ts
+export async function repairWorkflow(device: string) {
+  const price = await findPrice(device);
+  if (price > 200) {
+    await textCustomer(device);
+    return 'not worth it';
+  }
+  await orderPart(device);
+  await textCustomer(device);
+  return `${price} USD`;
+}
+```
+
+</Reveal>
+
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. El Workflow decide los pasos. Lo que toca el mundo exterior va en una Activity.
-2. Una Activity se reintenta entera. Lo que no quieres repetir va en otra.
+2. Una Activity se reintenta entera. Lo que no querés repetir va en otra.
 3. Cada Activity es un paso que el historial puede mostrar.
 
 </Stage>
