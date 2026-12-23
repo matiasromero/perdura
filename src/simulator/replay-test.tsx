@@ -93,6 +93,8 @@ export function ReplayTestSimulator({
             </span>
           </>
         ),
+        // createQuote is not the first line in the body.
+        source: () => 3,
         variable: "price",
       }}
     />

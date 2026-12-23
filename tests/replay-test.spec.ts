@@ -266,6 +266,8 @@ for (const change of changes)
       await expect(page.locator("[data-stop=memory][data-fresh]")).toHaveCount(recalled ? 1 : 0);
       await expect(page.locator("[data-kind] > code")).toHaveText(recalled ? ["120"] : []);
       await expect(page.locator("[data-flight=recall]")).toHaveCount(recalled ? 1 : 0);
+      // A saved value would leave from the call that returned it.
+      await expect(page.locator("[data-stop=source]")).toHaveText([version[3]]);
 
       // What was predicted stays in sight until it is known.
       await expect(buttons(page)).toHaveText(before ? [step.press, s.previous] : [step.press]);
