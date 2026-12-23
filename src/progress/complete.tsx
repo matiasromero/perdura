@@ -1,43 +1,70 @@
 "use client";
 
-import { useRef } from "react";
-import { fillNodes } from "@/i18n/fill";
+import { useRef, type ReactNode } from "react";
+import type { Dictionary } from "@/i18n";
+import { fill, fillNodes } from "@/i18n/fill";
+import type { Level } from "./levels";
+import { ProgressLine } from "./line";
 import { Mark } from "./mark";
 import { SignIn } from "./sign-in";
-import { complete, dismiss, where } from "./store";
+import { complete, completed, dismiss, latest, where } from "./store";
 import { useProgress } from "./use-progress";
 import styles from "./progress.module.css";
 
-type Texts = {
-  complete: string;
-  completed: string;
-  browser: string;
-  account: string;
-  waiting: string;
-  invite: string;
-  dismiss: string;
-  invitePrivacy: string;
-  privacyLink: string;
-  google: string;
-  unreachable: string;
-};
+type Texts = Dictionary["progress"];
 
 // The end of a recap: one button marks the lesson as completed, by its id.
 // Progress lives in the browser, so without JavaScript there is nothing here.
-export function Complete({ id, lang, t }: { id: string; lang: string; t: Texts }) {
+export function Complete({
+  id,
+  lang,
+  levels,
+  closing,
+  t,
+}: {
+  id: string;
+  lang: string;
+  levels: Level[];
+  // What the last lesson to be completed adds, whichever it is: closing.tsx.
+  closing: ReactNode;
+  t: Texts & { privacyLink: string; google: string; unreachable: string };
+}) {
   const state = useProgress();
-  const saved = useRef<HTMLParagraphElement>(null);
+  const line = useRef<HTMLParagraphElement>(null);
   const progress = state?.progress;
-  const done = !!progress?.done[id];
+  const lessons = levels.flatMap((level) => level.lessons);
+  const total = lessons.length;
+  const saved = latest(lessons, progress?.done ?? {});
+  const done = saved.some((lesson) => lesson.id === id);
+  const all = saved.length === total;
+  const last = all && saved[0].id === id;
+  const diploma = `/${lang}/diploma/`;
   return (
     <div className={styles.complete}>
       {state &&
         (done ? (
           // Saved, so dark blue.
-          <p className={styles.saved} ref={saved} tabIndex={-1}>
-            <Mark done />
-            {t.completed} {t[where(state)]}.
-          </p>
+          <div className={styles.saved}>
+            <p ref={line} tabIndex={-1}>
+              <Mark done />
+              <span>
+                {t.completed} {t[where(state)]}.{" "}
+                {!last && (
+                  <span className={styles.tally}>{fill(t.tally, { done: saved.length, total })}</span>
+                )}{" "}
+                {all && !last && <a href={diploma}>{t.diploma}</a>}
+              </span>
+            </p>
+            <ProgressLine levels={levels} done={state.progress.done} />
+            {last && (
+              <>
+                <p className={styles.finished}>{fill(t.finished, { total })}</p>
+                <a className={styles.primary} href={diploma}>
+                  {t.diploma}
+                </a>
+              </>
+            )}
+          </div>
         ) : (
           <button
             type="button"
@@ -46,12 +73,13 @@ export function Complete({ id, lang, t }: { id: string; lang: string; t: Texts }
               void complete(id);
               // The button gives way to the line that says the lesson is saved.
               // Stryker disable next-line OptionalChaining: the line is there by the next frame.
-              requestAnimationFrame(() => saved.current?.focus());
+              requestAnimationFrame(() => line.current?.focus());
             }}
           >
             {t.complete}
           </button>
         ))}
+      {last && closing}
       {/* Once, after a lesson completed without an account, until it is closed. */}
       {done && !progress!.owner && !progress!.dismissed && (
         <div className={styles.invite}>
@@ -68,6 +96,45 @@ export function Complete({ id, lang, t }: { id: string; lang: string; t: Texts }
             })}
           </p>
         </div>
+      )}
+    </div>
+  );
+}
+
+// The last lesson of the path says so (`children`), and what was left behind:
+// lessons are done in any order. Someone who completed none is not asked for
+// them, and a list longer than ten is better seen on the path, linked below.
+export function LastLesson({
+  id,
+  levels,
+  children,
+  t,
+}: {
+  id: string;
+  levels: Level[];
+  children: string;
+  t: Texts;
+}) {
+  const progress = useProgress()?.progress;
+  const lessons = levels.flatMap((level) => level.lessons);
+  const saved = completed(lessons, progress?.done ?? {});
+  const left = lessons.filter((lesson) => lesson.id !== id && !saved.includes(lesson));
+  if (!saved.length || !left.length) return <p>{children}</p>;
+  const few = left.length <= 10;
+  return (
+    <div className={styles.behind}>
+      <p>
+        {children} {left.length > 1 ? fill(t.left, { left: left.length }) : t.leftOne}
+        {few ? ":" : "."}
+      </p>
+      {few && (
+        <ul className={styles.rows} role="list">
+          {left.map(({ id, number, title, href }) => (
+            <li key={id}>
+              <span>{number}</span> <a href={href}>{title}</a>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

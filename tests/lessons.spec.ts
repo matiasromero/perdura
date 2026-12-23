@@ -245,7 +245,7 @@ const recap = {
     account: "El enlace abre un issue en GitHub; necesitas una cuenta.",
     following: "Continuar",
     next: "Siguiente lección",
-    last: "Esta fue la última lección del camino.",
+    last: "Esta es la última lección del camino.",
     back: ["Volver a la explicación", "Ver el camino completo"],
   },
   en: {
@@ -256,7 +256,7 @@ const recap = {
     account: "The link opens an issue on GitHub; you need an account.",
     following: "Continue",
     next: "Next lesson",
-    last: "This was the last lesson of the path.",
+    last: "This is the last lesson of the path.",
     back: ["Back to the explanation", "See the full path"],
   },
 };

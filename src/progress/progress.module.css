@@ -99,20 +99,124 @@
 }
 
 .saved {
-  display: flex;
-  gap: 0.625rem;
-  align-items: flex-start;
   padding: 0.875rem 1.125rem;
   border-radius: 4px;
   background: var(--saved);
   color: var(--saved-text);
-  font-weight: 600;
   --mark: var(--saved-completed);
   --cut: var(--saved);
+  /* The line's colours here (line.module.css). */
+  --open: var(--saved-control);
+  --box: transparent;
+  --full: var(--saved-completed);
 }
 
-.saved:focus-visible {
-  outline-color: var(--navy);
+.saved > p:first-child {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+/* The line of text takes the focus: the ring goes around the whole block. */
+.saved > p:focus-visible {
+  outline: none;
+}
+
+.saved:has(> p:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
+
+/* Neither the count nor the link is split between two lines. */
+.saved a,
+.tally {
+  white-space: nowrap;
+}
+
+.saved a {
+  color: var(--saved-text);
+}
+
+.saved a:focus-visible {
+  outline-color: var(--saved-text);
+}
+
+.tally {
+  color: var(--saved-text-secondary);
+  font-weight: 400;
+}
+
+/* The path is done. */
+.finished {
+  margin-top: 1rem;
+  font-family: var(--font-heading), sans-serif;
+  font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* The main button, on dark blue. */
+.saved .primary {
+  margin-block: 1rem 0.375rem;
+  border-color: var(--saved-text);
+  background: var(--saved-text);
+  color: var(--navy);
+}
+
+.saved .primary:hover {
+  border-color: var(--saved-text-secondary);
+  background: var(--saved-text-secondary);
+}
+
+/* What each level leaves, once the path is done; and in the last lesson of the
+   path, the lessons left before it. A class more than a lesson's own rules for
+   headings and lists. */
+.complete .closing h2 {
+  margin-top: 2.25rem;
+  font-size: 1.375rem;
+}
+
+.closing p {
+  margin-top: 1rem;
+}
+
+:is(.closing, .behind) .rows {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:is(.closing, .behind) .rows li {
+  display: grid;
+  gap: 0 0.75rem;
+  margin: 0;
+  padding-block: 0.25rem;
+}
+
+.closing .rows li {
+  grid-template-columns: 10rem minmax(0, 1fr);
+}
+
+.behind {
+  flex-basis: 100%;
+}
+
+.behind .rows li {
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+}
+
+.behind .rows span {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 30rem) {
+  .closing .rows li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Discreet: a frame of hairline, the size of a note. */
@@ -132,6 +236,13 @@
 
 .invite .note {
   margin-top: 0.5rem;
+}
+
+/* The home page: how far the reader is, under the way into the path. Two
+   classes win over the page's own paragraphs. */
+.note.far {
+  margin-top: 0.625rem;
+  font-size: 1rem;
 }
 
 /* The path: the line of the whole with what comes next, the piece of each

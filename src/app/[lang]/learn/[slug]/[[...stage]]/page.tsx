@@ -29,7 +29,9 @@ import { describeVersionChecked, tested as versions } from "@/content/versions";
 import { dictionaries, type Dictionary, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { alternates, social } from "@/metadata";
-import { Complete } from "@/progress/complete";
+import { Closing } from "@/progress/closing";
+import { Complete, LastLesson } from "@/progress/complete";
+import { levelsOf } from "@/progress/levels";
 import { ChangeSimulator } from "@/simulator/change";
 import { CrashSimulator } from "@/simulator/crash";
 import { LostAnswerSimulator } from "@/simulator/lost-answer";
@@ -257,6 +259,8 @@ export default async function LessonPage({ params }: Props) {
         <Complete
           id={slug}
           lang={lang}
+          levels={levelsOf(lang)}
+          closing={<Closing lang={lang} />}
           t={{
             ...t.progress,
             privacyLink: t.account.privacyLink,
@@ -278,7 +282,9 @@ export default async function LessonPage({ params }: Props) {
               {fill(t.lesson.next, { number: next.number, title: texts.lessons[next.slug].title })}
             </Link>
           ) : (
-            <p>{t.lesson.last}</p>
+            <LastLesson id={slug} levels={levelsOf(lang)} t={t.progress}>
+              {t.lesson.last}
+            </LastLesson>
           ))}
         {/* The ways back go together, beside the button or under it. */}
         {previousStage && (

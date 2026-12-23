@@ -120,7 +120,7 @@ export const en: Dictionary = {
     reportAccount: "The link opens an issue on GitHub; you need an account.",
     following: "Continue",
     next: "Next lesson: {number}, {title}",
-    last: "This was the last lesson of the path.",
+    last: "This is the last lesson of the path.",
     backToPath: "See the full path",
     // The recap's block of links to the reference.
     inReference: "In the reference",

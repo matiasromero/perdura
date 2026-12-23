@@ -128,7 +128,7 @@ export const es = {
     reportAccount: "El enlace abre un issue en GitHub; necesitas una cuenta.",
     following: "Continuar",
     next: "Siguiente lección: {number}, {title}",
-    last: "Esta fue la última lección del camino.",
+    last: "Esta es la última lección del camino.",
     backToPath: "Ver el camino completo",
     // The recap's block of links to the reference.
     inReference: "En la referencia",
