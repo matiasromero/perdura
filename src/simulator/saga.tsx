@@ -38,7 +38,15 @@ function stateOf({ kind, undo, undone }: SagaFrame, name: string) {
 
 // The list of the code, in the memory of the Worker. The code walks it and
 // takes nothing out: what ran is crossed out.
-function Undo({ t, frame, before }: { t: Texts; frame: SagaFrame; before?: SagaFrame }) {
+function Undo({
+  t,
+  frame,
+  before = frame,
+}: {
+  t: Texts;
+  frame: SagaFrame;
+  before?: SagaFrame;
+}) {
   const { undo, reversed } = frame;
   if (!undo?.length)
     return (
@@ -46,7 +54,7 @@ function Undo({ t, frame, before }: { t: Texts; frame: SagaFrame; before?: SagaF
         {undo ? (
           <>
             <code>undo</code>{" "}
-            <span data-fresh={!before?.undo || undefined}>{t.list.empty}</span>
+            <span data-fresh={!before.undo || undefined}>{t.list.empty}</span>
           </>
         ) : (
           t.nothing
@@ -56,7 +64,7 @@ function Undo({ t, frame, before }: { t: Texts; frame: SagaFrame; before?: SagaF
     );
   // A list of one is the same from either end.
   const turned = reversed && undo.length > 1;
-  const now = (turned && !before?.reversed) || undefined;
+  const now = (turned && !before.reversed) || undefined;
   return (
     <>
       <code>undo</code>{" "}
@@ -64,7 +72,7 @@ function Undo({ t, frame, before }: { t: Texts; frame: SagaFrame; before?: SagaF
       <span className={styles.undo} role="list" data-turned={now}>
         {undo.map((name) => {
           const state = stateOf(frame, name)!;
-          const was = before && stateOf(before, name);
+          const was = stateOf(before, name);
           return (
             <span key={name} role="listitem" data-state={state}>
               {state === "noted" ? <i /> : <MarkIcon mark={state} />}
@@ -140,10 +148,8 @@ export function SagaSimulator({
           Object.entries(failing).map(([failure, line]) => [failure, [line]]),
         ) as Record<Failure, number[]>,
         // What is around the steps, and those the code never gets to.
-        quiet: (failure) => [
-          ...[0, 1, 13, 15, 16],
-          ...(failure === "card-declined" ? [] : [5, 6, 7, 8]),
-        ],
+        quiet: (failure) =>
+          failure === "card-declined" ? [0, 1, 13, 15, 16] : [0, 1, 5, 6, 7, 8, 13, 15, 16],
         actionFor: (frames, step) => actionFor(t, frames, step),
         file: "workflows.ts",
         code: ({ writes }) =>

@@ -108,6 +108,7 @@ export function simulate(failure: Failure): SagaFrame[] {
   const answer = () =>
     outside({ part: printed.shift()!.replace("already ", "") as Outside["part"] });
 
+  // Stryker disable next-line StringLiteral: what is no Activity is none of the steps, whatever its name.
   for (const { id, type, activity = "", attempt } of histories[failure]) {
     const step = steps.indexOf(activity);
     const line = step < 0 ? compensate : first + 2 * step + (writes === "before" ? 1 : 0);
@@ -127,9 +128,9 @@ export function simulate(failure: Failure): SagaFrame[] {
       show(step < 0 ? "undoing" : "running", { line, pending });
     }
 
-    // The Worker only sees an error. The code goes on waiting: the service will
-    // try again, and saves nothing until the last attempt ends.
-    if (type === "ActivityTaskStarted" && attempt) {
+    // A later attempt. The Worker only saw an error, and the code goes on waiting:
+    // the service tries again, and saves nothing until the last attempt ends.
+    if (attempt) {
       answer();
       show("failed", { line, pending: { activity, attempt: 2, state: "backoff" }, asks: true });
       for (let other = 1; other < attempt; other++) answer();

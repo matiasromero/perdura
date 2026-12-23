@@ -417,7 +417,13 @@ for (const failure of failures)
       const inside = entries.length ? (turned ? "dada vuelta" : "") + entries.join("") : "vacía";
       const value = list ? `undo ${inside}` : "nada todavía";
       await expect(memory(page)).toHaveText(`Memoria: ${value}`);
-      await expect(memory(page).getByRole("listitem")).toHaveText(entries);
+      const items = memory(page).getByRole("listitem");
+      await expect(items).toHaveText(entries);
+      // With the same marks as the code. What only waits has none.
+      const icons = { anotada: undefined, "en curso": "now", hecha: "ran" };
+      expect(
+        await items.evaluateAll((all) => all.map((one) => one.querySelector("svg")?.dataset.mark)),
+      ).toEqual((list ?? []).map((name) => icons[noted[name] as keyof typeof icons]));
       // In a box, a name that was not there, or what became of one that was.
       const boxed = (list ?? [])
         .filter((name) => step.undo?.[name])
@@ -431,6 +437,10 @@ for (const failure of failures)
       const news = (system: string) => (system in (step.outside ?? {}) ? "Cambió" : "");
       await expect(world(page).getByRole("listitem")).toHaveText(
         Object.entries(outside).map(([system, state]) => system + state + news(system)),
+      );
+      // A phone has no room for the word, only for the box.
+      await expect(world(page).locator("[data-fresh]")).toHaveText(
+        Object.values(step.outside ?? {}),
       );
       const held = ["Repuesto reservado", "Visita agendada"];
       await expect(world(page).locator("[data-held=true]")).toHaveText(
@@ -453,6 +463,10 @@ for (const failure of failures)
       );
       if (index < all.length - 1) await button(page, step.press).click();
     }
+    // Among the steps, the one with the failure is marked.
+    await expect(page.getByRole("radio", { name: /, falla$/ })).toHaveAccessibleName(
+      `Paso ${asks}, falla`,
+    );
     // The part is left as the last line that the supplier printed says.
     expect(outside.Proveedor).toBe(
       supplier[failure].at(-1) === "released" ? "Repuesto liberado" : "Repuesto reservado",
@@ -474,9 +488,14 @@ test("shows the code that ran to record each history, with one line for what the
     await page.goto(at(failure, 0));
     await expect(shows(page, 0)).toBeVisible();
     await expect(lines(page).locator("> :nth-child(3)")).toHaveText(code(failure));
+    await expect(page.locator("pre")).toHaveAccessibleName("workflows.ts");
     const ran = code(failure).flatMap((line) => (line === joined ? whole : line));
     expect(file).toContain(`\n${ran.join("\n")}\n`);
   }
+  await expect(simulator(page).getByText("workflows.ts", { exact: true })).toBeVisible();
+  // Beside them, what happened on each one and the Event it left.
+  const heads = page.locator("[data-empty] > p[aria-hidden]").first().locator("span");
+  await expect(heads).toHaveText(["", "Event"]);
   // The two versions differ only in the lines that are marked, and in the name.
   expect(after.filter((line, index) => line !== before[index])).toHaveLength(7);
   expect(after.slice(1).toSorted()).toEqual(before.slice(1).toSorted());
