@@ -51,7 +51,7 @@ Worker A creates the quote and stops at hour 12. Worker B does not start until h
   why={[
     "The Timer fired at hour 24. But the reminder is your code: the service does not have it, and at that time there was no Worker to run it.",
     "The Timer fired at hour 24 and left a task in the Task Queue. Worker B took it when it started, at hour 36, and ran `remindCustomer`.",
-    "60 is 36 + 24, as if the wait started again with Worker B. But the wait runs in the service, with or without Workers, and it ended at hour 24.",
+    "60 is 36 + 24, as if the wait started again with Worker B. But the wait runs in the service, with or without Workers: it ended at hour 24.",
     "A Timer that fires with no Workers is not lost: it leaves a task in the Task Queue, and the task waits there until a Worker takes it.",
   ]}
 >

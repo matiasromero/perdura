@@ -188,7 +188,7 @@ A `CancellationScope` can also cancel only one part: for example, the wait for t
 
 <Question
   ask="You cancel a repair. Its `catch` releases the part and returns `'released'` instead of throwing the error again. Tomorrow you filter by `ExecutionStatus = 'Canceled'`. Does this repair show up?"
-  options={["Yes: someone asked to cancel it.", "No: it closed as Completed.", "Yes: it shows up with the result `'released'`."]}
+  options={["Yes: you asked to cancel it.", "No: it closed as Completed.", "Yes: it shows up with the result `'released'`."]}
   right={2}
   why={[
     "The request only stays in the history. Your code decides the final status, and this one returned a value: it closed as Completed.",
