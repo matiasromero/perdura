@@ -193,6 +193,10 @@ const look = (page: Page) =>
       memory: texts("[data-empty] > p").at(-1)!,
       charges: texts("ul[aria-label] > li"),
       total: texts("[role=group] [role=group] > p").at(-1),
+      // The two marks of each line of the code: of each Worker, or of each attempt.
+      marks: [...document.querySelectorAll("[data-scenario] pre code > span")].flatMap((line) =>
+        [...line.children].slice(0, 2).map((mark) => mark.getAttribute("aria-label") ?? ""),
+      ),
       // What a box marks: what a Worker did on a line, its status or a value.
       boxed: [...document.querySelectorAll("[data-scenario] [data-fresh]:is(svg, span, code)")]
         .filter((one) => {
@@ -237,6 +241,9 @@ function agree(lang: Language, where: string, fact: Fact, seen: Look, before?: L
 
   expect(count(seen.boxed, seen.status), `${where}: status`).toBe(
     before && seen.status !== before.status ? 1 : 0,
+  );
+  expect(seen.boxed.filter((one) => seen.marks.includes(one)), `${where}: marks`).toEqual(
+    before ? seen.marks.filter((mark, at) => mark && mark !== before.marks[at]) : [],
   );
 
   if (seen.total) {
