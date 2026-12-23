@@ -189,7 +189,11 @@ test("the path shows how far the reader is, level by level, and what comes next"
   await expect(main.getByText(/^Sigue: /)).toHaveText(`Sigue: 1.3 ${next}`);
   await expect(main.getByRole("link", { name: `1.3 ${next}` })).toHaveAttribute("href", "/es/learn/read-an-event-history/");
   expect((await level.boundingBox())!.y).toBe(place);
-  await expect(main.getByRole("listitem").filter({ hasText: "Sin completar · es la que sigue" })).toContainText([next]);
+  // Only one of those not done yet comes next.
+  await expect(main.getByRole("listitem").filter({ hasText: "Sin completar" })).toHaveCount(28);
+  const row = main.getByRole("listitem").filter({ hasText: "es la que sigue" });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(`1.3${next}`);
   await expect(main.getByRole("region").getByRole("paragraph").filter({ hasText: /^Nivel/ })).toHaveText([
     "Nivel 0 · 4 de 4 lecciones completadas",
     "Nivel 1 · 2 de 4 lecciones completadas",
@@ -204,7 +208,7 @@ test("the path shows how far the reader is, level by level, and what comes next"
   const segments = main.locator("[aria-hidden] i");
   const marked = (mark: string) =>
     segments.evaluateAll((all, mark) => all.flatMap((segment, index) => (segment.matches(mark) ? [index] : [])), mark);
-  await expect(segments).toHaveCount(70);
+  await expect(segments.filter({ visible: true })).toHaveCount(70);
   const done = [0, 1, 2, 3, 4, 5, 9];
   expect(await marked("[data-done]")).toEqual([...done, ...done.map((index) => 35 + index)]);
   expect(await marked("[data-next]")).toEqual([6, 41]);
@@ -240,6 +244,10 @@ test("the home page continues with the next lesson to do, from its first paint",
   const far = page.getByText("2 de 35 lecciones completadas · Guardado en este navegador", { exact: true });
   await expect(far).toBeVisible();
   await expect(far.getByRole("link", { name: "2 de 35 lecciones completadas" })).toHaveAttribute("href", "/es/path/");
+  await expect(far).toHaveCSS("font-size", "16px");
+  const { y } = (await far.boundingBox())!;
+  expect(y).toBeGreaterThan((await start(page).first().boundingBox())!.y);
+  expect(y).toBeLessThan((await start(page).last().boundingBox())!.y);
 
   // Coming from another page of the site, React draws the link by itself.
   await page.goto(`/es/learn/${third}/recap/`);
@@ -285,11 +293,16 @@ test("the home page says where the progress is kept, in the account or still onl
 
 test("with every lesson done, the home page and the path lead to the diploma", async ({ page }) => {
   await alreadyDone(page, slugs);
-  // From the first paint, and then by React.
-  for (const scripts of ["the page's own", "all"]) {
-    if (scripts !== "all") await withoutScripts(page);
-    else await page.unrouteAll();
-    await page.goto("/es/");
+  // From the first paint, and by React, coming from another page.
+  for (const scripts of ["the page's own", "React"]) {
+    if (scripts !== "React") {
+      await withoutScripts(page);
+      await page.goto("/es/");
+    } else {
+      await page.unrouteAll();
+      await page.goto("/es/path/");
+      await page.getByRole("banner").getByRole("link", { name: "Perdura" }).click();
+    }
     await expect(start(page), scripts).toHaveText(["Ver tu diploma", "Ver tu diploma"]);
     for (const link of await start(page).all()) await expect(link).toHaveAttribute("href", "/es/diploma/");
     const note = page.getByText("Completaste las 35 lecciones. Ver el camino", { exact: true });
@@ -391,6 +404,13 @@ test.describe("without JavaScript", () => {
     await expect(main.getByRole("listitem")).toHaveCount(35);
     for (const known of [main.getByText("Sin completar"), main.locator("i"), main.getByText(/^Sigue/)])
       await expect(known.filter({ visible: true })).toHaveCount(0);
+  });
+
+  test("the last lesson of the path says so, with nothing to press or to be left behind", async ({ page }) => {
+    await page.goto(`/es/learn/${slugs.at(-1)}/recap/`);
+    const main = page.getByRole("main");
+    await expect(main.getByText("Esta es la última lección del camino.", { exact: true })).toBeVisible();
+    await expect(button(page)).toHaveCount(0);
   });
 
   test("the account page says it needs it, and does not look for an account", async ({ page }) => {

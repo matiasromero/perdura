@@ -26,13 +26,13 @@ function usePath(levels: Level[]) {
 export function PathSummary({ lang, levels, t }: { lang: string; levels: Level[]; t: Texts }) {
   const { state, lessons, done, next } = usePath(levels);
   const total = lessons.length;
+  // Stryker disable next-line StringLiteral: unseen until known, it only holds the line's place.
+  const place = t[state ? where(state) : "browser"];
   return (
     <div className={styles.whole} data-unknown={!state || undefined}>
       <ProgressLine levels={levels} done={done} next={next?.id} />
       <p>
-        <strong>{fill(t.summary, { done: completed(lessons, done).length, total })}</strong> ·{" "}
-        {/* Stryker disable next-line StringLiteral: unseen until known, it only holds the line's place. */}
-        {t[state ? where(state) : "browser"]}
+        <strong>{fill(t.summary, { done: completed(lessons, done).length, total })}</strong> · {place}
       </p>
       <p>
         {next ? (
@@ -97,11 +97,12 @@ export function LessonState({
   t: Texts;
 }) {
   const { state, lessons, done, next } = usePath(levels);
-  const saved = completed(lessons, done).some((lesson) => lesson.id === id);
+  const lesson = lessons.find((lesson) => lesson.id === id)!;
+  const saved = completed(lessons, done).includes(lesson);
   return (
     <p className={styles.state} data-done={saved || undefined}>
       <Mark done={saved} />
-      {saved ? t.done : state && next?.id === id ? t.nextUp : t.notDone}
+      {saved ? t.done : state && lesson === next ? t.nextUp : t.notDone}
     </p>
   );
 }
