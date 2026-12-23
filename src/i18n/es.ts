@@ -116,7 +116,8 @@ export const es = {
     course: {
       title: "Un camino, de cero a producción",
       facts:
-        "Gratis y sin cuenta, en español y en inglés. Los historiales que ves se grabaron en un servidor real de Temporal, y el código de {count} de las {total} lecciones se probó con el SDK de TypeScript {sdk} y Temporal Server {server}.",
+        "Gratis y sin cuenta, en español y en inglés. Al terminar, {diploma}. Los historiales que ves se grabaron en un servidor real de Temporal, y el código de {count} de las {total} lecciones se probó con el SDK de TypeScript {sdk} y Temporal Server {server}.",
+      diploma: "un diploma con tu nombre",
       levels: "{count} niveles, en orden",
       stages: "{count} etapas en cada lección",
       // One line about each stage, in their order.
@@ -136,6 +137,11 @@ export const es = {
   inSentence: { path: "camino", reference: "referencia" },
   pathTitle: "El camino, de cero a producción",
   pathCount: "{total} lecciones en {levels} niveles.",
+  // After the last level.
+  pathEnd: {
+    title: "Al final, tu diploma",
+    text: "Con las {total} lecciones completadas, Worker\u00a0B firma un diploma con tu nombre, para imprimir o guardar como PDF. No tiene validez legal.",
+  },
   level: "Nivel {number}",
   levelCount: "{total} lecciones",
   version: "Versión",

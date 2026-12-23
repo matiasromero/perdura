@@ -62,6 +62,19 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
           </ol>
         </section>
       ))}
+
+      <section className={styles.level} aria-labelledby="diploma">
+        <div className={styles.about}>
+          <h2 id="diploma">{t.pathEnd.title}</h2>
+        </div>
+        <div className={styles.end}>
+          <p>{fill(t.pathEnd.text, { total: lessons.length })}</p>
+          {/* Few open it from here: its code is not fetched ahead. */}
+          <Link href={`/${lang}/diploma/`} prefetch={false}>
+            {t.account.diplomaLink}
+          </Link>
+        </div>
+      </section>
     </main>
   );
 }

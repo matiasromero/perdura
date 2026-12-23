@@ -231,7 +231,7 @@ test("the path shows how far the reader is, level by level, and what comes next"
   await page.goto("/es/path/");
   const level = main.getByRole("heading", { name: pathEs.levels[path[0].id].name });
   const { y: place } = (await level.boundingBox())!;
-  for (const unknown of [main.getByText(/lecciones completadas/), main.getByText(/^Sigue/), main.locator("i")])
+  for (const unknown of [main.getByText(/ de \d+ lecciones completadas/), main.getByText(/^Sigue/), main.locator("i")])
     await expect(unknown.filter({ visible: true })).toHaveCount(0);
   await page.unrouteAll();
   await page.goto("/es/path/");
@@ -367,6 +367,41 @@ test("with every lesson done, the home page and the path lead to the diploma", a
   await expect(page.getByText("es la que sigue")).toHaveCount(0);
 });
 
+test("the path ends with the diploma, from the first day to the last, and does not load it ahead", async ({ page }) => {
+  const ahead: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/diploma")) ahead.push(request.url());
+  });
+  // All of it in sight: a link is loaded ahead when it is seen.
+  await page.setViewportSize({ width: 1280, height: 6000 });
+  for (const [lang, title, text, link] of [
+    [
+      "es",
+      "Al final, tu diploma",
+      "Con las 35 lecciones completadas, Worker\u00a0B firma un diploma con tu nombre, para imprimir o guardar como PDF. No tiene validez legal.",
+      "Ver cómo viene",
+    ],
+    [
+      "en",
+      "At the end, your diploma",
+      "With all 35 lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal value.",
+      "See how it is coming along",
+    ],
+  ]) {
+    await page.goto(`/${lang}/path/`, { waitUntil: "networkidle" });
+    const end = page.getByRole("main").getByRole("region").last();
+    await expect(end).toHaveAccessibleName(title);
+    // One paragraph and a link: it counts nothing.
+    await expect(end.getByRole("paragraph")).toHaveText(text);
+    await expect(end.getByRole("link")).toHaveText(link);
+    await expect(end.getByRole("link")).toHaveAttribute("href", `/${lang}/diploma/`);
+    await expect(end.locator("i")).toHaveCount(0);
+    // The next time, with every lesson done.
+    await alreadyDone(page, slugs);
+  }
+  expect(ahead).toEqual([]);
+});
+
 test("the home page starts with the first lesson for a browser with no progress", async ({ page }) => {
   await withoutScripts(page);
   await page.goto("/en/");
@@ -483,6 +518,7 @@ test.describe("without JavaScript", () => {
     const main = page.getByRole("main");
     await expect(main.getByText("Nivel 1 · 4 lecciones", { exact: true })).toBeVisible();
     await expect(main.getByRole("listitem")).toHaveCount(35);
+    await expect(main.getByRole("link", { name: "Ver cómo viene" })).toBeVisible();
     for (const known of [main.getByText("Sin completar"), main.locator("i"), main.getByText(/^Sigue/)])
       await expect(known.filter({ visible: true })).toHaveCount(0);
   });

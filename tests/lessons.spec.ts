@@ -33,8 +33,9 @@ test("the path lists every lesson with its summary", async ({ page }) => {
   const path = page.getByRole("main");
   await expect(path.getByText("35 lecciones en 7 niveles.", { exact: true })).toBeVisible();
 
+  // The levels, and what they lead to.
   const levels = path.getByRole("region");
-  await expect(levels).toHaveCount(7);
+  await expect(levels).toHaveCount(8);
   await expect(levels.first()).toHaveAccessibleName("Orientarse");
   await expect(levels.getByRole("heading", { level: 2 })).toHaveText([
     "Orientarse",
@@ -44,6 +45,7 @@ test("the path lists every lesson with its summary", async ({ page }) => {
     "Cambiar",
     "Operar",
     "Diseñar",
+    "Al final, tu diploma",
   ]);
   // Not "Nivel 1. 4", which reads as lesson 1.4.
   await expect(levels.getByRole("paragraph").filter({ hasText: /^Nivel/ })).toHaveText([
@@ -64,7 +66,7 @@ test("the path lists every lesson with its summary", async ({ page }) => {
         `${number}${pathEs.lessons[slug].title}${pathEs.lessons[slug].summary}Sin completar${index ? "" : " · es la que sigue"}`,
     ),
   );
-  await expect(levels.last().getByRole("listitem").last()).toContainText("6.4");
+  await expect(levels.nth(6).getByRole("listitem").last()).toContainText("6.4");
   // Without a column of states, the summary reaches the end of the list.
   const item = path.getByRole("listitem").first();
   const summary = (await item.getByRole("paragraph").first().boundingBox())!;

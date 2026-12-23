@@ -112,7 +112,8 @@ export const en: Dictionary = {
     course: {
       title: "One path, from zero to production",
       facts:
-        "Free, with no account, in English and Spanish. The histories you see were recorded on a real Temporal server, and the code of {count} of the {total} lessons was tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
+        "Free, with no account, in English and Spanish. At the end, {diploma}. The histories you see were recorded on a real Temporal server, and the code of {count} of the {total} lessons was tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
+      diploma: "a diploma with your name",
       levels: "{count} levels, in order",
       stages: "{count} stages in each lesson",
       about: {
@@ -131,6 +132,10 @@ export const en: Dictionary = {
   inSentence: { path: "path", reference: "reference" },
   pathTitle: "The path, from zero to production",
   pathCount: "{total} lessons in {levels} levels.",
+  pathEnd: {
+    title: "At the end, your diploma",
+    text: "With all {total} lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal value.",
+  },
   level: "Level {number}",
   levelCount: "{total} lessons",
   version: "Version",
