@@ -1473,6 +1473,7 @@ export const en: Dictionary = {
     unreachable: "Google could not be reached. Try again in a moment.",
     unavailable: "Your account could not be loaded. Your progress is still saved in this browser.",
     retry: "Try again",
+    stillUnavailable: "It still does not load. Try again in a moment.",
     progress: "Your progress",
     figure: "{count} lessons completed",
     count: "{done} of {total}",

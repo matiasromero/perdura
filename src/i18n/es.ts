@@ -1547,6 +1547,7 @@ export const es = {
     unreachable: "No se pudo conectar con Google. Probá de nuevo en un momento.",
     unavailable: "No se pudo cargar tu cuenta. Tu progreso sigue guardado en este navegador.",
     retry: "Reintentar",
+    stillUnavailable: "Sigue sin cargar. Probá de nuevo en un momento.",
     // Read by screen readers only: the count below says it to the rest.
     progress: "Tu progreso",
     // {count} is the text of `count`, large.

@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import type { Level } from "./levels";
 import { Lessons, Overview } from "./overview";
 import { Expired, SignIn } from "./sign-in";
-import { completed, deleteAccount, goOn, signOut, sync, where } from "./store";
+import { completed, deleteAccount, getSnapshot, goOn, signOut, sync, where } from "./store";
 import { useProgress } from "./use-progress";
 import styles from "./account.module.css";
 import shared from "./progress.module.css";
@@ -24,9 +24,14 @@ export type AccountTexts = Omit<
   signIn: string;
 };
 
-// What is asked takes the focus as it appears. One function for every render:
-// React calls it only when the element comes and goes.
+// What is asked, or said, takes the focus as it appears. One function for every
+// render: React calls it only when the element comes and goes.
 const focus = (node: HTMLElement | null) => node?.focus();
+
+// What was pressed goes away: the focus goes to what there is instead, by the
+// next frame.
+const focusNext = (to: RefObject<HTMLElement | null>) =>
+  requestAnimationFrame(() => to.current?.focus());
 
 // The account page, filled in the browser: who is signed in, their progress,
 // and the ways out. Signed out, the way in.
@@ -44,9 +49,16 @@ export function AccountPanel({
   // Whose account is about to be deleted: someone else may sign in, in another tab.
   const [confirming, setConfirming] = useState<string>();
   const [deleted, setDeleted] = useState(false);
+  // The first line of the panel, whichever it is, and the button that asks.
   const line = useRef<HTMLParagraphElement>(null);
+  const ask = useRef<HTMLButtonElement>(null);
 
-  if (deleted) return <p role="status">{t.deleted}</p>;
+  if (deleted)
+    return (
+      <p role="status" ref={focus} tabIndex={-1}>
+        {t.deleted}
+      </p>
+    );
   // Until the server answers, or says it cannot.
   if (!state || (state.account === undefined && !state.offline))
     return (
@@ -63,7 +75,7 @@ export function AccountPanel({
   if (progress.expired)
     return (
       <div className={`${styles.panel} ${shared.tall}`}>
-        <div className={styles.way}>
+        <div className={styles.way} ref={line} tabIndex={-1}>
           {refused}
           <Expired lang={lang} className={shared.primary} t={t}>
             <button
@@ -71,8 +83,7 @@ export function AccountPanel({
               className={shared.quiet}
               onClick={() => {
                 goOn();
-                // This button goes away: the focus goes to what there is instead.
-                requestAnimationFrame(() => line.current?.focus());
+                focusNext(line);
               }}
             >
               {t.goOn}
@@ -85,17 +96,23 @@ export function AccountPanel({
   const lessons = levels.flatMap((level) => level.lessons);
   const total = lessons.length;
   const left = total - completed(lessons, progress.done).length;
-  // A failure is said beside what was asked, and stays said until another one
-  // replaces it, or the page changes.
-  const attempt = (action: () => Promise<void>, failed: string) => () => {
+  // A failure is said beside what was asked, and said again if it fails again.
+  const attempt = (action: () => Promise<void>, failed: string) => {
+    setFailure(undefined);
     action().catch(() => setFailure(failed));
   };
   const failed = (text: string) => failure === text && <p role="alert">{text}</p>;
 
+  const retry = async () => {
+    await sync(true);
+    if (getSnapshot().offline) throw new Error();
+    focusNext(line);
+  };
+
   return (
     <div className={styles.panel}>
       {account ? (
-        <p className={styles.who}>
+        <p className={styles.who} ref={line} tabIndex={-1}>
           {account.image && (
             // A small picture from Google: nothing to optimize, and next/image
             // would need Google's addresses in next.config.ts.
@@ -109,14 +126,15 @@ export function AccountPanel({
         <div className={styles.way}>
           {refused}
           {offline ? (
-            <div role="alert">
-              <p>{t.unavailable}</p>
+            <>
+              <p role="alert">{t.unavailable}</p>
               <div className={shared.actions}>
-                <button type="button" className={shared.secondary} onClick={() => void sync(true)}>
+                <button type="button" className={shared.secondary} onClick={() => attempt(retry, t.stillUnavailable)}>
                   {t.retry}
                 </button>
+                {failed(t.stillUnavailable)}
               </div>
-            </div>
+            </>
           ) : (
             <>
               <p ref={line} tabIndex={-1}>
@@ -150,7 +168,7 @@ export function AccountPanel({
             <section aria-labelledby="session">
               <h2 id="session">{t.session}</h2>
               <p>{fill(t.signedIn, { email: account.email })}</p>
-              <button type="button" className={shared.secondary} onClick={attempt(signOut, t.signOutFailed)}>
+              <button type="button" className={shared.secondary} onClick={() => attempt(signOut, t.signOutFailed)}>
                 {t.signOut}
               </button>
               {failed(t.signOutFailed)}
@@ -165,11 +183,18 @@ export function AccountPanel({
                     <button
                       type="button"
                       className={shared.primary}
-                      onClick={attempt(() => deleteAccount().then(() => setDeleted(true)), t.deleteFailed)}
+                      onClick={() => attempt(() => deleteAccount().then(() => setDeleted(true)), t.deleteFailed)}
                     >
                       {t.deleteYes}
                     </button>
-                    <button type="button" className={shared.quiet} onClick={() => setConfirming(undefined)}>
+                    <button
+                      type="button"
+                      className={shared.quiet}
+                      onClick={() => {
+                        setConfirming(undefined);
+                        focusNext(ask);
+                      }}
+                    >
                       {t.deleteNo}
                     </button>
                   </div>
@@ -178,6 +203,7 @@ export function AccountPanel({
                 <>
                   <p>{t.deleteLead}</p>
                   <button
+                    ref={ask}
                     type="button"
                     className={`${shared.quiet} ${styles.delete}`}
                     onClick={() => setConfirming(account.id)}

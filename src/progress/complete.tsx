@@ -98,7 +98,14 @@ export function Complete({
           <p>{t.invite}</p>
           <div className={styles.actions}>
             <SignIn lang={lang} className={styles.secondary} t={t} />
-            <button type="button" className={styles.quiet} onClick={dismiss}>
+            <button
+              type="button"
+              className={styles.quiet}
+              onClick={() => {
+                dismiss();
+                line.current!.focus();
+              }}
+            >
               {t.dismiss}
             </button>
           </div>

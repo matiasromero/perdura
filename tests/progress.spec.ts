@@ -628,6 +628,7 @@ test("after a lesson completed without an account, one invitation to sign in, cl
   await expect(page.getByRole("main").getByRole("link", { name: "privacidad", exact: true })).toHaveAttribute("href", "/es/privacy/");
   await page.getByRole("button", { name: "No, gracias" }).click();
   await expect(invitation).toHaveCount(0);
+  await expect(savedLine(page)).toBeFocused();
   expect((await stored(page)).dismissed).toBe(true);
 
   // Never again, after another lesson either.

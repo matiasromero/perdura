@@ -830,9 +830,10 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   await expect(page.locator(":focus")).toContainText("No se puede deshacer.");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Sí, borrar mi cuenta" })).toBeFocused();
-  // Cancelling changes nothing.
+  // Cancelling changes nothing, and goes back to the button that asked.
   await page.getByRole("button", { name: "Cancelar" }).click();
   await expect(warning).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Borrar mi cuenta" })).toBeFocused();
   expect((await rows(page.request, id)).user).not.toBeNull();
 
   // Not even a lesson the account never got stays in this browser.
@@ -846,6 +847,7 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
   await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
   await expect(page.getByRole("status")).toHaveText("Tu cuenta se borró, con todos sus datos.");
+  await expect(page.getByRole("status")).toBeFocused();
   const gone = await rows(page.request, id);
   expect([gone.user, gone.sessions, gone.accounts, gone.progress]).toEqual([null, [], [], []]);
   expect(await stored(page)).toEqual(nothing);
@@ -890,7 +892,7 @@ test("deleting or signing out that fails says so, and keeps everything", async (
   expect((await rows(page.request, id)).sessions).toHaveLength(1);
 });
 
-test("the account page waits for the server, and says when it cannot answer", async ({ page }) => {
+test("the account page waits for the server, and says when it cannot answer", async ({ page, baseURL }) => {
   let answer!: () => void;
   const held = new Promise<void>((resolve) => (answer = resolve));
   await page.route(
@@ -899,7 +901,7 @@ test("the account page waits for the server, and says when it cannot answer", as
       await held;
       await route.fulfill({ status: 503, json: { error: "unavailable" } });
     },
-    { times: 1 },
+    { times: 3 },
   );
   await page.goto("/es/account/");
   // Nothing to choose until the server says who is signed in.
@@ -912,10 +914,27 @@ test("the account page waits for the server, and says when it cannot answer", as
     "No se pudo cargar tu cuenta. Tu progreso sigue guardado en este navegador.",
   );
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toHaveCount(0);
-  // The server answers the second time.
-  await page.getByRole("button", { name: "Reintentar" }).click();
-  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  // Each time it fails again it is said again: an alert that stays says nothing.
+  const retry = page.getByRole("button", { name: "Reintentar" });
+  const still = page.locator("[role=alert]:not([data-said])").filter({ hasText: "Sigue sin cargar. Probá de nuevo en un momento." });
+  for (let failure = 1; failure <= 2; failure++) {
+    await retry.press("Enter");
+    await still.evaluate((alert) => alert.setAttribute("data-said", ""));
+  }
+  await expect(retry).toBeFocused();
+  // Then the server answers, and the button is gone: the focus goes to what the
+  // page says first. Nobody is in; someone is; their session expired.
+  await retry.press("Enter");
+  await expect(page.locator(":focus")).toHaveText(/^Sin cuenta, tu progreso se guarda solo en este navegador\./);
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  const { email } = await signIn(page, baseURL!);
+  for (const says of [email, notice]) {
+    await page.route("**/api/progress", (route) => route.fulfill({ status: 503 }), { times: 1 });
+    await page.goto("/es/account/");
+    await retry.press("Enter");
+    await expect(page.locator(":focus")).toContainText(says);
+    await page.context().clearCookies();
+  }
 });
 
 test("a lesson completed while the account is still being read is saved too", async ({ page, baseURL }) => {
