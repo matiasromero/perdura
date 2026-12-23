@@ -22,7 +22,7 @@ node client.ts plain
 temporal workflow show -w repair-16 --detailed
 ```
 
-Con el codec en el Worker y en el Client, el Client inicia `repair-17`. Antes, detené el Worker anterior:
+Detené el Worker. Con el codec en los dos procesos, el Client inicia `repair-17`:
 
 ```bash
 node worker.ts
