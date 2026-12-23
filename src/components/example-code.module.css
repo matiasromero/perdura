@@ -1,6 +1,8 @@
 .figure {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  /* In a box taller than its code, the room left goes under the code. */
+  grid-template-rows: auto 1fr;
   align-items: center;
   margin: 0;
   border: 1px solid var(--control-border);
@@ -45,6 +47,7 @@
 
 .figure pre {
   grid-column: 1 / -1;
+  align-self: stretch;
   padding: 1rem 1.25rem;
   border-top: 1px solid var(--hairline);
   font-size: 0.9375rem;

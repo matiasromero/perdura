@@ -239,6 +239,8 @@ for (const lang of ["es", "en"])
   test(`${lang}: the home page fits every width and has no accessibility errors`, async ({
     page,
   }) => {
+    // A step is looked at when it is over, however slow this machine is.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}/`);
@@ -260,7 +262,13 @@ test("the sections of the home page lead where they say", async ({ page }) => {
   const levels = path.map(({ id }) => `/es/path/#level-${id}`);
   expect(await hrefs(section(/^Tu cola/))).toEqual(["/es/learn/when-not-to-use-temporal/"]);
   await expect(section(/^Tu cola/).getByRole("link")).toHaveText("Cuándo no usar Temporal");
-  await expect(section(/^Tu cola/).locator("figure")).toContainText("repairWorkflow");
+  const listing = section(/^Tu cola/).locator("figure");
+  await expect(listing).toContainText("repairWorkflow");
+  // Taller than its code, to rest on the line: the room left is under the code.
+  const [box, code] = await Promise.all([listing.boundingBox(), listing.locator("pre").boundingBox()]);
+  const bar = code!.y - box!.y;
+  expect(bar).toBeGreaterThan(20);
+  expect(bar).toBeLessThan(60);
   await expect(section(/^Tu cola/).getByRole("listitem")).toHaveText([
     "Job en una cola Crea el presupuesto.status = 'quoted'",
     "Cron, cada hora Busca los presupuestos que ya cumplieron tres días.lee status y quotedAt",
