@@ -48,8 +48,8 @@ Un mismo Workflow usa dos colas: se ejecuta en el Worker de Reparaciones, y `tas
 
 Decidí cada caso con estas dos reglas:
 
-- **El Namespace** separa quién ve y toca las ejecuciones. Cada uno tiene sus propios Workflow Ids y sus propias colas.
-- **La Task Queue** separa qué Workers ejecutan cada tarea.
+- **El Namespace** separa quién ve y toca las ejecuciones. Cada uno tiene sus propias colas y sus propios Workflow Ids, y no deja iniciar un Id que ya está abierto.
+- **La Task Queue** separa qué Workers ejecutan cada tarea. Si ninguno pregunta en una cola, sus tareas esperan.
 
 <Question
   ask="1. El diagnóstico pasa a un servicio nuevo, que solo puede ejecutarse en las computadoras con GPU. ¿Qué es lo mínimo que necesita?"

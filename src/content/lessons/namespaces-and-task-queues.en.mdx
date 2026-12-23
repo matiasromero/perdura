@@ -48,8 +48,8 @@ A single Workflow uses two queues: it runs on the Repairs Worker, and `taskQueue
 
 Decide each case with these two rules:
 
-- **The Namespace** separates who sees and touches the executions. Each one has its own Workflow Ids and its own queues.
-- **The Task Queue** separates which Workers run each task.
+- **The Namespace** separates who sees and touches the executions. Each one has its own queues and its own Workflow Ids, and does not let you start an Id that is already open.
+- **The Task Queue** separates which Workers run each task. If none of them polls a queue, its tasks wait.
 
 <Question
   ask="1. Diagnosis becomes a new service that can only run on the machines with a GPU. What is the least it needs?"
