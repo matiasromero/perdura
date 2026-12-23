@@ -1421,7 +1421,7 @@ test("a calculation breaks only before a ×: no line starts with = or ends in a 
     },
     {
       path: "/es/learn/architecture-review/explanation/",
-      text: "Un panel",
+      text: "Un dashboard",
       calculations: [
         `1.000 ×${nbsp}10${nbsp}=${nbsp}10.000 abiertas`,
         `10.000 ×${nbsp}24 ×${nbsp}30${nbsp}=${nbsp}7.200.000 Actions`,

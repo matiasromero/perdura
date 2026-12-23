@@ -2,7 +2,9 @@
 
 <h2 id="proposal">La reunión aprobó tres nombres</h2>
 
-El taller llega a 200 sucursales. En la reunión de diseño, alguien presenta una página: «Patrones probados: un Entity Workflow por sucursal, una saga para el cobro y un Child Workflow para el área de Cobros». Como los tres están en el catálogo, nadie pregunta nada. Cada frase deja una pregunta:
+El taller llega a 200 sucursales. En la reunión de diseño, alguien presenta una página: “Patrones probados: un Entity Workflow por sucursal, una saga para el cobro y un Child Workflow para el área de Cobros”. Un Entity Workflow representa una cosa y vive lo que vive ella, como la ficha de la <Lesson to="continue-as-new" />.
+
+Los tres están en el catálogo de patrones de Temporal, así que nadie pregunta nada. Pero cada frase de la página deja una pregunta:
 
 <Table>
   <caption>La propuesta y la revisión</caption>
@@ -32,7 +34,7 @@ El taller llega a 200 sucursales. En la reunión de diseño, alguien presenta un
   </tbody>
 </Table>
 
-<h2 id="defend">Un diseño se defiende con fallos, números y responsables</h2>
+<h2 id="defend">Un diseño se defiende diciendo qué falla, cuánto cuesta y quién responde</h2>
 
 **El nombre de un patrón no defiende un diseño. Lo defiende decir, para cada pieza, qué pasa cuando falla, cuánto crece, cuánto cuesta y quién responde por ella.**
 
@@ -44,36 +46,53 @@ El taller llega a 200 sucursales. En la reunión de diseño, alguien presenta un
 
 La propuesta, para 1.000 reparaciones por día:
 
-- **A.** Cada sucursal es un Entity Workflow, `branch-norte`, que recibe cada reparación como Signal y nunca termina.
-- **B.** Reservar, agendar y cobrar forman una saga, con cada compensación registrada antes de su paso.
-- **C.** El cobro es un Child Workflow en la cola `billing`, donde pregunta Cobros en su propio Namespace, `workshop-billing-prd`.
+- **A.** Cada sucursal es un Entity Workflow, como `branch-norte`: recibe cada reparación como Signal y nunca termina.
+- **B.** Reservar, agendar y cobrar forman una saga, con cada compensación anotada antes de su paso.
+- **C.** El cobro es un Child Workflow en la cola `billing`. Los Workers de Cobros preguntan en esa cola, en su propio Namespace, `workshop-billing-prd`.
 - **D.** `chargeCard` tiene `maximumAttempts: 1`, para no cobrar dos veces.
-- **E.** Las fotos del equipo van en la entrada del Workflow.
+- **E.** Las fotos del aparato van en los argumentos del Workflow.
 - **F.** El teléfono del cliente es un Search Attribute.
 - **G.** Un solo Worker, en la computadora del taller central.
 
+Dos límites del servicio, para hacer las cuentas: 51.200 Events por historial y 2 MB para los argumentos de un inicio.
+
 <Question
-  ask="1. A sigue un patrón del catálogo. Norte, la sucursal más grande, recibe 20 reparaciones por día. ¿Qué pasa con `branch-norte`?"
-  options={["Recibe reparaciones durante años.", "Sigue, pero cada vez más lento.", "El servicio lo termina en unos meses."]}
+  ask="1. A sigue un patrón del catálogo. Norte, la sucursal más grande, recibe 20 reparaciones por día, y cada una suma 10 Events al historial. ¿Qué pasa con `branch-norte`?"
+  options={["Dura años: 10 Events por reparación es poco.", "Sigue, pero cada vez más lento.", "El servicio lo cierra a la fuerza antes de un año."]}
   right={3}
+  why={[
+    "20 reparaciones de 10 Events son 200 por día. A ese ritmo, el historial llega a los 51.200 del límite en unos 256 días, no en años.",
+    "Cada replay se alarga, sí, pero la ejecución no sigue. Con 200 Events por día pasa los 51.200 en unos 256 días, y ahí el servicio la cierra a la fuerza.",
+    "200 Events por día llegan a los 51.200 en unos 256 días. En una prueba con el límite bajado a 300, el servicio cerró la ejecución a la fuerza.",
+  ]}
 >
-  Cada replay se alarga, pero la ejecución no sigue. En una prueba, cada reparación sumó 10 Events: 200 por día, y 51.200, el límite del historial, en unos 256 días. Ahí el servicio la termina; con el límite en 300 Events, lo hizo. El patrón del catálogo incluye <Lesson to="continue-as-new">Continue-As-New</Lesson>.
+  El patrón del catálogo incluye <Lesson to="continue-as-new">Continue-As-New</Lesson>, que pasa a un historial nuevo antes del límite. La propuesta copió el nombre y dejó esa parte afuera.
 </Question>
 
 <Question
-  ask="2. Juzga cada decisión por separado. ¿Cuál de B, C y D está lista para producción?"
-  options={["B, la saga.", "C, el cobro como Child Workflow.", "D, el cobro con un intento."]}
+  ask="2. Juzgá cada decisión por separado. ¿Cuál de B, C y D está lista para producción?"
+  options={["B, la saga.", "C, el cobro como Child Workflow.", "D, el cobro con un solo intento."]}
   right={1}
+  why={[
+    "Con la compensación anotada antes, también se deshace un paso que se hizo y cuya respuesta se perdió.",
+    "El hijo se crea en el Namespace de su padre, y ahí nadie pregunta en `billing`: los Workers de Cobros están en el suyo. Espera, sin ningún error.",
+    "Si la respuesta del banco se pierde, D no sabe si cobró. En una prueba, el banco cobró y el Workflow terminó `Failed`.",
+  ]}
 >
-  B es correcta (<Lesson to="saga" />). C espera sin error: el child nace en el Namespace del padre, donde nadie pregunta en `billing`; entre Namespaces, <Lesson to="nexus">Nexus</Lesson>. D no sabe si cobró: en una prueba, el banco cobró y el Workflow terminó `Failed`. Con clave, se reintenta sin doble cobro (<Lesson to="idempotency" />).
+  B es la saga de la <Lesson to="saga" />. A C le falta <Lesson to="nexus">Nexus</Lesson>, que cruza de un Namespace a otro. A D, una clave de idempotencia, para reintentar sin cobrar dos veces (<Lesson to="idempotency" />).
 </Question>
 
 <Question
-  ask="3. E, F y G funcionan en la demostración. ¿Cuál falla con el primer cliente real?"
-  options={["E, las fotos en la entrada.", "F, el teléfono como Search Attribute.", "G, un solo Worker."]}
+  ask="3. E, F y G funcionaron en la demostración. Llega el primer cliente real, con una foto de 3 MB. ¿Cuál da error ese mismo día?"
+  options={["E, las fotos en los argumentos.", "F, el teléfono como Search Attribute.", "G, un solo Worker."]}
   right={1}
+  why={[
+    "La foto pasa los 2 MB que admite un inicio. En una prueba, el inicio falló con `Blob data size exceeds limit`.",
+    "F no falla: deja el dato a la vista. En una prueba con un Payload Codec, los argumentos quedaron codificados y el teléfono, legible.",
+    "G anda hasta que esa computadora se apaga. Y ese día tampoco hay un error: las reparaciones esperan en la cola.",
+  ]}
 >
-  Con una foto de 3 MB, el inicio falló con `Blob data size exceeds limit`: la foto va a tu almacenamiento (<Lesson to="data-size-and-privacy" />). F no falla, se filtra: con un Payload Codec, la entrada quedó codificada y el teléfono, legible. G falla, sin error, cuando esa computadora se apaga.
+  La foto va a tu almacenamiento, y el Workflow recibe su dirección (<Lesson to="data-size-and-privacy" />).
 </Question>
 
 </Stage>
@@ -128,58 +147,100 @@ Un patrón del <a href="https://docs.temporal.io/design-patterns">catálogo</a> 
   </tbody>
 </Table>
 
+En la propuesta, “¿Puede ocurrir dos veces?” encuentra D; “¿Cuánto crece su historial?”, A; “¿Qué límite encuentra primero?”, E; “¿Quién se entera de que se detuvo?”, C y G; “¿Qué datos quedan escritos?”, F.
+
 <h2 id="estimate">La cuenta se hace antes de construir</h2>
 
 200 sucursales con 5 reparaciones por día son las 1.000 diarias de la <Lesson to="cloud-or-self-hosted" />, con 4 Actions cada una: 4 × 1.000 × 30 = 120.000 por mes. A 50 USD por millón, 6 USD. Lo que se escapa:
 
 - **A y C:** cada Signal es una Action, y cada Child Workflow, 2: 1.000 × 30 × 3 = 90.000 más.
-- **Un panel** que pide la etapa con una Query cada hora a cada reparación abierta: si duran 10 días, hay 1.000 × 10 = 10.000 abiertas, y 10.000 × 24 × 30 = 7.200.000 Actions, unos 360 USD.
+- **Un dashboard** que pide la etapa con una Query cada hora a cada reparación abierta: si duran 10 días, hay 1.000 × 10 = 10.000 abiertas, y 10.000 × 24 × 30 = 7.200.000 Actions, unos 360 USD.
 - **Cada ejecución de un Schedule:** 3 Actions.
 - **Cada reintento y cada Heartbeat** que llega al servicio: una más.
 
-En una prueba, `repair-17` dejó 22 Events y 3.132 bytes: si cada reparación ocupa lo que su historial, 10.000 abiertas son 0,0313 GB. Lo abierto cuesta 0,042 USD por GB y hora: 0,0313 × 744 horas × 0,042 ≈ 0,98 USD por mes. Lo cerrado cuesta 40 veces menos: antes de dormir semanas, un Workflow con un historial grande puede hacer Continue-As-New y pasarlo a la tarifa baja. Precios del 17 de diciembre de 2026.
+En una prueba, `repair-17` dejó 22 Events y 3.132 bytes: si cada reparación ocupa lo que su historial, 10.000 abiertas son 0,0313 GB. Lo abierto cuesta 0,042 USD por GB y hora: 0,0313 × 744 horas × 0,042 ≈ 0,98 USD por mes. Lo cerrado cuesta 40 veces menos: antes de dormir semanas, un Workflow con un historial grande puede hacer Continue-As-New y pasarlo a la tarifa de lo cerrado. Precios del 17 de diciembre de 2026.
 
-<h2 id="test">Los fallos se prueban a propósito</h2>
+<h2 id="test">Las fallas se prueban a propósito</h2>
 
-La guía oficial de pruebas pide detener todos los Workers, reiniciar, por ejemplo, del 20 al 30 % cada pocos minutos, cargar hasta que el proveedor no dé más y desplegar un cambio que rompa el replay (<Lesson to="recover-from-a-bad-deploy" />). Estas preguntas no reemplazan haber operado un sistema real.
+La guía oficial de pruebas pide provocar las fallas:
+
+- Detener todos los Workers.
+- Reiniciar una parte cada pocos minutos, por ejemplo del 20 al 30 %.
+- Cargar trabajo hasta que el proveedor no dé más.
+- Desplegar un cambio que rompa el replay (<Lesson to="recover-from-a-bad-deploy" />).
+
+Las ocho preguntas no reemplazan haber operado un sistema real.
 
 <h2 id="production">En producción</h2>
 
-- **Exige los números en la propuesta,** con la fecha de cada precio.
-- **Nombra un responsable por cola y Namespace,** con su alerta.
-- **Aprueba piezas, no nombres:** la que no responde las ocho preguntas vuelve atrás.
+- **Exigí los números en la propuesta,** con la fecha de cada precio.
+- **Nombrá un responsable por cola y Namespace,** con su alerta.
+- **Aprobá piezas, no nombres:** la que no responde las ocho preguntas vuelve atrás.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Alguien propone un Schedule diario por reparación abierta, para recordarle al cliente. Con 10.000 abiertas, ¿cuántas Actions suman los Schedules por mes?"
-  options={["300.000: una por recordatorio.", "900.000: tres por recordatorio.", "Ninguna: el Schedule es del servicio."]}
-  right={2}
+  ask="Alguien propone un Schedule diario por reparación abierta, para recordarle al cliente. Cada ejecución de un Schedule suma 3 Actions. Con 10.000 reparaciones abiertas, ¿cuántas Actions son por mes?"
+  options={["30.000: tres por reparación.", "300.000: una por recordatorio.", "900.000: tres por recordatorio."]}
+  right={3}
+  why={[
+    "30.000 es lo de un solo día. El Schedule es diario: cada reparación tiene 30 recordatorios por mes.",
+    "300.000 son los recordatorios del mes. Cada uno es una ejecución del Schedule, y suma 3 Actions.",
+    "Cada reparación tiene 30 recordatorios por mes, y cada uno es una ejecución del Schedule.",
+  ]}
 >
-  Cada ejecución son 3 Actions: 10.000 × 30 × 3 = 900.000.
+  10.000 × 30 × 3 = 900.000. Son más de siete veces las 120.000 que suman las propias reparaciones.
 </Question>
 
 <Question
-  ask="La parte G pasa a dos Workers, en dos computadoras. ¿Qué pregunta sigue abierta?"
-  options={["Dónde queda el estado del proceso.", "Quién se entera si los dos se detienen.", "Quién toma las tareas si una computadora se apaga."]}
+  ask="La propuesta tenía un solo Worker, en la computadora del taller central. Ahora son dos, en dos computadoras. ¿Qué pregunta sigue abierta?"
+  options={["Dónde queda el estado del Workflow.", "Quién se entera si los dos se detienen.", "Quién toma las tareas si una computadora se apaga."]}
   right={2}
+  why={[
+    "El estado nunca estuvo en el Worker: lo guarda el servicio, en el historial. Por eso cualquiera de los dos puede seguir.",
+    "Si se detienen los dos, no hay error ni métricas: solo silencio. Alguien se entera únicamente si hay una alerta por esa ausencia.",
+    "Esa ya tiene respuesta: el otro Worker retoma desde el historial y repite el paso en curso.",
+  ]}
 >
-  Si uno muere, el otro retoma desde el historial y repite el paso en curso. Si mueren los dos, no hay error ni métricas: alerta por la ausencia (<Lesson to="first-five-alerts" />).
+  La alerta por ausencia está en la <Lesson to="first-five-alerts" />.
 </Question>
 
-<h2 id="apply">Revisa tu propio diseño</h2>
+Otra propuesta, para las garantías:
 
-Ubica cada pieza de tu sistema: arriba, lo que puede morir; abajo, lo que guarda el servicio.
+- **H.** Al entregar el aparato, `repairWorkflow` inicia `warrantyWorkflow` con `startChild` y la Parent Close Policy por defecto, `TERMINATE`. Después termina.
+- **I.** `warrantyWorkflow` espera con `sleep('365 days')` y le escribe al cliente con `textCustomer`.
+- **J.** `textCustomer` usa como clave de idempotencia un `crypto.randomUUID()` creado dentro de la Activity.
+- **K.** Hay dos Workers, en dos máquinas, y una alerta si la cola se queda sin ninguno.
+
+Hacele a cada pieza las ocho preguntas: ¿Qué pasa si falla a la mitad? ¿Puede ocurrir dos veces? ¿Cuánto crece? ¿Qué límite encuentra? ¿Cómo cambia? ¿Quién se entera? ¿Qué datos quedan? ¿Quién responde?
+
+<Question
+  ask="En la propuesta de las garantías, ¿qué pieza falla el primer día, sin ningún error?"
+  options={["H, la garantía como hijo.", "I, la espera de un año.", "J, la clave del mensaje.", "K, los dos Workers."]}
+  right={1}
+  why={[
+    "Cuando `repairWorkflow` termina, el servicio cierra a la fuerza a sus hijos: eso pide `TERMINATE`. La garantía se corta el día que empieza, y nadie se entera.",
+    "La espera es un Timer, y el tiempo lo cuenta el servicio. No ocupa un Worker ni se pierde si uno se cae.",
+    "J falla recién dentro de un año, y solo si el mensaje se reintenta: cada intento crea otra clave, y el cliente lo recibe dos veces.",
+    "K está bien: si se cae un Worker, sigue el otro. Y si se caen los dos, la alerta dice quién se entera.",
+  ]}
+>
+  H necesita `ABANDON`, para que la garantía siga cuando la reparación termina (<Lesson to="child-workflows" />). J, una clave que no cambie entre intentos (<Lesson to="idempotency" />).
+</Question>
+
+<h2 id="apply">Revisá tu propio diseño</h2>
+
+Ubicá cada pieza de tu sistema: arriba, lo que puede morir; abajo, lo que guarda el servicio.
 
 <Diagram>
   <Programs>
     <Program name="Client">
       Tu aplicación.
-      <Call>“Empieza `repair-17`.”</Call>
+      <Call>“Empezá `repair-17`.”</Call>
       <Piece name="Payload Codec">Codifica los datos antes de que salgan de tu proceso (<Lesson to="data-size-and-privacy" />).</Piece>
       <Piece name="Signals, Queries y&nbsp;Updates">Hablan con una ejecución abierta (<Lesson to="signal-query-update" />).</Piece>
     </Program>
@@ -187,29 +248,31 @@ Ubica cada pieza de tu sistema: arriba, lo que puede morir; abajo, lo que guarda
       Ejecuta tus <Lesson to="workflows-and-activities">Workflows y Activities</Lesson>, con el mismo codec. <Lesson to="production-workers">Dos por cola</Lesson>, con <Lesson to="first-five-alerts">alertas</Lesson> por su ausencia.
       <Call>“¿Hay trabajo en mi <Lesson to="who-does-what">Task Queue</Lesson>?”</Call>
       <Piece name="Workflow">Decide los pasos, iguales en cada <Lesson to="replay-and-determinism">replay</Lesson>. Cambia con <Lesson to="patching">patched</Lesson> o <Lesson to="worker-versioning">Worker Versioning</Lesson>.</Piece>
-      <Piece name="Activities">Tocan el mundo, con <Lesson to="retries">Retry Policy</Lesson>, <Lesson to="heartbeat">Heartbeats</Lesson> y una <Lesson to="idempotency">clave</Lesson> para repetirse sin daño.</Piece>
-      <Piece name="Compensaciones">Si el proceso falla a la mitad, deshacen los pasos anteriores (<Lesson to="saga" />).</Piece>
+      <Piece name="Activities">Tocan el mundo, con <Lesson to="retries">Retry Policy</Lesson>, <Lesson to="heartbeat">Heartbeats</Lesson> y una <Lesson to="idempotency">clave de idempotencia</Lesson> para repetirse sin daño.</Piece>
+      <Piece name="Compensaciones">Si el Workflow falla a la mitad, deshacen los pasos anteriores (<Lesson to="saga" />).</Piece>
     </Program>
   </Programs>
   <Service name="Temporal Service">
     Guarda el <Lesson to="durable-execution">estado</Lesson>, no tu código.
     <Piece name="Event History">Uno por ejecución, bajo su <Lesson to="workflow-id">Workflow Id</Lesson>. <Lesson to="continue-as-new">Continue-As-New</Lesson> abre otro bajo el mismo; un <Lesson to="child-workflows">Child Workflow</Lesson> tiene el suyo.</Piece>
     <Piece name="Reloj">Cuenta el tiempo sin un proceso tuyo: <Lesson to="durable-timers">Timers</Lesson>, <Lesson to="schedules">Schedules</Lesson> y <Lesson to="timeouts">timeouts</Lesson>.</Piece>
-    <Piece name="Task Queues">Las tareas esperan aquí: sin Workers, o detrás del <Lesson to="bottlenecks">eslabón más angosto</Lesson>. <Lesson to="volume">Fairness</Lesson>, si se activa, reparte turnos.</Piece>
-    <Piece name="Namespaces">Deciden quién ve y toca (<Lesson to="namespaces-and-task-queues" />); entre ellos, <Lesson to="nexus">Nexus</Lesson>. Los <Lesson to="find-and-follow">Search Attributes</Lesson> no se cifran.</Piece>
+    <Piece name="Task Queues">Las tareas esperan acá: sin Workers, o detrás del <Lesson to="bottlenecks">eslabón más angosto</Lesson>. <Lesson to="volume">Fairness</Lesson>, si se activa, alterna entre clientes.</Piece>
+    <Piece name="Namespaces">Separan quién ve y toca (<Lesson to="namespaces-and-task-queues" />); entre ellos, <Lesson to="nexus">Nexus</Lesson>. Los <Lesson to="find-and-follow">Search Attributes</Lesson> no se cifran.</Piece>
   </Service>
 </Diagram>
 
-1. ¿Qué pieza crece sin límite, y cuándo llega al suyo?
-2. ¿Qué efecto afuera puede ocurrir dos veces, y con qué clave lo reconocen?
+Después hacele a cada una las mismas ocho preguntas. Empezá por estas tres:
+
+1. ¿Qué pieza crece sin parar, y cuándo llega a su límite?
+2. ¿Qué efecto afuera puede ocurrir dos veces, y con qué clave de idempotencia se reconoce?
 3. ¿Quién se entera, y cómo, si una cola se queda sin Workers?
 
 Para seguir: la <a href="https://docs.temporal.io/">documentación</a>, el <a href="https://docs.temporal.io/design-patterns">catálogo de patrones</a> y el <a href="https://community.temporal.io">foro de la comunidad</a>.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
-1. Temporal guarda en qué punto quedó cada proceso; tus Workers lo hacen avanzar, y tus Activities deben soportar repetirse.
-2. Un patrón responde una pregunta; un diseño se defiende con fallos, números y responsables.
-3. Haz la cuenta antes de construir, y provoca los fallos antes de producción.
+1. Temporal guarda en qué punto quedó cada ejecución; tus Workers la hacen avanzar, y tus Activities tienen que poder repetirse sin daño.
+2. Un patrón responde una pregunta; un diseño se defiende diciendo qué falla, cuánto cuesta y quién responde.
+3. Hacé la cuenta antes de construir, y provocá las fallas antes de producción.
 
 </Stage>
