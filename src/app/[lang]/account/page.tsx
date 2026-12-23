@@ -4,6 +4,7 @@ import { alternates, social } from "@/metadata";
 import { AccountPanel } from "@/progress/account";
 import { levelsOf } from "@/progress/levels";
 import column from "@/components/column.module.css";
+import styles from "@/progress/account.module.css";
 
 export async function generateMetadata({
   params,
@@ -29,7 +30,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
     <main id="content" className={column.column}>
       <h1>{title}</h1>
       <noscript>
-        <p>{noScript}</p>
+        <p className={styles.needed}>{noScript}</p>
       </noscript>
       <AccountPanel
         lang={lang}

@@ -357,6 +357,14 @@ test.describe("without JavaScript", () => {
     for (const known of [main.getByText("Sin completar"), main.locator("i"), main.getByText(/^Sigue/)])
       await expect(known.filter({ visible: true })).toHaveCount(0);
   });
+
+  test("the account page says it needs it, and does not look for an account", async ({ page }) => {
+    await page.goto("/es/account/");
+    const needed = page.locator("main noscript > p");
+    await expect(needed).toBeVisible();
+    await expect(needed).toHaveText("Tu cuenta necesita JavaScript.");
+    await expect(page.getByText("Buscando tu cuenta…")).toBeHidden();
+  });
 });
 
 test("after a lesson completed without an account, one invitation to sign in, closed for good", async ({

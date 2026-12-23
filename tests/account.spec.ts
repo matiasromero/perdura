@@ -510,10 +510,14 @@ test("deleting or signing out that fails says so, and keeps everything", async (
   await page.route("**/api/account", (route) => route.fulfill({ status: 503 }));
   await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 503 }));
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo cerrar la sesión. Probá de nuevo.");
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toHaveText("No se pudo cerrar la sesión. Probá de nuevo.");
+  // Beside what was asked.
+  await expect(page.getByRole("region", { name: "Sesión" }).getByRole("alert")).toBeVisible();
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
   await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo borrar tu cuenta. Probá de nuevo.");
+  await expect(alert).toHaveText("No se pudo borrar tu cuenta. Probá de nuevo.");
+  await expect(page.getByRole("region", { name: "Borrar tu cuenta" }).getByRole("alert")).toBeVisible();
   expect((await stored(page)).owner).toBe(id);
   expect((await rows(page.request, id)).sessions).toHaveLength(1);
 });

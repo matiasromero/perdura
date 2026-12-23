@@ -45,7 +45,11 @@ export function AccountPanel({
   if (deleted) return <p role="status">{t.deleted}</p>;
   // Until the server answers, or says it cannot.
   if (!state || (state.account === undefined && !state.offline))
-    return <p role="status">{t.loading}</p>;
+    return (
+      <p role="status" className={styles.loading}>
+        {t.loading}
+      </p>
+    );
 
   const { account, progress, offline } = state;
   // Google sends the person back here with ?error= when the sign-in failed.
@@ -54,10 +58,12 @@ export function AccountPanel({
   const lessons = levels.flatMap((level) => level.lessons);
   const total = lessons.length;
   const left = total - completed(lessons, progress.done).length;
-  // A failure stays said until another one replaces it, or the page changes.
+  // A failure is said beside what was asked, and stays said until another one
+  // replaces it, or the page changes.
   const attempt = (action: () => Promise<void>, failed: string) => () => {
     action().catch(() => setFailure(failed));
   };
+  const failed = (text: string) => failure === text && <p role="alert">{text}</p>;
 
   return (
     <div className={styles.panel}>
@@ -78,9 +84,11 @@ export function AccountPanel({
           {offline ? (
             <div role="alert">
               <p>{t.unavailable}</p>
-              <button type="button" className={shared.secondary} onClick={() => void sync(true)}>
-                {t.retry}
-              </button>
+              <div className={shared.actions}>
+                <button type="button" className={shared.secondary} onClick={() => void sync(true)}>
+                  {t.retry}
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -116,6 +124,7 @@ export function AccountPanel({
               <button type="button" className={shared.secondary} onClick={attempt(signOut, t.signOutFailed)}>
                 {t.signOut}
               </button>
+              {failed(t.signOutFailed)}
               <p className={shared.note}>{t.signOutHelp}</p>
             </section>
             <section aria-labelledby="delete">
@@ -139,15 +148,19 @@ export function AccountPanel({
               ) : (
                 <>
                   <p>{t.deleteLead}</p>
-                  <button type="button" className={shared.quiet} onClick={() => setConfirming(true)}>
+                  <button
+                    type="button"
+                    className={`${shared.quiet} ${styles.delete}`}
+                    onClick={() => setConfirming(true)}
+                  >
                     {t.delete}
                   </button>
                 </>
               )}
+              {failed(t.deleteFailed)}
             </section>
           </>
         )}
-        {failure && <p role="alert">{failure}</p>}
       </div>
     </div>
   );

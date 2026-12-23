@@ -2,6 +2,18 @@
    there, what is about the account itself goes to the margin column of
    components/column.module.css, beside the progress. The rules of that column
    for headings, lists and rows are outweighed here by a class more. */
+
+/* Without JavaScript the page says it needs it, and looks for nothing. */
+.needed {
+  margin-top: 1.25rem;
+}
+
+@media (scripting: none) {
+  .loading {
+    display: none;
+  }
+}
+
 .who {
   display: flex;
   flex-wrap: wrap;
@@ -198,6 +210,8 @@
   margin-top: 3rem;
   font-size: 1rem;
   line-height: 1.5;
+  /* An email can be longer than the screen. */
+  overflow-wrap: anywhere;
 }
 
 .panel .side h2 {
@@ -214,8 +228,8 @@
   font-size: 1.125rem;
 }
 
-/* A way out that looks like a link lines up with the text above it. */
-.side section > p + button:last-child {
+/* It looks like a link: it lines up with the text above it. */
+.side section > .delete {
   margin-top: 0.25rem;
   padding-inline: 0;
 }
