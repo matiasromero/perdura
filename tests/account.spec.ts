@@ -575,7 +575,10 @@ test("a tab whose browser keeps nothing more still follows the others", async ({
   await Promise.all([page.goto(`/es/learn/${first}/recap/`), other.goto(`/es/learn/${second}/recap/`)]);
   await expect(page.getByRole("button", { name: "Marcar la lección como completada" })).toBeVisible();
   await full(page);
+  // Refused, and not on its way: the next page would share that request, and not ask again.
+  const refused = page.waitForResponse((response) => response.status() === 503);
   await complete(page);
+  await (await refused).finished();
   await complete(other);
   await expect(page.getByText("Llevás 2 de 35.")).toBeVisible();
   // Its own lesson and the other tab's reach the account from here.
