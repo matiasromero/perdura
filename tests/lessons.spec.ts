@@ -162,9 +162,9 @@ test("a lesson page names its stage for search, and leads to the versions and th
   ).toHaveAttribute("href", "/es/reference/versions/#tested");
 
   await page.goto("/es/learn/retries/explanation/");
-  const benign = main.getByRole("listitem").filter({ hasText: /^Marca como BENIGN/ });
+  const benign = main.getByRole("listitem").filter({ hasText: /^Marcá como BENIGN/ });
   await expect(benign).toHaveText(
-    "Marca como BENIGN los fallos esperados (Experimental), con category en ApplicationFailure.create. Se siguen reintentando, pero el Worker los registra en DEBUG, no los suma a las métricas de fallos y no marca el estado de OpenTelemetry como ERROR.",
+    "Marcá como BENIGN las fallas esperadas (Experimental), con category en ApplicationFailure.create. Se siguen reintentando, pero el Worker las escribe en el log en DEBUG, no las suma a las métricas de fallas y no marca el estado de OpenTelemetry como ERROR.",
   );
   await expect(benign.getByRole("link", { name: "Experimental" })).toHaveAttribute(
     "href",
@@ -1122,6 +1122,39 @@ test("lesson 2.1 shows the open repair's code and the error that names its Event
   }
 });
 
+test("the practices of 2.2 and 2.3 show what a question is answered with before they ask it", async ({
+  page,
+}) => {
+  for (const [lesson, ...pieces] of [
+    [
+      "timeouts",
+      "startToCloseTimeout: '10 seconds'",
+      "scheduleToCloseTimeout: '2 minutes'",
+      "1. Con 1 minuto",
+      // The cases answer the first question, so they come after it.
+      "Ahora probá: cambiá el plazo",
+      "¿Cuánto le ponés a startToCloseTimeout?",
+      "2. Con el código de arriba",
+    ],
+    [
+      "retries",
+      "cada espera dura el doble que la anterior",
+      "No tiene límite de intentos",
+      "1. Ejecutás repairWorkflow",
+      "2. Lo repetís",
+      "async function orderPartByHand",
+      "async function orderPart(",
+      "3. Con x2000",
+    ],
+  ]) {
+    await page.goto(`/es/learn/${lesson}/practice/`);
+    const text = (await page.getByRole("main").innerText()).replaceAll("\u00a0", " ");
+    const places = pieces.map((piece) => text.indexOf(piece));
+    expect(places, lesson).not.toContain(-1);
+    expect(places, lesson).toEqual(places.toSorted((one, other) => one - other));
+  }
+});
+
 test("a lesson names another one by its number, as a link to it", async ({ page }) => {
   // In the middle of a sentence it has the dictionary's words. At its start, the lesson's own.
   for (const [path, name, target] of [
@@ -1219,10 +1252,6 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   expect(await main.locator("p", { hasText: "vuelve a morir" }).textContent()).toBe(
     `Alguien sube startToCloseTimeout a 1${nbsp}minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3${nbsp}s, y el Worker B está corriendo desde el segundo 4.`,
   );
-  // The two limits its questions are answered with.
-  expect(await main.locator("pre").first().textContent()).toContain(
-    "startToCloseTimeout: '10 seconds',\n  scheduleToCloseTimeout: '2 minutes',",
-  );
   // In what a question asks and in its options.
   const first = page.getByRole("group").filter({ hasText: "¿cuándo empieza el intento 2?" });
   expect(await first.locator("label").allTextContents()).toEqual([
@@ -1268,6 +1297,10 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
     `El Worker muere a los 5${nbsp}s`,
     `El Worker muere a los 5${nbsp}s`,
   ]);
+  // The loop dies with that Worker.
+  await expect(main.locator("li", { hasText: "el bucle, intentos 1 a 3" })).toContainText(
+    "Se cortó a la mitad",
+  );
 
   // In bold, next to a number in bold that has no unit.
   await page.goto("/es/learn/continue-as-new/explanation/");

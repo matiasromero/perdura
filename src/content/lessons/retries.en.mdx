@@ -4,21 +4,21 @@
 
 `orderPart` fails for two repairs. For repair 17, the supplier answers 503: it is down for a few minutes. For repair 18, someone typed `x2000` instead of `x200`, and the supplier answers 404: that model does not exist.
 
-On Monday, repair 17 has its part. Repair 18 was tried all weekend, every 100 seconds, as the default Retry Policy does. **Waiting fixes the first failure. Nothing fixes the second.**
+On Monday, repair 17 has its part. Repair 18 was tried all weekend, every 100 seconds: that is how the default Retry Policy retries. **Waiting fixes the first failure. It does not fix the second: someone has to correct the model.**
 
 <h2 id="who-decides">The Activity says what happened; the service decides when to retry</h2>
 
-Both order the part. The first retries with its own loop:
+These two Activities order the same part. `orderPartByHand` retries with its own loop; `orderPart` does not:
 
 <Compare>
   <ExampleCode file="retries/activities.ts" only="orderPartByHand" />
   <ExampleCode file="retries/activities.ts" only="orderPart" />
 </Compare>
 
-With the supplier down for a few minutes, both get the part equally fast. The difference is who decides:
+If the supplier comes back soon, both get the part equally fast. The difference is who decides:
 
-- **The loop lives in the Worker.** While it sleeps, it holds a slot another Activity could use. If the Worker dies, the count and the wait die with it. The service sees one attempt, with no errors.
-- **`orderPart` only says what happened.** An ordinary `Error` means "this may work later"; `ApplicationFailure.nonRetryable`, "do not try again".
+- **The loop lives in the Worker.** While it sleeps, it holds a slot (the place of a task in progress) that another Activity could use. If the Worker dies, the count and the wait die with it. The service sees one attempt, with no errors.
+- **`orderPart` only says what happened.** An ordinary `Error` means “this may work later”; `ApplicationFailure.nonRetryable`, “do not try again”.
 - **The Retry Policy decides when.** The service keeps it, counts and waits. Between attempts, your Worker runs nothing.
 
 </Stage>
@@ -27,37 +27,55 @@ With the supplier down for a few minutes, both get the part equally fast. The di
 
 <h2 id="predict">Five 503s in a row</h2>
 
-The test supplier answers 404 to `x2000`, and 503 to the first five attempts for the rest:
+The test supplier does not have model `x2000`, and answers 404. For any other model, it answers 503 to the first five attempts and 200 to the sixth:
 
 <ExampleCode file="retries/activities.ts" only="callSupplier" />
 
-The Workflow calls `orderPart` with no retry options:
+The Workflow calls `orderPart` with no retry options, so the default Retry Policy applies. It waits 1 s before the first retry, and each wait is twice as long as the one before, up to 100 s. It has no attempt limit.
 
 <ExampleCode file="retries/workflows.ts" only="orderPart" />
 
 <Question
-  ask="1. You run `repairWorkflow` with `x200`. What does the Workflow get?"
-  options={["The error of the first 503, at 0 s.", "The part, at 31 s.", "The part, at 5 s."]}
-  right={2}
->
-  Nobody set up retries, and there are six attempts: the default policy waits 1, 2, 4, 8 and 16 s.
-</Question>
+  ask="1. You run `repairWorkflow` with `x200`. What does the Workflow get, and when?"
+  options={["The error of the first 503, at 0 s.", "The part, at 5 s.", "The part, at 31 s."]}
+  right={3}
+  why={[
+    "Nobody set up retries, but the default Retry Policy retries anyway. An ordinary `Error` does not reach the Workflow: the service schedules another attempt.",
+    "That would happen if every wait were 1 s. Here each one is twice as long as the one before: 1, 2, 4, 8 and 16 s.",
+    "There are five 503s, so it takes six attempts: at 0, 1, 3, 7, 15 and 31 s. Between them, the service waits 1, 2, 4, 8 and 16 s.",
+  ]}
+/>
 
 <Question
-  ask="2. You run it again, and the Worker dies at 5 s, between attempts 3 and 4. You restart it at once. What happens to attempt 4?"
-  options={["On time, or once the new Worker is up.", "It waits for Start-To-Close to run out, 10 s later.", "It never starts, not even on the new Worker."]}
+  ask="2. You run it again, but the Worker dies at 5 s, between attempts 3 and 4, and by 6 s another one is already running. Which attempt does the new Worker run, and when?"
+  options={["Attempt 4, at 7 s, as if nothing had happened.", "Attempt 1, at 6 s: the count died with the Worker.", "Attempt 4, at 15 s: Start-To-Close has to expire first."]}
   right={1}
+  why={[
+    "At 5 s no attempt was running. The service keeps the count and the wait: attempt 4 starts at 7 s, on any Worker that is running.",
+    "A loop of your own would start over, because it counts inside the Worker. The service keeps the count for `orderPart`, and it is already at three attempts.",
+    "Start-To-Close limits an attempt in progress, and at 5 s there was none: attempt 3 failed at 3 s. There is no limit to wait for.",
+  ]}
 >
-  No attempt was running: the wait was in the service. If the new Worker is up by 7 s, attempt 4 starts on time.
+  If there is no Worker at 7 s, attempt 4 waits in the queue until one starts.
 </Question>
 
+Look again at the two Activities from the Idea, which are called with no retry options. See what each one does with a 404:
+
+<Compare>
+  <ExampleCode file="retries/activities.ts" only="orderPartByHand" />
+  <ExampleCode file="retries/activities.ts" only="orderPart" />
+</Compare>
+
 <Question
-  ask="3. With `x2000`, the loop exits with `throw new Error`, and `orderPart` with `nonRetryable`. How many calls does each make?"
-  options={["One call each.", "`orderPart`, one; the loop, no limit.", "`orderPart`, no limit; the loop, one."]}
+  ask="3. With `x2000`, the supplier answers 404. `orderPartByHand`, the one with the loop, stops with `throw new Error`; `orderPart`, with `ApplicationFailure.nonRetryable`. How many times does each one call the supplier?"
+  options={["Once each: both stop.", "`orderPart`, once; `orderPartByHand`, with no limit.", "`orderPartByHand`, once; `orderPart`, with no limit."]}
   right={2}
->
-  To the service, an ordinary `Error` means "retry": a Worker runs the whole loop again.
-</Question>
+  why={[
+    "Both stop, but then the service decides. To the service, an ordinary `Error` means “retry”: a Worker runs the whole loop again.",
+    "With `nonRetryable`, the service does not schedule another attempt. With an ordinary `Error` it does, and with no limit: each time, a Worker runs the whole loop.",
+    "The loop of `orderPartByHand` stops, but its ordinary `Error` reaches the service, which retries it with no limit. The failure of `orderPart` is marked `nonRetryable`, and it is not retried.",
+  ]}
+/>
 
 </Stage>
 
@@ -65,7 +83,7 @@ The Workflow calls `orderPart` with no retry options:
 
 <h2 id="service">The count and the wait are in the service</h2>
 
-The Workflow asked for no policy, so `ActivityTaskScheduled` holds the default:
+The Workflow asked for no Retry Policy, so `ActivityTaskScheduled` holds the default one:
 
 ```json
 {"initialInterval": "1s",
@@ -73,7 +91,7 @@ The Workflow asked for no policy, so `ActivityTaskScheduled` holds the default:
  "maximumInterval": "100s"}
 ```
 
-It waits 1 s, doubling each time up to 100 s, with no attempt limit.
+It waits 1 s, doubling each time up to 100 s, with no attempt limit. That growing wait is called **backoff**.
 
 <Timeline title="`orderPart` with the supplier down" end={32} ticks={["0 s", "8 s", "16 s", "24 s", "32 s"]} unit="s">
   <Track name="Worker">
@@ -89,12 +107,12 @@ It waits 1 s, doubling each time up to 100 s, with no attempt limit.
   </Track>
 </Timeline>
 
-If the Worker process crashes (`kill -9`, the machine goes down):
+**Now try it:** the Worker crashes at 5 s (`kill -9`, the machine goes down). Change the Activity and see when the part arrives.
 
-<Options ask="What was the dying Worker running?">
+<Options ask="Which Activity do you order the part with?">
   <Option name="`orderPart`">
 
-    Worker B keeps counting: part at 31 s, as with no crash.
+    Worker B carries on with attempt 4, and the part arrives at 31 s, the same as with no crash.
 
     <Timeline title="The Worker dies at 5 s" end={100} ticks={["0 s", "25 s", "50 s", "75 s", "100 s"]} unit="s">
       <Track name="Worker A">
@@ -114,11 +132,11 @@ If the Worker process crashes (`kill -9`, the machine goes down):
   </Option>
   <Option name="`orderPartByHand`">
 
-    The loop starts over when its 1-minute Start-To-Close runs out: part at 92 s.
+    The loop starts over only when its 1-minute Start-To-Close runs out: the part arrives at 92 s.
 
     <Timeline title="The Worker dies at 5 s" end={100} ticks={["0 s", "25 s", "50 s", "75 s", "100 s"]} unit="s">
       <Track name="Worker A">
-        <Span from={0} to={5} as="lost">the loop, attempts 1 to 3</Span>
+        <Span from={0} to={5} as="cut">the loop, attempts 1 to 3</Span>
       </Track>
       <Moment at={5}>Worker A dies</Moment>
       <Track name="Worker B">
@@ -135,11 +153,11 @@ If the Worker process crashes (`kill -9`, the machine goes down):
 
 <h2 id="visible">Attempts show in the pending Activity</h2>
 
-As in <Lesson to="read-an-event-history" />, the history keeps only the last attempt:
+As you saw in <Lesson to="read-an-event-history" />, the history keeps only the last attempt:
 
 <EventHistory of="retries/supplier-down" brief caption="x200, after five 503s" />
 
-At 20 s, `temporal workflow describe` shows the pending Activity:
+At 20 s, `temporal workflow describe` shows the pending Activity. Attempt 6 starts in 11 s:
 
 ```text
 Type                orderPart
@@ -152,12 +170,12 @@ LastFailure         {"message":"The supplier
 
 <h2 id="stop">Stop what is&nbsp;permanent; give&nbsp;what&nbsp;is&nbsp;transient a&nbsp;deadline</h2>
 
-If you throw an ordinary `Error` for `x2000`, attempt 9 comes at 227 s, and from then on, one every 100 s. Two ways stop it:
+If you throw an ordinary `Error` for `x2000`, attempt 9 comes at 227 s, and from then on there is one every 100 s. There are two ways to stop it:
 
-- **In the Activity,** with `ApplicationFailure.nonRetryable`. It knows why it failed, and no policy retries it.
+- **In the Activity,** with `ApplicationFailure.nonRetryable`. The Activity knows why it failed, and no Retry Policy retries that failure.
 - **In the Retry Policy,** with `nonRetryableErrorTypes: ['UnknownModel']`, which matches the failure's `type`, or the class name of an `Error`.
 
-Mark only what does not change: a 404 for a model the supplier has not loaded yet fixes itself. If you catch the failure and throw another `Error`, the mark is lost.
+Mark only what will not change: a 404 for a model the supplier has not loaded yet fixes itself. If you catch the failure and throw another `Error`, the mark is lost.
 
 Give what is transient a deadline with `scheduleToCloseTimeout` (<Lesson to="timeouts" />). `maximumAttempts` does not say how much time you give: with 3, `orderPart` gave up at 3 s. It fits when each attempt costs money.
 
@@ -171,19 +189,21 @@ So the options of `orderPart` become:
 
 <h2 id="workflow">The Workflow gets the cause</h2>
 
+When the service stops retrying, the Workflow gets an `ActivityFailure`, with the reason in `cause`:
+
 <ExampleCode file="retries/workflows.ts" only="repairWorkflow" />
 
-When the service stops retrying, the Workflow gets an `ActivityFailure` with the reason in `cause`. With `x2000`, the repair goes back to the counter; any other failure is thrown again.
+With `x2000`, the repair goes back to the counter; any other failure is thrown again.
 
 <Note>A Workflow has no Retry Policy by default. If it throws an `ApplicationFailure`, or the `ActivityFailure` it got, the execution fails. An ordinary `Error` is a bug: the Workflow Task is retried until you fix it.</Note>
 
 <h2 id="production">In production</h2>
 
 - **Mark expected failures as `BENIGN`** (<Label id="experimental" />), with `category` in `ApplicationFailure.create`. They are still retried, but the Worker logs them at DEBUG, leaves them out of failure metrics and does not set the OpenTelemetry status to ERROR.
-- **If the supplier says when to come back, use it.** On a 429 with `Retry-After`, throw the failure with `nextRetryDelay`. With `'30 seconds'`, attempt 2 started at 30 s; then the policy took over again.
-- **Alert on the number of attempts,** with a metric when `activityInfo().attempt` goes past 5. With failures marked `BENIGN`, only this alert sees a supplier outage.
-- **If the supplier will be down for hours, pause the Activity** of each repair with `temporal activity pause` (Public Preview, <Lesson to="recover-from-a-bad-deploy" />): it is not retried until `unpause`. If `scheduleToCloseTimeout` runs out during the pause, the Workflow learns nothing until `unpause`, and then the Activity fails.
-- **Try your policy** in the <a href="https://docs.temporal.io/demos/activity-retry-simulator">retry simulator</a>: count the attempts in one hour with `maximumInterval` at 100 s and at 10 s.
+- **If the supplier says when to come back, use it.** If it answers 429 with `Retry-After`, throw the failure with `nextRetryDelay`. With `'30 seconds'`, attempt 2 started at 30 s; then the Retry Policy took over again.
+- **Alert on the number of attempts,** with a metric that counts each time `activityInfo().attempt` goes past 5. With failures marked `BENIGN`, only this alert tells you that the supplier is down.
+- **If the supplier will be down for hours, pause the Activity** of each repair with `temporal activity pause` (Public Preview, <Lesson to="recover-from-a-bad-deploy" />): it is not retried until `unpause`. If `scheduleToCloseTimeout` runs out during the pause, the Workflow finds out only with `unpause`, when the Activity fails.
+- **Try your Retry Policy** in the <a href="https://docs.temporal.io/demos/activity-retry-simulator">retry simulator</a>: count the attempts in one hour with `maximumInterval` at 100 s and at 10 s.
 
 </Stage>
 
@@ -192,20 +212,26 @@ When the service stops retrying, the Workflow gets an `ActivityFailure` with the
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="`chargeCard` gets “card declined” from the bank. What does the Activity throw?"
-  options={["An ordinary `Error`, so it is retried.", "A `nonRetryable` failure, with its type.", "An `Error`, after three tries of its own."]}
-  right={2}
->
-  The same card gets the same answer. The Workflow knows at once and asks for another.
-</Question>
+  ask="`chargeCard` gets “card declined” from the bank. What should the Activity throw?"
+  options={["A `nonRetryable` failure, with its type.", "An ordinary `Error`, so it is retried.", "An ordinary `Error`, after three tries of its own."]}
+  right={1}
+  why={[
+    "The same card will get the same answer. The Workflow finds out at once, reads the reason in the type and asks for another card.",
+    "Retrying does not change the answer: it is the same card. And while the service retries, the Workflow finds out nothing.",
+    "The three tries of its own get the same answer. And the ordinary `Error` at the end makes the service start it all over again.",
+  ]}
+/>
 
 <Question
-  ask="The text-message service is down for an hour. You want the Workflow to know within 15 minutes that `textCustomer` failed. What do you set?"
+  ask="The text-message service is down for an hour. You give `textCustomer` 15 minutes to send the message. If it cannot, the Workflow has to find out. What do you set?"
   options={["`maximumAttempts: 5`.", "`maximumInterval: '15 minutes'`.", "`scheduleToCloseTimeout: '15 minutes'`."]}
   right={3}
->
-  Only a total deadline says how much time you give. Five attempts are over at 15 s, and a maximum interval only spaces the retries.
-</Question>
+  why={[
+    "That counts attempts, not time. With the default waits, the five are over at 15 s, not at 15 minutes.",
+    "That is the longest wait between two attempts: it only spaces them. Nothing stops the retries, and the Workflow does not find out.",
+    "It is a total limit: it counts the attempts and the waits. When the next attempt no longer fits, the Temporal Service stops retrying and the Workflow gets the cause.",
+  ]}
+/>
 
 <h2 id="run">Try it on your machine</h2>
 
@@ -213,7 +239,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
 2. In another terminal, start the Worker with `node worker.ts`.
-3. In a third, run `node client.ts x200`. The Worker shows attempts at 0, 1, 3, 7, 15 and 31 s. Between 15 and 31 s, in a fourth terminal, `temporal workflow describe -w repairWorkflow-x200` shows the next attempt and the last 503.
+3. In a third one, run `node client.ts x200`. The Worker shows attempts at 0, 1, 3, 7, 15 and 31 s. Between 15 and 31 s, in a fourth terminal, `temporal workflow describe -w repairWorkflow-x200` shows the next attempt and the last 503.
 4. With `node client.ts x2000`, there is a single attempt, and the Client shows `check the model with the customer`.
 
 <h2 id="takeaway">Takeaways</h2>
