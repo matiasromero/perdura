@@ -2921,6 +2921,30 @@ for (const { path, questions: asked, right } of questionPages.filter(({ slug }) 
     await expect(questions.getByRole("radio", { checked: true })).toHaveCount(asked.length);
   });
 
+// What the reader could guess by habit, without reading.
+test("every question ends asking, and its right answer is not always in the same place", async ({ request }) => {
+  const places: Record<string, number[]> = {};
+  for (const { slug, path, questions } of questionPages.filter(({ path }) => path.startsWith("/es/"))) {
+    const html = await (await request.get(path)).text();
+    const asked = html.split("<fieldset").filter((group) => group.includes("data-right="));
+    expect(asked, path).toHaveLength(questions.length);
+    for (const group of asked) {
+      expect(/<legend>([^]*?)<\/legend>/.exec(group)![1], path).toMatch(/\?”?$/);
+      const right = [...group.matchAll(/data-right="(\w+)"/g)].findIndex(([, is]) => is === "true");
+      (places[slug] ??= []).push(right);
+    }
+  }
+  const all = Object.values(places).flat();
+  for (const place of [0, 1, 2]) {
+    const share = all.filter((right) => right === place).length / all.length;
+    expect(share, `the right answer in place ${place + 1}`).toBeGreaterThan(0.25);
+    expect(share, `the right answer in place ${place + 1}`).toBeLessThan(0.42);
+  }
+  // In no lesson with more than two questions is it always the same.
+  const same = Object.entries(places).filter(([, rights]) => rights.length > 2 && new Set(rights).size === 1);
+  expect(same.map(([slug]) => slug)).toEqual([]);
+});
+
 test.describe(() => {
   test.use({ javaScriptEnabled: false });
   test("an answer says why that option, which one was right and what holds for all, in sight of what was tapped", async ({

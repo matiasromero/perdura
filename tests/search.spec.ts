@@ -141,14 +141,14 @@ test("results come in three groups, each with its cap", async ({ page }) => {
   expect(links).toHaveLength(6);
   expect(new Set(links.map((link) => link!.split("/")[3])).size).toBe(6);
   expect(links.slice(0, 2)).toEqual([
-    "/es/learn/heartbeat/explanation/#from-the-loop",
+    "/es/learn/heartbeat/explanation/#two-things",
     "/es/learn/cancel-or-terminate/recap/#check",
   ]);
   await expect(lessons.getByRole("link").first()).toHaveText("Heartbeat: trabajo largo con señales de vida");
   await expect(where(lessons).nth(0)).toHaveText(
-    "Lección 2.5 · Explicación · El Heartbeat sale del trabajo que avanza",
+    "Lección 2.5 · Explicación · Cada mitad del Heartbeat necesita algo distinto",
   );
-  await expect(where(lessons).nth(1)).toHaveText("Lección 3.3 · Repaso · Comprueba lo que entendiste");
+  await expect(where(lessons).nth(1)).toHaveText("Lección 3.3 · Repaso · Comprobá lo que entendiste");
 
   // Each excerpt marks what it found.
   for (const excerpt of await excerpts(main).all()) await expect(excerpt.locator("mark").first()).toBeAttached();
@@ -268,7 +268,7 @@ test("a section is a row when it marks the most words of the search", async ({ p
     "/es/reference/glossary/#heartbeat-timeout",
   ]);
   expect(await hrefs(group(page, "Lecciones"))).toEqual([
-    "/es/learn/heartbeat/explanation/#production",
+    "/es/learn/heartbeat/explanation/#two-things",
     "/es/learn/timeouts/recap/#check",
     "/es/learn/cancel-or-terminate/recap/#check",
     "/es/learn/production-workers/recap/#check",
@@ -551,18 +551,19 @@ test("the lesson the search names comes first, then the one that marks more of t
   page,
 }) => {
   // "que hace cada pieza del código" is a heading of lesson 1.1; with "hace"
-  // out of the search, two other lessons mark as many words.
+  // out of the search, three other lessons mark as many words.
   await search(page, "/es/search/?q=que%20hace%20cada%20pieza%20del%20c%C3%B3digo");
   expect(await hrefs(group(page, "Lecciones"))).toEqual([
     "/es/learn/first-workflow/explanation/#lines",
     "/es/learn/durable-execution/#pieces",
+    "/es/learn/architecture-review/recap/#check",
     "/es/learn/nexus/explanation/#pieces",
   ]);
   // The lessons that write "Start-To-Close" go before the ones that hold
   // "start" and "close" apart.
   await search(page, "/en/search/?q=start%20to%20close");
   const links = await hrefs(group(page, "Lessons"));
-  expect([links[0], links[3]]).toEqual([
+  expect([links[0], links[4]]).toEqual([
     "/en/learn/timeouts/practice/#longer",
     "/en/learn/retries/explanation/#service",
   ]);
@@ -929,7 +930,7 @@ test("the language switch keeps the search and searches the other language", asy
   // In English, Pagefind starts again with the English index.
   expect(reads.pagefind).toBe(2);
   await expect(where(group(page, "Lessons")).first()).toHaveText(
-    "Lesson 2.5 · Explanation · The Heartbeat comes from the work that advances",
+    "Lesson 2.5 · Explanation · Each half of the Heartbeat needs something different",
   );
 });
 
