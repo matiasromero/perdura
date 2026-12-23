@@ -737,7 +737,7 @@ export const es = {
     session: "Sesión",
     signedIn: "Entraste con Google como {email}.",
     signOut: "Cerrar sesión",
-    signOutHelp: "Al cerrar sesión se borra la copia de tu progreso en este navegador.",
+    signOutHelp: "Al cerrar sesión se borran de este navegador la copia de tu progreso y el nombre de tu diploma.",
     signOutFailed: "No se pudo cerrar la sesión. Probá de nuevo.",
     delete: "Borrar mi cuenta",
     deleteTitle: "Borrar tu cuenta",

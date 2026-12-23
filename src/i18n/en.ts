@@ -693,7 +693,7 @@ export const en: Dictionary = {
     session: "Session",
     signedIn: "Signed in with Google as {email}.",
     signOut: "Sign out",
-    signOutHelp: "Signing out deletes the copy of your progress in this browser.",
+    signOutHelp: "Signing out deletes from this browser the copy of your progress and the name on your diploma.",
     signOutFailed: "Signing out did not work. Try again.",
     delete: "Delete my account",
     deleteTitle: "Delete your account",

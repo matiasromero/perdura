@@ -29,6 +29,10 @@ export type State = {
 // the account before the page is drawn.
 export const key = "perdura.progress";
 
+// The name the reader wrote for the diploma (name.ts), apart from all of the
+// above because it never leaves this browser.
+export const nameKey = "perdura.diploma";
+
 const empty: Progress = { owner: null, done: {}, pending: [], signingIn: false };
 
 let state: State | undefined;
@@ -85,6 +89,14 @@ function update(change: Partial<Progress>, asked: Omit<State, "progress"> = getS
   show({ ...asked, progress });
 }
 
+// The name goes with the copy of the account it was written beside: whoever uses
+// this browser next is somebody else.
+function forgetName() {
+  try {
+    localStorage.removeItem(nameKey);
+  } catch {}
+}
+
 // Another tab changed what this browser holds; with no key, it cleared it all.
 // This page shows it too. Signed out there, signed out here; if someone else
 // signed in, the server says who.
@@ -132,6 +144,7 @@ async function ask(always?: boolean): Promise<void> {
     const now = read();
     // Someone signed in or out meanwhile, here or in another tab: this answer is old.
     if (now.owner !== owner) return await ask(always);
+    if (owner && owner !== user?.id) forgetName();
     if (!user) {
       // Signed out, here or somewhere else. The account's copy goes, but not
       // what it never got: that is this browser's again.
@@ -187,9 +200,10 @@ export async function signIn(back: string, failed: string) {
 }
 
 // The device may be shared: signing out, or deleting the account, also clears
-// the account's copy in this browser.
+// the account's copy in this browser, and the name on the diploma.
 async function leave(request: Promise<Response>) {
   if (!(await request).ok) throw new Error();
+  forgetName();
   update(empty, { account: null });
 }
 

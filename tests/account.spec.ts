@@ -415,7 +415,7 @@ test("the database keeps no IP address, no browser and no Google tokens", async 
   expect(again.accounts[0]).toMatchObject({ accessToken: null, idToken: null, refreshToken: null, scope: null });
 });
 
-test("signing out clears this browser's copy of the account's progress", async ({ page, baseURL }) => {
+test("signing out clears this browser's copy of the account's progress, and the name on the diploma", async ({ page, baseURL }) => {
   const { id } = await signIn(page, baseURL!);
   // The account page is where this browser learns it is signed in.
   await page.goto("/es/account/");
@@ -425,12 +425,16 @@ test("signing out clears this browser's copy of the account's progress", async (
   await expect(page.getByText("Completaste esta lección. Guardado en tu cuenta.")).toBeVisible();
 
   await page.goto("/es/account/");
-  await expect(page.getByText("Al cerrar sesión se borra la copia de tu progreso en este navegador.")).toBeVisible();
+  await expect(
+    page.getByText("Al cerrar sesión se borran de este navegador la copia de tu progreso y el nombre de tu diploma."),
+  ).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("perdura.diploma", '{"name":"Ada"}'));
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   await saysDone(page, 0, "Guardado en este navegador");
   await expect(accountLink(page)).toHaveAccessibleName("Entrar");
   expect(await stored(page)).toEqual(nothing);
+  expect(await page.evaluate(() => localStorage.getItem("perdura.diploma"))).toBeNull();
   expect((await rows(page.request, id)).sessions).toEqual([]);
   // The account keeps its progress.
   expect((await rows(page.request, id)).progress).toHaveLength(1);
@@ -532,6 +536,7 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   await page.request.post("/api/progress", { data: { lessons: [{ id: first, completedAt: new Date() }] } });
   await page.goto("/es/account/");
   await saysDone(page, 1);
+  await page.evaluate(() => localStorage.setItem("perdura.diploma", '{"name":"Ada"}'));
 
   // It looks like a link: a way out that nothing invites to.
   await expect(page.getByRole("button", { name: "Borrar mi cuenta" })).toHaveCSS("text-decoration-line", "underline");
@@ -553,6 +558,7 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   const gone = await rows(page.request, id);
   expect([gone.user, gone.sessions, gone.accounts, gone.progress]).toEqual([null, [], [], []]);
   expect(await stored(page)).toEqual(nothing);
+  expect(await page.evaluate(() => localStorage.getItem("perdura.diploma"))).toBeNull();
   await expect(accountLink(page)).toHaveAccessibleName("Entrar");
   // The browser's cookie is gone too.
   expect(await (await page.request.get("/api/progress")).json()).toEqual({ user: null });
@@ -563,6 +569,7 @@ test("deleting or signing out that fails says so, and keeps everything", async (
   await page.goto("/es/account/");
   await page.route("**/api/account", (route) => route.fulfill({ status: 503 }));
   await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 503 }));
+  await page.evaluate(() => localStorage.setItem("perdura.diploma", '{"name":"Ada"}'));
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   const alert = page.getByRole("main").getByRole("alert");
   await expect(alert).toHaveText("No se pudo cerrar la sesión. Probá de nuevo.");
@@ -573,6 +580,7 @@ test("deleting or signing out that fails says so, and keeps everything", async (
   await expect(alert).toHaveText("No se pudo borrar tu cuenta. Probá de nuevo.");
   await expect(page.getByRole("region", { name: "Borrar tu cuenta" }).getByRole("alert")).toBeVisible();
   expect((await stored(page)).owner).toBe(id);
+  expect(await page.evaluate(() => localStorage.getItem("perdura.diploma"))).toBe('{"name":"Ada"}');
   expect((await rows(page.request, id)).sessions).toHaveLength(1);
 });
 
