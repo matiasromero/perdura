@@ -46,7 +46,7 @@ Solo hay dos clases de tests: e2e con Playwright, y mutation tests con Stryker, 
 pnpm test:mutation:changed
 ```
 
-Ese comando prueba solo las líneas que cambiaron desde `origin/development`. Un archivo nuevo se prueba entero. Un archivo dentro de una carpeta con corchetes, como `src/app/[lang]/`, también: Stryker no acepta un rango de líneas en esas rutas. `pnpm test:mutation` prueba todo: hoy son 2286 mutantes. Los dos trabajan sobre una copia, así que podés seguir editando. Cada mutante levanta el sitio en su propio puerto, a partir del 20000, y la primera pasada, sin mutante, en el 19999: si dos corridas comparten máquina, dale a una otra base con `MUTANT_PORTS`.
+Ese comando prueba solo las líneas que cambiaron desde `origin/development`. Un archivo nuevo se prueba entero. Un archivo dentro de una carpeta con corchetes, como `src/app/[lang]/`, también: Stryker no acepta un rango de líneas en esas rutas. `pnpm test:mutation` prueba todo: hoy son 4937 mutantes. Los dos trabajan sobre una copia, así que podés seguir editando. Cada mutante levanta el sitio en su propio puerto, a partir del 20000, y la primera pasada, sin mutante, en el 19999: si dos corridas comparten máquina, dale a una otra base con `MUTANT_PORTS`.
 
 Probar por líneas deja fuera los mutantes que solo en parte caen en ellas, como el que vacía una función entera. No cuentan como detectados: no entran en el puntaje. Para la versión 0.9.0 fueron 36. Lo que sí entra debe llegar al 90 %, igual que antes.
 
