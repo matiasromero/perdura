@@ -48,6 +48,9 @@ Cada tarea es un tramo corto: avanzar el Workflow hasta su próxima espera o eje
 
 Estos son los dos programas del taller, completos. Cada uno corre por su cuenta, y el Temporal Service que los conecta también está corriendo.
 
+<CodeInView>
+<Listings>
+
 El primero pide la reparación 17. Usa `start`, que envía la solicitud y no espera el resultado:
 
 <ExampleCode file="typescript/src/client.ts" />
@@ -55,6 +58,8 @@ El primero pide la reparación 17. Usa `start`, que envía la solicitud y no esp
 El segundo queda corriendo y pregunta si hay trabajo:
 
 <ExampleCode file="typescript/src/worker.ts" />
+
+</Listings>
 
 Buscá en qué se parecen y predecí qué pasa en estas tres situaciones, una después de la otra.
 
@@ -96,6 +101,8 @@ Buscá en qué se parecen y predecí qué pasa en estas tres situaciones, una de
 >
   La solicitud estaba guardada, así que el Client ya no hace falta.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

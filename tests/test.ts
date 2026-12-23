@@ -153,7 +153,12 @@ const outsideColumns = (page: Page) =>
     const origin = main.getBoundingClientRect().left + parseFloat(style.paddingLeft);
     const edge = (line: number) =>
       origin + tracks.slice(0, line - 1).reduce((sum, track) => sum + track + gap, 0);
-    return [...main.children].flatMap((part) => {
+    // A box that is not there leaves what it holds in the columns.
+    const parts = (parent: Element): Element[] =>
+      [...parent.children].flatMap((part) =>
+        getComputedStyle(part).display === "contents" ? parts(part) : [part],
+      );
+    return parts(main).flatMap((part) => {
       const box = part.getBoundingClientRect();
       if (!box.width) return [];
       const { gridColumnStart, gridColumnEnd } = getComputedStyle(part);

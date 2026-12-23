@@ -35,9 +35,14 @@ Hoy la API de mensajes anda mal: `textCustomer` falla en los dos primeros intent
 
 Leé estos dos archivos y predecí qué se repite:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="workflows-and-activities/activities.ts" />
 
 <ExampleCode file="workflows-and-activities/workflows.ts" />
+
+</Listings>
 
 <Question
   ask="1. Ejecutás `oneStepWorkflow`, que llama a `handleRepair`. ¿Cuántas veces se pide el repuesto?"
@@ -79,6 +84,8 @@ La última es sobre el código de un Workflow, que corre aislado: sin red y sin 
 >
   Dentro de un Workflow, `fetch` no existe. El Worker muestra `fetch is not defined` y la ejecución queda abierta. Si corregís el código y reiniciás el Worker, sigue donde estaba, sin buscar el precio de nuevo.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

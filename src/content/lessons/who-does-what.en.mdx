@@ -48,6 +48,9 @@ Each task is a short stretch: moving the Workflow to its next wait, or running o
 
 These are the workshop's two programs, complete. Each one runs on its own, and the Temporal Service that connects them is running too.
 
+<CodeInView>
+<Listings>
+
 The first one asks for repair 17. It uses `start`, which sends the request and does not wait for the result:
 
 <ExampleCode file="typescript/src/client.ts" />
@@ -55,6 +58,8 @@ The first one asks for repair 17. It uses `start`, which sends the request and d
 The second one keeps running and asks whether there is work:
 
 <ExampleCode file="typescript/src/worker.ts" />
+
+</Listings>
 
 Find what they have in common, and predict what happens in these three situations, one after the other.
 
@@ -96,6 +101,8 @@ Find what they have in common, and predict what happens in these three situation
 >
   The request was saved, so the Client is no longer needed.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

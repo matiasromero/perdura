@@ -34,6 +34,9 @@ And that `status` column has a hard task: telling the truth even when the proces
 
 This is the same flow as code. Read it and predict what happens in three situations. When you pick an answer, the reason appears below. You can change your answer as many times as you like.
 
+<CodeInView>
+<Listings>
+
 ```ts
 // Job 1, in the queue
 await createQuote(repair);
@@ -57,6 +60,8 @@ await db.save(repair, {
   status: 'reminded',
 });
 ```
+
+</Listings>
 
 <Question
   ask="1. The process dies after `createQuote` and before `db.save`. The queue retries job&nbsp;1. What does that retry do?"
@@ -96,6 +101,8 @@ await db.save(repair, {
 >
   For the cron, `status` is still `'quoted'`. Nobody noted that the reminder was on its way, and the customer may get two.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

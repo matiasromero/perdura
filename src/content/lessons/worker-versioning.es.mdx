@@ -47,10 +47,15 @@ La 17 siguió en la 1.0, donde empezó: tu cambio no puede romperla. Pero las re
 
 <h2 id="three-repairs">Tres reparaciones, dos versiones</h2>
 
+<CodeInView>
+<Listings>
+
 <Compare>
   <ExampleCode file="worker-versioning/workflows-1.0.ts" only="repairWorkflow" />
   <ExampleCode file="worker-versioning/workflows-2.0.ts" only="repairWorkflow" added="inspectSafety(id)" />
 </Compare>
+
+</Listings>
 
 La 17 y la 18 empezaron con la 1.0 como Current Version. Después desplegaste la 2.0 y la hiciste Current, sin detener el Worker 1.0. Ahora:
 
@@ -96,6 +101,8 @@ La 17 y la 18 empezaron con la 1.0 como Current Version. Después desplegaste la
 >
   Que la 1.0 ya no reciba reparaciones nuevas no alcanza para detenerla: todavía tiene reparaciones abiertas.
 </Question>
+
+</CodeInView>
 
 <Options closed ask="¿Cómo desplegás la 2.0?">
   <Option name="Con Pinned">

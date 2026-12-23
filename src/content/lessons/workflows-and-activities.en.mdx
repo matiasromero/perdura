@@ -35,9 +35,14 @@ The texting API is having a bad day: `textCustomer` fails on the first two attem
 
 Read these two files and predict what runs again:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="workflows-and-activities/activities.ts" />
 
 <ExampleCode file="workflows-and-activities/workflows.ts" />
+
+</Listings>
 
 <Question
   ask="1. You run `oneStepWorkflow`, which calls `handleRepair`. How many times is the part ordered?"
@@ -79,6 +84,8 @@ The last one is about the code of a Workflow, which runs in isolation: no networ
 >
   Inside a Workflow, `fetch` does not exist. The Worker shows `fetch is not defined` and the execution stays open. If you fix the code and restart the Worker, it goes on from where it was, without finding the price again.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

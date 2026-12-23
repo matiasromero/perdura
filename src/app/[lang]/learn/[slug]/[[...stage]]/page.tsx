@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Answers } from "@/components/answers";
 import { breakable } from "@/components/code";
 import { code } from "@/components/code-block";
+import { CodeInView, Listings } from "@/components/code-in-view";
 import { EventHistory } from "@/components/event-history";
 import {
   chargeVersions,
@@ -91,6 +92,8 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
   Term,
   ...codeComponents(t.code),
   Compare,
+  CodeInView,
+  Listings,
   Simulator: () => (
     <CrashSimulator t={t.simulator} code={repairWorkflow} explanation={explanation} />
   ),

@@ -37,7 +37,12 @@ El servicio guarda bytes que no puede leer. La metadata dice, en base64, `binary
 
 `repair-17` corrió con el codec en el Client y en el Worker. El codec cifra los Payloads: los argumentos y los resultados. La Activity falla en el primer intento y funciona en el segundo:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="data-size-and-privacy/activities.ts" />
+
+</Listings>
 
 El Client le puso a la reparación el Search Attribute `CustomerId`: `c-2291`.
 
@@ -79,6 +84,8 @@ El Client le puso a la reparación el Search Attribute `CustomerId`: `c-2291`.
 >
   El servicio lo necesita legible para buscar con `CustomerId = 'c-2291'`.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

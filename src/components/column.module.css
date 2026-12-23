@@ -449,6 +449,15 @@
     margin-right: -5.5rem;
   }
 
+  /* What a console prints lines up by its spaces: with a row cut in two it is
+     no longer a table. Its box, as wide as any other, grows with its longest
+     line, over the whole margin column if it has to. */
+  .column > pre {
+    width: max-content;
+    min-width: calc(100% + 5.5rem);
+    max-width: min(100% + 33rem, 200%);
+  }
+
   /* Notes sit in the margin and take no room in the text column. */
   .column > [role="note"] {
     grid-column: 3;

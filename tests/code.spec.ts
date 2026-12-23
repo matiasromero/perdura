@@ -83,18 +83,21 @@ const cutIn = (page: Page) =>
         if (!block.getClientRects().length) continue;
         const start = `${chosen}${block.textContent!.slice(0, 40)}`;
         if (block.scrollWidth > block.clientWidth) cut.add(`${start} scrolls`);
+        // What a console prints lines up by its spaces: with room, no row is cut.
+        const rows = [...block.querySelectorAll("span[style*='--indent']")].map(
+          (line) => line.getBoundingClientRect().height,
+        );
+        const uneven = Math.max(...rows) > 1.5 * Math.min(...rows);
+        if (uneven && innerWidth >= 1120 && block.querySelector(".language-text"))
+          cut.add(`${start} has a row cut in two`);
         for (const line of block.querySelectorAll("span[style*='--indent']"))
           for (const side of sides(line, block))
             cut.add(`${start}: ${line.textContent!.slice(0, 40)} is cut on the ${side}`);
         const button = block.parentElement!.querySelector(":scope > [data-copy]");
         if (!button) continue;
         const [copy, code] = [button, block].map((element) => element.getBoundingClientRect());
-        const rows = [...block.querySelectorAll("span[style*='--indent']")].map(
-          (line) => line.getBoundingClientRect().height,
-        );
         if (copy.bottom > code.top && copy.left < code.right) cut.add(`${start} is under its button`);
-        if (copy.bottom > code.top && Math.max(...rows) > 1.5 * Math.min(...rows))
-          cut.add(`${start} has less room beside its button`);
+        if (copy.bottom > code.top && uneven) cut.add(`${start} has less room beside its button`);
       }
     };
     for (const reveal of main.querySelectorAll("details")) reveal.open = true;
@@ -147,7 +150,8 @@ for (const { slug, number } of lessons.filter(({ slug }) => sampled(slug)))
         const path = `/${lang}/learn/${slug}/${stage}`;
         await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(path);
-        for (const width of [320, 390, 1440]) {
+        // 1120 is the narrowest window with the margin column.
+        for (const width of [320, 390, 1120, 1440]) {
           await page.setViewportSize({ width, height: 800 });
           expect(await cutIn(page), `${path} at ${width}px`).toEqual([]);
           expect(await spaced(page), `${path} at ${width}px`).toEqual([]);
@@ -835,6 +839,100 @@ test("two listings side by side start at the same height, each as tall as its co
   expect(right.x).toBeGreaterThan(left.x + left.width);
   expect(right.y).toBe(left.y);
   expect(right.height).not.toBe(left.height);
+});
+
+// The practices that keep their code in sight, and how many questions share it.
+const beside = {
+  "half-finished-process": 3,
+  "who-does-what": 3,
+  "workflows-and-activities": 3,
+  retries: 2,
+  patching: 3,
+  "worker-versioning": 3,
+  "find-and-follow": 3,
+  "data-size-and-privacy": 3,
+  volume: 3,
+};
+
+test("with room, the code of a practice is beside each of its questions, and leaves with the last one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const [index, [slug, count]] of Object.entries(beside).entries()) {
+    await page.goto(`/${["es", "en"][index % 2]}/learn/${slug}/practice/`);
+    const code = page.locator("main pre").first();
+    const place = async (part: Locator) => (await part.boundingBox())!;
+    for (let asked = 0; asked < count; asked++) {
+      const question = page.locator("main fieldset").nth(asked);
+      const where = `${slug}, question ${asked + 1}`;
+      await question.evaluate((question) => question.scrollIntoView());
+      const before = await place(code);
+      await question.getByRole("radio").first().check();
+      const [answered, shown] = [await place(question), await place(code)];
+      // Its answer opens under it, and the code does not move.
+      expect(Math.abs(shown.y - before.y), where).toBeLessThan(1);
+      expect(answered.height, where).toBeGreaterThan(200);
+      // From its first line, at the top of the window, and never over the question.
+      expect(shown.y, where).toBeGreaterThan(0);
+      expect(shown.y, where).toBeLessThan(300);
+      expect(shown.x, where).toBeGreaterThan(answered.x + answered.width);
+    }
+    // At the end of the page it is beside the last one still, and not under it.
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const last = await place(page.locator("main fieldset").nth(count - 1));
+    expect((await place(code)).y, slug).toBeLessThan(last.y + last.height);
+  }
+});
+
+test("code taller than the window scrolls in its place, also from the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/en/learn/workflows-and-activities/practice/");
+  const question = page.locator("main fieldset").nth(2);
+  await question.evaluate((question) => question.scrollIntoView());
+  const place = await question.boundingBox();
+  const last = page.locator("main pre").nth(1).locator("[style*='--indent']").last();
+  await expect(last).not.toBeInViewport();
+  await page.getByRole("button", { name: "Copy" }).nth(1).focus();
+  await page.keyboard.press("End");
+  await expect(last).toBeInViewport({ ratio: 1 });
+  expect(await question.boundingBox()).toEqual(place);
+});
+
+test("in a narrow window and on paper, the code of a practice and its questions are where they would be with nothing around them", async ({
+  page,
+}) => {
+  const media = [
+    { width: 375, media: "screen" },
+    { width: 1119, media: "screen" },
+    { width: 741, media: "print" },
+  ] as const;
+  for (const [index, slug] of Object.keys(beside).entries()) {
+    await page.goto(`/${["en", "es"][index % 2]}/learn/${slug}/practice/`);
+    const places = async () => {
+      const all: string[][] = [];
+      for (const { width, media: medium } of media) {
+        await page.setViewportSize({ width, height: 812 });
+        await page.emulateMedia({ media: medium });
+        all.push(
+          await page.locator("main *").evaluateAll((parts) =>
+            parts.flatMap((part) => {
+              const { x, y, width, height } = part.getBoundingClientRect();
+              return part.getClientRects().length ? [`${part.tagName} ${[x, y, width, height]}`] : [];
+            }),
+          ),
+        );
+      }
+      return all;
+    };
+    const held = await places();
+    // The two boxes go away, and what they hold stays in the page.
+    await page.locator("main pre").first().evaluate((pre) => {
+      const view = pre.closest("main > *")!;
+      view.firstElementChild!.replaceWith(...view.firstElementChild!.childNodes);
+      view.replaceWith(...view.childNodes);
+    });
+    expect(held, slug).toEqual(await places());
+  }
 });
 
 test("a caption that does not fit takes the dot down with the declaration", async ({ page }) => {

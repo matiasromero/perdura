@@ -56,6 +56,9 @@ $ temporal workflow list \
 
 `client.ts` started these twelve repairs. Each line has the number, the device, the branch and the customer:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="find-and-follow/client.ts" only="repairs" />
 
 The tablet supplier is down, and the console's part is no longer made. For the tablets, the service retries `orderPart` with no limit. The console's error is `nonRetryable`, so there is no retry:
@@ -65,6 +68,8 @@ The tablet supplier is down, and the console's part is no longer made. For the t
 `orderPart` returns how many days the part takes, and `moveTo` writes `Stage` and `StageSince`:
 
 <ExampleCode file="find-and-follow/workflows.ts" only="repairWorkflow" />
+
+</Listings>
 
 <Question
   ask="1. A few seconds after the twelve repairs start, the manager filters by `Branch = 'centro' AND Stage = 'waiting-part'`. How many repairs does the filter find?"
@@ -104,6 +109,8 @@ The tablet supplier is down, and the console's part is no longer made. For the t
 >
   A laptop spends 3 days in `waiting-part`; a repair that has been there longer is stuck. That is what `StageSince` is for: it says when the repair entered its stage.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

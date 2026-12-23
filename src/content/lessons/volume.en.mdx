@@ -34,7 +34,12 @@ When there is more work than capacity, someone waits. **If you do not decide, wh
 
 Norte submits 60 repairs and, one second later, Sur and Centro submit 3 each. A Worker with a single slot runs `orderPart`, which takes 0.2 s. `control` is the argument of `node client.ts`:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="volume/client.ts" only="startRepair" />
+
+</Listings>
 
 With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 and 13.7 s. A branch finishes when the last of its repairs does. Predict what happens with each control.
 
@@ -70,6 +75,8 @@ With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 an
     "One at a time is not one per second: at 0.2 s each, almost 5 per second go through that slot. With the limit of 2, Centro finished at 32.2 s.",
   ]}
 />
+
+</CodeInView>
 
 <Options ask="Which control do you submit the 66 repairs with?">
   <Option name="None">
