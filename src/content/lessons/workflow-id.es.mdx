@@ -177,7 +177,7 @@ Por defecto, `repair-17` puede empezar de nuevo en cuanto termine: el servicio e
 
 <h2 id="retention">El servicio compara con lo que todavía guarda</h2>
 
-Una ejecución cerrada se guarda durante el **Retention Period** de su Namespace, el espacio donde viven tus ejecuciones (<Lesson to="namespaces-and-task-queues" />): 24 horas en el servidor de desarrollo. Después se borra, con un retraso al azar de minutos. Desde entonces, `REJECT_DUPLICATE` no tiene con qué comparar. Lo que nunca deba repetirse, anotalo en tu base de datos.
+Una ejecución cerrada se guarda durante el **Retention Period** de su Namespace, el espacio donde viven tus ejecuciones (<Lesson to="namespaces-and-task-queues" />): 24 horas en el servidor de desarrollo. Después se borra, con una demora de minutos que varía. Desde entonces, `REJECT_DUPLICATE` no tiene con qué comparar. Lo que nunca deba repetirse, anotalo en tu base de datos.
 
 <h2 id="run-id">El Workflow&nbsp;Id nombra el caso; el Run&nbsp;Id, una ejecución</h2>
 
@@ -234,7 +234,7 @@ Por eso, en tu base de datos guardá el Workflow Id, no el Run Id. En el Client,
   right={3}
   why={[
     "La nueva recibió otro Run Id. El que guardaste sigue siendo el de la primera.",
-    "Cerrar a la fuerza no es borrar. El servicio guarda la ejecución cerrada durante el Retention Period, y pasaron minutos.",
+    "Cerrar a la fuerza no es borrar. El servicio guarda la ejecución cerrada durante el Retention Period, y solo pasaron minutos.",
     "El Run Id que guardaste es de la primera, la misma que `'TERMINATE_EXISTING'` cerró.",
   ]}
 >

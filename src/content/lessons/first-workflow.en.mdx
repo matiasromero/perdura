@@ -63,7 +63,7 @@ Predict each result with the code and the steps above. Then check it on your mac
   why={[
     "The Worker loaded `activities.ts` when it started, while it said `85`, and it keeps using that code.",
     "The `95` is already on the disk, but the Worker does not read the file again: it keeps using the code it loaded when it started.",
-    "There is nothing to fail. The Worker does not even notice the change: it keeps using the code it loaded when it started.",
+    "Nothing fails here. The Worker does not even notice the change: it keeps using the code it loaded when it started.",
   ]}
 >
   To make the Worker use the new code, you have to restart it. Before you go on, put `85` back.
@@ -121,7 +121,7 @@ Predict each result with the code and the steps above. Then check it on your mac
 - **Connect once per process.** Create the `Connection` and the `Client` when your API starts, and reuse them in every request: opening a connection is expensive.
 - **Check the types separately.** Node.js 24 runs TypeScript, but it ignores the types instead of checking them. Add `typescript` and run `tsc --noEmit` before you deploy.
 - **Use the same version of every `@temporalio` package.** They are released together. Update them together.
-- **To deploy is to restart Workers.** Each one runs the code it started with. Changing a Workflow while executions are running has rules of its own: <Lesson to="replay-and-determinism" /> explains why, and <Lesson to="patching" /> and <Lesson to="worker-versioning" /> how.
+- **Deploying means restarting Workers.** Each one runs the code it started with. Changing a Workflow while executions are running has rules of its own: <Lesson to="replay-and-determinism" /> explains why, and <Lesson to="patching" /> and <Lesson to="worker-versioning" /> how.
 
 </Stage>
 

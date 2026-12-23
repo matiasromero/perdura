@@ -2,7 +2,7 @@
 
 <h2 id="facts">Una lista de hechos, en orden</h2>
 
-Un cliente pregunta cómo va su reparación. Con un proceso común, buscarías en los logs. Con Temporal, leés su **Event History**: todo lo que pasó, con un **Event** por hecho. Los nuevos se agregan al final, y los anteriores no cambian.
+Un cliente pregunta cómo va su reparación. Si la reparación corriera en un proceso común, buscarías en los logs. Con Temporal, leés su **Event History**: todo lo que pasó, con un **Event** por hecho. Los nuevos se agregan al final, y los anteriores no cambian.
 
 Este es el Workflow del taller:
 
@@ -37,7 +37,7 @@ Las tres ejecutan este Workflow. Leé cada historial antes de responder, empezan
   options={["`TimerFired`, cuando pasen los dos días.", "`ActivityTaskScheduled`, para avisarle al cliente.", "`WorkflowExecutionCompleted`, porque ya pidió el repuesto."]}
   right={1}
   why={[
-    "El último Event es `TimerStarted`, y una espera que se abrió se cierra con `TimerFired`.",
+    "El último Event es `TimerStarted`. Falta el que cierra esa espera: `TimerFired`.",
     "Eso viene después: en el código, `textCustomer` está debajo de `sleep('2 days')`, y la espera sigue abierta.",
     "Pedir el repuesto no es el último paso: al código le quedan la espera y `textCustomer`.",
   ]}
@@ -163,7 +163,7 @@ Solo cuando la ejecución se detiene en uno de ellos:
   options={["Tres intentos no salieron bien y el cuarto sí.", "La Activity se ejecutó una vez y tardó en empezar.", "Fallaron los cuatro intentos."]}
   right={1}
   why={[
-    "El intento 4 es el que cerró con `ActivityTaskCompleted`. De los tres anteriores solo queda ese número.",
+    "El cuarto es el que cerró con `ActivityTaskCompleted`. Y hubo un cuarto porque los tres anteriores no salieron bien.",
     "Con una sola ejecución, el número sería 1, aunque hubiera tardado en empezar.",
     "`ActivityTaskCompleted` cierra una Activity que salió bien. Si el último intento hubiera fallado, diría `ActivityTaskFailed`.",
   ]}

@@ -2,7 +2,7 @@
 
 <h2 id="facts">A list of facts, in order</h2>
 
-A customer asks how their repair is going. With an ordinary process, you would search the logs. With Temporal, you read its **Event History**: everything that happened, with one **Event** per fact. New ones are added at the end, and the earlier ones do not change.
+A customer asks how their repair is going. If the repair ran in an ordinary process, you would search the logs. With Temporal, you read its **Event History**: everything that happened, with one **Event** per fact. New ones are added at the end, and the earlier ones do not change.
 
 This is the workshop's Workflow:
 
@@ -37,7 +37,7 @@ All three run this Workflow. Read each history before you answer, starting from 
   options={["`TimerFired`, when the two days are over.", "`ActivityTaskScheduled`, to text the customer.", "`WorkflowExecutionCompleted`, since the part was ordered."]}
   right={1}
   why={[
-    "The last Event is `TimerStarted`, and `TimerFired` is what closes a wait that was opened.",
+    "The last Event is `TimerStarted`. What is missing is the one that closes that wait: `TimerFired`.",
     "That comes later: in the code, `textCustomer` is below `sleep('2 days')`, and the wait is still open.",
     "Ordering the part is not the last step: the code still has the wait and `textCustomer` to go.",
   ]}
@@ -163,7 +163,7 @@ Only when the execution stops at one of them:
   options={["Three attempts went wrong and the fourth worked.", "The Activity ran once and took long to start.", "All four attempts failed."]}
   right={1}
   why={[
-    "Attempt 4 is the one that closed with `ActivityTaskCompleted`. That number is all that is left of the three before it.",
+    "The fourth is the one that closed with `ActivityTaskCompleted`. And there was a fourth because the three before it went wrong.",
     "If it had run only once, the number would be 1, even if it took long to start.",
     "`ActivityTaskCompleted` closes an Activity that worked. If the last attempt had failed, it would say `ActivityTaskFailed`.",
   ]}
