@@ -229,7 +229,7 @@ Hacele a cada pieza las ocho preguntas: ¿Qué pasa si falla a la mitad? ¿Puede
   why={[
     "Cuando `repairWorkflow` termina, el servicio cierra a la fuerza a sus hijos: eso pide `TERMINATE`. La garantía se corta el día que empieza, y nadie se entera.",
     "La espera es un Timer, y el tiempo lo cuenta el servicio. No ocupa un Worker ni se pierde si uno se cae.",
-    "J falla recién dentro de un año, y solo si el mensaje se reintenta: cada intento crea otra clave, y el cliente lo recibe dos veces.",
+    "J falla recién dentro de un año, y solo si el mensaje se reintenta: cada intento crea otra clave, y el cliente puede recibirlo dos veces.",
     "K está bien: si se cae un Worker, sigue el otro. Y si se caen los dos, alguien se entera por la alerta.",
   ]}
 >

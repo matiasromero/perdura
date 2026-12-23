@@ -229,7 +229,7 @@ Ask each piece the eight questions: What happens if it fails halfway? Can it hap
   why={[
     "When `repairWorkflow` ends, the service terminates its children: that is what `TERMINATE` asks for. The warranty is cut the day it starts, and nobody finds out.",
     "The wait is a Timer, and the service counts the time. It takes up no Worker, and is not lost if one goes down.",
-    "J fails only a year from now, and only if the message is retried: each attempt creates another key, and the customer gets it twice.",
+    "J fails only a year from now, and only if the message is retried: each attempt creates another key, and the customer can get it twice.",
     "K is fine: if one Worker goes down, the other goes on. And if both do, someone finds out from the alert.",
   ]}
 >
