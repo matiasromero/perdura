@@ -2618,12 +2618,13 @@ test.describe(() => {
         `/${lang}/learn/continue-as-new/`,
         `/${lang}/reference/glossary/#continue-as-new`,
       ]);
-      // The box is no stop of the Tab key: before its links comes the word.
       await page.keyboard.press("Tab");
       await expect(links.first()).toBeFocused();
+      // The box is no stop of the Tab key: from the word it goes to the links.
       await page.keyboard.press("Shift+Tab");
       await expect(word).toBeFocused();
       await page.keyboard.press("Tab");
+      await expect(links.first()).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(definition).toBeHidden();
       await expect(word).toBeFocused();
