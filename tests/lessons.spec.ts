@@ -2607,14 +2607,23 @@ test.describe(() => {
       expect(more).not.toEqual([]);
       await expect(definition.locator("strong")).toHaveText("Continue-As-New");
       await expect(definition.locator("p")).toHaveText(`${sentence}.`);
+      // It has the focus: a screen reader says both without looking for them.
+      await expect(definition).toBeFocused();
+      await expect(definition).toHaveRole("group");
+      await expect(definition).toHaveAccessibleName("Continue-As-New");
+      await expect(definition).toHaveAccessibleDescription(`${sentence}.`);
       const links = definition.getByRole("link");
       await expect(links).toHaveText([lesson, entry]);
       expect(await hrefs(definition)).toEqual([
         `/${lang}/learn/continue-as-new/`,
         `/${lang}/reference/glossary/#continue-as-new`,
       ]);
+      // The box is no stop of the Tab key: before its links comes the word.
       await page.keyboard.press("Tab");
       await expect(links.first()).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(word).toBeFocused();
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Escape");
       await expect(definition).toBeHidden();
       await expect(word).toBeFocused();
@@ -2626,6 +2635,25 @@ test.describe(() => {
       await expect(codec.definition.locator("code")).toHaveText(["encode", "decode"]);
     }
   });
+});
+
+test("a definition takes the focus in a page that a link of the site opened too, and leads to its lesson", async ({
+  page,
+}) => {
+  let loaded = 0;
+  page.on("load", () => loaded++);
+  await page.goto("/es/learn/workflow-id/practice/");
+  // The browser makes the next page: it does not come as HTML.
+  const stages = page.getByRole("navigation", { name: "Etapas de la lección" });
+  await stages.getByRole("link", { name: "Explicación" }).click();
+  const { word, definition } = opened(page, "Continue-As-New", "continue-as-new");
+  await word.click();
+  await expect(definition).toBeFocused();
+  // After a click, with no ring around it.
+  await expect(definition).toHaveCSS("outline-style", "none");
+  await definition.getByRole("link", { name: "Se aprende en la lección 3.6" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(pathEs.lessons["continue-as-new"].title);
+  expect(loaded).toBe(1);
 });
 
 test("a definition opens beside its word, whole on the screen, and in the middle where they cannot be tied", async ({
