@@ -55,7 +55,7 @@ Reparaciones tiene dos versiones, y hoy las dos terminan bien:
   options={["Con hijo: falla, con el error en el historial del padre. Con Nexus: termina bien.", "Con hijo: espera, sin error en el historial del padre. Con Nexus: termina bien.", "Las dos esperan hasta que Reparaciones despliegue un cambio."]}
   right={2}
   why={[
-    "Al iniciar un hijo, nadie comprueba que ese nombre exista: se crea igual. Lo que falla es su turno, y eso queda en el historial del hijo. El padre espera, sin error.",
+    "Al iniciar un hijo, nadie comprueba que ese nombre exista: se crea igual. Lo que falla es el turno del Worker, y eso queda en el historial del hijo. El padre espera, sin error.",
     "El hijo se crea igual, con el nombre viejo. El Worker de Repuestos ya no lo tiene, así que su turno falla una y otra vez. Con Nexus, el handler ya inicia `holdPartWorkflow`.",
     "Eso vale solo para la versión con hijo, que tiene el nombre viejo en su código. La otra pide `reservePart`, y el handler ya inicia `holdPartWorkflow`.",
   ]}
@@ -123,7 +123,7 @@ temporal operator nexus endpoint create \
 - **Síncrona:** el handler devuelve el resultado en la misma solicitud, que tiene un plazo de 10 s según la documentación. En una prueba, un handler que tardaba 11 s se reintentó una y otra vez.
 - **Asíncrona,** la del ejemplo: el handler inicia un Workflow y responde enseguida. El resultado llega cuando el Workflow termina; en Temporal Cloud, hasta 60 días después.
 
-Un Workflow admite 30 operaciones en curso por defecto: con 31, su turno falló con `PendingNexusOperationsLimitExceeded`. Además, cada par de Namespace que llama y Endpoint tiene un **circuit breaker**, un corte automático: después de 5 errores reintentables seguidos, deja de enviar durante 60 s.
+Un Workflow admite 30 operaciones en curso por defecto: con 31, el turno del Worker falló con `PendingNexusOperationsLimitExceeded`. Además, cada par de Namespace que llama y Endpoint tiene un **circuit breaker**, un corte automático: después de 5 errores reintentables seguidos, deja de enviar durante 60 s.
 
 <h2 id="twice">Puede llegar dos veces</h2>
 
