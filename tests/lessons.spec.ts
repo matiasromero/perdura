@@ -1340,15 +1340,20 @@ test("a unit of time written as a word stays with its number, and what a number 
     `wait 30${nbsp}seconds and start`,
   );
 
-  // In a note.
+  // In a note, and in what a step had to show, which waits closed.
+  const result = main.locator("details p");
   await page.goto("/es/learn/durable-timers/recap/");
   expect(await page.getByRole("note").filter({ hasText: "WorkflowTaskTimedOut" }).textContent()).toContain(
     `reservó la tarea 10${nbsp}segundos, el plazo`,
   );
+  await expect(result).toBeHidden();
+  expect(await result.textContent()).toContain(`expireQuote 60${nbsp}segundos después.`);
   await page.goto("/en/learn/durable-timers/recap/");
   expect(await page.getByRole("note").filter({ hasText: "WorkflowTaskTimedOut" }).textContent()).toContain(
     `for 10${nbsp}seconds, the SDK's default`,
   );
+  await expect(result).toBeHidden();
+  expect(await result.textContent()).toContain(`expireQuote 60${nbsp}seconds later.`);
 
   // In what a question asks, its options and its answer.
   const question = {

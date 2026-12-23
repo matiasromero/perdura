@@ -99,7 +99,7 @@ Worker A creates the quote and stops at hour 12. Worker B does not start until h
   why={[
     "That Timer was asked for at hour 36, with `2 days`. The service fires it at hour 84, whatever the new code says.",
     "132 is 36 + 96, as if the new code asked for the Timer again. But that request is already in the history, with `2 days`, and replay takes it as it is.",
-    "You thought of code that no longer matches its history and leaves the repair stuck. That happens when you change the steps, not when you change how long a wait lasts.",
+    "That would happen if the new code no longer matched the history: the repair would get stuck. It does match, because you changed how long a wait lasts, not the steps.",
   ]}
 >
   Replay does not compare durations (<Lesson to="replay-and-determinism" />). The 4 days only count for new waits.

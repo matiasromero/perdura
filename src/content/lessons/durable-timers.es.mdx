@@ -99,7 +99,7 @@ El Worker A crea el presupuesto y se detiene a las 12 h. El Worker B arranca rec
   why={[
     "Ese Timer se pidió a las 36 h, con `2 days`. El servicio lo dispara a las 84 h, diga lo que diga el código nuevo.",
     "132 es 36 + 96, como si el código nuevo volviera a pedir el Timer. Pero ese pedido ya está en el historial, con `2 days`, y el replay lo toma como está.",
-    "Pensaste en un código que ya no coincide con su historial y deja la reparación trabada. Eso pasa al cambiar los pasos, no al cambiar cuánto dura una espera.",
+    "Eso pasaría si el código nuevo ya no coincidiera con el historial: la reparación quedaría trabada. Coincide, porque cambiaste cuánto dura una espera y no los pasos.",
   ]}
 >
   El replay no compara duraciones (<Lesson to="replay-and-determinism" />). Los 4 días valen solo para las esperas nuevas.

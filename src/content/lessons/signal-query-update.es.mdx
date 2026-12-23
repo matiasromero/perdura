@@ -81,7 +81,7 @@ El Update tiene algo más: un **validador**, que se ejecuta antes que el handler
   options={["Nada: el validador lo rechaza antes de que entre.", "Suma un Event con el rechazo.", "Suma el Update, y el handler devuelve `approved` otra vez."]}
   right={1}
   why={[
-    "El historial tenía 17 Events y sigue con 17. El validador se ejecuta antes de que el Update entre, y este no pasó.",
+    "El historial tenía 17 Events y sigue con 17. El validador se ejecuta antes de que el Update entre, y a este no lo dejó pasar.",
     "El historial tenía 17 Events y sigue con 17. Un rechazo no deja ninguno: solo se entera quien envió el Update.",
     "El handler no se ejecutó. El validador vio que ya había una respuesta y lanzó el error antes: el historial sigue con sus 17 Events.",
   ]}
@@ -168,7 +168,7 @@ Primero respondé. Después abrí cada caso y comprobá.
 
 - **Una Signal termina cuando el servicio la guarda.** No necesita un Worker, pero sí una ejecución abierta. Otro Workflow puede enviarla con `getExternalWorkflowHandle`; un Update o una Query, solo desde una Activity.
 - **Un Update termina cuando un Worker ejecutó tu código.** Quien lo envió recibe lo que devolvió el handler, o el `ApplicationFailure` que lanzó. Un `Error` común, en cambio, hace fallar el turno del Worker.
-- **Una Query no escribe nada.** Un Worker la responde con el estado que tiene en memoria. Su handler no puede usar `await` ni Activities, y no debe cambiar el estado: ese cambio no queda guardado. Sirve también con una ejecución cerrada que el servicio todavía guarda, salvo si se cerró a la fuerza (`terminate`).
+- **Una Query no escribe nada.** Un Worker la responde con el estado que tiene en memoria. Su handler no puede usar `await` ni Activities, y no debe cambiar el estado: ese cambio no queda guardado. Sirve también con una ejecución cerrada que el servicio todavía guarda, salvo si se cerró a la fuerza (Terminate).
 
 <h2 id="validator">El validador rechaza antes de escribir</h2>
 

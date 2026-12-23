@@ -81,7 +81,7 @@ The Update has one more thing: a **validator**, which runs before the handler. T
   options={["Nothing: the validator rejects it before it gets in.", "It gains an Event with the rejection.", "It gains the Update, and the handler returns `approved` again."]}
   right={1}
   why={[
-    "The history had 17 Events and still has 17. The validator runs before the Update gets in, and this one did not pass.",
+    "The history had 17 Events and still has 17. The validator runs before the Update gets in, and it did not let this one through.",
     "The history had 17 Events and still has 17. A rejection leaves none: only whoever sent the Update finds out.",
     "The handler did not run. The validator saw that there was already an answer and threw the error first: the history still has its 17 Events.",
   ]}
