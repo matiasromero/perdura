@@ -134,7 +134,7 @@ Decidí cada caso con estas dos reglas:
 
 Una cola vive dentro de su Namespace: la `billing` de `workshop-prd` y la de `workshop-billing-prd` son dos colas. Por eso el cobro esperó.
 
-Los permisos van por Namespace. En Temporal Cloud, quien puede escribir en uno puede cancelar cualquiera de sus Workflows. En self-hosted decide el Authorizer, la pieza del servidor que dice quién puede qué. Si no configurás uno, todo está permitido.
+Los permisos van por Namespace. En Temporal Cloud, quien puede escribir en uno puede cancelar cualquiera de sus Workflows. En self-hosted decide el Authorizer, la pieza del servidor que dice quién puede hacer qué. Si no configurás uno, todo está permitido.
 
 Un Namespace no separa máquinas. En self-hosted, todos comparten servidores y base de datos, aunque el tráfico pesado de uno no frena a los demás.
 
@@ -145,7 +145,7 @@ Un Namespace no separa máquinas. En self-hosted, todos comparten servidores y b
 
 Empezá con pocos. Dividí uno cuando se dé alguno de los motivos de la guía oficial:
 
-- Una carga consume el límite de Actions por segundo que comparte con las demás.
+- Una carga de trabajo consume el límite de Actions por segundo que comparte con las demás.
 - Un equipo necesita otras credenciales.
 - Un cliente exige más separación.
 

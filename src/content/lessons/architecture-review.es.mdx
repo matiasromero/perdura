@@ -42,7 +42,7 @@ Los tres están en el catálogo de patrones de Temporal, así que nadie pregunta
 
 <Stage name="practice">
 
-<h2 id="review">Siete partes, una sola sin riesgo</h2>
+<h2 id="review">Siete piezas, una sola sin riesgo</h2>
 
 La propuesta, para 1.000 reparaciones por día:
 
@@ -61,7 +61,7 @@ Tres datos para la revisión:
 - A veces un paso se hace y su respuesta se pierde.
 
 <Question
-  ask="1. A sigue un patrón del catálogo. Norte, la sucursal más grande, recibe 20 reparaciones por día, y cada una suma 10 Events al historial. ¿Qué pasa con `branch-norte`?"
+  ask="1. La pieza A sigue un patrón del catálogo. Norte, la sucursal más grande, recibe 20 reparaciones por día, y cada una suma 10 Events al historial. ¿Qué pasa con `branch-norte`?"
   options={["Dura años: 10 Events por reparación es poco.", "Sigue, pero cada vez más lento.", "El servicio lo cierra a la fuerza antes de un año."]}
   right={3}
   why={[
@@ -74,7 +74,7 @@ Tres datos para la revisión:
 </Question>
 
 <Question
-  ask="2. Juzgá cada decisión por separado. ¿Cuál de B, C y D está lista para producción?"
+  ask="2. Juzgá cada pieza por separado. ¿Cuál de B, C y D está lista para producción?"
   options={["B, la saga.", "C, el cobro como Child Workflow.", "D, el cobro con un solo intento."]}
   right={1}
   why={[
@@ -83,7 +83,7 @@ Tres datos para la revisión:
     "Si la respuesta del banco se pierde, D no sabe si cobró. En una prueba, el banco cobró y el Workflow terminó `Failed`.",
   ]}
 >
-  B es la saga de la <Lesson to="saga" />. A C le falta <Lesson to="nexus">Nexus</Lesson>, que cruza de un Namespace a otro. A D, una clave de idempotencia, para reintentar sin cobrar dos veces (<Lesson to="idempotency" />).
+  B es la saga de la <Lesson to="saga" />. A la pieza C le falta <Lesson to="nexus">Nexus</Lesson>, que cruza de un Namespace a otro. A la D, una clave de idempotencia, para reintentar sin cobrar dos veces (<Lesson to="idempotency" />).
 </Question>
 
 <Question
@@ -151,7 +151,7 @@ Un patrón del <a href="https://docs.temporal.io/design-patterns">catálogo</a> 
   </tbody>
 </Table>
 
-En la propuesta, A no dice cuánto crece su historial; C y G, quién se entera si se detienen; y D, qué pasa si falla a la mitad. E no dice qué límite encuentra primero, y F, qué datos quedan escritos.
+En la propuesta, la pieza A no dice cuánto crece su historial; C y G, quién se entera si se detienen; y D, qué pasa si falla a la mitad. E no dice qué límite encuentra primero, y F, qué datos quedan escritos.
 
 <h2 id="estimate">La cuenta se hace antes de construir</h2>
 
@@ -188,7 +188,7 @@ Las ocho preguntas no reemplazan haber operado un sistema real.
 <h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Alguien propone un Schedule diario por reparación abierta, para recordarle al cliente. Cada ejecución de un Schedule suma 3 Actions. Con 10.000 reparaciones abiertas, ¿cuántas Actions son por mes?"
+  ask="Alguien propone un Schedule diario por reparación abierta, para mandarle un recordatorio al cliente. Cada ejecución de un Schedule suma 3 Actions. Con 10.000 reparaciones abiertas, ¿cuántas Actions son por mes?"
   options={["30.000: tres por reparación.", "300.000: una por recordatorio.", "900.000: tres por recordatorio."]}
   right={3}
   why={[
@@ -268,7 +268,7 @@ Ubicá cada pieza de tu sistema: arriba, lo que puede morir; abajo, lo que guard
 Después hacele a cada una las mismas ocho preguntas. Empezá por estas tres:
 
 1. ¿Qué pieza crece sin parar, y cuándo llega a su límite?
-2. ¿Qué efecto afuera puede ocurrir dos veces, y con qué clave de idempotencia se reconoce?
+2. ¿Qué puede ocurrir dos veces fuera de Temporal, como un cobro, y con qué clave de idempotencia se reconoce?
 3. ¿Quién se entera, y cómo, si una cola se queda sin Workers?
 
 Para seguir: la <a href="https://docs.temporal.io/">documentación</a>, el <a href="https://docs.temporal.io/design-patterns">catálogo de patrones</a> y el <a href="https://community.temporal.io">foro de la comunidad</a>.

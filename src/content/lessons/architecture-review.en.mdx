@@ -42,7 +42,7 @@ All three are in Temporal's pattern catalog, so nobody asks anything. But each s
 
 <Stage name="practice">
 
-<h2 id="review">Seven parts, only one without a risk</h2>
+<h2 id="review">Seven pieces, only one without a risk</h2>
 
 The proposal, for 1,000 repairs a day:
 
@@ -61,7 +61,7 @@ Three facts for the review:
 - Sometimes a step is done and its answer is lost.
 
 <Question
-  ask="1. A follows a pattern from the catalog. Norte, the largest branch, receives 20 repairs a day, and each one adds 10 Events to the history. What happens to `branch-norte`?"
+  ask="1. Piece A follows a pattern from the catalog. Norte, the largest branch, receives 20 repairs a day, and each one adds 10 Events to the history. What happens to `branch-norte`?"
   options={["It lasts for years: 10 Events per repair is little.", "It goes on, slower and slower.", "The service terminates it within a year."]}
   right={3}
   why={[
@@ -74,7 +74,7 @@ Three facts for the review:
 </Question>
 
 <Question
-  ask="2. Judge each decision on its own. Which of B, C and D is ready for production?"
+  ask="2. Judge each piece on its own. Which of B, C and D is ready for production?"
   options={["B, the saga.", "C, the charge as a Child Workflow.", "D, the charge with a single attempt."]}
   right={1}
   why={[
@@ -151,7 +151,7 @@ A pattern in the <a href="https://docs.temporal.io/design-patterns">catalog</a> 
   </tbody>
 </Table>
 
-In the proposal, A does not say how much its history grows; C and G, who finds out if they stop; and D, what happens if it fails halfway. E does not say which limit it reaches first, nor F which data stays written.
+In the proposal, piece A does not say how much its history grows; C and G, who finds out if they stop; and D, what happens if it fails halfway. E does not say which limit it reaches first, nor F which data stays written.
 
 <h2 id="estimate">The numbers come before the build</h2>
 
@@ -268,7 +268,7 @@ Place each piece of your system: above, what can die; below, what the service ke
 Then ask each one the same eight questions. Start with these three:
 
 1. Which piece never stops growing, and when does it reach its limit?
-2. Which outside effect can happen twice, and which idempotency key recognizes it?
+2. What can happen twice outside Temporal, like a charge, and which idempotency key recognizes it?
 3. Who finds out, and how, if a queue is left without Workers?
 
 To go on: the <a href="https://docs.temporal.io/">documentation</a>, the <a href="https://docs.temporal.io/design-patterns">pattern catalog</a> and the <a href="https://community.temporal.io">community forum</a>.

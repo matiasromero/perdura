@@ -213,7 +213,7 @@ Por defecto, el servicio parte cada cola en 4 filas internas, las particiones. C
 
 <h2 id="production">En producción</h2>
 
-- **Elegí la clave de Fairness pensando quién no debe esperar a quién.**
+- **Elegí la clave de Fairness pensando en quién no debe esperar a quién.**
 - **Medí la espera de cada clave, no el promedio.**
 - **Reservá la prioridad 1 para lo urgente de verdad:** si todo es urgente, nada se adelanta.
 - **No inicies 5.000 de golpe.** Cada inicio cuenta para el límite del Namespace, que en Temporal Cloud parte de 500 Actions por segundo y sube con tu uso. Recorré la lista con un máximo de N en curso, o por páginas con Continue-As-New (<Lesson to="continue-as-new" />).
