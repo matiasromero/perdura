@@ -65,7 +65,7 @@ Repairs 17 and 18 started with 1.0 as the Current Version. Then you deployed 2.0
   why={[
     "That would happen with Pinned. With Auto-Upgrade, its next task goes to the Current Version, which is now 2.0.",
     "It reaches Worker 2.0, but not the charge. The replay starts at the first line and gets stuck earlier, at the inspection.",
-    "Repair 18 moves to 2.0 on its next task, and it had already left the place of the change behind: it is repaired.",
+    "Repair 18 moves to 2.0 on its next task, and it had already gone past the place of the change: it is repaired.",
   ]}
 >
   Worker 2.0 replays it with the new code, which asks for `inspectSafety` where the history of 18 has `repairDevice` (<Lesson to="replay-and-determinism" />). With Auto-Upgrade, a change like this needs a patch.
@@ -294,7 +294,7 @@ Going back means choosing another Current Version. How to move Pinned executions
   options={["Pinned: each one finishes on its version, with no patches.", "Auto-Upgrade: that way the newest code always runs.", "Either one: both replay with the new code."]}
   right={1}
   why={[
-    "It takes less than the time between deploys. If one lands in the middle, it still finishes on its version, and 20 minutes later the old one has no diagnoses open.",
+    "It takes less than the time between deploys. If a deploy lands in the middle, the diagnosis still finishes on its version, and 20 minutes later the old version has none open.",
     "The new code would have to replay the open diagnoses, and a change could need a patch. For something that takes 20 minutes, that is extra work.",
     "Only Auto-Upgrade does that. A Pinned one finishes with the code it started with, and that is why it needs no patches.",
   ]}

@@ -164,7 +164,7 @@ Primero respondé. Después abrí cada caso y comprobá.
     chargeCard 18 120 USD
     ```
 
-    La tarea del Event 22 fue a la cola propia del Worker 1.0, donde el servicio deja los turnos de las ejecuciones que ese Worker tiene en memoria. Venció a los 10 s, el `stickyQueueScheduleToStartTimeout` por defecto. La del Event 24 espera en `repairs`.
+    La tarea del Event 22 fue a la cola propia del Worker 1.0, donde el servicio deja las Workflow Tasks de las ejecuciones que ese Worker tiene en memoria. Venció a los 10 s, el `stickyQueueScheduleToStartTimeout` por defecto. La del Event 24 espera en `repairs`.
 
   </Option>
 </Options>
@@ -294,7 +294,7 @@ Volver atrás es elegir otra Current Version. Cómo sacar las Pinned de una vers
   options={["Pinned: cada uno termina en su versión, sin patches.", "Auto-Upgrade: así siempre corre el código más nuevo.", "Cualquiera: los dos hacen replay con el código nuevo."]}
   right={1}
   why={[
-    "Dura menos que el tiempo entre despliegues. Si uno lo agarra a la mitad, termina igual en su versión, y a los 20 minutos la vieja ya no tiene diagnósticos abiertos.",
+    "Dura menos que el tiempo entre despliegues. Si un despliegue lo agarra a la mitad, termina igual en su versión, y a los 20 minutos la versión vieja ya no tiene ninguno abierto.",
     "El código nuevo tendría que hacer replay de los diagnósticos abiertos, y un cambio podría necesitar un patch. Para algo que dura 20 minutos, es trabajo de más.",
     "Eso lo hace solo Auto-Upgrade. Una Pinned termina con el código con el que empezó, y por eso no necesita patches.",
   ]}
