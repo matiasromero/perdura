@@ -35,7 +35,7 @@ The code names an **Endpoint**, `parts`, the operation and its input. It names n
   </Service>
 </Diagram>
 
-If a call fails, the service retries it until the deadline, `'1 day'` here: a Parts Worker that is down can come back. It does not retry an error that says the request is wrong, since it would fail the same way again. That one reaches Repairs at once.
+If a call fails, Nexus retries it until the deadline, `'1 day'` here: a Parts Worker that is down can come back. It does not retry an error that says the request is wrong, since it would fail the same way again. That one reaches Repairs at once.
 
 **With Nexus, a team offers operations with a name, an input and an output. The caller does not know whether there is a Workflow behind them, or which one, so the other team can change it.**
 
@@ -61,7 +61,7 @@ Repairs has two versions, and today both complete:
   ]}
 />
 
-Nexus retries a call until its deadline, 1 day here, in case the problem fixes itself, like a Worker that is down. It does not retry it if the error says the request is wrong.
+Nexus retries a call until its deadline, 1 day here, in case the problem fixes itself, as when a Worker that was down comes back. It does not retry it if the error says the request is wrong.
 
 <Question
   ask="2. Now Parts renames the operation in the contract to `bookPart`. What happens to the next repair, which still asks for `reservePart`?"
@@ -178,7 +178,7 @@ It also works inside a single Namespace: in one run, an Endpoint pointing at `wo
   why={[
     "The call is retried, not the Repairs Workflow, which stays open and waits. And only until the deadline.",
     "That would happen if the Worker came back before the deadline. Here it takes two days, and the deadline is one.",
-    "The service retries the call only until the deadline, and the Worker comes back a day later.",
+    "Nexus retries the call only until the deadline, and the Worker comes back a day later.",
   ]}
 >
   In one run with a 2-minute deadline, `reservePart` failed with a `TimeoutFailure`, and the repair with it.

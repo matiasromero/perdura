@@ -35,7 +35,7 @@ El código nombra un **Endpoint**, `parts`, la operación y su entrada. No nombr
   </Service>
 </Diagram>
 
-Si una llamada falla, el servicio la reintenta hasta el plazo, acá `'1 day'`: un Worker de Repuestos caído puede volver. No reintenta un error que dice que el pedido está mal, porque volvería a fallar igual. Ese llega enseguida a Reparaciones.
+Si una llamada falla, Nexus la reintenta hasta el plazo, acá `'1 day'`: un Worker de Repuestos caído puede volver. No reintenta un error que dice que el pedido está mal, porque volvería a fallar igual. Ese llega enseguida a Reparaciones.
 
 **Con Nexus, un equipo ofrece operaciones con nombre, entrada y salida. Quien llama no sabe si detrás hay un Workflow, ni cuál, así que el otro equipo puede cambiarlo.**
 
@@ -61,7 +61,7 @@ Reparaciones tiene dos versiones, y hoy las dos terminan bien:
   ]}
 />
 
-Nexus reintenta una llamada hasta su plazo, acá de 1 día, por si el problema se arregla solo, como un Worker caído. No la reintenta si el error dice que el pedido está mal.
+Nexus reintenta una llamada hasta su plazo, acá de 1 día, por si el problema se arregla solo, como cuando vuelve un Worker caído. No la reintenta si el error dice que el pedido está mal.
 
 <Question
   ask="2. Ahora Repuestos renombra la operación del contrato a `bookPart`. ¿Qué pasa con la próxima reparación, que todavía pide `reservePart`?"
@@ -178,7 +178,7 @@ También sirve dentro de un mismo Namespace: en una prueba, un Endpoint hacia `w
   why={[
     "Se reintenta la llamada, no el Workflow de Reparaciones, que sigue abierto y espera. Y solo hasta el plazo.",
     "Eso pasaría si el Worker volviera antes del plazo. Acá tarda dos días, y el plazo es de uno.",
-    "El servicio reintenta la llamada solo hasta el plazo, y el Worker vuelve un día después.",
+    "Nexus reintenta la llamada solo hasta el plazo, y el Worker vuelve un día después.",
   ]}
 >
   En una prueba con un plazo de 2 minutos, `reservePart` falló con un `TimeoutFailure`, y la reparación con ella.
