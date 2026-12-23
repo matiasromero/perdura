@@ -225,7 +225,7 @@ export const es = {
     results: "Resultados para «{q}»: {parts}.",
     part: "{n} en {group}",
     more: "Solo los {n} primeros. Agregá una palabra para acotar.",
-    dropped: "Palabras que no están en el sitio y se dejaron fuera: {words}.",
+    dropped: "Palabras que no están en el sitio y se dejaron afuera: {words}.",
     // Each word left out, between the quotes of the language.
     word: "«{word}»",
     groups: { reference: "Referencia", glossary: "Glosario", lesson: "Lecciones" },

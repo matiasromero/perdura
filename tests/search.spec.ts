@@ -713,7 +713,7 @@ test("a search that finds nothing, and words the site does not have", async ({ p
   const rows = await hrefs(main.getByRole("region"));
   await search(page, "/es/search/?q=rabbitmq%20heartbeat");
   await expect(page.getByRole("status")).toHaveText(
-    "Resultados para «rabbitmq heartbeat»: 5 en Referencia, 4 en Glosario, 6 en Lecciones. Palabras que no están en el sitio y se dejaron fuera: «rabbitmq».",
+    "Resultados para «rabbitmq heartbeat»: 5 en Referencia, 4 en Glosario, 6 en Lecciones. Palabras que no están en el sitio y se dejaron afuera: «rabbitmq».",
   );
   expect(await hrefs(main.getByRole("region"))).toEqual(rows);
   await expect(main.getByText("No hay resultados")).toHaveCount(0);
@@ -722,13 +722,13 @@ test("a search that finds nothing, and words the site does not have", async ({ p
 test("words the site does not have are left out, each named once", async ({ page }) => {
   await search(page, "/es/search/?q=heartbeat%20kafka%20airflow");
   await expect(page.getByRole("status")).toHaveText(
-    "Resultados para «heartbeat kafka airflow»: 5 en Referencia, 4 en Glosario, 6 en Lecciones. Palabras que no están en el sitio y se dejaron fuera: «kafka», «airflow».",
+    "Resultados para «heartbeat kafka airflow»: 5 en Referencia, 4 en Glosario, 6 en Lecciones. Palabras que no están en el sitio y se dejaron afuera: «kafka», «airflow».",
   );
   // A word said twice, whatever its case, is one word, the first one typed;
   // and a lone sign is none.
   await search(page, "/es/search/?q=heartbeat%20Kafka%20kafka");
   await expect(page.getByRole("status")).toHaveText(
-    "Resultados para «heartbeat Kafka kafka»: 5 en Referencia, 4 en Glosario, 6 en Lecciones. Palabras que no están en el sitio y se dejaron fuera: «Kafka».",
+    "Resultados para «heartbeat Kafka kafka»: 5 en Referencia, 4 en Glosario, 6 en Lecciones. Palabras que no están en el sitio y se dejaron afuera: «Kafka».",
   );
   await search(page, "/es/search/?q=heartbeat%20%E2%80%94%20timeout");
   await expect(page.getByRole("status")).toHaveText(
