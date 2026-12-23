@@ -39,6 +39,9 @@ export function Question({
 }) {
   // Stryker disable next-line all: only a build that is about to fail gets here.
   if (why && why.length !== options.length) throw new Error(`Question: ${why.length} texts in why for ${options.length} options, in "${ask}"`);
+  // The CSS has a rule for the reason of each option, up to five.
+  // Stryker disable next-line all: the same.
+  if (options.length > 5) throw new Error(`Question: ${options.length} options, 5 at most, in "${ask}"`);
   const name = useId();
   return (
     <fieldset className={styles.question} data-ask={ask}>
