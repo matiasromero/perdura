@@ -557,6 +557,22 @@ test("signing out leaves this browser the lessons the account never got", async 
   expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId)).toEqual([first]);
 });
 
+test("whoever signed out is not told that the progress is in the account once another tab deletes it", async ({ page, context, baseURL }) => {
+  const person = await signIn(page, baseURL!);
+  await page.goto("/es/account/");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  const out = page.getByText("Cerraste sesión. Tu progreso sigue guardado en tu cuenta.", { exact: true });
+  await expect(out).toBeVisible();
+  const other = await context.newPage();
+  await signIn(other, baseURL!, person);
+  await other.goto("/es/account/");
+  await expect(who(page, person.email)).toBeVisible();
+  await other.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  await other.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  await expect(out).toHaveCount(0);
+});
+
 test("signing in or out in a tab shows in another one already open", async ({ page, context, baseURL }) => {
   const other = await context.newPage();
   await Promise.all([page.goto("/es/account/"), other.goto("/es/account/")]);

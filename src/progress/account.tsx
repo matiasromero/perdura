@@ -70,6 +70,9 @@ export function AccountPanel({
     );
 
   const { account, progress, offline } = state;
+  // Signed in again, in another tab, where the account may be deleted too: that
+  // the progress is still in it is no longer sure.
+  if (account && signedOut) setSignedOut(false);
   // Google sends the person back here with ?error= when the sign-in failed.
   // Read only now, in the browser: the server's HTML says "loading".
   const refused = new URLSearchParams(location.search).has("error") && <p role="alert">{t.failed}</p>;
