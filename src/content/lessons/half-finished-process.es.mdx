@@ -59,7 +59,7 @@ await db.save(repair, {
 ```
 
 <Question
-  ask="1. El proceso muere después de `createQuote` y antes de `db.save`. La cola reintenta el job 1. ¿Qué hace ese reintento?"
+  ask="1. El proceso muere después de `createQuote` y antes de `db.save`. La cola reintenta el job&nbsp;1. ¿Qué hace ese reintento?"
   options={["Sigue desde la espera de tres días.", "Crea un segundo presupuesto.", "Nada: ve que el presupuesto ya está creado."]}
   right={2}
   why={[

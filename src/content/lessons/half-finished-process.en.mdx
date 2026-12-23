@@ -59,7 +59,7 @@ await db.save(repair, {
 ```
 
 <Question
-  ask="1. The process dies after `createQuote` and before `db.save`. The queue retries job 1. What does that retry do?"
+  ask="1. The process dies after `createQuote` and before `db.save`. The queue retries job&nbsp;1. What does that retry do?"
   options={["It goes on from the three-day wait.", "It creates a second quote.", "Nothing: it sees that the quote already exists."]}
   right={2}
   why={[
