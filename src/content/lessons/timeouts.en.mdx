@@ -52,14 +52,14 @@ The service did not see Worker A die: it saw 10 seconds go by with no answer. It
 
 <ExampleCode file="timeouts/workflows.ts" only="orderPart" />
 
-Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow supplier. Worker A dies again at 3 s, and Worker B is running from second 4.
+Someone raises `startToCloseTimeout` to 1 minute, to avoid cutting off a slow supplier. Worker A dies again at 3 s, and Worker B has been running since second 4.
 
 <Question
   ask="1. With 1 minute, when does attempt 2 start?"
   options={["At 4 s, when there is another Worker.", "At 11 s, the same as with 10 seconds.", "At 61 s, when the minute runs out."]}
   right={3}
   why={[
-    "Worker B is free from second 4, but the service does not know that A died. Until the limit runs out, attempt 1 is still running as far as it knows.",
+    "Worker B has been free since second 4, but the service does not know that A died. Until the limit runs out, attempt 1 is still running as far as it knows.",
     "With 10 seconds, the limit runs out at 10 s and the retry starts 1 s later. Now the limit is 1 minute, and the service waits for all of it.",
     "The service does not know that Worker A died. It waits for the whole minute, even though B is free, and 1 more second before the retry.",
   ]}
@@ -255,7 +255,7 @@ Attempt 1 kept going and ordered the part again. The service discarded its resul
   options={["A `startToCloseTimeout` of 3 and a half hours.", "A `heartbeatTimeout` of 1 minute.", "A `scheduleToStartTimeout` of 1 minute."]}
   right={2}
   why={[
-    "It does detect it, but only at 3 and a half hours: the service waits for the whole limit before it gives the attempt up for lost.",
+    "It does detect it, but only after 3 and a half hours: the service waits for the whole limit before it gives the attempt up for lost.",
     "When the Worker dies, the Heartbeats stop arriving, and the service notices within a minute.",
     "That one measures the wait in the queue, and the copy has already left the queue. At minute 5 it is not counting anything.",
   ]}

@@ -242,7 +242,7 @@ El intento 1 siguió y pidió el repuesto otra vez. El servicio descartó su res
   options={["El intento termina a los 20 s, cuando responde la llamada.", "A los 10 s vence el intento, y se corta la llamada.", "A los 10 s vence el intento, pero la llamada sigue."]}
   right={3}
   why={[
-    "Eso pasaría si mandara el plazo del cliente HTTP, de 30 s. El del intento es de 10 s: cuando la llamada responde, ya venció, y el resultado se descarta.",
+    "Eso pasaría si valiera el plazo del cliente HTTP, de 30 s. El del intento es de 10 s: cuando la llamada responde, ya venció, y el resultado se descarta.",
     "El timeout vence en el servicio, y no detiene tu código. La cancelación llega después, pero este cliente HTTP no la escucha.",
     "El servicio deja de esperar a los 10 s. Tu código no se entera: la llamada responde a los 20 s, y ese resultado se descarta.",
   ]}
