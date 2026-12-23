@@ -170,7 +170,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "non-retryable-error": {
     spanish: ["error no reintentable", "falla permanente", "fallo permanente"],
     definition:
-      "Una falla que corta los reintentos de inmediato. La Activity lo marca con `ApplicationFailure.nonRetryable`, o quien la llama pone su `type` en `nonRetryableErrorTypes`. Usalo solo para lo que esperar no arregla; si lo atrapás y lanzás otro `Error`, la marca se pierde.",
+      "Un error que corta los reintentos de inmediato. La Activity lo marca con `ApplicationFailure.nonRetryable`, o quien la llama pone su `type` en `nonRetryableErrorTypes`. Usalo solo para lo que esperar no arregla; si lo atrapás y lanzás otro `Error`, la marca se pierde.",
   },
   "nondeterminism-error": {
     spanish: ["error de no determinismo"],
