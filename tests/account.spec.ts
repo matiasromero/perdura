@@ -392,7 +392,7 @@ test("the account keeps only lessons the site has, never dated in the future", a
   expect(broken.status()).toBe(400);
   expect(broken.headers()["set-cookie"]).toBeUndefined();
   // A list with no lesson the site has adds nothing, and is no error.
-  const unknown = await page.request.post("/api/progress", { data: { lessons: [{ id: "no-such-lesson" }] } });
+  const unknown = await page.request.post("/api/progress", { data: { lessons: [{ id: "no-such-lesson" }, null] } });
   expect(unknown.status()).toBe(200);
   expect((await page.request.post("/api/progress", { data: { lessons: first } })).status()).toBe(400);
   expect((await rows(page.request, id)).progress).toHaveLength(3);
