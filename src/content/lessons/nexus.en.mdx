@@ -47,7 +47,7 @@ If a call fails, the service retries it until the deadline, `'1 day'` here: a Pa
 
 Repairs has two versions, and today both complete:
 
-- **With a child,** `repairWithChild` starts `'reservePartWorkflow'` by its name. A Parts Worker that is still in `workshop-prd` runs it.
+- **With a child,** `repairWithChild` starts `'reservePartWorkflow'` by its name, and nobody checks that it exists. A Parts Worker that is still in `workshop-prd` runs it.
 - **With Nexus,** `repairWorkflow` asks for the `reservePart` operation. Parts' handler picks the Workflow that serves it.
 
 <Question
@@ -55,7 +55,7 @@ Repairs has two versions, and today both complete:
   options={["With a child: it fails, with the error in the parent's history. With Nexus: it completes.", "With a child: it waits, with no error in the parent's history. With Nexus: it completes.", "Both wait until Repairs deploys a change."]}
   right={2}
   why={[
-    "When a child is started, nobody checks that the name exists: it is created anyway. What fails is the Worker's turn, and that stays in the child's history. The parent waits, with no error.",
+    "Since nobody checks that name, the child is created anyway. What fails is the Worker's turn, and that stays in the child's history. The parent waits, with no error.",
     "The child is created anyway, with the old name. The Parts Worker no longer has it, so its turn fails again and again. With Nexus, the handler already starts `holdPartWorkflow`.",
     "That is true only of the version with a child, which has the old name in its code. The other one asks for `reservePart`, and the handler already starts `holdPartWorkflow`.",
   ]}
@@ -161,7 +161,7 @@ It also works inside a single Namespace: in one run, an Endpoint pointing at `wo
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="Billing wants to offer `chargeCard` to Repairs, and both live in `workshop-prd`. Can it use Nexus?"
+  ask="An Endpoint says which Namespace and queue each call goes to. Billing wants to offer `chargeCard` to Repairs, and both live in `workshop-prd`. Can it use Nexus?"
   options={["No: Nexus only joins different Namespaces.", "Yes, if they want the contract without separate Namespaces.", "No: within one Namespace, Child Workflows are the way."]}
   right={2}
   why={[

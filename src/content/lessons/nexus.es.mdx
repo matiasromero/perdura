@@ -47,7 +47,7 @@ Si una llamada falla, el servicio la reintenta hasta el plazo, acá `'1 day'`: u
 
 Reparaciones tiene dos versiones, y hoy las dos terminan bien:
 
-- **Con hijo,** `repairWithChild` inicia `'reservePartWorkflow'` por su nombre. Lo ejecuta un Worker de Repuestos que sigue en `workshop-prd`.
+- **Con hijo,** `repairWithChild` inicia `'reservePartWorkflow'` por su nombre, y nadie comprueba que exista. Lo ejecuta un Worker de Repuestos que sigue en `workshop-prd`.
 - **Con Nexus,** `repairWorkflow` pide la operación `reservePart`. El handler de Repuestos elige qué Workflow la atiende.
 
 <Question
@@ -55,7 +55,7 @@ Reparaciones tiene dos versiones, y hoy las dos terminan bien:
   options={["Con hijo: falla, con el error en el historial del padre. Con Nexus: termina bien.", "Con hijo: espera, sin error en el historial del padre. Con Nexus: termina bien.", "Las dos esperan hasta que Reparaciones despliegue un cambio."]}
   right={2}
   why={[
-    "Al iniciar un hijo, nadie comprueba que ese nombre exista: se crea igual. Lo que falla es el turno del Worker, y eso queda en el historial del hijo. El padre espera, sin error.",
+    "Como nadie comprueba ese nombre, el hijo se crea igual. Lo que falla es el turno del Worker, y eso queda en el historial del hijo. El padre espera, sin error.",
     "El hijo se crea igual, con el nombre viejo. El Worker de Repuestos ya no lo tiene, así que su turno falla una y otra vez. Con Nexus, el handler ya inicia `holdPartWorkflow`.",
     "Eso vale solo para la versión con hijo, que tiene el nombre viejo en su código. La otra pide `reservePart`, y el handler ya inicia `holdPartWorkflow`.",
   ]}
@@ -161,7 +161,7 @@ También sirve dentro de un mismo Namespace: en una prueba, un Endpoint hacia `w
 <h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Cobros quiere ofrecerle `chargeCard` a Reparaciones, y los dos están en `workshop-prd`. ¿Puede usar Nexus?"
+  ask="Un Endpoint dice a qué Namespace y a qué cola va cada llamada. Cobros quiere ofrecerle `chargeCard` a Reparaciones, y los dos están en `workshop-prd`. ¿Puede usar Nexus?"
   options={["No: Nexus solo une Namespaces distintos.", "Sí, si quieren el contrato sin separar Namespaces.", "No: en un mismo Namespace van los Child Workflows."]}
   right={2}
   why={[
