@@ -809,7 +809,7 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   // It looks like a link: a way out that nothing invites to.
   await expect(page.getByRole("button", { name: "Borrar mi cuenta" })).toHaveCSS("text-decoration-line", "underline");
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
-  const warning = page.getByText(/^Se borran tu nombre, tu mail, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso\. No se puede deshacer\.$/);
+  const warning = page.getByText(/^Se borran tu nombre, tu mail, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso\. Sin tu progreso, tu diploma vuelve a quedar sin firmar\. No se puede deshacer\.$/);
   await expect(warning).toBeVisible();
   // The focus goes to what is asked, and from there to the answers.
   await expect(page.locator(":focus")).toContainText("No se puede deshacer.");

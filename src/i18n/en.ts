@@ -1497,7 +1497,7 @@ export const en: Dictionary = {
     deleteTitle: "Delete your account",
     deleteLead: "It deletes your name, your email, your sessions and your progress. It cannot be undone.",
     deleteWhat:
-      "This deletes your name, your email, the address of your photo, your Google id, your sessions and your progress. It cannot be undone.",
+      "This deletes your name, your email, the address of your photo, your Google id, your sessions and your progress. Without your progress, your diploma goes back to unsigned. It cannot be undone.",
     deleteYes: "Yes, delete my account",
     deleteNo: "Cancel",
     deleted: "Your account was deleted, with all its data.",

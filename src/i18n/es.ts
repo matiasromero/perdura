@@ -1575,7 +1575,7 @@ export const es = {
     deleteTitle: "Borrar tu cuenta",
     deleteLead: "Borra tu nombre, tu mail, tus sesiones y tu progreso. No se puede deshacer.",
     deleteWhat:
-      "Se borran tu nombre, tu mail, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso. No se puede deshacer.",
+      "Se borran tu nombre, tu mail, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso. Sin tu progreso, tu diploma vuelve a quedar sin firmar. No se puede deshacer.",
     deleteYes: "Sí, borrar mi cuenta",
     deleteNo: "Cancelar",
     deleted: "Tu cuenta se borró, con todos sus datos.",
