@@ -1320,16 +1320,17 @@ test.describe(() => {
 
     // Each of the five options shows its own code, and from the radios Tab goes
     // past it: its lines fit, so it is no Tab stop. The next one is the link to
-    // report a mistake, at the end of the stage. Query, chosen at first, goes
-    // last so that it is clicked too.
+    // report a mistake, at the end of the stage. None starts open: they answer
+    // the questions above them.
     await page.goto("/es/learn/signal-query-update/practice/");
-    const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+    const messages = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
+    await expect(messages.getByRole("radio", { checked: true })).toHaveCount(0);
     for (const [name, code] of [
-      ["Update", /^approved\s*$/],
-      ["Update repetido", /^WorkflowUpdateFailedError/],
-      ["Signal", /^signal sent\s*$/],
-      ["Sin Worker", /^ServiceError/],
-      ["Query", /^waiting for an answer\s*$/],
+      ["Una Query", /^waiting for an answer\s*$/],
+      ["Un Update", /^approved\s*$/],
+      ["El mismo Update, otra vez", /^WorkflowUpdateFailedError/],
+      ["Una Signal", /^signal sent\s*$/],
+      ["Los tres, con el Worker detenido", /^ServiceError/],
     ] as const) {
       await messages.getByRole("radio", { name, exact: true }).check();
       await expect(messages.locator("pre:visible")).toHaveText(code);

@@ -1798,7 +1798,7 @@ test("the histories of a group of options keep their columns where the others ha
   const starts: Record<string, number[]> = {};
   let first = 0;
   for (const [path, ask] of [
-    ["/es/learn/signal-query-update/practice/", "¿Qué envías a la reparación 17?"],
+    ["/es/learn/signal-query-update/practice/", "¿Qué le enviás a la reparación 17?"],
     ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
     ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
     ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué historial de la 18 quieres ver?"],
@@ -1806,6 +1806,8 @@ test("the histories of a group of options keep their columns where the others ha
   ]) {
     await page.goto(path);
     const group = page.getByRole("group", { name: ask });
+    // A group can start with none open.
+    await group.getByRole("radio").first().check();
     first ||= await firstTable(page, group.locator("figure:visible"));
     for (const width of [390, first, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1997,7 +1999,7 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
   page,
 }) => {
   await page.goto("/es/learn/signal-query-update/practice/");
-  const group = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const group = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   const radios = await group.getByRole("radio").all();
   const history = group.locator("figure:visible");
   // How each row is laid out, and the lines of what each Event says.
@@ -2033,6 +2035,8 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
         }),
       };
     });
+  // None starts open.
+  await radios[0].check();
   const first = await firstTable(page, history);
   const phone = [];
   await page.setViewportSize({ width: 640, height: 900 });
@@ -2286,7 +2290,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   // A longer one with no comma still breaks where it must, inside the history.
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto("/es/learn/signal-query-update/practice/");
-  await page.getByRole("group", { name: "¿Qué envías a la reparación 17?" }).getByRole("radio").last().check();
+  await page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" }).getByRole("radio").last().check();
   const tracking = main.locator("figure:visible code", { hasText: '{"tracking":"TRK-17"}' }).first();
   expect((await linesOf(tracking)).length).toBeGreaterThan(1);
   const overflow = (code: Element) => {
@@ -2301,7 +2305,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   // cell is narrowed until "ejecución:" ends a line.
   await page.setViewportSize({ width: 641, height: 900 });
   await page.goto("/es/learn/signal-query-update/practice/");
-  const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const messages = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   const narrow = (cell: HTMLElement) => {
     const range = document.createRange();
     range.setStart(cell.firstChild!, 0);
@@ -3206,7 +3210,7 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
   // A panel lies on the page: its chip is the one of the paragraphs around it.
   await page.goto("/es/learn/signal-query-update/practice/");
   const [paragraph] = await chip(page.getByRole("main").locator("p > code").first());
-  const panel = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const panel = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   expect(await chip(panel.locator("[aria-live=polite] p code").first())).toEqual([
     paragraph,
     "0.10",
