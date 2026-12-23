@@ -226,6 +226,7 @@ test("a lesson downloads a simulator only if it shows one, and weighs no more th
     "/es/learn/durable-execution/practice/",
     "/es/learn/replay-and-determinism/practice/",
     "/es/learn/idempotency/practice/",
+    "/es/learn/saga/practice/",
     "/es/learn/replay-in-ci/practice/",
   ];
   // Each has a script that neither a lesson without one nor the others have.

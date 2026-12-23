@@ -839,7 +839,7 @@ test("two listings side by side start at the same height, each as tall as its co
 
 test("a caption that does not fit takes the dot down with the declaration", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/en/learn/saga/practice/");
+  await page.goto("/en/learn/worker-versioning/practice/");
   const captions = page.locator("figcaption:has(span)");
   await expect(captions).toHaveCount(2);
   for (const caption of await captions.all()) {

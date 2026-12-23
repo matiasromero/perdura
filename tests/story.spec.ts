@@ -24,7 +24,7 @@ const charged = (first?: string, second?: string): Fact[] => [
 // Each of the two histories of a replay test starts the same.
 const replayed: Fact = { read: 7, same: 5 };
 const lessons: Record<
-  "crash" | "change" | "cut" | "replay",
+  "crash" | "change" | "cut" | "undo" | "replay",
   { path: string; runs: Record<string, Fact[]> }
 > = {
   crash: {
@@ -108,6 +108,33 @@ const lessons: Record<
       "lost-answer": charged("charge-1", "charge-2"),
       "lost-request": charged(undefined, "charge-1"),
       "with-key": charged("charge-1"),
+    },
+  },
+  undo: {
+    path: "saga",
+    runs: {
+      "card-declined": [
+        {},
+        { saved: [1, 5] },
+        { saved: [7, 11] },
+        { saved: [13, 17] },
+        { saved: [19] },
+        { saved: [23] },
+        { saved: [25, 29] },
+        { saved: [31, 35] },
+        { saved: [37] },
+        { saved: [41] },
+      ],
+      "lost-answer-before": [
+        {},
+        { saved: [1, 5] },
+        {},
+        { saved: [6, 7] },
+        { saved: [11] },
+        { saved: [13] },
+        { saved: [17] },
+      ],
+      "lost-answer-after": [{}, { saved: [1, 5] }, {}, { saved: [6, 7] }, {}, { saved: [11] }],
     },
   },
   replay: {
@@ -290,6 +317,8 @@ function agree(lang: Language, where: string, fact: Fact, seen: Look, before?: L
     before ? seen.marks.filter((mark, at) => mark && mark !== before.marks[at]) : [],
   );
 
+  // The Worker of 2.6 has a list: saga.spec.ts compares it, and the other systems.
+  if (seen.memory.includes("undo")) return;
   if (seen.total) {
     // The charges, and what the Worker got back.
     const made = seen.charges.filter((text) => /USD(Nuevo|New)/.test(text));

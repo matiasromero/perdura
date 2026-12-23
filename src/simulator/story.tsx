@@ -31,8 +31,10 @@ export type Texts = Omit<
   pending: Record<string, string>;
 };
 
+// What goes in the code font: these names, and what a text has between
+// backticks, for a word that is not always code.
 const names =
-  /(quote = 'quote-17'|'(?:quote-17|charge-\d|\d days)'|createQuote|remindCustomer|notifyShop|orderPart|chargeCard|fetch failed|charge-\d|repair-17-charge|npm test|replay\.ts|(?:(?:FAIL|ok) )?repair-1[78](?:\.json)?|price(?: = 120| \+ 15)?|\bapprove\b)/;
+  /(`[^`]+`|quote = 'quote-17'|'(?:quote-17|charge-\d|\d days)'|createQuote|remindCustomer|notifyShop|orderPart|chargeCard|fetch failed|charge-\d|repair-17-charge|npm test|replay\.ts|(?:(?:FAIL|ok) )?repair-1[78](?:\.json)?|price(?: = 120| \+ 15)?|\bapprove\b)/;
 
 // The letter or the number that says which one it is.
 const which =
@@ -50,7 +52,7 @@ export function WithCode({ text }: { text: string }) {
     .map((part, index) =>
       index % 2 ? (
         <code key={index} className={part === "npm test" ? styles.command : undefined}>
-          {breakable(part)}
+          {breakable(part.replaceAll("`", ""))}
         </code>
       ) : (
         together(part)

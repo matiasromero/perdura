@@ -6,10 +6,6 @@ import { expect, test } from "./test";
 // that is also a noun or a third person ("usa", "copias", "aviso") is left to
 // whoever reads the text.
 
-// NOT CONVERTED YET: a lesson that is being rewritten around a new simulator.
-// Whoever joins the branches empties the list.
-const PENDING_FILES = ["src/content/lessons/saga", "examples/saga/"];
-
 // Whole words only. \b does not know that "á" is a letter.
 const word = (source: string, flags = "giu") =>
   new RegExp(`(?<![\\p{L}\\d_])(?:${source})(?![\\p{L}\\d_])`, flags);
@@ -121,7 +117,7 @@ const files = [
     .map((file) => `src/content/${file}`),
   ...readdirSync("examples").map((folder) => `examples/${folder}/README.md`),
 ]
-  .filter((file) => existsSync(file) && !PENDING_FILES.some((pending) => file.startsWith(pending)))
+  .filter((file) => existsSync(file))
   .sort();
 
 test("the Spanish of the site is written as the style guide says", () => {

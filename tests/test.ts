@@ -74,7 +74,8 @@ export const phoneCode = (page: Page | Locator) =>
       const edge = block.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
       return {
         rows: rows.map(({ text }) => text),
-        further: rows.slice(1).every(({ left }) => left > letter + 8),
+        // At least one character, of 8.9 pixels, between two places rounded.
+        further: rows.slice(1).every(({ left }) => left >= letter + 8),
         marks: [...line.querySelectorAll("svg")].every(
           (mark) => mark.getBoundingClientRect().right <= rows[0].left,
         ),

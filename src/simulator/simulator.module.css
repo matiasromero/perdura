@@ -931,6 +931,152 @@
   visibility: hidden;
 }
 
+/* Scenario E. The systems it asks are beside the Worker too. The code is the
+   longest one, and its lines have the Event they left. For all of it, its list
+   and the first rows of the history to fit on a laptop's screen, it is set
+   closer, and wider: the longest line fits whole. */
+.simulator[data-scenario="undo"] {
+  --second: 2rem;
+  --said: 17rem;
+  --state: 13.5rem;
+}
+
+@media (min-width: 79rem) {
+  .simulator[data-scenario="undo"] .stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
+
+.simulator[data-scenario="undo"] .results {
+  font-size: 0.9375rem;
+}
+
+.simulator[data-scenario="undo"] .guide {
+  padding-bottom: 0.375rem;
+}
+
+.simulator[data-scenario="undo"] .panel {
+  grid-area: 1 / 2 / span 2;
+}
+
+.simulator[data-scenario="undo"] .panel pre {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.simulator[data-scenario="undo"] .workers span {
+  width: auto;
+  text-align: left;
+}
+
+.simulator[data-scenario="undo"] .line {
+  min-height: 1.5em;
+  padding-right: 0.75rem;
+}
+
+.simulator[data-scenario="undo"] .line svg {
+  height: 1.5em;
+}
+
+.simulator[data-scenario="undo"] .line svg[data-fresh] {
+  height: 1.125rem;
+  margin-top: 0.0625rem;
+}
+
+.simulator[data-scenario="undo"] .tag {
+  line-height: 1.3125rem;
+}
+
+/* The running line is the one that stands out: on one row, the legend has room
+   for what "…" leaves out. */
+.simulator[data-scenario="undo"] .legend span:has(> :is([data-mark="now"], [data-mark="read"])) {
+  display: none;
+}
+
+/* The list of the code. It has its three rows from the start: the line must not
+   move. */
+.simulator[data-scenario="undo"] .memory {
+  min-height: 0;
+  line-height: 1.5rem;
+}
+
+.memory > code + span:not(.undo) {
+  margin-left: 0.25rem;
+}
+
+.undo {
+  display: grid;
+  grid-template-rows: repeat(3, 1.5rem);
+}
+
+.undo > span {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(10.25rem, max-content) auto;
+  align-items: baseline;
+}
+
+.undo > span > :not(svg) {
+  justify-self: start;
+  line-height: inherit;
+}
+
+.undo svg {
+  align-self: center;
+}
+
+.undo code {
+  margin-right: 0.5rem;
+}
+
+/* Two rows in a row may have one. */
+.undo [data-fresh]:is(span, code)::after {
+  inset-block: 1px;
+}
+
+.undo [data-state="ran"] code {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+/* Beside its name, where there is room for both. */
+@container (width >= 34.75rem) {
+  .undo {
+    margin: -1.5rem 0 0 14.5rem;
+  }
+}
+
+/* What each system has, one under the other. A full square is something that
+   somebody has to let go of. */
+.simulator[data-scenario="undo"] .world ul {
+  min-height: 0;
+}
+
+.simulator[data-scenario="undo"] .world li {
+  display: grid;
+  grid-template-columns: 8.5rem auto minmax(0, 1fr);
+  margin: 0;
+}
+
+.world [data-held] {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-self: start;
+}
+
+.world [data-held]::before {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1.5px solid var(--text);
+  border-radius: 1px;
+  content: "";
+}
+
+.world [data-held="true"]::before {
+  background: var(--text);
+}
+
 /* The value on its way, over both sides of the line. */
 .token {
   position: absolute;
@@ -1496,6 +1642,41 @@
     display: none;
   }
 
+  /* The list goes over the code: it is read against what the systems have. */
+  .simulator[data-scenario="undo"] .panel {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.75rem;
+  }
+
+  .simulator[data-scenario="undo"] :is(.workers, .panel pre, .legend) {
+    order: 1;
+  }
+
+  .simulator[data-scenario="undo"] .memory {
+    padding-block: 0.375rem;
+    border-top: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .undo > span {
+    grid-template-columns: 1.25rem minmax(9.75rem, max-content) auto;
+  }
+
+  .simulator[data-scenario="undo"] .line {
+    padding-right: 0.25rem;
+  }
+
+  /* The box marks what changed: no room for the word. */
+  .simulator[data-scenario="undo"] .world li {
+    grid-template-columns: 8rem minmax(0, 1fr);
+    column-gap: 0.5rem;
+  }
+
+  .simulator[data-scenario="undo"] .world .new {
+    display: none;
+  }
+
   .world {
     align-self: stretch;
     margin: 0.5rem var(--gutter) 0;
@@ -1582,6 +1763,14 @@
        histories take most of that room. */
     .simulator[data-scenario="replay"] .line > span:nth-child(3) {
       margin-inline: -1.75ch -0.125rem;
+    }
+
+    /* Beside the first line, which has no mark. */
+    .simulator[data-scenario="undo"] .workers {
+      position: relative;
+      top: 0.375rem;
+      height: 0;
+      line-height: 1.5;
     }
 
     .short {
@@ -1764,10 +1953,144 @@
   }
 }
 
+/* The code of scenario E is long. On a phone it has a window: the list and the
+   lines the step is about are read together, over the buttons. Half a row says
+   there is more below. */
+@media screen and (max-width: 44rem) and (min-height: 30rem) and (scripting: enabled) {
+  .simulator[data-scenario="undo"] .panel pre {
+    position: relative;
+    overflow: auto;
+    height: calc(6.5 * 1.5em);
+    padding-block: 0 0.75em;
+  }
+
+  /* For a line at the end of the code to go up too, there is room under it. */
+  .simulator[data-scenario="undo"] .panel pre::after {
+    display: block;
+    height: calc(5 * 1.5em);
+    content: "";
+  }
+
+  /* The line over the results is the one of their bar, that covers less so. */
+  .simulator[data-scenario="undo"] .results {
+    margin-top: -0.5625rem;
+  }
+
+  /* Any line may be the first in sight: each number says what it is. */
+  .simulator[data-scenario="undo"] .workers {
+    display: none;
+  }
+
+  .simulator[data-scenario="undo"] .line > span:nth-child(2) {
+    padding-left: 0.25rem;
+    font-family: var(--font-body), sans-serif;
+    white-space: nowrap;
+  }
+
+  .simulator[data-scenario="undo"] .line > span:nth-child(2):not(:empty)::before {
+    content: "Event ";
+  }
+}
+
+/* And what is over it takes as little as it can: each panel has its title on its
+   edge, and the list, no more rows than it fills in this run. */
+@media (max-width: 30rem) {
+  .simulator[data-scenario="undo"] :is(.world, .panel) {
+    margin-top: 0.75rem;
+  }
+
+  .simulator[data-scenario="undo"] :is(.world > p:first-child, .bar) {
+    width: fit-content;
+    margin: -0.6875rem 0.4375rem 0;
+    padding: 0 0.375rem;
+    border: 0;
+    border-radius: 3px;
+    background: inherit;
+    line-height: 1.375rem;
+  }
+
+  .simulator[data-scenario="undo"] .bar code {
+    display: none;
+  }
+
+  .simulator[data-scenario="undo"] .world ul {
+    margin-top: -0.1875rem;
+  }
+
+  .simulator[data-scenario="undo"] .world li {
+    padding-block: 0.125rem;
+    line-height: 1.35;
+  }
+
+  .simulator[data-scenario="undo"] .memory {
+    padding-top: 0.0625rem;
+  }
+
+  .undo[data-most="1"] {
+    grid-template-rows: 1.5rem;
+  }
+
+  .undo[data-most="0"] {
+    display: none;
+  }
+
+  /* The network between them, at the other end. */
+  .simulator[data-scenario="undo"] .world::after {
+    right: 1.5rem;
+    left: auto;
+  }
+}
+
+/* The end is over the code too: as low as it can be. */
+@media (max-width: 44rem) {
+  .simulator[data-scenario="undo"] :is(.results, .results + p) {
+    margin-bottom: 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  /* What nobody tried yet takes one row. */
+  @media (min-width: 22.5rem) {
+    .simulator[data-scenario="undo"] .results {
+      table-layout: fixed;
+    }
+
+    .simulator[data-scenario="undo"] .results tr:has(button) th {
+      white-space: nowrap;
+    }
+
+    .simulator[data-scenario="undo"] .results td:has(button) {
+      text-align: right;
+    }
+  }
+}
+
 /* The same texts take one more line. */
 @media (max-width: 23rem) {
   .memory {
     min-height: 4.125rem;
+  }
+
+  /* Only the title fits on the edge: what it says of the systems goes under it. */
+  .simulator[data-scenario="undo"] .world > p:first-child {
+    background: none;
+  }
+
+  .simulator[data-scenario="undo"] .world > p:first-child strong {
+    display: inline-block;
+    margin-left: -0.375rem;
+    padding: 0 0.375rem;
+    border-radius: 3px;
+    background: var(--page);
+  }
+
+  .simulator[data-scenario="undo"] .world > p:first-child span {
+    display: block;
+    line-height: 1.35;
+  }
+
+  .simulator[data-scenario="undo"] .world ul {
+    margin-top: 0;
   }
 }
 
@@ -1790,6 +2113,16 @@
 
   .simulator:not([data-scenario="change"]) .legend > :is(:has([data-mark="read"]), :last-child) {
     order: 1;
+  }
+
+  /* The end of the longest line fits whole. */
+  .simulator[data-scenario="undo"] {
+    --second: 1.625rem;
+  }
+
+  /* The longest name of a system goes on two rows. */
+  .simulator[data-scenario="undo"] .world li {
+    grid-template-columns: 5.25rem minmax(0, 1fr);
   }
 }
 
@@ -1826,12 +2159,12 @@
   }
 }
 
-/* The home page is read at once. */
-.simulator[data-scenario="home"] .fold {
+/* The home page is read at once, and the history of scenario E is long. */
+.simulator:is([data-scenario="home"], [data-scenario="undo"]) .fold {
   display: table-row;
 }
 
-.simulator[data-scenario="home"] table:not([data-open]) tr[data-old] {
+.simulator:is([data-scenario="home"], [data-scenario="undo"]) table:not([data-open]) tr[data-old] {
   display: none;
 }
 
@@ -1992,6 +2325,20 @@
   [data-moving][data-kind="down"] .inner tr:has([data-stop]) {
     animation: keep 900ms 450ms;
   }
+
+  /* No value crosses the line in scenario E: its gesture is the list that turns
+     around. Each end comes from the other. */
+  [data-moving] .undo[data-turned] > :is(:first-child, :last-child) {
+    animation: turn 400ms var(--travel);
+  }
+
+  .undo > :first-child {
+    --from: 200%;
+  }
+
+  .undo > :last-child {
+    --from: -200%;
+  }
 }
 
 @keyframes save {
@@ -2070,5 +2417,11 @@
 @keyframes keep {
   50% {
     background: var(--saved-active);
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: translateY(var(--from));
   }
 }

@@ -20,6 +20,7 @@ const specs = [
   ["simulator/changes", "story.spec.ts"],
   ["simulator/change", "change.spec.ts"],
   ["simulator/lost-answer", "idempotency.spec.ts"],
+  ["simulator/saga", "saga.spec.ts", "story.spec.ts"],
   ["simulator/replay-test", "replay-test.spec.ts"],
   // How the lessons load them: the home page imports its own directly.
   [
@@ -27,6 +28,7 @@ const specs = [
     "simulator.spec.ts",
     "change.spec.ts",
     "idempotency.spec.ts",
+    "saga.spec.ts",
     "replay-test.spec.ts",
     "lessons.spec.ts",
   ],
@@ -39,6 +41,7 @@ const specs = [
     "simulator.spec.ts",
     "change.spec.ts",
     "idempotency.spec.ts",
+    "saga.spec.ts",
     "replay-test.spec.ts",
   ],
   ["components/timeline", "visuals.spec.ts"],
@@ -107,6 +110,7 @@ const rest = [
   "simulator.spec.ts",
   "change.spec.ts",
   "idempotency.spec.ts",
+  "saga.spec.ts",
   "replay-test.spec.ts",
   "progress.spec.ts",
   "diploma.spec.ts",

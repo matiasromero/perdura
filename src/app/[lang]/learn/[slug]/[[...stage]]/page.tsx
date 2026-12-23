@@ -12,6 +12,7 @@ import {
   Compare,
   repairVersions,
   repairWorkflow,
+  sagaVersions,
   testedVersions,
 } from "@/components/example-code";
 import { Option, Options } from "@/components/options";
@@ -41,6 +42,7 @@ import {
   CrashSimulator,
   LostAnswerSimulator,
   ReplayTestSimulator,
+  SagaSimulator,
 } from "@/simulator/lazy";
 import { repositoryUrl } from "@/site";
 // Before the lesson's own rules, which win where both set the same thing.
@@ -103,6 +105,13 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
     <LostAnswerSimulator
       t={{ ...t.simulator, ...t.lostAnswer }}
       code={chargeVersions}
+      explanation={explanation}
+    />
+  ),
+  SagaSimulator: () => (
+    <SagaSimulator
+      t={{ ...t.simulator, ...t.saga }}
+      code={sagaVersions}
       explanation={explanation}
     />
   ),

@@ -565,7 +565,7 @@ test("the lesson the search names comes first, then the one that marks more of t
   // "start" and "close" apart.
   await search(page, "/en/search/?q=start%20to%20close");
   const links = await hrefs(group(page, "Lessons"));
-  expect([links[0], links[3]]).toEqual([
+  expect([links[0], links[2]]).toEqual([
     "/en/learn/timeouts/practice/#longer",
     "/en/learn/durable-execution/#problem",
   ]);

@@ -25,7 +25,7 @@ export async function releasePart(repair: string) {
   }
 }
 
-// The technician's calendar, the courier and the bank only print.
+// The technician's calendar, the courier and the payment system only print.
 export async function bookTechnician(repair: string) {
   console.log(`bookTechnician ${repair}`);
 }
@@ -44,11 +44,11 @@ export async function cancelCourier(repair: string) {
 
 export async function chargeCard(repair: string) {
   console.log(`chargeCard ${repair}`);
-  // Simulated failure: the bank declines every card.
+  // Simulated failure: the payment system declines every card.
   throw ApplicationFailure.nonRetryable('Card declined', 'CardDeclined');
 }
 
 export async function refundCard(repair: string) {
-  // The bank declined the charge, so there is nothing to refund.
+  // The charge was declined, so there is nothing to refund.
   console.log(`refundCard ${repair}: nothing to refund`);
 }
