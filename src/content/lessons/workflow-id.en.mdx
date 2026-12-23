@@ -81,7 +81,7 @@ Another employee scans label&nbsp;17. What their program gets is chosen with one
   options={["One: the new one goes on where the other was.", "Two: the new one starts from the beginning.", "One: the second start fails."]}
   right={2}
   why={[
-    "They share the Id, not the history. The quote already sent is recorded in the other one's, and the new one does not read it.",
+    "They share the Id, not the history. The other one's history says that the quote was sent, and the new one does not read it.",
     "One had already been sent by the execution that was closed. The other is sent by the new one, which requests `createQuote` again.",
     "That is what `'FAIL'` does, the default policy. With `'TERMINATE_EXISTING'`, the service terminates the open one, and the second start works.",
   ]}

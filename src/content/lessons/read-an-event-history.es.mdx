@@ -137,7 +137,7 @@ Solo cuando la ejecución se detiene en uno de ellos:
 - **Mirá la hora de cada Event.** Si pasa mucho tiempo entre `ActivityTaskScheduled` y `ActivityTaskStarted`, faltaron Workers libres o hubo reintentos. El número de intento te dice cuál de los dos.
 - **Para saber en qué línea espera un Workflow,** ejecutá `temporal workflow stack --workflow-id repair-phone` o abrí la pestaña Call Stack de la Web UI. Para `repair-phone`, señala `workflows.ts:12`, la línea de `sleep('2 days')`. La respuesta la da un Worker: si no hay ninguno corriendo, fallan el comando y la pestaña.
 - **El historial no dura para siempre.** Cuando la ejecución termina, el servicio lo guarda durante el **Retention Period**, un plazo que se configura, y después lo borra. En Temporal Cloud, ese plazo va de 1 a 90 días, y es de 30 por defecto. Lo que necesites conservar, guardalo en tu base de datos. Para guardar historiales completos, activá la exportación antes de que las ejecuciones terminen: Export en Temporal Cloud, o Archival (experimental, no disponible con Docker) en un servicio <Term id="self-hosted">self-hosted</Term>. Las que ya terminaron no tienen copia garantizada.
-- **También tiene un tamaño máximo:** 51.200 Events o 50 MB. El servicio avisa desde los 10.240 Events o 10 MB. Un Workflow que no termina nunca tiene que pasar a un historial nuevo, que es el tema de la <Lesson to="continue-as-new" />.
+- **También tiene un tamaño máximo:** 51.200 Events o 50 MB. El servicio avisa desde los 10.240 Events o 10 MB. Un Workflow que nunca termina tiene que pasar a un historial nuevo, que es el tema de la <Lesson to="continue-as-new" />.
 
 </Stage>
 
@@ -164,7 +164,7 @@ Solo cuando la ejecución se detiene en uno de ellos:
   right={1}
   why={[
     "El cuarto es el que cerró con `ActivityTaskCompleted`. Y hubo un cuarto porque los tres anteriores no salieron bien.",
-    "Con una sola ejecución, el número sería 1, aunque hubiera tardado en empezar.",
+    "Si se hubiera ejecutado una sola vez, el número sería 1, aunque hubiera tardado en empezar.",
     "`ActivityTaskCompleted` cierra una Activity que salió bien. Si el último intento hubiera fallado, diría `ActivityTaskFailed`.",
   ]}
 >
