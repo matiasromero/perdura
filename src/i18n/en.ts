@@ -1425,6 +1425,385 @@ export const en: Dictionary = {
       ],
     },
   },
+  replayTest: {
+    choose: "Which change do you test before deploying?",
+    compare: "All three are tested with the same histories. They are compared at the end.",
+    chooseHint: "If you switch, another run starts.",
+    moments: {
+      "order-first": "Change A: order the part sooner",
+      "charge-first": "Change B: charge before ordering",
+      "higher-price": "Change C: add 15\u00a0USD to the charge",
+    },
+    results: {
+      "order-first": "The replay of both fails, at Event 11",
+      "charge-first": "The replay of repair-18 fails, at Event 17",
+      "higher-price": "Only npm test fails",
+    },
+    preview: {
+      "order-first": "Moves up",
+      "charge-first": "Moves up",
+      "higher-price": "Adds 15\u00a0USD",
+    },
+    run: "{number} of {total},",
+    another: "Choose another",
+    turn: "change",
+    status: {
+      ready: "Original code",
+      tested: "npm test finished",
+      replay: "replay.ts: {file}",
+      passed: "ok {file}",
+      failed: "FAIL {file}",
+      done: "replay.ts finished",
+    },
+    actions: {
+      ready: { label: "Run npm test with the change" },
+      tested: {
+        label: "Run replay.ts",
+        hint: "It runs the new code against each history.",
+      },
+      follow: {
+        wait: "Let the code reach the wait",
+        step: "Let the code reach {activity}",
+      },
+      next: { label: "Go on with repair-18" },
+      finish: { label: "Let replay.ts finish" },
+      again: {
+        "order-first": "Try change A",
+        "charge-first": "Try change B",
+        "higher-price": "Try change C",
+      },
+      explain: {
+        label: "Read the explanation",
+        hint: "npm test checks a new repair: it only failed with C. The replay checks whether the ones under way can go on, and only as far as each history got.",
+      },
+    },
+    marks: { now: "in progress", ran: "ran", read: "matches", died: "does not match" },
+    read: "matches",
+    changed: "changed line",
+    repairs: "17 and 18: repairs",
+    closed: "no change",
+    predictions: {
+      "order-first": {
+        ask: "Which histories does replay.ts fail with?",
+        answers: [
+          {
+            say: "Neither",
+            verdict:
+              "You said “neither”. Both fail: at Event 11 they have the wait, and there the new code asks for orderPart.",
+          },
+          {
+            say: "Only repair-17",
+            verdict:
+              "You said only repair-17. repair-18 fails too: it has finished, but it waited before ordering the part.",
+          },
+          {
+            say: "Only repair-18",
+            verdict:
+              "You said only repair-18. repair-17 fails too: it is in the wait, and there the new code asks for orderPart.",
+          },
+          {
+            say: "Both",
+            verdict:
+              "You said both, and so it was: at Event 11 they have the wait, and there the new code asks for orderPart.",
+          },
+        ],
+      },
+      "charge-first": {
+        ask: "Which histories does replay.ts fail with?",
+        answers: [
+          {
+            say: "Neither",
+            verdict:
+              "You said “neither”. repair-18 fails: its Event 17 is orderPart, and there the new code asks for chargeCard.",
+          },
+          {
+            say: "Only repair-17",
+            verdict:
+              "You said only repair-17. It passes: its history ends at the wait. repair-18 fails: it had already ordered the part.",
+          },
+          {
+            say: "Only repair-18",
+            verdict:
+              "You said only repair-18, and so it was: its Event 17 is orderPart, and there the new code asks for chargeCard.",
+          },
+          {
+            say: "Both",
+            verdict:
+              "You said both. repair-17 passes: its history ends at the wait, and what follows is new work.",
+          },
+        ],
+      },
+      "higher-price": {
+        ask: "Which histories does replay.ts fail with?",
+        answers: [
+          {
+            say: "Neither",
+            verdict:
+              "You said “neither”, and so it was: the replay compares which steps the code asks for and their order, not their data.",
+          },
+          {
+            say: "Only repair-17",
+            verdict:
+              "You said only repair-17. Both pass: its history never gets to the charge, and the replay does not compare amounts.",
+          },
+          {
+            say: "Only repair-18",
+            verdict:
+              "You said only repair-18. Its Event 23 keeps 120 and the code asks for 135, but the replay does not compare data.",
+          },
+          {
+            say: "Both",
+            verdict:
+              "You said both. The replay does not compare amounts: chargeCard is still in the same place, and that is why it matches.",
+          },
+        ],
+      },
+    },
+    historyTitle: "History saved in {file}",
+    historyShort: "{file}",
+    events: {
+      WorkflowExecutionStarted: "The repair started",
+      WorkflowTaskScheduled: "The service asked for a Worker",
+      WorkflowTaskStarted: "A Worker took the code",
+      WorkflowTaskCompleted: "The Worker said what comes next",
+      "ActivityTaskScheduled createQuote": "createQuote was requested",
+      "ActivityTaskStarted createQuote": "A Worker took createQuote",
+      "ActivityTaskCompleted createQuote": "createQuote finished",
+      TimerStarted: "The 3-day wait started",
+      WorkflowExecutionSignaled: "The approve Signal arrived",
+      TimerCanceled: "The 3-day wait was canceled",
+      "ActivityTaskScheduled orderPart": "orderPart was requested",
+      "ActivityTaskStarted orderPart": "A Worker took orderPart",
+      "ActivityTaskCompleted orderPart": "orderPart finished",
+      "ActivityTaskScheduled chargeCard": "chargeCard was requested, with 120\u00a0USD",
+      "ActivityTaskStarted chargeCard": "A Worker took chargeCard",
+      "ActivityTaskCompleted chargeCard": "chargeCard finished",
+      WorkflowExecutionCompleted: "The repair finished",
+    },
+    already: ["One more Event", "{count} more Events"],
+    note: "Guided simulation. The histories were recorded on a real server, and the results are the ones both tests gave.",
+    transcript: "Read the three runs as text, with their results",
+    noScript:
+      "Without JavaScript you cannot step through it. The three runs are below, told step by step.",
+    stories: {
+      "order-first": [
+        {
+          did: "Change A is still to be tested.",
+          changed: [
+            "Code: orderPart comes after the wait.",
+            "repair-18: finished. The wait is Event 11, and orderPart is Event 17.",
+            "repair-17: the same up to Event 11. It is still in the wait.",
+          ],
+          why: "Change A moves orderPart up, so that the part arrives sooner.",
+        },
+        {
+          did: "You ran npm test and it passed.",
+          changed: [
+            "Code: orderPart is now before the wait.",
+            "npm test: it expected 120 and got 120.",
+            "Histories: no change. The test starts with an empty one.",
+          ],
+          why: "You still do not know whether the repairs under way can go on.",
+        },
+        {
+          did: "You ran replay.ts with repair-17.",
+          changed: [
+            "Code: it starts from the top and asks for createQuote.",
+            "History: it starts with createQuote too. Event 5 matches.",
+            "Memory: price = 120. Event 7 is being read.",
+          ],
+          why: "No Activity runs: the result is already saved.",
+        },
+        {
+          did: "The code reached orderPart.",
+          changed: [
+            "Code: it asks for orderPart.",
+            "History: it has the wait in that place. Event 11 does not match.",
+            "replay.ts: FAIL repair-17.json",
+          ],
+          why: "The replay compares step by step, and the second one is no longer the same.",
+        },
+        {
+          did: "replay.ts went on with repair-18.",
+          changed: [
+            "Code: it starts from the top again.",
+            "History: it is now repair-18. Event 5 matches.",
+            "Memory: price = 120. Event 7 is being read.",
+          ],
+          why: "One history that fails does not stop the rest: all of them are tested.",
+        },
+        {
+          did: "The code reached orderPart.",
+          changed: [
+            "Code: it asks for orderPart.",
+            "History: the wait is there too. Event 11 does not match.",
+            "replay.ts: FAIL repair-18.json",
+          ],
+          why: "repair-18 has finished, but it also waited before ordering the part.",
+        },
+        {
+          did: "replay.ts finished with exit code 1.",
+          changed: [
+            "replay.ts: both histories failed.",
+            "CI: the step fails, and the change is not deployed.",
+          ],
+          why: "npm test could not see it: it starts a new repair, with the new code.",
+        },
+      ],
+      "charge-first": [
+        {
+          did: "Change B is still to be tested.",
+          changed: [
+            "Code: chargeCard comes after orderPart.",
+            "repair-18: finished. orderPart is Event 17, and chargeCard is Event 23.",
+            "repair-17: the same up to Event 11. It is still in the wait.",
+          ],
+          why: "Change B moves chargeCard up, so that no part is bought before it is paid for.",
+        },
+        {
+          did: "You ran npm test and it passed.",
+          changed: [
+            "Code: chargeCard is now before orderPart.",
+            "npm test: it expected 120 and got 120.",
+            "Histories: no change. The test starts with an empty one.",
+          ],
+          why: "You still do not know whether the repairs under way can go on.",
+        },
+        {
+          did: "You ran replay.ts with repair-17.",
+          changed: [
+            "Code: it starts from the top and asks for createQuote.",
+            "History: it starts with createQuote too. Event 5 matches.",
+            "Memory: price = 120. Event 7 is being read.",
+          ],
+          why: "No Activity runs: the result is already saved.",
+        },
+        {
+          did: "The code reached the wait.",
+          changed: [
+            "Code: it asks for the wait.",
+            "History: it has the wait, and ends there. Event 11 matches.",
+            "replay.ts: ok repair-17.json",
+          ],
+          why: "What the code asks for next is new work: there is nothing to compare it with.",
+        },
+        {
+          did: "replay.ts went on with repair-18.",
+          changed: [
+            "Code: it starts from the top again.",
+            "History: it is now repair-18. Event 5 matches.",
+            "Memory: price = 120. Event 7 is being read.",
+          ],
+          why: "Each history is tested on its own, from the start.",
+        },
+        {
+          did: "The code reached the wait.",
+          changed: [
+            "Code: it asks for the wait.",
+            "History: Event 11 matches. Event 12, the approval, is being read.",
+          ],
+          why: "repair-18 was approved: the code goes on after the wait.",
+        },
+        {
+          did: "The code reached chargeCard.",
+          changed: [
+            "Code: it asks for chargeCard.",
+            "History: it has orderPart in that place. Event 17 does not match.",
+            "replay.ts: FAIL repair-18.json",
+          ],
+          why: "repair-18 already ordered the part: that step cannot change places.",
+        },
+        {
+          did: "replay.ts finished with exit code 1.",
+          changed: [
+            "replay.ts: repair-17 passed and repair-18 failed.",
+            "CI: the step fails, and the change is not deployed.",
+          ],
+          why: "Without repair-18 it would have passed: repair-17 does not get as far as that change.",
+        },
+      ],
+      "higher-price": [
+        {
+          did: "Change C is still to be tested.",
+          changed: [
+            "Code: chargeCard charges price, the quote.",
+            "repair-18: finished. chargeCard is Event 23, with 120 USD.",
+            "repair-17: the same up to Event 11. It is still in the wait.",
+          ],
+          why: "Change C adds a 15 USD diagnosis fee to every charge.",
+        },
+        {
+          did: "You ran npm test and it failed.",
+          changed: [
+            "Code: chargeCard charges price + 15.",
+            "npm test: it expected 120 and got 135.",
+            "Histories: no change. The test starts with an empty one.",
+          ],
+          why: "You still do not know whether the repairs under way can go on.",
+        },
+        {
+          did: "You ran replay.ts with repair-17.",
+          changed: [
+            "Code: it starts from the top and asks for createQuote.",
+            "History: it starts with createQuote too. Event 5 matches.",
+            "Memory: price = 120. Event 7 is being read.",
+          ],
+          why: "No Activity runs: the result is already saved.",
+        },
+        {
+          did: "The code reached the wait.",
+          changed: [
+            "Code: it asks for the wait.",
+            "History: it has the wait, and ends there. Event 11 matches.",
+            "replay.ts: ok repair-17.json",
+          ],
+          why: "What the code asks for next is new work: there is nothing to compare it with.",
+        },
+        {
+          did: "replay.ts went on with repair-18.",
+          changed: [
+            "Code: it starts from the top again.",
+            "History: it is now repair-18. Event 5 matches.",
+            "Memory: price = 120. Event 7 is being read.",
+          ],
+          why: "Each history is tested on its own, from the start.",
+        },
+        {
+          did: "The code reached the wait.",
+          changed: [
+            "Code: it asks for the wait.",
+            "History: Event 11 matches. Event 12, the approval, is being read.",
+          ],
+          why: "repair-18 was approved: the code goes on after the wait.",
+        },
+        {
+          did: "The code reached orderPart.",
+          changed: [
+            "Code: it asks for orderPart.",
+            "History: Event 17 matches. Event 19 is being read: orderPart already finished.",
+          ],
+          why: "Nobody orders another part: the replay reads, it does not run.",
+        },
+        {
+          did: "The code reached chargeCard.",
+          changed: [
+            "Code: it asks for chargeCard, with 135.",
+            "History: it has chargeCard, with 120. Event 23 matches.",
+            "replay.ts: ok repair-18.json",
+          ],
+          why: "The replay compares which steps the code asks for and their order, not their data.",
+        },
+        {
+          did: "replay.ts finished with exit code 0.",
+          changed: [
+            "replay.ts: both histories passed.",
+            "CI: the change is stopped anyway, because npm test failed.",
+          ],
+          why: "The test looks at the amount; the replay, at the steps and their order.",
+        },
+      ],
+    },
+  },
   progress: {
     browser: "Saved in this browser",
     account: "Saved in your account",

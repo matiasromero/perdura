@@ -1,0 +1,13 @@
+[
+  {"id":1,"type":"WorkflowExecutionStarted"},
+  {"id":2,"type":"WorkflowTaskScheduled"},
+  {"id":3,"type":"WorkflowTaskStarted"},
+  {"id":4,"type":"WorkflowTaskCompleted"},
+  {"id":5,"type":"ActivityTaskScheduled","activity":"createQuote"},
+  {"id":6,"type":"ActivityTaskStarted","activity":"createQuote"},
+  {"id":7,"type":"ActivityTaskCompleted","activity":"createQuote","result":120},
+  {"id":8,"type":"WorkflowTaskScheduled"},
+  {"id":9,"type":"WorkflowTaskStarted"},
+  {"id":10,"type":"WorkflowTaskCompleted"},
+  {"id":11,"type":"TimerStarted"}
+]

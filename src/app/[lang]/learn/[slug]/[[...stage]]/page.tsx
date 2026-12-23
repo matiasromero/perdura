@@ -12,6 +12,7 @@ import {
   Compare,
   repairVersions,
   repairWorkflow,
+  testedVersions,
 } from "@/components/example-code";
 import { Option, Options } from "@/components/options";
 import { Call, Diagram, Piece, Program, Programs, Service } from "@/components/pieces";
@@ -33,7 +34,12 @@ import { dictionaries, type Dictionary, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { alternates, social } from "@/metadata";
 import { Complete } from "@/progress/complete";
-import { ChangeSimulator, CrashSimulator, LostAnswerSimulator } from "@/simulator/lazy";
+import {
+  ChangeSimulator,
+  CrashSimulator,
+  LostAnswerSimulator,
+  ReplayTestSimulator,
+} from "@/simulator/lazy";
 import { repositoryUrl } from "@/site";
 // Before the lesson's own rules, which win where both set the same thing.
 // components/reference loads it first, so the CSS of the steps and of the
@@ -94,6 +100,13 @@ const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanati
     <LostAnswerSimulator
       t={{ ...t.simulator, ...t.lostAnswer }}
       code={chargeVersions}
+      explanation={explanation}
+    />
+  ),
+  ReplayTestSimulator: () => (
+    <ReplayTestSimulator
+      t={{ ...t.simulator, ...t.replayTest }}
+      code={testedVersions}
       explanation={explanation}
     />
   ),
