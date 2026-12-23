@@ -1208,7 +1208,7 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   await page.goto("/es/learn/timeouts/");
   // In a paragraph, and in the words of a span of a timeline.
   expect(await main.locator("p", { hasText: "murió a los 3" }).textContent()).toBe(
-    `En esta ejecución, el Worker A murió a los 3${nbsp}s. El Worker B estaba encendido desde el segundo 4.`,
+    `En esta ejecución, el Worker A murió a los 3${nbsp}s. El Worker B estaba corriendo desde el segundo 4.`,
   );
   expect(await main.locator("li", { hasText: "de 2 min" }).textContent()).toContain(
     `16${nbsp}s de 2${nbsp}min`,
@@ -1217,7 +1217,11 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   await page.goto("/es/learn/timeouts/practice/");
   // A unit of time written as a word is a unit too. Code keeps its spaces.
   expect(await main.locator("p", { hasText: "vuelve a morir" }).textContent()).toBe(
-    `Alguien sube startToCloseTimeout a 1${nbsp}minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3${nbsp}s.`,
+    `Alguien sube startToCloseTimeout a 1${nbsp}minuto, para no cortar a un proveedor lento. El Worker A vuelve a morir a los 3${nbsp}s, y el Worker B está corriendo desde el segundo 4.`,
+  );
+  // The two limits its questions are answered with.
+  expect(await main.locator("pre").first().textContent()).toContain(
+    "startToCloseTimeout: '10 seconds',\n  scheduleToCloseTimeout: '2 minutes',",
   );
   // In what a question asks and in its options.
   const first = page.getByRole("group").filter({ hasText: "¿cuándo empieza el intento 2?" });
@@ -1226,20 +1230,20 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
     `A los 11${nbsp}s, igual que con 10${nbsp}segundos.`,
     `A los 61${nbsp}s, cuando vence el minuto.`,
   ]);
-  const second = page.getByRole("group").filter({ hasText: "¿Qué termina la Activity" });
+  const second = page.getByRole("group").filter({ hasText: "¿Qué timeout hace que la Activity termine" });
   expect(await second.locator("legend").textContent()).toBe(
-    `2. Con el código de la idea, el Worker muere a los 3${nbsp}s y nadie enciende otro en una hora. ¿Qué termina la Activity, y cuándo?`,
+    `2. Con el código de arriba (10${nbsp}segundos por intento, 2${nbsp}minutos en total), el Worker muere a los 3${nbsp}s y nadie inicia otro en una hora. ¿Qué timeout hace que la Activity termine, y cuándo?`,
   );
   expect(await second.locator("label").allTextContents()).toEqual([
     `Start-To-Close, a los 10${nbsp}s.`,
-    `Schedule-To-Close, a los 2${nbsp}min.`,
-    "Nada, mientras no vuelva un Worker.",
+    `Schedule-To-Close, a los 2${nbsp}minutos.`,
+    "Ninguno: sin Workers, nadie cuenta el tiempo.",
   ]);
 
   await page.goto("/es/learn/timeouts/explanation/");
   // In a note. A block of code keeps its spaces.
   expect(await page.getByRole("note").filter({ hasText: "cancellationSignal" }).textContent()).toBe(
-    `En TypeScript, el Worker también avisa al intento vencido con una cancelación, unos 5${nbsp}s después del plazo. Solo se detiene el código que la escucha, como un fetch que recibe cancellationSignal.`,
+    `En TypeScript, el Worker también le avisa al intento vencido con una cancelación (lección${nbsp}3.3), unos 5${nbsp}s después del plazo. Solo se detiene el código que la escucha, como un fetch que recibe cancellationSignal.`,
   );
   expect(await main.locator("pre", { hasText: "attempt 1 starts" }).textContent()).toContain(
     "laptop: attempt 1 starts at 0 s\nlaptop: attempt 2 starts at 11 s\n",
@@ -1247,12 +1251,16 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
 
   await page.goto("/es/learn/timeouts/recap/");
   // In a list. Inline code keeps its spaces.
-  expect(await main.locator("li", { hasText: "Reinícialo" }).textContent()).toBe(
-    `En una tercera, ejecuta node client.ts phone. El Worker muere a los 3${nbsp}s. Reinícialo antes del segundo 11: el intento 2 empieza a los 11${nbsp}s, no antes.`,
+  expect(await main.locator("li p", { hasText: "Reinicialo" }).textContent()).toBe(
+    `En una tercera, ejecutá node client.ts phone. El Worker muere a los 3${nbsp}s. Reinicialo antes del segundo 11: el intento 2 empieza a los 11${nbsp}s, no antes.`,
   );
-  expect(await main.locator("li", { hasText: "Cambia" }).textContent()).toBe(
-    `Cambia '10 seconds' por '1 minute' en workflows.ts, reinicia el Worker y repite el paso 3. El intento 2 empieza a los 61${nbsp}s.`,
-  );
+  // And in the result of a step, which waits for the reader's own guess.
+  const change = main.locator("li", { hasText: "Cambiá" });
+  expect(await change.locator("p").allTextContents()).toEqual([
+    "Cambiá '10 seconds' por '1 minute' en workflows.ts y reiniciá el Worker. Antes de repetir el paso 3, anotá tu predicción: ¿cuándo va a empezar el intento 2?",
+    `A los 61${nbsp}s, aunque el Worker haya vuelto enseguida. El servicio espera a que venza Start-To-Close, y 1${nbsp}s más.`,
+  ]);
+  await expect(change.locator("p").last()).toBeHidden();
 
   // In the title of a timeline.
   await page.goto("/es/learn/retries/explanation/");
