@@ -3046,6 +3046,41 @@ test.describe(() => {
   });
 });
 
+test("the comma or the full stop after a word that opens a definition does not start a line alone", async ({
+  page,
+}) => {
+  for (const [path, marks] of [
+    ["/es/learn/idempotency/explanation/", [",", "."]],
+    ["/en/learn/first-five-alerts/", [","]],
+  ] as const) {
+    await page.goto(path);
+    const found = await page.locator("[popovertarget]").evaluateAll((words) => {
+      const after: string[] = [];
+      const alone: string[] = [];
+      for (const word of words) {
+        const text = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        text.currentNode = word;
+        while (text.nextNode() && word.contains(text.currentNode));
+        const mark = text.currentNode.textContent![0];
+        if (!/[,.;:)]/.test(mark)) continue;
+        after.push(mark);
+        // In a paragraph of any width, it is on the line where the word ends.
+        const range = document.createRange();
+        range.setStart(text.currentNode, 0);
+        range.setEnd(text.currentNode, 1);
+        const paragraph = word.closest<HTMLElement>("p, li, [role=note]")!;
+        for (let width = 240; width <= 640; width += 2) {
+          paragraph.style.width = `${width}px`;
+          if (range.getBoundingClientRect().top > word.getBoundingClientRect().bottom - 4)
+            alone.push(`${mark} after ${word.textContent} at ${width}px`);
+        }
+      }
+      return { after, alone };
+    });
+    expect(found).toEqual({ after: marks, alone: [] });
+  }
+});
+
 test("a definition takes the focus in a page that a link of the site opened too, and leads to its lesson", async ({
   page,
 }) => {

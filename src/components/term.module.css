@@ -1,6 +1,13 @@
+/* A button is a box, and a line may break beside a box: the comma after the
+   word would start the next one. Not here, but the word itself can still break. */
+.tied {
+  white-space: nowrap;
+}
+
 /* It reads as the words around it. A dotted line, where a link has a full one,
    says that it opens something here and leads nowhere. */
 .term {
+  white-space: normal;
   padding: 0;
   border: 0;
   background: none;

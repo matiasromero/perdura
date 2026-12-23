@@ -13,9 +13,11 @@ import styles from "./term.module.css";
 // right there. A button and a popover of the browser: it works without
 // JavaScript, Escape closes it and the focus goes back to the word.
 export const Term = ({ id, children }: { id: TermId; children: ReactNode }) => (
-  <button type="button" className={styles.term} popoverTarget={`term-${id}`}>
-    {children}
-  </button>
+  <span className={styles.tied}>
+    <button type="button" className={styles.term} popoverTarget={`term-${id}`}>
+      {children}
+    </button>
+  </span>
 );
 
 // The terms among the elements that a stage's MDX wrote, at any depth.
