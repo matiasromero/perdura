@@ -395,6 +395,16 @@ test("a history and a timeline keep the dark blue of what is saved on paper", as
     const drawing = page.locator("main figure:visible:not(:has(pre))").first();
     await expect(drawing).toHaveCSS("print-color-adjust", "exact");
   }
+  // The line of a moment goes on far above and below its timeline, which cuts
+  // it on a screen. Paper has none: it would cross the text of the next page.
+  const moment = page
+    .getByRole("figure")
+    .locator("p", { hasText: "muere el Worker A" })
+    .locator("[aria-hidden]")
+    .first();
+  await expect(moment).not.toHaveCSS("display", "none", { pseudo: "after" });
+  await page.emulateMedia({ media: "print" });
+  await expect(moment).toHaveCSS("display", "none", { pseudo: "after" });
 });
 
 const durable = {
