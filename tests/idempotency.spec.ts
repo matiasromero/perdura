@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
 import charges from "../src/simulator/histories/charges.json";
 import lostAnswer from "../src/simulator/histories/lost-answer.json";
 import lostRequest from "../src/simulator/histories/lost-request.json";
 import withKey from "../src/simulator/histories/with-key.json";
-import { memory, said } from "./story";
+import { buttons, events, memory, results, said, shows, story } from "./story";
 import { expect, phoneCode, test } from "./test";
 
 type Event = {
@@ -133,7 +133,6 @@ function steps(loss: Loss): Step[] {
         "lost-request": "Probar con una clave de idempotencia",
         "with-key": "Probar perdiendo la respuesta",
       }[loss],
-      hint: "El próximo cobro es igual: 85 USD por la reparación 17.",
     },
   ];
 }
@@ -161,9 +160,7 @@ const verdicts: Record<Loss, RegExp[]> = {
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const simulator = (page: Page) => page.getByRole("group", { name: s.label });
-const buttons = (page: Page) => simulator(page).getByRole("button");
-const narration = (page: Page) => page.locator("[aria-live=polite]");
-const position = (page: Page, text: string) => page.getByText(text, { exact: true });
+const narration = story;
 const moments = (page: Page) => page.getByRole("group", { name: "¿Qué se pierde en la red?" });
 const lines = (page: Page) => page.locator("pre code > span");
 const question = (page: Page) =>
@@ -190,7 +187,7 @@ const marksOf = (page: Page) =>
 const wordsOf = (page: Page) =>
   lines(page).evaluateAll((all) =>
     all.flatMap((line, index) =>
-      [...line.querySelectorAll<HTMLElement>("[data-word]")].map(
+      [...line.querySelectorAll<HTMLElement>("[data-word]:not([data-soon])")].map(
         (word) => `${index} ${word.dataset.word}`,
       ),
     ),
@@ -199,7 +196,7 @@ const wordsOf = (page: Page) =>
 // The main Events, as plain rows: what happened, what the Event keeps, its
 // state, and what the step did to it.
 const rows = (page: Page) =>
-  page.locator("tbody tr").evaluateAll((all) =>
+  events(page).evaluateAll((all) =>
     all.map((row) => {
       const [id, event, state] = row.querySelectorAll("td");
       const [text, kept] = event.querySelectorAll(":scope > div > span");
@@ -260,14 +257,15 @@ for (const loss of losses)
     for (const [index, step] of all.entries()) {
       if (index === 2) {
         // The question takes the place of the button.
-        await expect(buttons(page)).toHaveText([...answers, s.back]);
+        await expect(buttons(page)).toHaveText([...answers, s.previous]);
         await button(page, answer).click();
       }
       // The step, whole, is what a screen reader says. What was predicted is
       // settled where the charge is saved.
       const told = said(s.stories[loss][index], index === 4 ? verdict : undefined);
-      await expect(narration(page)).toHaveText(`Paso ${index} de 5. ${told}`);
-      await expect(position(page, `Paso ${index} de 5`)).toBeVisible();
+      const end = index === 5 ? "Resultados: 1 de 3." : "";
+      await expect(narration(page)).toHaveText(`Paso ${index} de 5. ${told}${end}`);
+      await expect(shows(page, index)).toBeVisible();
       // Every step changes what the Worker does: in a box.
       const status = simulator(page).getByText(step.status, { exact: true });
       await expect(status).toBeVisible();
@@ -316,7 +314,7 @@ for (const loss of losses)
       await expect(page.locator("[data-stop=source]")).toHaveText([code[sends]]);
 
       // What was predicted stays in sight until it is known.
-      await expect(buttons(page)).toHaveText(index ? [step.press, s.back] : [step.press]);
+      await expect(buttons(page)).toHaveText(index ? [step.press, s.previous] : [step.press]);
       const predicted = index === 2 || index === 3 ? `Predijiste: “${answer}”.` : "";
       await expect(button(page, step.press)).toHaveAccessibleDescription(
         [predicted, step.hint].filter(Boolean).join(" "),
@@ -354,7 +352,6 @@ test("each loss leaves its result, and after the last one comes the explanation"
   page,
 }) => {
   await page.goto(practice);
-  const results = moments(page).locator("small");
   await expect(moments(page).getByRole("radio", { checked: true })).toHaveAccessibleName(
     /^La respuesta del cobro/,
   );
@@ -363,17 +360,17 @@ test("each loss leaves its result, and after the last one comes the explanation"
   for (const [index, loss] of losses.entries()) {
     await expect(page).toHaveURL(index ? new RegExp(`cut=${loss}&step=0$`) : practice);
     for (const [step, { press }] of steps(loss).slice(0, -1).entries()) {
-      await expect(results.nth(index)).toHaveText(untried);
+      await expect(results(page).nth(index)).toHaveText(untried);
       if (step === 2) await button(page, answers[0]).click();
       await button(page, press).click();
     }
-    await expect(results).toHaveText(all.map((text, at) => (at <= index ? text : untried)));
+    await expect(results(page)).toHaveText(all.map((text, at) => (at <= index ? text : untried)));
     if (index < 2) await button(page, steps(loss).at(-1)!.press).click();
   }
   const explanation = simulator(page).getByRole("link", { name: "Leer la explicación" });
   await expect(explanation).toBeFocused();
   await expect(explanation).toHaveAccessibleDescription(
-    "Compará los tres resultados: el historial es el mismo, y los cobros no.",
+    "El Worker ve siempre el mismo error, así que la Activity se repite; la clave de idempotencia es lo que evita repetir el cobro.",
   );
   await explanation.click();
   await expect(page).toHaveURL(/\/es\/learn\/idempotency\/explanation\/$/);
@@ -399,13 +396,28 @@ for (const loss of losses)
     }
   });
 
+test("before the first step, the code shows where the chosen loss will be", async ({ page }) => {
+  await page.goto(practice);
+  for (const [index, loss] of losses.entries()) {
+    await moments(page).getByRole("radio").nth(index).check();
+    const soon = page.getByRole("img", { name: s.preview[loss], exact: true });
+    await expect(lines(page).filter({ has: soon }).locator("> :nth-child(3)")).toHaveText([
+      "  const response = await fetch(url, {",
+    ]);
+  }
+  await button(page, "Iniciar el cobro").click();
+  await expect(page.locator("[data-soon]")).toHaveCount(0);
+});
+
 test("says what the marks and the columns mean, and names the file", async ({ page }) => {
+  const [columns, legend] = [0, 1].map((place) =>
+    page.locator("[data-empty] > p[aria-hidden]").nth(place),
+  );
   for (const [loss, extra] of [
     ["lost-answer", []],
     ["with-key", ["línea cambiada"]],
   ] as const) {
     await page.goto(at(loss, 0));
-    const legend = page.locator("p[aria-hidden]").last();
     await expect(legend.locator("> span:visible")).toHaveText([
       "en curso",
       "ejecutado",
@@ -414,7 +426,7 @@ test("says what the marks and the columns mean, and names the file", async ({ pa
       ...extra,
     ]);
   }
-  await expect(page.locator("p[aria-hidden]").first().locator("span")).toHaveText(["1", "2"]);
+  await expect(columns.locator("span")).toHaveText(["1", "2"]);
   await expect(simulator(page).locator("code", { hasText: /^activities\.ts$/ })).toBeVisible();
   await expect(page.locator("pre")).toHaveAttribute("aria-label", "activities.ts");
 });
@@ -436,8 +448,8 @@ test("a later attempt stays in sight, and the rest of the internal Events on req
 }) => {
   await page.goto(at("lost-request", 5));
   // The step comes from the address once the page runs: the rows are read after that.
-  await expect(position(page, "Paso 5 de 5")).toBeVisible();
-  const ids = () => page.locator("tbody td:first-child").allTextContents();
+  await expect(shows(page, 5)).toBeVisible();
+  const ids = () => events(page).locator("td:first-child").allTextContents();
   expect(await ids()).toEqual(["1", "5", "6", "7", "11"]);
   await expect(page.getByText("Se muestran 5 de 11 Events. Mostrar todos")).toBeVisible();
   await button(page, s.showAll).click();
@@ -496,16 +508,18 @@ for (const path of [practice, practice.replace("es", "en")])
       page,
     }) => {
       const top = () =>
-        page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
-      const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
+        page.locator("[data-all]").evaluate((table) => table.getBoundingClientRect().top + scrollY);
+      const forward = buttons(page).first();
       const presses = losses.length * 6 + losses.length - 1;
 
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
-      const start = await top();
+      let start = await top();
       for (let press = 0; press < presses; press++) {
         await forward.click();
+        // On a phone, the name of another loss can take one more line.
+        if (width < 840 && page.url().endsWith("step=0")) start = await top();
         expect(Math.abs((await top()) - start), page.url()).toBeLessThanOrEqual(1);
       }
       await expect(page).toHaveURL(/cut=with-key&step=5$/);
@@ -519,65 +533,67 @@ test("the payment system sits above the line, apart from the Worker", async ({ p
     // Not saved by the service, and not the Worker either.
     await expect(world(page)).toHaveCSS("background-color", "rgb(245, 250, 253)");
     await expect(world(page)).toHaveCSS("border-top-style", "solid");
-    const payments = await world(page).boundingBox();
-    const table = await box("table");
-    expect(payments!.y + payments!.height).toBeLessThan(table.y);
+    const payments = (await world(page).boundingBox())!;
+    const table = await box("[data-all]");
+    expect(payments.y + payments.height).toBeLessThan(table.y);
     const code = await box("pre");
-    if (width === 1440) expect(payments!.x + payments!.width).toBeLessThan(code.x);
-    else expect(payments!.y).toBeGreaterThan(code.y + code.height);
+    if (width === 1440) expect(payments.x + payments.width).toBeLessThan(code.x);
+    // On a phone it goes between what the step did and the code.
+    else {
+      const told = await box("[aria-live=polite]");
+      expect(payments.y).toBeGreaterThan(told.y + told.height);
+      expect(payments.y + payments.height).toBeLessThan(code.y);
+    }
   }
 });
 
-test("when the charge is saved, the charges and the history are seen together", async ({
+test("when the charge is saved, the charges are seen together with what the step did", async ({
   page,
 }) => {
   // In either language.
-  const parts = [
+  const charges = [
     page.getByRole("list", { name: /^(Cobros registrados|Registered charges)$/ }),
     page.getByText(/^(Cobrado a la tarjeta|Charged to the card):/),
-    page.locator("tbody tr").nth(3),
   ];
-  const seen = async (bottom: number) => {
+  const saved = events(page).filter({ hasText: "ActivityTaskCompleted" });
+  const forward = buttons(page).first();
+  const seen = async (parts: Locator[], bottom: number) => {
     for (const part of parts) {
       const { y, height } = (await part.boundingBox())!;
       expect(y).toBeGreaterThanOrEqual(0);
       expect(y + height).toBeLessThanOrEqual(bottom);
     }
   };
+  // The cut, an answer, the 5 seconds and the end of chargeCard.
+  const charge = async (path: string) => {
+    await page.goto(path);
+    for (let press = 0; press < 5; press++) await forward.click();
+    await expect(shows(page, 4)).toBeVisible();
+  };
 
   // Measured where things rest, not while they move.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  // On a desktop, where starting leaves the page.
+  // On a desktop, where starting leaves the page: the story, the charges and the Event.
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const path of [practice, practice.replace("es", "en")]) {
-    await page.goto(path);
-    const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
-    await forward.click();
-    await expect
-      .poll(() => narration(page).evaluate((element) => element.getBoundingClientRect().top))
-      .toBeLessThan(30);
-    // The cut, an answer, the 5 seconds and the end of chargeCard.
-    for (let press = 0; press < 4; press++) await forward.click();
-    await expect(page.locator("tbody tr").nth(3)).toContainText("charge-2");
-    await seen(800);
+    await charge(path);
+    await expect(saved).toContainText("charge-2");
+    await seen([story(page), ...charges, saved], 800);
   }
 
-  // On a phone the payment system is right above the line, under the code.
+  // On a phone, the story and the charges: the code goes before the history.
   for (const [path, width, height] of [
-    [at("lost-answer", 4), 375, 667],
-    [at("lost-answer", 4), 320, 640],
-    [`/en/learn/idempotency/practice/?cut=with-key&step=4`, 320, 640],
+    [practice, 375, 667],
+    [practice, 320, 640],
+    [practice.replace("es", "en"), 320, 640],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.goto(path);
-    await page
-      .getByRole("group", { name: /^(Sistema de pagos|Payment system)$/ })
-      .evaluate((element) => element.scrollIntoView());
+    await charge(path);
     // What the sticky controls cover.
     const controls = await page.locator("[class*='_controls']").boundingBox();
-    await seen(controls!.y);
+    await seen([story(page), ...charges], controls!.y);
   }
-  // On a phone, the attempt stays and its error was already said.
+  // On a small phone, the attempt stays and its error was already said.
   await expect(page.getByRole("row").getByText("Attempt 2.")).toBeVisible();
   await expect(page.getByText("The one before failed:")).toBeHidden();
   await page.setViewportSize({ width: 840, height: 667 });
@@ -592,7 +608,7 @@ test("a broken URL starts at step 0", async ({ page }) => {
     "?cut=toString&step=1",
   ]) {
     await page.goto(practice + search);
-    await expect(position(page, "Paso 0 de 5")).toBeVisible();
+    await expect(shows(page, 0)).toBeVisible();
     await expect(narration(page)).toHaveText(`Paso 0 de 5. ${said(s.stories["lost-answer"][0])}`);
   }
 });
@@ -621,7 +637,7 @@ test("speaks English, and keeps the step when the language changes", async ({ pa
   await expect(narration(page)).toHaveText(
     `Step 4 of 5. ${said(en.lostAnswer.stories["with-key"][4])}`,
   );
-  await expect(position(page, "Step 4 of 5")).toBeVisible();
+  await expect(shows(page, 4)).toBeVisible();
   await expect(memory(page)).toHaveText("Got: charge-1");
   await expect(page.getByRole("list", { name: "Registered charges" }).getByRole("listitem")).toHaveText([
     "charge-1 85 USDidempotency key repair-17-charge",
@@ -647,38 +663,52 @@ test("keeps an amount and a wait with their number, in what it says and what it 
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 5${nbsp}segundos`);
   await page.goto(at("lost-answer", 3));
   // The step comes from the address once the page runs: it is read after that.
-  await expect(position(page, "Paso 3 de 5")).toBeVisible();
+  await expect(shows(page, 3)).toBeVisible();
   expect(await narration(page).locator("p").last().textContent()).toBe(
     `Pasaron 5${nbsp}segundos.`,
   );
   await page.goto(at("lost-answer", 5));
-  await expect(position(page, "Paso 5 de 5")).toBeVisible();
+  await expect(shows(page, 5)).toBeVisible();
   expect(await payments(page).getByRole("listitem").allTextContents()).toEqual([
     `charge-1 85${nbsp}USD`,
     `charge-2 85${nbsp}USD`,
   ]);
   expect(await total(page).textContent()).toBe(`Cobrado a la tarjeta: 170${nbsp}USD`);
-  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
-    `El próximo cobro es igual: 85${nbsp}USD por la reparación${nbsp}17.`,
-  );
-  await page.goto(`/en/learn/idempotency/practice/?cut=lost-answer&step=5`);
-  await expect(position(page, "Step 5 of 5")).toBeVisible();
-  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
-    `The next charge is the same: 85${nbsp}USD for repair${nbsp}17.`,
+  expect(await page.getByRole("table", { name: "Resultados" }).getByRole("cell").first().textContent()).toBe(
+    `2${nbsp}cobros`,
   );
 });
 
 test.describe(() => {
   test.use({ javaScriptEnabled: false });
-  test("can be read without JavaScript", async ({ page }) => {
+  test("without JavaScript the three runs are read in full, and nothing is left to press", async ({
+    page,
+  }) => {
+    const crash = "/es/learn/durable-execution/practice/";
+    const change = "/en/learn/replay-and-determinism/practice/";
+    for (const [path, stories, first, last, told] of [
+      [practice, s.stories, "Falla 1 de 3: la respuesta del cobro", "Resultado: 1 cobro", s.noScript],
+      [crash, es.simulator.stories, "Caída 1 de 3: durante la espera", "Resultado: remindCustomer: 2 intentos", s.noScript],
+      [change, en.change.stories, "Change 1 of 3: remind before waiting", "Result: it went on, with the new step", en.simulator.noScript],
+    ] as const) {
+      await page.goto(path);
+      const root = page.locator("[data-scenario]");
+      await expect(root.getByText(told, { exact: true })).toBeVisible();
+      for (const role of ["button", "radio", "link"] as const)
+        await expect(root.getByRole(role)).toHaveCount(0);
+      const transcript = root.locator("details").last();
+      await transcript.locator("summary").click();
+      const runs = transcript.locator("ol");
+      await expect(runs).toHaveCount(3);
+      for (const [index, run] of Object.values(stories).entries())
+        await expect(runs.nth(index).locator("> li")).toHaveText(run.map((told) => said(told)));
+      await expect(transcript.locator("> p").first()).toHaveText(first);
+      await expect(transcript.locator("> p").last()).toHaveText(last);
+    }
+    // What was there before the first step is still drawn.
     await page.goto(practice);
-    await expect(page.getByRole("row")).toHaveCount(1);
     await expect(nothing(page)).toBeVisible();
     await expect(page.getByText(plain[1].trim())).toBeVisible();
-    await page.getByText(s.transcript).click();
-    await expect(page.locator("details ol > li")).toHaveText(
-      s.stories["lost-answer"].map((told) => said(told)),
-    );
   });
 });
 
@@ -691,7 +721,7 @@ for (const [path, width] of [
   test(`${path} is accessible and fits at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(path);
-    await expect(page.getByText(/^(Paso|Step) [24] (de|of) 5$/)).toBeVisible();
+    await expect(shows(page, Number(path.at(-1)))).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
@@ -703,7 +733,7 @@ for (const [path, width] of [
 test("on a desktop, the name of an Event leaves the rest of its row to what the Event adds", async ({
   page,
 }) => {
-  const rows = page.locator("tbody tr");
+  const rows = events(page);
   const error = rows.locator("code", { hasText: "fetch failed" });
   for (const path of [at("lost-answer", 5), "/en/learn/idempotency/practice/?cut=lost-answer&step=5"]) {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -730,7 +760,8 @@ test("on a phone, a line of chargeCard that does not fit goes on below, beside i
   // step asked for. The marks are still there.
   await expect.poll(() => marksOf(page)).toEqual(["2 Intento 1: falló", "2 Intento 2: en curso"]);
   const lines = await phoneCode(page);
-  expect(lines.map(({ rows }) => rows.join(""))).toEqual(keyed);
+  // No room for the first line, nor for what the function does with the answer.
+  expect(lines.map(({ rows }) => rows.join(""))).toEqual(keyed.slice(1, -3));
   expect(lines.find(({ rows }) => rows[0] === "    headers: { ")?.rows).toEqual([
     "    headers: { ",
     "'Idempotency-Key': ",
@@ -746,5 +777,5 @@ test("on a phone, a line of chargeCard that does not fit goes on below, beside i
   expect(lines.every(({ marks, inside, behind }) => marks && inside && behind)).toBe(true);
   // The coloured line is still there, behind both its rows.
   await expect(page.locator("[data-active] > :nth-child(3)")).toHaveText([keyed[request.keyed]]);
-  expect(lines[request.keyed].rows).toEqual(["  const response = ", "await fetch(url, {"]);
+  expect(lines[request.keyed - 1].rows).toEqual(["  const response = ", "await fetch(url, {"]);
 });

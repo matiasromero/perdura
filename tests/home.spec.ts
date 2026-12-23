@@ -4,7 +4,7 @@ import { lessons, path } from "../src/content/path";
 import { tested } from "../src/content/versions";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
-import { memory, moved, places, said, story } from "./story";
+import { events, memory, moved, places, said, shows, story } from "./story";
 import { expect, hrefs, test } from "./test";
 
 const words = {
@@ -50,14 +50,14 @@ type Words = (typeof words)["es"] | (typeof words)["en"];
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 // Where the simulator is, and its story, whole, with what the answer is told.
 async function reads(page: Page, w: Words, step: number, verdict?: string) {
+  await expect(shows(page, step)).toBeVisible();
   const position = w.position.replace("{}", String(step));
-  await expect(page.getByText(position, { exact: true })).toBeVisible();
   await expect(story(page)).toHaveText(`${position}. ${said(w.stories[step], verdict)}`);
 }
 // The simulator's code, not the one further down that compares it.
 const code = (page: Page) => page.getByRole("group", { name: /^Simula/ }).locator("pre");
 // The history as plain rows, to see that it does not change.
-const history = (page: Page) => page.locator("tbody tr").allInnerTexts();
+const history = (page: Page) => events(page).allInnerTexts();
 
 for (const [lang, w] of Object.entries(words)) {
   test(`${lang}: the home page asks, kills the process and starts another, without moving the address`, async ({
@@ -73,8 +73,8 @@ for (const [lang, w] of Object.entries(words)) {
     const saved = await history(page);
     expect(saved).toHaveLength(4);
     await expect(simulator.getByRole("group", { name: w.question })).toBeVisible();
-    // No moment to choose: the home page shows one.
-    await expect(simulator.getByRole("radio")).toHaveCount(0);
+    // No moment to choose: the home page shows one, and its first step.
+    await expect(simulator.getByRole("radio")).toHaveCount(1);
     // The page shows the first step until the reader presses something.
     await expect(button(page, w.kill)).toHaveCount(0);
     await reads(page, w, 0);
@@ -125,7 +125,8 @@ test("the page stays where it is while the process dies and comes back", async (
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/es/");
-  const top = () => page.locator("table").evaluate((table) => table.getBoundingClientRect().top);
+  const top = () =>
+    page.locator("[data-all]").evaluate((table) => table.getBoundingClientRect().top);
   const start = await top();
   for (const press of ["No", words.es.kill, words.es.start, words.es.wait]) {
     await button(page, press).click();
@@ -146,7 +147,7 @@ for (const lang of ["es", "en"])
       const seen = await places(page, index);
       // The question, its answer and the four steps.
       expect(seen).toHaveLength(6);
-      expect(moved(seen), `${width}px`).toEqual([]);
+      expect(moved(seen, width), `${width}px`).toEqual([]);
     }
   });
 
@@ -161,6 +162,23 @@ test("on a phone, answering brings the story, the code and the buttons together"
   await expect(button(page, words.es.kill)).toBeInViewport({ ratio: 1 });
 });
 
+test("on the home page too, a step already seen can be shown again", async ({ page }) => {
+  const w = words.es;
+  await page.goto("/es/");
+  for (const press of ["No", w.kill, w.start]) await button(page, press).click();
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  const seen = page.getByRole("group", { name: "Pasos" });
+  await expect(seen.getByRole("radio").nth(1)).toHaveAccessibleName("Paso 1, caída");
+  await seen.locator("label").nth(1).click();
+  await reads(page, w, 1);
+  await expect(page).toHaveURL(/\/es\/$/);
+
+  // The page opens at its beginning, and the tab keeps what was seen.
+  await page.reload();
+  await reads(page, w, 0);
+  await expect(page.getByRole("radio")).toHaveCount(3);
+});
+
 test("on a wide screen, what the site says sits beside the story, both above the history", async ({
   page,
 }) => {
@@ -168,12 +186,14 @@ test("on a wide screen, what the site says sits beside the story, both above the
   await page.goto("/es/");
   const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
   const [title, told, history] = await Promise.all(
-    ["main h1", "[aria-live=polite]", "table"].map(box),
+    ["main h1", "[aria-live=polite]", "[data-all]"].map(box),
   );
   expect(told.x).toBeGreaterThan(title.x + title.width);
   expect(history.y).toBeGreaterThan(title.y + title.height);
-  // The first rows of the history show without scrolling.
-  await expect(page.locator("tbody tr").first()).toBeInViewport({ ratio: 1 });
+  // The history shows without scrolling: its first two rows together, as the
+  // step says nothing about them.
+  await expect(page.getByRole("button", { name: "Ya estaban: 1 y 5" })).toBeInViewport({ ratio: 1 });
+  await expect(events(page).last()).toBeInViewport({ ratio: 0.9 });
 });
 
 test("with reduced motion, nothing moves by itself and each step is simply there", async ({
@@ -182,11 +202,11 @@ test("with reduced motion, nothing moves by itself and each step is simply there
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en/");
   await page.waitForTimeout(500);
-  await expect(page.getByText("Step 0 of 4", { exact: true })).toBeVisible();
+  await expect(shows(page, 0)).toBeVisible();
   for (const press of ["No", words.en.kill, words.en.start]) await button(page, press).click();
   const moving = await page.evaluate(() => document.getAnimations().length);
   expect(moving).toBe(0);
-  await expect(page.getByText("Step 2 of 4", { exact: true })).toBeVisible();
+  await expect(shows(page, 2)).toBeVisible();
 });
 
 test.describe(() => {
@@ -199,13 +219,19 @@ test.describe(() => {
       await expect(
         page.getByText(w.question, { exact: true }).filter({ visible: true }),
       ).toHaveCount(1);
-      await expect(button(page, "No")).toHaveCount(0);
-      expect(await history(page)).toHaveLength(4);
+      const root = page.locator("[data-scenario]");
+      for (const role of ["button", "radio"] as const)
+        await expect(root.getByRole(role)).toHaveCount(0);
+      // Nothing puts rows together that no button could take apart.
+      await expect(events(page).filter({ visible: true })).toHaveCount(4);
       await expect(code(page)).toContainText("await sleep('3 days');");
       await expect(page.getByRole("link", { name: w.more })).toHaveAttribute(
         "href",
         `/${lang}/learn/durable-execution/practice/`,
       );
+      // And how it ends, for whoever asks.
+      await root.locator("summary").click();
+      await expect(root.locator("ol > li")).toHaveText(w.stories.map((told) => said(told)));
     });
 });
 

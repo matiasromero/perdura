@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { moved, places, press, story } from "./story";
+import { events, moved, places, press, story } from "./story";
 import { expect, test } from "./test";
 
 // What each step of each recorded run did: the Events it brought, among those
@@ -170,7 +170,7 @@ const look = (page: Page) =>
     const events = (rows: string) =>
       texts(`tbody tr${rows} > td:first-child`).filter(Boolean).map(Number);
     return {
-      position: texts("p > span").find((text) => /^(Paso|Step) \d/.test(text)),
+      position: texts("[aria-live] > span")[0],
       did: texts("[aria-live] p")[0],
       lines: texts("[aria-live] li"),
       events: {
@@ -179,7 +179,7 @@ const look = (page: Page) =>
         same: events("[data-same=true]"),
         different: events("[data-same=false]"),
       },
-      news: texts("caption span")[0],
+      news: texts("caption span").at(-1),
       // The word of each new row or attempt, and of each line of the code.
       words: [...texts("tbody strong"), ...texts("[data-word]")],
       // The rows where that word is too close to their state.
@@ -302,7 +302,7 @@ for (const lang of languages) {
         for (const [step, fact] of facts.entries()) {
           await go(page, name, run, step);
           const seen = await look(page);
-          expect(seen.position).toMatch(new RegExp(` ${step} \\w+ ${facts.length - 1}$`));
+          expect(seen.position).toMatch(new RegExp(` ${step} \\w+ ${facts.length - 1}\\.$`));
           agree(lang, `${run} ${step}`, fact, seen, before);
           before = seen;
         }
@@ -384,7 +384,7 @@ for (const lang of languages) {
         const seen = await places(page, index);
         // Every run to its end, and where it asks, also after the answer.
         expect(seen).toHaveLength(steps + 3);
-        expect(moved(seen), `${width}px`).toEqual([]);
+        expect(moved(seen, width), `${width}px`).toEqual([]);
       }
     });
 }
@@ -410,21 +410,23 @@ test("a step is said whole, in the only live region of the page", async ({ page 
 test("a press brings back to view the story, when it or the news of the history are not", async ({
   page,
 }) => {
-  const top = () => story(page).evaluate((element) => element.getBoundingClientRect().top);
+  // The line of the choice, that goes over the story.
+  const run = page.getByText(/^Caída 1 de 3:/).filter({ visible: true });
+  const top = () => run.evaluate((element) => element.getBoundingClientRect().top);
   // A scroll is then instant, and seen at once.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 375, height: 812 });
   await open(page, "es", "crash");
 
   // On a phone, someone reads the last rows and presses the button there.
-  await page.locator("tbody tr").last().evaluate((row) => row.scrollIntoView());
+  await events(page).last().evaluate((row) => row.scrollIntoView());
   await expect(story(page)).not.toBeInViewport();
   await page.getByRole("button", { name: "Dejar que createQuote termine" }).click();
   await expect(story(page)).toBeInViewport({ ratio: 1 });
   expect(await top()).toBeLessThan(30);
 
   // Both are on the screen, but the buttons, fixed there, cover the news.
-  const news = page.locator("caption span");
+  const news = page.locator("caption span").last();
   await news.evaluate((element) =>
     scrollBy({ top: element.getBoundingClientRect().bottom - innerHeight + 8, behavior: "instant" }),
   );
