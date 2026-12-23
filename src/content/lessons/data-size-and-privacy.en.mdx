@@ -140,7 +140,7 @@ A photo of the phone, taken at intake, goes to your object store, and the Workfl
 
 <h2 id="retention">How long it lasts, and how it is deleted</h2>
 
-A history lasts while the execution is open, plus the Namespace's Retention Period: 24 hours on the development server, 30 days by default on Temporal Cloud. It cannot be edited: to delete a person's data, you delete their executions and also the archived or exported copies. `temporal workflow delete --query "CustomerId = 'c-2291'"` deleted all of that customer's.
+A history lasts while the execution is open, plus the Namespace's Retention Period: 24 hours on the development server and, by default, 30 days on Temporal Cloud or 3 in a Namespace you create with the CLI on your own server. The history cannot be edited: to delete a person's data, you delete their executions and also the archived or exported copies. `temporal workflow delete --query "CustomerId = 'c-2291'"` deleted all of that customer's.
 
 **The best protection is not to save it:** pass an id, and let the Activity fetch the code.
 

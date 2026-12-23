@@ -140,7 +140,7 @@ Una foto del teléfono, tomada al recibirlo, va a tu almacenamiento de objetos, 
 
 <h2 id="retention">Cuánto dura y cómo se borra</h2>
 
-Un historial dura lo que dure abierta la ejecución, más el Retention Period del Namespace: 24 horas en el servidor de desarrollo, 30 días por defecto en Temporal Cloud. No se puede editar: para borrar los datos de una persona, borrás sus ejecuciones y también las copias archivadas o exportadas. `temporal workflow delete --query "CustomerId = 'c-2291'"` borró todas las de esa clienta.
+Un historial dura lo que dure abierta la ejecución, más el Retention Period del Namespace: 24 horas en el servidor de desarrollo y, por defecto, 30 días en Temporal Cloud o 3 en un Namespace que creás con el CLI en tu servidor. El historial no se puede editar: para borrar los datos de una persona, borrás sus ejecuciones y también las copias archivadas o exportadas. `temporal workflow delete --query "CustomerId = 'c-2291'"` borró todas las de esa clienta.
 
 **La mejor protección es no guardarlo:** pasá un id, y que la Activity busque el código.
 

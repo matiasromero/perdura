@@ -129,6 +129,8 @@ Each change to a Search Attribute is an Event in the history. The last thing the
 
 The index does not interpret the values: it keeps the latest ones of each execution, even after it closes. To find only the ones waiting now, add `AND ExecutionStatus = 'Running'`, an attribute the service fills in by itself.
 
+To find the ones that have waited too long, compare the date as well: `AND StageSince < '2026-12-20T00:00:00Z'`. From server 1.33 on, you can write `StageSince < NOW() - '3d'`. A count is not a metric: for an alert, something has to run `temporal workflow count` every so often and publish the number.
+
 <h2 id="create">An attribute is created before it is used</h2>
 
 Each Search Attribute is created in the Namespace, with a type, such as `Keyword` or `Datetime`. If it is missing, the Client that uses it gets `INVALID_ARGUMENT`, and the Workflow that writes it gets stuck: its Workflow Task fails with `BadSearchAttributes` and the execution stays `Running`. In a test, after several attempts the service marked it with `TemporalReportedProblems`, which flags Workflow code that keeps failing.

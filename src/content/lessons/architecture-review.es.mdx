@@ -208,7 +208,7 @@ Las ocho preguntas no reemplazan haber operado un sistema real.
   right={2}
   why={[
     "El estado nunca estuvo en el Worker: lo guarda el servicio, en el historial. Por eso cualquiera de los dos puede seguir.",
-    "Si se detienen los dos, no hay error ni métricas: solo silencio. Alguien se entera únicamente si hay una alerta por esa ausencia.",
+    "Si se detienen los dos, no hay error y sus métricas desaparecen: solo silencio. Alguien se entera si hay una alerta por esa ausencia, o por la espera que mide el servicio.",
     "Esa ya tiene respuesta: el otro Worker retoma desde el historial y repite el paso en curso.",
   ]}
 >

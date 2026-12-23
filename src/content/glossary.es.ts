@@ -130,7 +130,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "high-availability": {
     spanish: ["alta disponibilidad"],
     definition:
-      "Funciones de Temporal Cloud que suman una réplica a un Namespace: en la misma región, en otra región o en otra nube. Con la réplica en otra región o nube, el Namespace sigue andando si se cae una región entera. Una réplica está activa y la otra recibe los cambios; en un failover, Temporal Cloud pasa a usar la otra. El uso del Namespace cuesta el doble.",
+      "Funciones de Temporal Cloud que suman una réplica a un Namespace: en otra región, en otra nube o, en Public Preview, en la misma región. Con la réplica en otra región o nube, el Namespace sigue andando si se cae una región entera. Una réplica está activa y la otra recibe los cambios; en un failover, Temporal Cloud pasa a usar la otra. El uso del Namespace cuesta el doble.",
   },
   "history-shard": {
     spanish: [],

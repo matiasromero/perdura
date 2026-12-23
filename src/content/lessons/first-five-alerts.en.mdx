@@ -114,7 +114,7 @@ The example's Worker has 2 Activity slots and exposes its metrics at `localhost:
   options={["When the previous code is back.", "When the retries run out.", "When the service marks the repair as failed."]}
   right={1}
   why={[
-    "The next attempt finds code that matches the history, and the repair moves forward. Nothing else moves it.",
+    "The next attempt finds code that matches the history, and the repair moves forward. Retrying with the same code never moves it.",
     "A failed Workflow Task is retried with no limit on attempts: they never run out. That is why the count is at 6 and rising.",
     "What fails on each attempt is the Workflow Task, not the repair. The service tries again and never marks the repair as failed.",
   ]}
@@ -190,6 +190,28 @@ Alerts come in a chain: full slots, pollers at 0 and, when they are Workflow Tas
 
 `Runtime.install`, before the Worker is created, opens the endpoint. With these options, TypeScript SDK 1.28 adds no `_total` to counters and measures histograms in milliseconds: a p99 above 5 s is found in `temporal_workflow_task_schedule_to_start_latency_bucket`, with `le="5000"`. The guide writes `_seconds_bucket` and `workflow_sticky_task`; here they are `_bucket` and `sticky_workflow_task`.
 
+With those names you can write the others. This one goes off when the code no longer matches the history. With `GrpcMessageTooLarge`, it is the one for the answer over the limit:
+
+```yaml
+expr: |
+  sum(increase(
+    temporal_workflow_task_execution_failed{
+      failure_reason="NonDeterminismError"
+    }[5m]
+  )) > 0
+```
+
+And this one, when tasks wait for more than 5 s:
+
+```yaml
+expr: |
+  histogram_quantile(0.99, sum by (le) (rate(
+    temporal_workflow_task_schedule_to_start_latency_bucket{
+      task_queue="repairs"
+    }[5m]
+  ))) > 5000
+```
+
 If you add `globalTags: { team: 'repairs' }` next to `prometheus`, every line says whose Worker it is. Never use a Workflow Id as a value: each new value is a new series.
 
 <h2 id="production">In production</h2>
@@ -198,6 +220,7 @@ If you add `globalTags: { team: 'repairs' }` next to `prometheus`, every line sa
 - **Give every alert a wait longer than your deploy:** it is the `for` of the rule. When a Worker restarts, its series disappear and come back. An alert that goes off on every deploy stops being read.
 - **Cause each failure once and look for its line.** In one run, the Namespace limit rejected 48 starts and no SDK metric counted those rejections: only the code that asked for the starts saw them, as a `ServiceError`. Count every rejection there, and on Temporal Cloud also alert when `temporal_cloud_v1_total_action_throttled_count` or `temporal_cloud_v1_service_request_throttled_count` goes above 0.
 - **Add a business alert:** repairs open for more than 7 days. It is a count with a filter (<Lesson to="find-and-follow" />).
+- **If you run the service yourself, watch it too.** The <a href="https://docs.temporal.io/self-hosted-guide/monitoring">self-hosted monitoring guide</a> explains how to read its metrics.
 
 </Stage>
 

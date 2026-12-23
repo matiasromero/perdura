@@ -173,8 +173,8 @@ Each rejection made an attempt fail and freed its slot, so the Worker took anoth
       <td>More cache</td>
     </tr>
     <tr>
-      <th scope="row">Polls that come back empty, low CPU, no waiting</th>
-      <td>None: too many Workers</td>
+      <th scope="row">`workflow_task_queue_poll_empty` and `activity_poll_no_task` climb, low CPU, no waiting</th>
+      <td>None: the polls come back empty, there are too many Workers</td>
       <td>Fewer Workers</td>
     </tr>
   </tbody>
