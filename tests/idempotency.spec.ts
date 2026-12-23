@@ -613,7 +613,7 @@ test.describe(() => {
     await expect(page.getByText(s.world.empty)).toBeVisible();
     await expect(page.getByText(plain[1].trim())).toBeVisible();
     await page.getByText(s.transcript).click();
-    await expect(page.getByRole("group").getByRole("listitem")).toHaveText(s.stories["lost-answer"].map(said));
+    await expect(page.getByRole("group").getByRole("listitem")).toHaveText(s.stories["lost-answer"].map((told) => said(told)));
   });
 });
 

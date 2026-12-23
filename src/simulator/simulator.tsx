@@ -463,20 +463,21 @@ export function Simulator<Choice extends string, F extends Frame>({
   const story = useRef<HTMLDivElement>(null);
   const news = useRef<HTMLSpanElement>(null);
   const controls = useRef<HTMLDivElement>(null);
-  const pressed = useRef<"on" | "back">(null);
+  const pressed = useRef<"start" | "on" | "back">(null);
   useEffect(() => {
     if (!pressed.current) return;
     // A press can remove the control that had the focus: it moves to the next one.
     main.current!.focus({ preventScroll: true });
-    // What a step did is told from the story to the title of the history. If a
-    // part of it is out of sight, the story goes to the top.
+    // From the start on, the story, the code and the history are read together.
+    // After that the page stays where the reader left it, unless a part of what
+    // the step did, from the story to the title of the history, is out of sight.
     const { top } = controls.current!.getBoundingClientRect();
     const end = getComputedStyle(controls.current!).position === "sticky" ? top : innerHeight;
     const inView = [story.current, news.current].every((element) => {
       const box = element?.getBoundingClientRect();
       return !box || (box.top >= 0 && box.bottom <= end);
     });
-    if (pressed.current === "on" && !inView) {
+    if (pressed.current === "start" || (pressed.current === "on" && !inView)) {
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       story.current!.scrollIntoView({ behavior: still ? "instant" : "smooth" });
     }
@@ -489,7 +490,8 @@ export function Simulator<Choice extends string, F extends Frame>({
     go({ choice: other, step: 0 });
   };
   const forward = () => {
-    pressed.current = "on";
+    // The home page asks first: answering already brought it into view.
+    pressed.current = step === 0 && scenario.param ? "start" : "on";
     if (step === last) return choose(following!);
     if (step + 1 === last) {
       finished.add(choice);

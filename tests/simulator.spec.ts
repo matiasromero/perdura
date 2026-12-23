@@ -4,7 +4,7 @@ import { es } from "../src/i18n/es";
 import quote from "../src/simulator/histories/quote.json";
 import reminder from "../src/simulator/histories/reminder.json";
 import wait from "../src/simulator/histories/wait.json";
-import { said } from "./story";
+import { memory, said } from "./story";
 import { expect, phoneCode, test } from "./test";
 
 const histories = { wait, quote, reminder };
@@ -52,7 +52,6 @@ const runningQuote: Step = {
   saved: 5,
   pending: ["createQuote, intento 1", "En curso"],
   press: "Dejar que createQuote termine",
-  hint: "El Worker informará el resultado.",
 };
 const runningWait: Step = {
   status: A,
@@ -60,7 +59,6 @@ const runningWait: Step = {
   saved: 11,
   quote: "known",
   press: "Dejar pasar los 3 días",
-  hint: "Los 3 días los cuenta el servicio, no el Worker.",
 };
 const runningReminder: Step = {
   status: A,
@@ -76,21 +74,17 @@ const start = {
   press: "Iniciar el Worker B",
   hint: "Le pedirá al servicio el trabajo pendiente.",
 };
-const follow = {
-  press: "Dejar que el código siga",
-  hint: "Tomará del historial lo que ya está guardado.",
-};
-const replay = (line: number, reading: number, saved: number): Step => ({
+// The name of each press is where the code gets to.
+const toWait = "Dejar que el código llegue a la espera";
+const toReminder = "Dejar que el código llegue a remindCustomer";
+const replay = (line: number, reading: number, saved: number, press: string): Step => ({
   status: replaying,
   line,
   saved,
   reading,
   quote: "known",
-  ...follow,
+  press,
 });
-// After replay, what comes is new, and the hint says so.
-const fresh = { hint: "El paso siguiente no está en el historial: es trabajo nuevo." };
-const end = { hint: "Ya no quedan pasos: la función termina." };
 const done = {
   status: "Terminado",
   saved: 22,
@@ -99,7 +93,7 @@ const done = {
 };
 
 // An Activity cut off: the timeout, attempt 2 and, at last, a saved result.
-const cut = (activity: string, saved: number, quote?: "lost"): Step[] => [
+const cut = (activity: string, saved: number, quote?: "lost", flight?: "save"): Step[] => [
   {
     ...down,
     quote,
@@ -115,7 +109,12 @@ const cut = (activity: string, saved: number, quote?: "lost"): Step[] => [
     pending: [`${activity}, intento 2`, "En curso"],
     press: `Dejar que ${activity} termine`,
   },
-  { status: "Worker B, esperando", saved: saved + 2, ...follow },
+  {
+    status: "Worker B, esperando",
+    saved: saved + 2,
+    flight,
+    press: "Dejar que el Worker B retome el Workflow",
+  },
 ];
 
 const scenarios: Record<Crash, Step[]> = {
@@ -123,29 +122,18 @@ const scenarios: Record<Crash, Step[]> = {
     ready,
     runningQuote,
     { ...runningWait, ...kill, flight: "save recall" },
-    {
-      ...down,
-      quote: "lost",
-      saved: 11,
-      press: "Dejar pasar los 3 días",
-      hint: "Los 3 días los cuenta el servicio, no el Worker.",
-    },
+    { ...down, quote: "lost", saved: 11, press: "Dejar pasar los 3 días" },
     { ...down, quote: "lost", saved: 13, ...start },
-    { ...replay(1, 7, 14), flight: "recall" },
-    { ...replay(2, 12, 14), ...fresh },
+    { ...replay(1, 7, 14, toWait), flight: "recall" },
+    replay(2, 12, 14, toReminder),
     { ...runningReminder, status: B },
     { ...done, press: "Probar la caída durante createQuote" },
   ],
   quote: [
     ready,
     { ...runningQuote, ...kill },
-    ...cut("createQuote", 5).with(3, {
-      status: "Worker B, esperando",
-      saved: 7,
-      flight: "save",
-      ...follow,
-    }),
-    { ...replay(1, 7, 9), ...fresh, flight: "recall" },
+    ...cut("createQuote", 5, undefined, "save"),
+    { ...replay(1, 7, 9, toWait), flight: "recall" },
     { ...runningWait, status: B },
     { ...runningReminder, status: B },
     { ...done, press: "Probar la caída durante remindCustomer" },
@@ -156,9 +144,9 @@ const scenarios: Record<Crash, Step[]> = {
     { ...runningWait, flight: "save recall" },
     { ...runningReminder, ...kill },
     ...cut("remindCustomer", 16, "lost"),
-    { ...replay(1, 7, 20), flight: "recall" },
-    replay(2, 12, 20),
-    { ...replay(3, 18, 20), ...end },
+    { ...replay(1, 7, 20, toWait), flight: "recall" },
+    replay(2, 12, 20, toReminder),
+    replay(3, 18, 20, "Dejar que el código termine"),
     { ...done, press: "Probar la caída durante la espera" },
   ],
 };
@@ -205,12 +193,19 @@ const marks: Record<Crash, [string, string][]> = {
   ],
 };
 const crashedAt = { wait: 3, quote: 2, reminder: 4 };
+// What can be answered then. Two steps later, Worker B starts and it is known.
+const answers: Record<Crash, string[]> = {
+  wait: ["Nada", "createQuote", "createQuote y la espera"],
+  quote: ["Nada: ya estaba pedido", "createQuote", "Nada: termina con error"],
+  reminder: ["createQuote y remindCustomer", "Nada: ya estaba pedido", "remindCustomer"],
+};
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const back = (page: Page) => button(page, s.back);
 const simulator = (page: Page) => page.getByRole("group", { name: s.label });
 const narration = (page: Page) => page.locator("[aria-live=polite]");
 const question = (page: Page) => page.getByRole("group", { name: /^Cuando arranque el Worker B/ });
+const position = (page: Page, text: string) => page.getByText(text, { exact: true });
 const moments = (page: Page) => page.getByRole("group", { name: "¿Cuándo muere el Worker?" });
 
 // Every button that can be pressed, apart from the ones in the history.
@@ -234,6 +229,23 @@ const marksOf = (page: Page) =>
     ),
   );
 
+// The word at the end of each line whose mark changed, and of the one that is read.
+const wordsOf = (page: Page) =>
+  page
+    .locator("pre code > span")
+    .evaluateAll((lines) => lines.slice(1, 4).map((line) => line.children[3]?.textContent ?? ""));
+
+function expectedWords(crash: Crash, index: number) {
+  const { line, reading } = scenarios[crash][index];
+  const did = (at: number) => marks[crash][at].map((worker) => worker.split(", "));
+  return [0, 1, 2].map((at) => {
+    const mark = index
+      ? did(index).find((worker, who) => /\w/.test(worker[at] ?? "") && worker[at] !== did(index - 1)[who][at])?.[at]
+      : "";
+    return (reading && line === at + 1) || mark === "leído del historial" ? "leído" : (mark ?? "");
+  });
+}
+
 // Starting scrolls smoothly: waits until the story is at the top, and still.
 const topOf = (page: Page) =>
   narration(page).evaluate((element) => element.getBoundingClientRect().top);
@@ -256,74 +268,120 @@ async function arrive(page: Page) {
 const stage = (page: Page) => page.locator("[data-kind]");
 const token = (page: Page) => stage(page).locator("> code");
 
-// Reads the saved section as plain rows.
+// Reads the saved section as plain rows. The last word is what the step did to it.
 const rows = (page: Page) =>
   page.locator("tbody tr").evaluateAll((elements) =>
     elements.map((row) => {
       const [id, event, state] = row.querySelectorAll("td");
       const type = event.querySelector(":scope > div code");
-      return type
-        ? [id.textContent, event.querySelector("span")?.textContent, type.textContent, state.textContent]
-        : [event.textContent, state.textContent];
+      return [
+        ...(type
+          ? [id.textContent, event.querySelector("span")?.textContent, type.textContent]
+          : [event.textContent.replace("\u00a0", " ")]),
+        state.querySelector("span")?.textContent,
+        state.querySelector("strong")?.textContent ?? "",
+      ];
     }),
   );
 
 const label = { Started: "Iniciado", Scheduled: "Programado", Completed: "Completado", Fired: "Cumplido" };
 
-function expectedRows(crash: Crash, step: Step) {
+function expectedRows(crash: Crash, index: number) {
+  const step = scenarios[crash][index];
+  const before = scenarios[crash][index - 1];
   const events: { id: number; type: string; activity?: string }[] = histories[crash];
   const saved = events.slice(0, step.saved).map(({ id, type, activity }) => {
     const text = s.events[(activity ? `${type} ${activity}` : type) as keyof typeof s.events];
     const state = Object.entries(label).find(([suffix]) => type.endsWith(suffix))?.[1];
-    return [String(id), text, type, id === step.reading ? "Se lee ahora" : state];
+    return [
+      String(id),
+      text,
+      type,
+      id === step.reading ? "Se lee ahora" : state,
+      before && id > before.saved ? "Nuevo" : "",
+    ];
   });
-  return step.pending ? [...saved, step.pending] : saved;
+  if (!step.pending) return saved;
+  // Another attempt, or the same one in another state.
+  const same = step.pending[0] === before.pending?.[0];
+  return [...saved, [...step.pending, same ? "Cambió" : "Nuevo"]];
+}
+
+// The phrase beside the title of the history, with all its Events in sight.
+function expectedNews(crash: Crash, index: number) {
+  const { saved, reading } = scenarios[crash][index];
+  const first = scenarios[crash][index - 1].saved + 1;
+  const brought = [
+    "",
+    `Nuevo: Event ${saved}`,
+    `Nuevos: Events ${first} y ${saved}`,
+    `Nuevos: Events ${first} a ${saved}`,
+  ][Math.min(saved - first + 1, 3)];
+  const read = reading ? `Se lee el Event ${reading}` : "";
+  return [brought, read].filter(Boolean).join(". ") || "Sin Events nuevos";
 }
 
 for (const crash of crashes) {
   test(`tells the recorded story when the crash is "${crash}"`, async ({ page }) => {
     const steps = scenarios[crash];
+    const asked = crashedAt[crash];
+    const [answer] = answers[crash];
+    const { verdict } = s.predictions[crash].answers[0];
     expect(s.stories[crash]).toHaveLength(steps.length);
 
     await page.goto(at(crash, 0));
     for (const [index, step] of steps.entries()) {
       if (index === 1) await button(page, s.showAll).click();
-      if (index === crashedAt[crash]) {
+      if (index === asked) {
         // The question takes the place of the button: nothing else goes on.
-        await expect(buttons(page)).toHaveText(["Sí", "No", s.back]);
-        await button(page, "No").click();
+        await expect(buttons(page)).toHaveText([...answers[crash], s.back]);
+        await button(page, answer).click();
       }
 
-      await expect(narration(page)).toContainText(said(s.stories[crash][index]));
-      await expect(page.getByText(`Paso ${index} de ${steps.length - 1}`)).toBeVisible();
-      await expect(simulator(page).getByText(step.status, { exact: true })).toBeVisible();
+      // The step, whole, is what a screen reader says.
+      const position = `Paso ${index} de ${steps.length - 1}`;
+      const told = said(s.stories[crash][index], index === asked + 2 ? verdict : undefined);
+      await expect(narration(page)).toHaveText(`${position}. ${told}`);
+      await expect(page.getByText(position, { exact: true })).toBeVisible();
+      const status = simulator(page).getByText(step.status, { exact: true });
+      await expect(status).toBeVisible();
+      // In a box, when the step changed it.
+      const changed = index > 0 && step.status !== steps[index - 1].status;
+      await expect(status.and(page.locator("[data-fresh]"))).toHaveCount(changed ? 1 : 0);
       // Running and reading a saved result do not look the same.
-      await expect(page.locator("[data-active]")).toHaveText(step.line ? [code[step.line]] : []);
+      await expect(page.locator("[data-active] > :nth-child(3)")).toHaveText(
+        step.line ? [code[step.line]] : [],
+      );
       if (step.line)
         await expect(page.locator("[data-active]")).toHaveAttribute(
           "data-active",
           step.reading ? "read" : "new",
         );
       expect(await marksOf(page)).toEqual(marks[crash][index]);
+      const words = expectedWords(crash, index);
+      expect(await wordsOf(page)).toEqual(words);
       const value = "quote = 'quote-17'";
-      const empty = step.status === "Sin Worker" ? "se perdió" : "nada todavía";
-      await expect(page.getByText("Memoria:")).toHaveText(
-        `Memoria: ${step.quote === "known" ? `${value} del Event 7` : step.quote ? `${value} se perdió` : empty}`,
+      // Lost, only if there was something to lose.
+      await expect(memory(page)).toHaveText(
+        `Memoria: ${step.quote === "known" ? `${value} del Event 7` : step.quote ? `${value} se perdió` : "nada todavía"}`,
       );
       await expect(page.locator("s")).toHaveText(step.quote === "lost" ? [value] : []);
       await expect(token(page)).toHaveText(step.flight ? ["'quote-17'"] : []);
       if (step.flight) await expect(stage(page)).toHaveAttribute("data-flight", step.flight);
-      expect(await rows(page)).toEqual(expectedRows(crash, step));
+      expect(await rows(page)).toEqual(expectedRows(crash, index));
+      if (index)
+        await expect(page.locator("caption span")).toHaveText(expectedNews(crash, index));
       await expect(page.locator("tr[data-reading=true] td:first-child")).toHaveText(
         step.reading ? [String(step.reading)] : [],
       );
 
       // One way forward, and what it will cause is said before pressing it.
+      // What was predicted stays in sight until it is known.
       await expect(buttons(page)).toHaveText(index ? [step.press, s.back] : [step.press]);
-      if (step.hint)
-        await expect(button(page, step.press)).toHaveAccessibleDescription(
-          (index === crashedAt[crash] ? "Tu predicción: no. " : "") + step.hint,
-        );
+      const predicted = index === asked || index === asked + 1 ? `Predijiste: “${answer}”.` : "";
+      await expect(button(page, step.press)).toHaveAccessibleDescription(
+        [predicted, step.hint].filter(Boolean).join(" "),
+      );
       if (index < steps.length - 1) await button(page, step.press).click();
     }
   });
@@ -332,16 +390,17 @@ for (const crash of crashes) {
 // Goes through a whole crash, from step 0 to its result.
 async function run(page: Page, crash: Crash) {
   const steps = scenarios[crash];
+  const last = steps.length - 1;
   for (const [step, { press }] of steps.slice(0, -1).entries()) {
-    await expect(page.getByText(`Paso ${step} de`)).toBeVisible();
+    await expect(position(page, `Paso ${step} de ${last}`)).toBeVisible();
     // The result is not given away before the end.
     await expect(moments(page).locator("label", { has: page.locator(":checked") })).toContainText(
       "Sin probar",
     );
-    if (step === crashedAt[crash]) await button(page, "Sí").click();
+    if (step === crashedAt[crash]) await button(page, answers[crash][0]).click();
     await button(page, press).click();
   }
-  await expect(page.getByText(`Paso ${steps.length - 1} de`)).toBeVisible();
+  await expect(position(page, `Paso ${last} de ${last}`)).toBeVisible();
 }
 
 test("each run leaves its result, and after the last one comes the explanation", async ({
@@ -369,14 +428,14 @@ test("each run leaves its result, and after the last one comes the explanation",
 
   // The next run starts clean, and what was learned stays.
   await expect(page).toHaveURL(/crash=reminder&step=0$/);
-  await expect(narration(page)).toHaveText(said(s.stories.reminder[0]));
+  await expect(narration(page)).toHaveText(`Paso 0 de 11. ${said(s.stories.reminder[0])}`);
   await run(page, "reminder");
   const all = ["Nada se repitió", "createQuote: 2 veces", "remindCustomer: 2 veces"];
   await expect(results).toHaveText(all);
   await expect(buttons(page)).toHaveText([s.back]);
   await expect(explanation).toBeFocused();
   await expect(explanation).toHaveAccessibleDescription(
-    "Compara los tres resultados: es el mismo código y cambia qué se repite.",
+    "Compará los tres resultados: es el mismo código y cambia qué se repite.",
   );
 
   // Reading the explanation and coming back keeps them.
@@ -394,13 +453,14 @@ test("going back only rewinds: it never changes the crash", async ({ page }) => 
   await page.goto(at("quote", 3));
   await back(page).click();
   await expect(question(page)).toBeVisible();
-  await button(page, "Sí").click();
-  await expect(page.getByText("Tu predicción: sí.")).toBeVisible();
+  await button(page, "createQuote").click();
+  const timeout = button(page, "Dejar pasar los 10 segundos");
+  await expect(timeout).toHaveAccessibleDescription(/^Predijiste: “createQuote”\./);
 
   // Before the crash, Worker A is alive again and can only be killed.
   await back(page).click();
   await expect(page).toHaveURL(/\?crash=quote&step=1$/);
-  await expect(page.getByText("Paso 1 de 9")).toBeVisible();
+  await expect(position(page, "Paso 1 de 9")).toBeVisible();
   await expect(page.getByText(A)).toBeVisible();
   await expect(buttons(page)).toHaveText([kill.press, s.back]);
   await expect(back(page)).toBeVisible();
@@ -408,18 +468,18 @@ test("going back only rewinds: it never changes the crash", async ({ page }) => 
   // The prediction is still there.
   await button(page, kill.press).click();
   await expect(question(page)).toHaveCount(0);
-  await expect(page.getByText("Tu predicción: sí.")).toBeVisible();
+  await expect(timeout).toHaveAccessibleDescription(/^Predijiste: “createQuote”\./);
 
   await back(page).click();
   await back(page).click();
-  await expect(page.getByText("Paso 0 de 9")).toBeVisible();
+  await expect(position(page, "Paso 0 de 9")).toBeVisible();
   await expect(back(page)).toHaveCount(0);
   await expect(button(page, ready.press)).toBeFocused();
 });
 
 test("choosing another moment starts another repair", async ({ page }) => {
   await page.goto(at("wait", 3));
-  await button(page, "No").click();
+  await button(page, "Nada").click();
   await moments(page).getByRole("radio", { name: "Durante createQuote" }).check();
   await expect(page).toHaveURL(/\?crash=quote&step=0$/);
   await button(page, ready.press).click();
@@ -427,36 +487,38 @@ test("choosing another moment starts another repair", async ({ page }) => {
   await expect(question(page)).toBeVisible();
 });
 
-test.describe("prediction", () => {
-  for (const [crash, activity, right] of [
-    ["quote", "createQuote", "Sí"],
-    ["wait", "createQuote", "No"],
-    ["reminder", "remindCustomer", "Sí"],
-  ] as const) {
-    test(`is judged after a crash in "${crash}"`, async ({ page }) => {
-      const verdict = narration(page).locator("strong");
-      for (const answer of ["Sí", "No"]) {
-        const step = crashedAt[crash];
-        await page.goto(at(crash, step));
-        await expect(question(page)).toHaveAccessibleName(
-          `Cuando arranque el Worker B, ¿${activity} se ejecutará otra vez?`,
-        );
-        await button(page, answer).click();
-        await expect(verdict).toHaveCount(0);
-        await button(page, scenarios[crash][step].press).click();
-        await expect(verdict).toHaveCount(0);
-        await button(page, start.press).click();
-        await expect(verdict).toHaveText(answer === right ? "Acertaste." : "No fue así.");
-        await button(page, scenarios[crash][step + 2].press).click();
-        await expect(verdict).toHaveCount(0);
-      }
+// The first words of what each answer is told. Only one of the three was so.
+const verdicts: Record<Crash, RegExp[]> = {
+  wait: [/^Predijiste “nada”, y así fue: /, /^Predijiste createQuote\. /, /^Predijiste createQuote y la espera\. /],
+  quote: [/^Predijiste “nada”\. /, /^Predijiste createQuote, y así fue: /, /^Predijiste un error\. /],
+  reminder: [/^Predijiste las dos\. /, /^Predijiste “nada”\. /, /^Predijiste remindCustomer, y así fue: /],
+};
 
-      // Nobody is judged without an answer.
-      await page.goto(at(crash, crashedAt[crash] + 2));
-      await expect(narration(page)).toHaveText(said(s.stories[crash][crashedAt[crash] + 2]));
-    });
-  }
-});
+for (const crash of crashes)
+  test(`each prediction is told what came of it, after a crash in "${crash}"`, async ({ page }) => {
+    const asked = crashedAt[crash];
+    const why = (step: number) => s.stories[crash][step].why!;
+    const last = narration(page).locator("p").last();
+    for (const [index, answer] of answers[crash].entries()) {
+      await page.goto(at(crash, asked));
+      await expect(question(page)).toHaveAccessibleName(
+        "Cuando arranque el Worker B, ¿qué se va a ejecutar otra vez?",
+      );
+      await button(page, answer).click();
+      // Not a word of it until it happens.
+      await expect(last).toHaveText(why(asked));
+      await button(page, scenarios[crash][asked].press).click();
+      await expect(last).toHaveText(why(asked + 1));
+      await button(page, start.press).click();
+      await expect(last).toHaveText(verdicts[crash][index]);
+      await button(page, scenarios[crash][asked + 2].press).click();
+      await expect(last).toHaveText(why(asked + 3));
+    }
+
+    // Nobody is told anything without an answer.
+    await page.goto(at(crash, asked + 2));
+    await expect(last).toHaveText(why(asked + 2));
+  });
 
 test("the keyboard alone goes through a crash", async ({ page }) => {
   await page.goto(at("wait", 2));
@@ -469,7 +531,7 @@ test("the keyboard alone goes through a crash", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(button(page, start.press)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(button(page, follow.press)).toBeFocused();
+  await expect(button(page, toWait)).toBeFocused();
 
   // Going back keeps the focus where it was.
   await back(page).focus();
@@ -501,7 +563,7 @@ for (const path of [practice, practice.replace("es", "en")])
     }) => {
       const top = () =>
         page.locator("table").evaluate((table) => table.getBoundingClientRect().top + scrollY);
-      // "Yes", or the only button that goes on.
+      // The first answer, or the only button that goes on.
       const forward = page.getByRole("group", { name: /^Simula/ }).getByRole("button").first();
       const presses = Object.values(scenarios).flat().length + crashes.length - 1;
 
@@ -526,7 +588,7 @@ test("on a phone, the story, the code and the history are seen together", async 
   await arrive(page);
   await button(page, "Dejar que createQuote termine").click();
   await button(page, kill.press).click();
-  await button(page, "No").click();
+  await button(page, "Nada").click();
   for (const press of ["Dejar pasar los 3 días", start.press]) await button(page, press).click();
 
   // From top to bottom, with nothing over what matters.
@@ -537,7 +599,7 @@ test("on a phone, the story, the code and the history are seen together", async 
     const { y, height } = await box(part);
     tops.push(y, y + height);
   }
-  const { y } = (await button(page, follow.press).boundingBox())!;
+  const { y } = (await button(page, toWait).boundingBox())!;
   tops.push(y);
   expect(tops).toEqual(tops.toSorted((one, other) => one - other));
   expect(tops[0]).toBeGreaterThanOrEqual(0);
@@ -607,11 +669,11 @@ test.describe("motion", () => {
 
   test("an attempt arrives after what the code does", async ({ page }) => {
     await page.goto(at("quote", 2));
-    await button(page, "Sí").click();
+    await button(page, "createQuote").click();
     // Answering is not a step: nothing moves.
     await expect(stage(page)).not.toHaveAttribute("data-moving");
     await button(page, "Dejar pasar los 10 segundos").click();
-    await expect(page.locator("tr[data-new]")).toHaveText([/intento 2/]);
+    await expect(page.locator("tr[data-new]")).toHaveText([/intento\s2/]);
     await expect(page.locator("tr[data-new]")).toHaveAttribute("data-new", "next");
   });
 
@@ -650,7 +712,7 @@ test.describe("motion", () => {
     await button(page, "Dejar que createQuote termine").click();
     expect(await motion(page)).toEqual([]);
     await expect(token(page)).toBeHidden();
-    await expect(page.getByText("Memoria:")).toContainText("quote-17");
+    await expect(memory(page)).toContainText("quote-17");
   });
 });
 
@@ -676,7 +738,7 @@ test("starting brings the code and the history into view", async ({ page }) => {
 test("hides internal Events until asked", async ({ page }) => {
   await page.goto(at("wait", 8));
   // The step comes from the address once the page runs: the rows are read after that.
-  await expect(page.getByText("Paso 8 de 8")).toBeVisible();
+  await expect(position(page, "Paso 8 de 8")).toBeVisible();
   const ids = () => page.locator("tbody td:first-child").allTextContents();
   expect(await ids()).toEqual(["1", "5", "7", "11", "12", "16", "18", "22"]);
   await expect(page.getByText("Se muestran 8 de 22 Events. Mostrar todos")).toBeVisible();
@@ -698,8 +760,8 @@ test("starts at step 0 with nothing done, and ignores a broken URL", async ({ pa
     "?crash=wait&step=9",
   ]) {
     await page.goto(practice + query);
-    await expect(narration(page)).toHaveText(said(s.stories.wait[0]));
-    await expect(page.getByText("Paso 0 de 8")).toBeVisible();
+    await expect(narration(page)).toHaveText(`Paso 0 de 8. ${said(s.stories.wait[0])}`);
+    await expect(position(page, "Paso 0 de 8")).toBeVisible();
     await expect(page.getByText(s.emptyHistory)).toBeVisible();
     await expect(button(page, s.showAll)).toHaveCount(0);
   }
@@ -707,7 +769,7 @@ test("starts at step 0 with nothing done, and ignores a broken URL", async ({ pa
   await expect(page.getByText(s.emptyHistory)).toHaveCount(0);
 
   await page.goto(at("reminder", 11));
-  await expect(page.getByText("Paso 11 de 11")).toBeVisible();
+  await expect(position(page, "Paso 11 de 11")).toBeVisible();
 });
 
 test("puts the process next to the story, and looks empty without a Worker", async ({ page }) => {
@@ -725,16 +787,17 @@ test("puts the process next to the story, and looks empty without a Worker", asy
 test("the prediction is not asked again once Worker B retries", async ({ page }) => {
   await page.goto(at("reminder", 6));
   await expect(page.getByText("Worker B, reintentando")).toBeVisible();
-  await expect(button(page, s.back)).toBeVisible();
-  await expect(button(page, "Sí")).toHaveCount(0);
+  await expect(buttons(page)).toHaveText(["Dejar que remindCustomer termine", s.back]);
 });
 
 test("speaks English too", async ({ page }) => {
   await page.goto("/en/learn/durable-execution/practice/?crash=reminder&step=6");
-  await expect(narration(page)).toHaveText(said(en.simulator.stories.reminder[6]));
+  await expect(narration(page)).toHaveText(
+    `Step 6 of 11. ${said(en.simulator.stories.reminder[6])}`,
+  );
   await expect(page.getByText("Worker B, retrying")).toBeVisible();
-  await expect(page.getByText("remindCustomer, attempt 2")).toBeVisible();
-  await expect(page.getByText("Step 6 of 11")).toBeVisible();
+  await expect(page.locator("tbody tr").last()).toHaveText("remindCustomer, attempt 2In progressChanged");
+  await expect(position(page, "Step 6 of 11")).toBeVisible();
   for (const crash of crashes)
     expect(en.simulator.stories[crash]).toHaveLength(scenarios[crash].length);
 });
@@ -749,30 +812,32 @@ test("sets names of code in the code font", async ({ page }) => {
   );
 });
 
-// A number stays with what it counts: a no-break space, as wide as a space.
+// A number stays with what it counts, or names: a no-break space, as wide as a space.
 test("keeps a wait with its number, in what it says, on its button and in its Events", async ({
   page,
 }) => {
   const nbsp = "\u00a0";
   await page.goto(at("wait", 3));
-  await button(page, "No").click();
+  await button(page, "Nada").click();
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 3${nbsp}días`);
-  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
-    `Tu predicción: no. Los 3${nbsp}días los cuenta el servicio, no el Worker.`,
-  );
   await page.goto(at("wait", 4));
   // The step comes from the address once the page runs: it is read after that.
-  await expect(page.getByText("Paso 4 de 8")).toBeVisible();
-  expect(await narration(page).textContent()).toBe(
-    `Pasaron los 3${nbsp}días y el Timer venció, sin ningún Worker encendido.`,
-  );
+  await expect(position(page, "Paso 4 de 8")).toBeVisible();
+  expect(await narration(page).locator("li").allTextContents()).toEqual([
+    `Reloj: terminó la espera de 3${nbsp}días.`,
+    "Código: nadie lo ejecuta.",
+    `Historial: nuevo Event${nbsp}12, “Pasaron los 3${nbsp}días”.`,
+  ]);
   const said = (type: string) =>
     page.locator("tbody tr", { hasText: type }).locator("div > span").first().textContent();
   expect(await said("TimerStarted")).toBe(`Empezó la espera de 3${nbsp}días`);
   expect(await said("TimerFired")).toBe(`Pasaron los 3${nbsp}días`);
   await page.goto(at("quote", 2));
-  await button(page, "No").click();
+  await button(page, "createQuote").click();
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 10${nbsp}segundos`);
+  expect(await page.locator("p[id$=-hint]").textContent()).toBe(
+    `Predijiste: “createQuote”. createQuote tiene 10${nbsp}segundos para responder. Ese plazo es su timeout.`,
+  );
 });
 
 test("shows the value each Event keeps, as it was recorded", async ({ page }) => {
@@ -796,7 +861,7 @@ test("says what each mark next to the code means", async ({ page }) => {
 test("gives each state its own icon", async ({ page }) => {
   await page.goto(at("wait", 7));
   // The step comes from the address once the page runs: the rows are read after that.
-  await expect(page.getByText("Paso 7 de 8")).toBeVisible();
+  await expect(position(page, "Paso 7 de 8")).toBeVisible();
   const icons = await page.locator("tbody svg").evaluateAll((elements) =>
     elements.map((icon) => [
       icon.querySelector("circle")?.getAttribute("fill"),
@@ -822,9 +887,10 @@ test("can be read as text", async ({ page }) => {
   await page.goto(practice);
   const transcript = page.getByRole("group").filter({ hasText: s.transcript });
   await transcript.getByText(s.transcript).click();
-  await expect(transcript.getByRole("listitem")).toHaveText(s.stories.wait.map(said));
+  const steps = transcript.locator("ol > li");
+  await expect(steps).toHaveText(s.stories.wait.map((told) => said(told)));
   await moments(page).getByRole("radio", { name: "Durante remindCustomer" }).check();
-  await expect(transcript.getByRole("listitem")).toHaveText(s.stories.reminder.map(said));
+  await expect(steps).toHaveText(s.stories.reminder.map((told) => said(told)));
 });
 
 test("on a phone, a line of the Workflow that does not fit goes on below, beside its marks", async ({
