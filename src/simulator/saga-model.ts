@@ -159,9 +159,8 @@ export function simulate(failure: Failure): SagaFrame[] {
       if (!state.reversed) {
         // Nothing to walk: the same task goes on, and has saved nothing yet.
         mark(reverse, "ran");
-        mark(loop, "now");
-        show("empty", { line: loop, saved: id - 2 });
         mark(loop, "ran");
+        show("empty", { line: loop, saved: id - 2 });
       }
       change({ saved: id });
       mark(rethrow, "ran", id);

@@ -247,12 +247,12 @@ const steps: Record<Failure, Step[]> = {
     {
       status: "Worker A, ejecutando",
       line: 11,
-      marks: { 10: "ejecutado", 11: "en curso" },
+      marks: { 10: "ejecutado", 11: "ejecutado" },
       press: "Dejar que el código termine",
     },
     {
       status: "Terminado, con un error",
-      marks: { 11: "ejecutado", 14: "Event 11: ejecutado" },
+      marks: { 14: "Event 11: ejecutado" },
       saved: 11,
       press: "Probar con la tarjeta rechazada",
     },
