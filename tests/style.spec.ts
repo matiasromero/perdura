@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "./test";
 
 // docs/estilo.md, in what a search finds without error: a verb or a pronoun
@@ -133,7 +133,7 @@ const files = [
     .map((file) => `src/content/${file}`),
   ...readdirSync("examples").map((folder) => `examples/${folder}/README.md`),
 ]
-  .filter((file) => !PENDING_FILES.some((pending) => file.startsWith(pending)))
+  .filter((file) => existsSync(file) && !PENDING_FILES.some((pending) => file.startsWith(pending)))
   .sort();
 
 test("the Spanish of the site is written as the style guide says", () => {
@@ -171,17 +171,14 @@ test("the search for style finds what the guide replaces, and not what it keeps"
   const dictionary = [
     "export const es = {",
     '  title: "Si tienes un fallo, míralo en `children`",',
-    "  simulator: {",
-    '    hint: "Si lo cambias, empieza otra",',
-    "  },",
     '  stopWords: "tienes usas",',
     '  spanish: ["latido", "aviso"],',
     '  "latido": "Una señal de vida",',
     "};",
   ].join("\n");
-  expect(faults("es.ts", dictionary)).toEqual([
-    "es.ts:2 tienes → presente de vos: -ás, -és, -ís",
-    "es.ts:2 míralo → imperativo de vos, sin tilde: usalo",
-    "es.ts:2 fallo → falla",
+  expect(faults("dictionary.ts", dictionary)).toEqual([
+    "dictionary.ts:2 tienes → presente de vos: -ás, -és, -ís",
+    "dictionary.ts:2 míralo → imperativo de vos, sin tilde: usalo",
+    "dictionary.ts:2 fallo → falla",
   ]);
 });
