@@ -431,11 +431,11 @@ test("each run leaves its result beside the others, and after the last one comes
   await moments(page).getByRole("radio", { name: "Durante createQuote" }).check();
   await finish(page, "quote");
   await expect(results(page)).toHaveText([untried, "createQuote: 2 intentos", untried]);
-  // What came of one stands out from what nobody tried.
-  const [left, found] = await results(page).evaluateAll((all) =>
-    all.map((result) => getComputedStyle(result).color),
+  // What came of one is as dark as its name, and what nobody tried is not.
+  const dark = await results(page).evaluateAll((all) =>
+    all.map((one) => getComputedStyle(one).color === getComputedStyle(one.closest("label")!).color),
   );
-  expect(found).not.toBe(left);
+  expect(dark).toEqual([false, true, false]);
   await expect(table.getByRole("row")).toHaveText([
     "Durante la esperaProbar",
     "Durante createQuotecreateQuote: 2 intentos",
@@ -649,6 +649,9 @@ test("in a low window, the rows the step says nothing about go together", async 
   await expect(ids).toHaveText(["7", "11"]);
 
   // When the step says nothing of any, the last two are there.
+  await page.goto(at("reminder", crashedAt.reminder));
+  await expect(together).toHaveText("Ya estaban: 1, 5, 7 y 11");
+  await expect(ids).toHaveText(["12", "16", ""]);
   await page.goto(at("wait", 3));
   await expect(together).toHaveText("Ya estaban: 1 y 5");
   await expect(ids).toHaveText(["7", "11"]);
@@ -893,6 +896,10 @@ test.describe("motion", () => {
     await button(page, "Dejar pasar los 10 segundos").click();
     await expect(page.locator("tr[data-new]")).toHaveText([/intento\s2/]);
     await expect(page.locator("tr[data-new]")).toHaveAttribute("data-new", "next");
+    // The same one arrives again when it changes: its row has no number.
+    await page.evaluate(() => document.getAnimations().forEach((one) => one.finish()));
+    await button(page, start.press).click();
+    expect((await motion(page)).filter(({ of }) => of === "")).toHaveLength(1);
   });
 
   test("only a press that goes forward moves anything", async ({ page }) => {
@@ -1045,6 +1052,10 @@ test("keeps a wait with its number, in what it says, on its button and in its Ev
 }) => {
   const nbsp = "\u00a0";
   await page.goto(at("wait", 3));
+  // And a Worker with its letter.
+  expect(await question(page).locator("legend").textContent()).toBe(
+    `Cuando arranque el Worker${nbsp}B, ¿qué se va a ejecutar otra vez?`,
+  );
   await button(page, "Nada").click();
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 3${nbsp}días`);
   await page.goto(at("wait", 4));
