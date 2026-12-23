@@ -2,13 +2,15 @@
 
 <h2 id="monday">The tests pass on Monday, the repair gets stuck on Tuesday</h2>
 
-The shop waits up to 3 days for the `approve` Signal, the customer's approval of the quote: `condition(() => approved, '3 days')`. If it does not arrive, the quote expires:
+The customer approves the quote with a <Term id="signal">Signal</Term>, `approve`, and the workshop waits up to 3 days for it. If it does not arrive, the quote expires:
 
 <ExampleCode file="replay-in-ci/workflows.ts" only="repairWorkflow" />
 
-On Monday, the shop decides that quotes no longer expire. It removes the deadline, so the wait becomes `await condition(() => approved)`. The tests pass and the change is deployed. On Tuesday, the customer of repair&nbsp;17 approves, and the repair gets stuck with the nondeterminism error from <Lesson to="replay-and-determinism" />.
+On Monday, the workshop decides that quotes no longer expire. It removes the deadline, so the wait becomes `await condition(() => approved)`. The tests pass and the change is deployed. On Tuesday, the customer of repair&nbsp;17 approves, and the repair gets stuck with the nondeterminism error from <Lesson to="replay-and-determinism" />.
 
-The tests could not see it. Each one starts a new repair, with the new code. Repair&nbsp;17 started on Sunday, with the previous code, and at Event 11 its history has `TimerStarted`, the 3-day deadline, a step the new code no longer asks for.
+The tests could not see it: each one starts a new repair, with the new code. Repair&nbsp;17 started on Sunday, with the previous code. Event 11 of its history is `TimerStarted`, the 3-day deadline: a step the new code no longer asks for.
+
+CI (what runs by itself on every push) was missing another test: a replay of the new code against the history of repair&nbsp;17.
 
 <Table>
   <caption>Where each test starts from</caption>
@@ -33,7 +35,7 @@ The tests could not see it. Each one starts a new repair, with the new code. Rep
   </tbody>
 </Table>
 
-The output of the step missing on Monday, cut to repair&nbsp;17:
+This is what that test shows with Monday's change, cut down to repair&nbsp;17:
 
 ```text
 $ node replay.ts
@@ -47,7 +49,7 @@ FAIL repair-17.json
   TimerStarted)
 ```
 
-**Before you deploy, run the new code against the histories of real executions. If some Event does not match, every open execution that has reached that Event would get stuck.**
+**Before you deploy, run the new code against the histories of real executions. If an Event does not match, every open execution that has already reached that Event would get stuck.**
 
 </Stage>
 
@@ -55,11 +57,11 @@ FAIL repair-17.json
 
 <h2 id="three-changes">Test three changes before you deploy them</h2>
 
-`histories/` holds two histories, saved with the original code: `repair-18`, of a repair that has finished, and `repair-17`, of one that is still waiting for approval. Choose a change and run both tests: first `npm test`, then `node replay.ts`. What does one see that the other does not? The numbers next to the code say which Event each line was compared with, in each repair.
+`histories/` holds two histories, saved with the original code: `repair-17` is still waiting for approval, and `repair-18` has finished. Choose a change, run `npm test` and predict which ones the replay fails with. Then try the other two. What does one test see that the other does not? The numbers next to the code tell you which Event each line was compared with.
 
 <ReplayTestSimulator />
 
-These are the outputs of both tests in each case, so that you recognize them in your own console:
+These are the outputs of both tests in each case, so you can recognize them in your own console:
 
 <Options ask="Which change does the code have?">
   <Option name="None">
@@ -77,7 +79,7 @@ These are the outputs of both tests in each case, so that you recognize them in 
   </Option>
   <Option name="Change A">
 
-    The test passes. Replay fails with both histories.
+    `npm test` passes and `replay.ts` fails with both histories. In both, Event 11 is `TimerStarted`, the wait, and there the new code asks for an Activity, `orderPart`.
 
     ```text
     $ npm test
@@ -98,7 +100,7 @@ These are the outputs of both tests in each case, so that you recognize them in 
   </Option>
   <Option name="Change B">
 
-    The test passes. Replay fails only with `repair-18`.
+    `npm test` passes and `replay.ts` fails only with `repair-18`. Its Event 17 is the request for `orderPart`, and there the new code asks for `chargeCard`. The message names both Activities, but not the number of the Event.
 
     ```text
     $ npm test
@@ -115,7 +117,7 @@ These are the outputs of both tests in each case, so that you recognize them in 
   </Option>
   <Option name="Change C">
 
-    The test fails. Replay passes with both histories.
+    `npm test` fails: it expected a charge of 120 and got 135. `replay.ts` passes with both histories.
 
     ```text
     $ npm test
@@ -136,44 +138,52 @@ These are the outputs of both tests in each case, so that you recognize them in 
 
 <Stage name="explanation">
 
-<h2 id="no-throw">With many histories, the error is not thrown</h2>
+<h2 id="no-throw">With several histories, the error is not thrown</h2>
 
-With change&nbsp;A, a `replay.ts` that prints the failures without changing the exit code shows `FAIL` twice and exits with code 0: the CI step stays green. `Worker.runReplayHistory`, from <Lesson to="replay-and-determinism" />, throws if a history does not match. `Worker.runReplayHistories` tests many and does not throw: it returns one result per history, with the error in its `error` field.
+CI does not read what your script prints: it looks at the exit code, which is 0 if all went well. With change&nbsp;A, a `replay.ts` that only prints the failures shows `FAIL` twice and exits with 0: the step stays green.
+
+`Worker.runReplayHistory`, which you saw in <Lesson to="replay-and-determinism" />, throws an error if the history does not match. `Worker.runReplayHistories` tests several and does not throw it: it returns one result per history, with the error in its `error` field.
 
 <ExampleCode file="replay-in-ci/replay.ts" />
 
-What makes the step fail is `failed`: it counts the results with an `error`, and the last line sets the exit code to 1 if there are any. The documentation's example does not have that line.
+What makes the step fail is `failed`: it counts the results with an `error` and, if there are any, the last line sets the exit code to 1. The example in the documentation does not have that line.
 
 <h2 id="coverage">A history only tests the path it went through</h2>
 
-An open history tests the code up to where it got; a closed one, its whole path. The failure of `repair-18` with change&nbsp;B is not a false alarm: in one run, when change&nbsp;B was deployed, an open repair that had already ordered the part got stuck with the same error. A closed history also fails if you add a step at the end, and then no open execution gets stuck: Queries on that closed execution would fail. Save:
+The history of an open execution tests the code up to where it got; the history of a closed one tests its whole path. That is why change&nbsp;B only fails with `repair-18`.
 
-- **One for each place where an execution can wait.** Here, the approval: that is where open ones sit when you deploy.
+It is not a false alarm, even though that repair has finished. In one run, change&nbsp;B was deployed, and an open repair that had already ordered the part got stuck with the same error.
+
+The history of a closed execution also fails if you add a step at the end. In that case no open execution gets stuck: what would fail is a <Term id="query">Query</Term> to that closed execution.
+
+Which histories to save:
+
+- **One for each place where an execution can wait.** Here, the approval: that is where the open ones are when you deploy.
 - **One closed history for each ending.** An expired one is missing here: a change in the `'expired'` branch passes `replay.ts` untested.
 
-<h2 id="sources">From the repository and from the real environment</h2>
+<h2 id="sources">Histories from the repository and from production</h2>
 
-The ones in `histories/` are saved with the CLI and committed:
+The ones in `histories/` are saved with the CLI and committed to the repository:
 
 ```bash
 temporal workflow show --workflow-id repair-17 \
   --output json > histories/repair-17.json
 ```
 
-Right before you deploy, also test the open executions of the real environment: <Repository path="examples/replay-in-ci/replay-open.ts">replay-open.ts</Repository> asks for them with `client.workflow.list({query}).intoHistories()` and does not save them.
+Right before you deploy, also test the executions that are open in production: <Repository path="examples/replay-in-ci/replay-open.ts">replay-open.ts</Repository> asks for their histories with `client.workflow.list({query}).intoHistories()` and does not save them.
 
-A history holds real data: arguments, results, and machine and user names. Keep your customers' histories out of the repository. If you encrypt the data (<Lesson to="data-size-and-privacy" />), the documentation warns that you may not be able to decrypt the histories you download.
+A history holds real data: arguments, results, and the names of machines and users. Do not commit your customers' histories. If you encrypt the data (<Lesson to="data-size-and-privacy" />), the documentation warns that you may not be able to decrypt the histories you download.
 
 <h2 id="limits">What replay does not check</h2>
 
-- **That the result is right.** The tests check that.
-- **Changes inside an Activity.** Replay does not run Activities.
+- **That the result is right.** `npm test` checks that, as with change&nbsp;C.
+- **What changes inside an Activity.** Replay does not run Activities.
 
-It needs no server: for this lesson, `replay.ts` took between 1 and 2 s. In GitHub Actions it is one more step:
+It does not need a server either: for this lesson, `replay.ts` took between 1 and 2 s. In GitHub Actions it is one more step:
 
 ```yaml
-- uses: actions/checkout@v4
-- uses: actions/setup-node@v4
+- uses: actions/checkout@v7
+- uses: actions/setup-node@v7
   with:
     node-version: 24
 - run: npm install
@@ -184,7 +194,7 @@ It needs no server: for this lesson, `replay.ts` took between 1 and 2 s. In GitH
 
 - **Save a history for every incident:** repeat its path with test data, and commit that one.
 - **Run the replay when you upgrade the SDK, too.** With the same code, another SDK version can ask for the steps differently, and the replay notices before your repairs do.
-- **A failure is not fixed by recording the history again:** it is what already happened. If an open execution can be at that point, you choose between patching (<Lesson to="patching" />) and Worker Versioning (<Lesson to="worker-versioning" />).
+- **Recording the history again does not fix a failure:** that history is what already happened. If an open execution can be at that point, choose between patching (<Lesson to="patching" />) and Worker Versioning (<Lesson to="worker-versioning" />).
 
 </Stage>
 
@@ -193,34 +203,58 @@ It needs no server: for this lesson, `replay.ts` took between 1 and 2 s. In GitH
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="Your script calls `Worker.runReplayHistory` in a loop, without `try`. With change&nbsp;A, how does it end?"
-  options={["Green, with both failures in the log.", "Red, at `repair-17`, without testing `repair-18`.", "Red, after testing both."]}
-  right={2}
->
-  `runReplayHistory` throws, and without `try` the script stops at the first history that fails, with code 1.
-</Question>
+  ask="Your script calls `Worker.runReplayHistory` in a loop, once per history and without `try`. With change&nbsp;A, how does the CI step end?"
+  options={["Green, with both failures in the log.", "Red, after testing both histories.", "Red, at `repair-17`, without testing `repair-18`."]}
+  right={3}
+  why={[
+    "That is how `runReplayHistories` ends if the script does not change the exit code, because it does not throw the error. `runReplayHistory` does.",
+    "To test both, you need a `try` that catches the first error and lets the loop go on. Without it, the script stops right there.",
+    "`runReplayHistory` throws the error, and without `try` the script stops at the first history that fails, with code 1. You learn nothing about `repair-18`.",
+  ]}
+/>
 
 <Question
-  ask="The shop adds a wait: if the supplier is slow, the Workflow waits for the `partArrived` Signal. Which history do you need to test that wait?"
-  options={["No new one: `repair-18` already goes past the part.", "A new one: a repair waiting for the part.", "A new one: an expired repair."]}
+  ask="The workshop adds a wait: if the supplier says that the part will take longer, the Workflow waits for the `partArrived` Signal. The replay passes with both histories, and the change is deployed. Which history do you add to `histories/` to test the next changes to that wait?"
+  options={["None: `repair-18` has already ordered its part.", "One from a repair that is waiting for its part.", "One from a repair whose quote expired."]}
   right={2}
->
-  No saved history goes through that wait: `repair-18` was recorded before it existed. An expired one is missing too, but it does not go through there.
-</Question>
+  why={[
+    "`repair-18` was recorded before that wait existed. It orders the part, but it never goes into the wait: it passes without testing it.",
+    "A history only tests the path it went through, and neither of the two goes through that wait. You need one for each place where an execution can wait.",
+    "That one is missing too, to test that ending. But there the code returns `'expired'` before it orders the part: it never reaches the new wait.",
+  ]}
+/>
 
 <h2 id="run">Stop a change on your machine</h2>
 
-This is optional, and easier on a computer. The project is <Repository path="examples/replay-in-ci">examples/replay-in-ci</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
+This is optional, and easier on a computer. The project is <Repository path="examples/replay-in-ci">examples/replay-in-ci</Repository>. You need Node.js 24 and, for the last step, the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`.
-2. Run `node replay.ts`, with no server. It shows `ok` for both histories.
-3. In `workflows.ts`, move the line `await orderPart(id);` right below the `createQuote` one. That is change&nbsp;A.
-4. Run `node replay.ts` again. It shows `FAIL` for both, among `INFO` and `WARN` lines from the SDK, and `echo $?` prints `1`.
-5. Start the server with `temporal server start-dev` and, in another terminal, run `npm test`. With the same change, the test passes.
+2. Run `node replay.ts`, with no server. Among the `INFO` lines from the SDK, it shows `ok` for both histories.
+3. The three changes from the practice are in `changes/`. Test them: `echo $?` shows the exit code of each one. Which ones end with 1?
+
+   ```bash
+   node replay.ts changes/order-first.ts; echo $?
+   node replay.ts changes/charge-first.ts; echo $?
+   node replay.ts changes/higher-price.ts; echo $?
+   ```
+
+   <Reveal title="See the result">
+
+   The first two. Change&nbsp;A shows `FAIL` for both histories, and change&nbsp;B shows it only for `repair-18`, among `INFO` and `WARN` lines from the SDK. Change&nbsp;C ends with 0: what stops that one is `npm test`.
+
+   </Reveal>
+
+4. Make change&nbsp;A in `workflows.ts`: move the line `await orderPart(id);` right below the `createQuote` line. Start the server with `temporal server start-dev` and, in another terminal, run `npm test`. Does it pass or fail?
+
+   <Reveal title="See the result">
+
+   It passes. With that same change, `replay.ts` fails.
+
+   </Reveal>
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. Tests start from an empty history. Open executions already have theirs: test those with the new code before you deploy.
+1. A test starts with an empty history. Open executions already have theirs: test it with the new code before you deploy.
 2. `runReplayHistories` does not throw the error: check `error` in each result and, if any failed, exit with code 1.
 3. A history only tests the path it went through. Save one for each wait and one for each ending.
 
