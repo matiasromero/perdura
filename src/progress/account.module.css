@@ -3,17 +3,6 @@
    components/column.module.css, beside the progress. The rules of that column
    for headings, lists and rows are outweighed here by a class more. */
 
-/* Without JavaScript the page says it needs it, and looks for nothing. */
-.needed {
-  margin-top: 1.25rem;
-}
-
-@media (scripting: none) {
-  .loading {
-    display: none;
-  }
-}
-
 /* On a phone, no word is left alone on the last line. And a word wider than
    its line, as an email or with very large text, breaks. */
 .panel {

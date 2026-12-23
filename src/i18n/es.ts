@@ -749,6 +749,52 @@ export const es = {
     deleted: "Tu cuenta se borró, con todos sus datos.",
     deleteFailed: "No se pudo borrar tu cuenta. Probá de nuevo.",
   },
+  // What it says of the reader is the same on the page and on the printed sheet.
+  // Never a certificate: `legal` says what it is not.
+  diploma: {
+    title: "Tu diploma",
+    description: "Lo que completaste en Perdura, con tu nombre, para imprimir o guardar como PDF.",
+    noScript: "El diploma necesita JavaScript: tu progreso se lee de este navegador.",
+    loading: "Buscando tu progreso…",
+    // Above the sheet: signed, with only the name left, or with lessons left.
+    signed: "Completaste las {total} lecciones. Worker\u00a0B ya firmó.",
+    unnamed: "Completaste las {total} lecciones. Escribí tu nombre y Worker\u00a0B firma.",
+    left: "Te faltan {left} lecciones. Se completan en cualquier orden: cuando estén las {total}, Worker\u00a0B firma.",
+    leftOne: "Te falta 1 lección. Cuando estén las {total}, Worker\u00a0B firma.",
+    name: "Tu nombre, como va en el diploma",
+    fromAccount: "Viene de tu cuenta de Google. Si lo cambiás acá, el cambio queda solo en este navegador.",
+    kept: "Queda guardado solo en este navegador.",
+    noName: "Falta tu nombre.",
+    print: "Imprimir o guardar como PDF",
+    printing:
+      "Va en una hoja A4 horizontal. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
+    missing: "Lo que te falta",
+    // The sheet: its name for a screen reader, and then what it says, in order.
+    sheet: "Diploma: {name}",
+    kind: "Diploma",
+    unsigned: "Diploma · sin firmar",
+    states: "Perdura deja constancia de que",
+    // {training}, {all} and {some} are the texts below, in bold.
+    completed: "completó la capacitación {training}: {all} de Perdura.",
+    underWay: "va por {some} de la capacitación {training}.",
+    training: "“Temporal, de cero a producción”",
+    all: "las {total} lecciones",
+    some: "{done} de las {total} lecciones",
+    saved: "Lo que quedó guardado",
+    levels: "{count} niveles: {names}.",
+    finished: "Terminó el",
+    notYet: "Todavía no",
+    status: "Estado",
+    whole: "Completado: {total} de {total}\u00a0lecciones",
+    part: "En curso: {done} de {total}\u00a0lecciones",
+    signature: "Firma",
+    drawing: "Firma de Worker B",
+    role: "Siguió desde el último paso guardado",
+    signs: "Worker\u00a0B firma cuando estén las {total}",
+    signsNamed: "Worker\u00a0B firma cuando esté tu nombre",
+    legal:
+      "Sin validez legal ni académica: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: que esta persona marcó como completadas las {total} lecciones.",
+  },
   privacyLink: "Privacidad",
   privacyPage: {
     title: "Privacidad",

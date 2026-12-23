@@ -4,7 +4,7 @@ import { alternates, social } from "@/metadata";
 import { AccountPanel } from "@/progress/account";
 import { levelsOf } from "@/progress/levels";
 import column from "@/components/column.module.css";
-import styles from "@/progress/account.module.css";
+import styles from "@/progress/progress.module.css";
 
 export async function generateMetadata({
   params,

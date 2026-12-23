@@ -1,8 +1,8 @@
 /* The path as a line of segments, one for each lesson. Dark blue means saved;
-   a lesson not completed is an empty box. On a dark blue surface, what holds
-   the line gives it other colours: --open, --box and --full. */
+   a lesson not completed is an empty box. What holds the line can give it
+   another --height and, on a dark blue surface, other colours: --open, --box
+   and --full. */
 .line {
-  --height: 0.75rem;
   display: flex;
   gap: clamp(0.25rem, 1.4%, 0.75rem);
 }
@@ -22,7 +22,7 @@
 
 .line i {
   flex: 1 1 0;
-  height: var(--height);
+  height: var(--height, 0.75rem);
   border: 1px solid var(--open, var(--control-border));
   border-radius: 1px;
   background: var(--box, var(--process));

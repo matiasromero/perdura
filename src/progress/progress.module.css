@@ -37,6 +37,13 @@
   color: var(--link);
 }
 
+/* Something is missing first. It can still be pressed, and leads to what. */
+.primary[aria-disabled="true"] {
+  border-color: var(--control-border);
+  background: none;
+  color: var(--text-secondary);
+}
+
 /* A way out that asks for nothing: a link's look, a button's job. */
 .quiet {
   padding: 0.625rem 0.25rem;
@@ -299,11 +306,18 @@
   --cut: var(--saved);
 }
 
-/* Without JavaScript no progress will ever be known: nothing is said of it. */
+/* The account and the diploma, without JavaScript: the page says it needs it. */
+.needed {
+  margin-top: 1.25rem;
+}
+
+/* Without it, no progress will ever be known: nothing is said of it, nor
+   looked for. */
 @media (scripting: none) {
   .whole,
   .level,
-  .state {
+  .state,
+  .loading {
     display: none;
   }
 }

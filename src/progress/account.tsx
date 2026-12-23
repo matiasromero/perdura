@@ -46,7 +46,7 @@ export function AccountPanel({
   // Until the server answers, or says it cannot.
   if (!state || (state.account === undefined && !state.offline))
     return (
-      <p role="status" className={styles.loading}>
+      <p role="status" className={shared.loading}>
         {t.loading}
       </p>
     );

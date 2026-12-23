@@ -692,8 +692,8 @@ test("the privacy page says what is kept, where, and how to delete it, in both l
   );
 });
 
-test("the account and privacy pages give their own address and their translation", async ({ page }) => {
-  for (const path of ["account/", "privacy/"])
+test("the account, privacy and diploma pages give their own address and their translation", async ({ page }) => {
+  for (const path of ["account/", "privacy/", "diploma/"])
     for (const [lang, other] of [
       ["es", "en"],
       ["en", "es"],
