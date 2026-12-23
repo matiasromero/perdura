@@ -6,7 +6,7 @@ import longerWait from "../src/simulator/histories/longer-wait.json";
 import newStep from "../src/simulator/histories/new-step.json";
 import reorder from "../src/simulator/histories/reorder.json";
 import { buttons, events, memory, results, said, shows } from "./story";
-import { expect, test } from "./test";
+import { expect, forget, test } from "./test";
 
 const histories = { reorder, "longer-wait": longerWait, "new-step": newStep };
 type Change = keyof typeof histories;
@@ -362,6 +362,7 @@ for (const change of changes)
         await expect(last).toHaveText(step === settled[change] ? verdicts[change][index] : why);
         await button(page, scenarios[change][step].press).click();
       }
+      await forget(page);
     }
   });
 

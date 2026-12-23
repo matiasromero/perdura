@@ -9,7 +9,7 @@ import { es } from "../src/i18n/es";
 import supplier from "../src/simulator/histories/supplier.json";
 import * as told from "./story";
 import { buttons, events, memory, results, shows, story } from "./story";
-import { expect, phoneCode, test } from "./test";
+import { expect, forget, phoneCode, test } from "./test";
 
 type Event = { id: number; type: string; name?: string; attempt?: number; failure?: string };
 type Failure = "card-declined" | "lost-answer-before" | "lost-answer-after";
@@ -401,6 +401,12 @@ for (const failure of failures)
       await expect(page.locator("[data-active] > :nth-child(3)")).toHaveText(
         step.line ? [code(failure)[step.line]] : [],
       );
+      // Nobody runs it while the service waits to try again.
+      if (step.line)
+        await expect(page.locator("[data-active]")).toHaveAttribute(
+          "data-active",
+          step.pending?.[1] === "En 1 segundo" ? "wait" : "new",
+        );
 
       // The list, as the code has it.
       const was = { ...noted };
@@ -566,6 +572,7 @@ for (const failure of failures)
         await button(page, steps[failure][step].press).click();
       }
       await expect(story(page)).not.toContainText("Predijiste");
+      await forget(page);
     }
   });
 

@@ -293,8 +293,9 @@ export function Simulator<Choice extends string, F extends Frame>({
   const recalled = before && (before.quote !== "known" || other) && quote === "known";
   const flight =
     moving &&
+    before &&
     stored &&
-    [before!.saved < stored.id && frame.saved >= stored.id && "save", recalled && "recall"]
+    [before.saved < stored.id && frame.saved >= stored.id && "save", recalled && "recall"]
       .filter(Boolean)
       .join(" ");
   const root = useRef<HTMLDivElement>(null);
@@ -424,9 +425,10 @@ export function Simulator<Choice extends string, F extends Frame>({
     say(answer);
     keep(`${name}?`, choice, answers.indexOf(answer));
   };
+  // While the code waits, the Worker does too, unless the lesson has more to say of it.
   const status = (at: F) =>
     together(
-      fill(t.status[at.waits ? "waiting" : at.kind], {
+      fill((at.waits && t.status.waiting) || t.status[at.kind], {
         worker: String(at.worker),
         file: historyAt(at).file,
       }),

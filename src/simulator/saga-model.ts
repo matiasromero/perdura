@@ -134,7 +134,8 @@ export function simulate(failure: Failure): SagaFrame[] {
     // the service tries again, and saves nothing until the last attempt ends.
     if (attempt) {
       answer();
-      show("failed", { line, pending: { activity, attempt: 2, state: "backoff" }, asks: true });
+      const pending = { activity, attempt: 2, state: "backoff" as const };
+      show("failed", { line, waits: true, pending, asks: true });
       for (let other = 1; other < attempt; other++) answer();
     }
 

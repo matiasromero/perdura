@@ -6,7 +6,7 @@ import { es } from "../src/i18n/es";
 import seventeen from "../src/simulator/histories/repair-17.json";
 import eighteen from "../src/simulator/histories/repair-18.json";
 import { buttons, events, memory, results, said, shows, story } from "./story";
-import { expect, phoneCode, test } from "./test";
+import { expect, forget, phoneCode, test } from "./test";
 
 type Repair = "repair-17" | "repair-18";
 type Event = { id: number; type: string; activity?: string; result?: number };
@@ -387,6 +387,7 @@ for (const change of changes)
         await expect(last).toHaveText(step === settled(change) ? verdicts[change][index] : why);
         await button(page, scenarios[change][step].press).click();
       }
+      await forget(page);
     }
   });
 

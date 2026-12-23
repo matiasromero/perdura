@@ -1354,7 +1354,7 @@ export const es = {
     },
     world: {
       title: "Sistema de pagos",
-      note: "De otra empresa, por la red. Temporal no guarda lo que pasa acá.",
+      note: "De otra empresa. Temporal no guarda lo que pasa acá.",
       charges: "Cobros que hizo el sistema de pagos",
       empty: "Ningún cobro todavía.",
       key: "clave de idempotencia",

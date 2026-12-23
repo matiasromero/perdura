@@ -8,7 +8,7 @@ import lostAnswer from "../src/simulator/histories/lost-answer.json";
 import lostRequest from "../src/simulator/histories/lost-request.json";
 import withKey from "../src/simulator/histories/with-key.json";
 import { buttons, events, memory, results, said, shows, story } from "./story";
-import { expect, phoneCode, test } from "./test";
+import { expect, forget, phoneCode, test } from "./test";
 
 type Event = {
   id: number;
@@ -392,6 +392,7 @@ for (const loss of losses)
       await expect(last).toHaveText(verdicts[loss][index]);
       await button(page, "Dejar que el Workflow termine").click();
       await expect(narration(page)).not.toContainText("Predijiste");
+      await forget(page);
     }
   });
 
