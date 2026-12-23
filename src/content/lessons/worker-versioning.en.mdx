@@ -85,7 +85,7 @@ Repairs 17 and 18 started with 1.0 as the Current Version. Then you deployed 2.0
 </Question>
 
 <Question
-  ask="3. Now both use Pinned: each repair stays on the version where it started. You stop Worker 1.0, which gets no new repairs, and the customer picks up repair 18. What happens?"
+  ask="3. The same starting point, but with Pinned on both Workers: each repair stays on the version where it started. You stop Worker 1.0, which gets no new repairs, and the customer picks up repair 18. What happens?"
   options={["Worker 2.0 charges it.", "It waits until a Worker 1.0 is back.", "It fails, because its version has no Workers."]}
   right={2}
   why={[
@@ -150,7 +150,7 @@ Answer first. Then open each case and check.
   </Option>
   <Option name="With Pinned, without Worker 1.0">
 
-    Worker 2.0 got nothing. The history of 18 ended in a pending task, until a Worker 1.0 came back and charged it:
+    Worker 2.0 got nothing. The history of 18 stopped at a pending task until a Worker 1.0 came back and charged the repair:
 
     ```text
     $ temporal workflow show \
@@ -164,7 +164,7 @@ Answer first. Then open each case and check.
     chargeCard 18 120 USD
     ```
 
-    The task of Event 22 went to Worker 1.0's own queue, where the service puts the Workflow Tasks of the executions that Worker has in memory. It timed out after 10 s, the default `stickyQueueScheduleToStartTimeout`. The one of Event 24 waits in `repairs`.
+    The task in Event 22 went to Worker 1.0's own queue, where the service puts the Workflow Tasks of the executions that Worker has in memory. That Worker was stopped: nobody took the task, and it timed out after 10 s, the default `stickyQueueScheduleToStartTimeout`. That does not make the repair fail: the task in Event 24 waits in `repairs` until a Worker 1.0 is back.
 
   </Option>
 </Options>

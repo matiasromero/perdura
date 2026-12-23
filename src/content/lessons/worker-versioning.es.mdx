@@ -85,7 +85,7 @@ La 17 y la 18 empezaron con la 1.0 como Current Version. Después desplegaste la
 </Question>
 
 <Question
-  ask="3. Ahora los dos usan Pinned: cada reparación se queda en la versión donde empezó. Detenés el Worker 1.0, que ya no recibe reparaciones nuevas, y el cliente retira la 18. ¿Qué pasa?"
+  ask="3. La misma situación del principio, pero con Pinned en los dos Workers: cada reparación se queda en la versión donde empezó. Detenés el Worker 1.0, que ya no recibe reparaciones nuevas, y el cliente retira la 18. ¿Qué pasa?"
   options={["La cobra el Worker 2.0.", "Espera hasta que vuelva un Worker 1.0.", "Falla, porque su versión no tiene Workers."]}
   right={2}
   why={[
@@ -125,7 +125,7 @@ Primero respondé. Después abrí cada caso y comprobá.
   </Option>
   <Option name="Con Auto-Upgrade">
 
-    La 17 pasó a la 2.0 y se inspeccionó. La 18 quedó trabada a mitad de camino: `describe` la muestra en la 1.0, en transición a la 2.0.
+    La 17 pasó a la 2.0 y se inspeccionó. La 18 quedó trabada a mitad de camino: `temporal workflow describe` dice que sigue en la 1.0, en transición a la 2.0.
 
     ```text
     Worker 2.0:
@@ -150,7 +150,7 @@ Primero respondé. Después abrí cada caso y comprobá.
   </Option>
   <Option name="Con Pinned, sin Worker 1.0">
 
-    El Worker 2.0 no recibió nada. El historial de la 18 terminó en una tarea pendiente, hasta que volvió un Worker 1.0 y la cobró:
+    El Worker 2.0 no recibió nada. El historial de la 18 quedó en una tarea pendiente hasta que volvió un Worker 1.0, que cobró la reparación:
 
     ```text
     $ temporal workflow show \
@@ -164,7 +164,7 @@ Primero respondé. Después abrí cada caso y comprobá.
     chargeCard 18 120 USD
     ```
 
-    La tarea del Event 22 fue a la cola propia del Worker 1.0, donde el servicio deja las Workflow Tasks de las ejecuciones que ese Worker tiene en memoria. Venció a los 10 s, el `stickyQueueScheduleToStartTimeout` por defecto. La del Event 24 espera en `repairs`.
+    La tarea del Event 22 fue a la cola propia del Worker 1.0, donde el servicio deja las Workflow Tasks de las ejecuciones que ese Worker tiene en memoria. Ese Worker estaba detenido: nadie la tomó, y venció a los 10 s, el `stickyQueueScheduleToStartTimeout` por defecto. Eso no hace fallar la reparación: la tarea del Event 24 espera en `repairs` hasta que vuelva un Worker 1.0.
 
   </Option>
 </Options>
