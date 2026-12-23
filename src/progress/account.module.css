@@ -14,6 +14,11 @@
   }
 }
 
+/* On a phone, no word is left alone on the last line. */
+.panel {
+  text-wrap: pretty;
+}
+
 .who {
   display: flex;
   flex-wrap: wrap;
