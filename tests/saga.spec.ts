@@ -538,7 +538,7 @@ test("each failure leaves its result, and after the last one comes the explanati
 // What each answer is told where it is settled.
 const verdicts: Record<Failure, RegExp[]> = {
   "card-declined": [
-    /^Predijiste refundCard, y así fue: /,
+    /^Predijiste refundCard, y así fue: está en la lista aunque el cobro falló, /,
     /^Predijiste cancelTechnician\. Antes va refundCard: /,
     /^Predijiste releasePart\. Fue la primera que entró: /,
   ],
@@ -550,7 +550,7 @@ const verdicts: Record<Failure, RegExp[]> = {
   "lost-answer-after": [
     /^Predijiste “sin reservar”\. reservePart falló, .+ nadie lo va a liberar\.$/,
     /^Predijiste “reservado”, y así fue: /,
-    /^Predijiste “reservado y después liberado”\. .+ nunca terminó bien\.$/,
+    /^Predijiste “reservado y después liberado”\. Eso pasa si .+ antes .+ Acá se anota después\.$/,
   ],
 };
 for (const failure of failures)

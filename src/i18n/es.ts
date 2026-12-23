@@ -1556,7 +1556,7 @@ export const es = {
           {
             say: "`refundCard`",
             verdict:
-              "Predijiste `refundCard`, y así fue: se anotó antes del cobro, así que es la última que entró.",
+              "Predijiste `refundCard`, y así fue: está en la lista aunque el cobro falló, porque se anotó antes.",
           },
           {
             say: "`cancelTechnician`",
@@ -1606,7 +1606,7 @@ export const es = {
           {
             say: "Reservado y después liberado",
             verdict:
-              "Predijiste “reservado y después liberado”. `releasePart` se anota cuando `reservePart` termina bien, y nunca terminó bien.",
+              "Predijiste “reservado y después liberado”. Eso pasa si `releasePart` se anota antes de la reserva. Acá se anota después.",
           },
         ],
       },
@@ -1850,7 +1850,7 @@ export const es = {
         {
           did: "El `catch` encontró la lista vacía.",
           changed: [
-            "Memoria: `undo` sigue vacía: `reservePart` nunca terminó bien.",
+            "Memoria: `undo` sigue vacía, porque `reservePart` nunca terminó bien.",
             "Código: no tiene ninguna Activity que pedir.",
             "Proveedor: igual, el repuesto sigue reservado.",
           ],

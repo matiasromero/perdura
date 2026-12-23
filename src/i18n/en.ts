@@ -1494,7 +1494,7 @@ export const en: Dictionary = {
           {
             say: "`refundCard`",
             verdict:
-              "You said `refundCard`, and so it was: it was written down before the charge, so it was the last one in.",
+              "You said `refundCard`, and so it was: it is in the list even though the charge failed, because it was written down first.",
           },
           {
             say: "`cancelTechnician`",
@@ -1543,7 +1543,7 @@ export const en: Dictionary = {
           {
             say: "Reserved, then released",
             verdict:
-              "You said “reserved, then released”. `releasePart` is written down when `reservePart` succeeds, and it never did.",
+              "You said “reserved, then released”. That needs `releasePart` in the list before the reservation. Here it goes in afterwards.",
           },
         ],
       },
@@ -1782,7 +1782,7 @@ export const en: Dictionary = {
         {
           did: "The `catch` found the list empty.",
           changed: [
-            "Memory: `undo` is still empty: `reservePart` never succeeded.",
+            "Memory: `undo` is still empty, because `reservePart` never succeeded.",
             "Code: it has no Activity to ask for.",
             "Supplier: no change, the part is still reserved.",
           ],
