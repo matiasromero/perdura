@@ -477,6 +477,8 @@ test("the database keeps no IP address, no browser and no Google tokens", async 
 });
 
 test("signing out clears this browser's copy of the account's progress, and the name on the diploma", async ({ page, baseURL }) => {
+  // On a phone, the button is far down the page.
+  await page.setViewportSize({ width: 390, height: 800 });
   const { id } = await signIn(page, baseURL!);
   // The account page is where this browser learns it is signed in.
   await page.goto("/es/account/");
@@ -491,7 +493,12 @@ test("signing out clears this browser's copy of the account's progress, and the 
   ).toBeVisible();
   await page.evaluate(() => localStorage.setItem("perdura.diploma", '{"name":"Ada"}'));
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  // Said on top, where the focus goes: what had it is gone.
+  const out = page.getByRole("status");
+  await expect(out).toHaveText("Cerraste sesión. Tu progreso sigue guardado en tu cuenta.");
+  await expect(out).toBeFocused();
+  await expect(out).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeInViewport();
   await saysDone(page, 0, "Guardado en este navegador");
   await expect(accountLink(page)).toHaveAccessibleName("Entrar");
   expect(await stored(page)).toEqual(nothing);
@@ -522,6 +529,9 @@ test("signing out leaves this browser the lessons the account never got", async 
   ).toBeVisible();
   await accountLink(page).click();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Cerraste sesión. Tu progreso sigue guardado en tu cuenta, menos lo que no llegó a guardarse ahí: es lo que ves abajo.",
+  );
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   await saysDone(page, 1, "Guardado en este navegador");
   await lists(page, [second]);

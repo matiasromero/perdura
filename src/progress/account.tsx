@@ -49,6 +49,8 @@ export function AccountPanel({
   // Whose account is about to be deleted: someone else may sign in, in another tab.
   const [confirming, setConfirming] = useState<string>();
   const [deleted, setDeleted] = useState(false);
+  // Signed out here: it is said on top.
+  const [signedOut, setSignedOut] = useState(false);
   // The first line of the panel, whichever it is, and the button that asks.
   const line = useRef<HTMLParagraphElement>(null);
   const ask = useRef<HTMLButtonElement>(null);
@@ -125,6 +127,12 @@ export function AccountPanel({
       ) : (
         <div className={styles.way}>
           {refused}
+          {signedOut && (
+            // What the account never got is still in this browser: it is counted below.
+            <p role="status" ref={focus} tabIndex={-1}>
+              {left < total ? t.outExcept : t.out}
+            </p>
+          )}
           {offline ? (
             <>
               <p role="alert">{t.unavailable}</p>
@@ -168,7 +176,11 @@ export function AccountPanel({
             <section aria-labelledby="session">
               <h2 id="session">{t.session}</h2>
               <p>{fill(t.signedIn, { email: account.email })}</p>
-              <button type="button" className={shared.secondary} onClick={() => attempt(signOut, t.signOutFailed)}>
+              <button
+                type="button"
+                className={shared.secondary}
+                onClick={() => attempt(() => signOut().then(() => setSignedOut(true)), t.signOutFailed)}
+              >
                 {t.signOut}
               </button>
               {failed(t.signOutFailed)}

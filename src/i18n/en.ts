@@ -1494,6 +1494,9 @@ export const en: Dictionary = {
     signOut: "Sign out",
     signOutHelp: "Signing out deletes from this browser the copy of your progress and the name on your diploma.",
     signOutFailed: "Signing out did not work. Try again.",
+    out: "You signed out. Your progress is still saved in your account.",
+    outExcept:
+      "You signed out. Your progress is still saved in your account, except what had not been saved there: that is what you see below.",
     delete: "Delete my account",
     deleteTitle: "Delete your account",
     deleteLead: "It deletes your name, your email, your sessions and your progress. It cannot be undone.",

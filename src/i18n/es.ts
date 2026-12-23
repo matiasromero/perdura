@@ -1572,6 +1572,11 @@ export const es = {
     signOut: "Cerrar sesión",
     signOutHelp: "Al cerrar sesión se borran de este navegador la copia de tu progreso y el nombre de tu diploma.",
     signOutFailed: "No se pudo cerrar la sesión. Probá de nuevo.",
+    // On top, once signed out. The second one, with lessons that never reached
+    // the account: the page counts them below, and says where they are.
+    out: "Cerraste sesión. Tu progreso sigue guardado en tu cuenta.",
+    outExcept:
+      "Cerraste sesión. Tu progreso sigue guardado en tu cuenta, menos lo que no llegó a guardarse ahí: es lo que ves abajo.",
     delete: "Borrar mi cuenta",
     deleteTitle: "Borrar tu cuenta",
     deleteLead: "Borra tu nombre, tu mail, tus sesiones y tu progreso. No se puede deshacer.",
