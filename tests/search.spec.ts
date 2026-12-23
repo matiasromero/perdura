@@ -277,13 +277,15 @@ test("a section is a row when it marks the most words of the search", async ({ p
   // "slots". Lesson 6.3's row is the section with the most hits.
   await search(page, "/es/search/?q=que%20es%20un%20slot");
   await expect(page.getByRole("status")).toHaveText(
-    "Resultados para «que es un slot»: 1 en Referencia, 2 en Glosario, 3 en Lecciones.",
+    "Resultados para «que es un slot»: 1 en Referencia, 2 en Glosario, 5 en Lecciones.",
   );
   expect(await hrefs(group(page, "Glosario"))).toEqual(["/es/reference/glossary/#slot", "/es/reference/glossary/#poller"]);
   expect(await hrefs(group(page, "Lecciones"))).toEqual([
     "/es/learn/bottlenecks/explanation/#retries",
     "/es/learn/first-five-alerts/practice/#diagnose",
     "/es/learn/volume/explanation/#rate",
+    "/es/learn/retries/#who-decides",
+    "/es/learn/heartbeat/explanation/#production",
   ]);
   // "id" is short, and it decides too: the glossary lists the entries that
   // mark both words, not every one about Workflow.
@@ -295,8 +297,8 @@ test("a section is a row when it marks the most words of the search", async ({ p
     "/es/reference/glossary/#workflow-id",
     "/es/reference/glossary/#workflow-id-conflict-policy",
     "/es/reference/glossary/#workflow-id-reuse-policy",
-    "/es/reference/glossary/#run-id",
     "/es/reference/glossary/#workflow-execution",
+    "/es/reference/glossary/#run-id",
   ]);
   // In English too: no Overlap Policy for "retry policy".
   await search(page, "/en/search/?q=retry%20policy");
@@ -329,7 +331,7 @@ test("a heading that is the query or holds its words comes first", async ({ page
     "/es/reference/timeouts-and-retries/#where-retries-show",
     "/es/reference/timeouts-and-retries/#activity-operations",
   ]);
-  await expect(where(group(page, "Lecciones")).nth(1)).toHaveText(
+  await expect(where(group(page, "Lecciones")).nth(2)).toHaveText(
     "Lección 2.4 · Explicación · Sin reintentos, el cobro puede no ocurrir",
   );
   await search(page, "/es/search/?q=schedule%20to%20start");
@@ -563,9 +565,9 @@ test("the lesson the search names comes first, then the one that marks more of t
   // "start" and "close" apart.
   await search(page, "/en/search/?q=start%20to%20close");
   const links = await hrefs(group(page, "Lessons"));
-  expect([links[0], links[4]]).toEqual([
+  expect([links[0], links[3]]).toEqual([
     "/en/learn/timeouts/practice/#longer",
-    "/en/learn/retries/explanation/#service",
+    "/en/learn/durable-execution/#problem",
   ]);
 });
 
