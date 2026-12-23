@@ -354,7 +354,7 @@ export function Simulator<Choice extends string, F extends Frame>({
       data-flight={flight || undefined}
     >
       {intro}
-      <div className={styles.top} role="group" aria-label={t.label}>
+      <div className={styles.group} role="group" aria-label={t.label}>
         {choices.length > 1 && (
           <fieldset className={styles.moments} ref={moments}>
             <legend>{t.choose}</legend>
@@ -387,284 +387,286 @@ export function Simulator<Choice extends string, F extends Frame>({
           </fieldset>
         )}
 
-        <div className={styles.stage}>
-          <div className={styles.guide}>
-            {choices.length > 1 && (
-              <div className={styles.run} ref={run}>
-                {choices.map((other) => (
-                  <p key={other} className={styles.room} aria-hidden="true">
-                    <Run t={t} choices={choices} choice={other} />{" "}
-                    <button type="button">{t.another}</button>
+        {/* On a phone the buttons are fixed over this part, never over the choices. */}
+        <div className={styles.body}>
+          <div className={styles.stage}>
+            <div className={styles.guide}>
+              {choices.length > 1 && (
+                <div className={styles.run} ref={run}>
+                  {choices.map((other) => (
+                    <p key={other} className={styles.room} aria-hidden="true">
+                      <Run t={t} choices={choices} choice={other} />{" "}
+                      <button type="button">{t.another}</button>
+                    </p>
+                  ))}
+                  <p>
+                    <Run t={t} choices={choices} choice={choice} />{" "}
+                    {/* Before the first step they are right above: it only keeps its place. */}
+                    <button
+                      type="button"
+                      className={step > 0 ? undefined : styles.room}
+                      onClick={reopen}
+                    >
+                      {t.another}
+                    </button>
                   </p>
-                ))}
-                <p>
-                  <Run t={t} choices={choices} choice={choice} />{" "}
-                  {/* Before the first step they are right above: it only keeps its place. */}
-                  <button
-                    type="button"
-                    className={step > 0 ? undefined : styles.room}
-                    onClick={reopen}
-                  >
-                    {t.another}
-                  </button>
-                </p>
+                </div>
+              )}
+              <div className={styles.story}>
+                {rooms}
+                <div ref={story} aria-live="polite" aria-atomic="true">
+                  <span className={styles.hidden}>{fill(t.step, { step, total: last })}. </span>
+                  <Story {...told} why={(frame.resolves && predicted?.verdict) || told.why} />
+                  {step === last && choices.length > 1 && (
+                    <span className={styles.hidden}>
+                      {fill(t.counted, { tried: tried.length, total: choices.length })}
+                    </span>
+                  )}
+                </div>
               </div>
-            )}
-            <div className={styles.story}>
-              {rooms}
-              <div ref={story} aria-live="polite" aria-atomic="true">
-                <span className={styles.hidden}>{fill(t.step, { step, total: last })}. </span>
-                <Story {...told} why={(frame.resolves && predicted?.verdict) || told.why} />
-                {step === last && choices.length > 1 && (
-                  <span className={styles.hidden}>
-                    {fill(t.counted, { tried: tried.length, total: choices.length })}
-                  </span>
-                )}
+              {choices.length > 1 && (
+                <noscript>
+                  <p>{t.noScript}</p>
+                </noscript>
+              )}
+              <div className={styles.controls} ref={controls}>
+                <div className={styles.action}>
+                  {step === last && choices.length > 1 && (
+                    <Results
+                      t={t}
+                      choices={choices}
+                      choice={choice}
+                      tried={tried}
+                      start={(other) => start(other as Choice)}
+                    />
+                  )}
+                  {asks && !live ? (
+                    // Without a script, the question leads to where it can be answered.
+                    <>
+                      <p>
+                        <WithCode text={t.predictions[choice].ask} />
+                      </p>
+                      <Link href={explanation}>{explain.label}</Link>
+                    </>
+                  ) : asks ? (
+                    <Question
+                      {...t.predictions[choice]}
+                      predict={predict}
+                      ref={main as RefObject<HTMLFieldSetElement>}
+                    />
+                  ) : (
+                    <>
+                      <Hints id={`${id}-hint`} hints={hints} />
+                      {action === explain ? (
+                        <Link
+                          href={explanation}
+                          ref={main as RefObject<HTMLAnchorElement>}
+                          aria-describedby={`${id}-hint`}
+                        >
+                          {together(action.label)}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          ref={main as RefObject<HTMLButtonElement>}
+                          aria-describedby={hints.length ? `${id}-hint` : undefined}
+                          onClick={forward}
+                        >
+                          {together(action.label)}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className={styles.position}>
+                  {step > 0 && (
+                    <button type="button" aria-label={t.back} onClick={back}>
+                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                        <path d="m10 3-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" />
+                      </svg>
+                      <span>{t.previous}</span>
+                    </button>
+                  )}
+                  {/* The steps seen can be shown again. The rest have not happened. */}
+                  <fieldset className={styles.rail}>
+                    <legend className={styles.hidden}>{t.steps}</legend>
+                    {frames.map(({ kind }, at) => {
+                      const turn = kind === scenario.turn && (
+                        <span className={styles.turn}>{sign}</span>
+                      );
+                      return at > furthest ? (
+                        <span key={at} aria-hidden="true">
+                          {turn}
+                          {at}
+                        </span>
+                      ) : (
+                        <label key={at}>
+                          <input
+                            type="radio"
+                            name={rail}
+                            aria-label={`${t.at} ${at}${turn ? `, ${t.turn}` : ""}`}
+                            checked={at === step}
+                            onChange={() => visit(at)}
+                          />
+                          {turn}
+                          <span className={styles.word}>{t.at} </span>
+                          {at}
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                </div>
               </div>
             </div>
-            {choices.length > 1 && (
-              <noscript>
-                <p>{t.noScript}</p>
-              </noscript>
-            )}
-            <div className={styles.controls} ref={controls}>
-              <div className={styles.action}>
-                {step === last && choices.length > 1 && (
-                  <Results
-                    t={t}
-                    choices={choices}
-                    choice={choice}
-                    tried={tried}
-                    start={(other) => start(other as Choice)}
-                  />
-                )}
-                {asks && !live ? (
-                  // Without a script, the question leads to where it can be answered.
-                  <>
-                    <p>
-                      <WithCode text={t.predictions[choice].ask} />
-                    </p>
-                    <Link href={explanation}>{explain.label}</Link>
-                  </>
-                ) : asks ? (
-                  <Question
-                    {...t.predictions[choice]}
-                    predict={predict}
-                    ref={main as RefObject<HTMLFieldSetElement>}
-                  />
+
+            {scenario.world?.(frame, before, moving)}
+
+            <div className={styles.panel} data-empty={worker === null}>
+              <div className={styles.bar}>
+                <code>{scenario.file}</code>
+                <span data-fresh={(before && status(before) !== status(frame)) || undefined}>
+                  {status(frame)}
+                </span>
+              </div>
+              <p className={styles.workers} aria-hidden="true">
+                {scenario.heads.map((head) => (
+                  <span key={head}>{head}</span>
+                ))}
+              </p>
+              <pre aria-label={scenario.file}>
+                <code>
+                  {scenario.code(frame).map((content, index) => {
+                    const soon = step === 0 && scenario.preview?.[choice].includes(index);
+                    const notes = scenario.gutter(frames, step, index);
+                    const were = before && scenario.gutter(frames, step - 1, index);
+                    const fresh = notes.find(
+                      (note, column) => note?.mark && were && note.key !== were[column]?.key,
+                    );
+                    // The mark of a line that a Worker ran stays when it is read.
+                    const read = index === line && frame.reading;
+                    return (
+                      <span
+                        key={index}
+                        className={styles.line}
+                        data-quiet={scenario.quiet(choice).includes(index) || undefined}
+                        data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
+                      >
+                        {notes.map((note, column) =>
+                          note?.mark ? (
+                            <MarkIcon
+                              key={note.key}
+                              mark={note.mark}
+                              label={note.label}
+                              fresh={note === fresh}
+                              moving={moving}
+                            />
+                          ) : (
+                            <span key={column}>{note?.text}</span>
+                          ),
+                        )}
+                        <span data-stop={index === source ? "source" : undefined}>{content}</span>
+                        {/* The mark has it as its name, and the story said it. The
+                            code is copied without it. */}
+                        {(soon || read || fresh) && (
+                          <span
+                            className={styles.tag}
+                            data-soon={soon || undefined}
+                            data-word={
+                              soon ? t.preview[choice] : read ? t.read : t.marks[fresh!.mark!]
+                            }
+                          />
+                        )}
+                        {soon && (
+                          <span className={styles.soon} role="img" aria-label={t.preview[choice]}>
+                            {sign}
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })}
+                </code>
+              </pre>
+              <p className={styles.legend} aria-hidden="true">
+                {(Object.keys(shapes) as Mark[]).map((mark) => (
+                  <span key={mark}>
+                    <MarkIcon mark={mark} /> {t.marks[mark]}
+                  </span>
+                ))}
+                {scenario.legend}
+              </p>
+              <p className={styles.memory}>
+                {t.memory}{" "}
+                {scenario.memory ? (
+                  scenario.memory(frame, before)
                 ) : (
                   <>
-                    <Hints id={`${id}-hint`} hints={hints} />
-                    {action === explain ? (
-                      <Link
-                        href={explanation}
-                        ref={main as RefObject<HTMLAnchorElement>}
-                        aria-describedby={`${id}-hint`}
-                      >
-                        {together(action.label)}
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        ref={main as RefObject<HTMLButtonElement>}
-                        aria-describedby={hints.length ? `${id}-hint` : undefined}
-                        onClick={forward}
-                      >
-                        {together(action.label)}
-                      </button>
+                    {quote === null && t.nothing}
+                    {quote === "lost" && (
+                      <>
+                        <s>
+                          <code>quote = {value}</code>
+                        </s>{" "}
+                        <span>{t.lost}</span>
+                      </>
+                    )}
+                    {quote === "known" && (
+                      <>
+                        <code>
+                          quote ={" "}
+                          <span data-stop="memory" data-fresh={recalled || undefined}>
+                            {value}
+                          </span>
+                        </code>{" "}
+                        <small>{together(fill(t.from, { id: stored.id }))}</small>
+                      </>
                     )}
                   </>
                 )}
-              </div>
-              <div className={styles.position}>
-                {step > 0 && (
-                  <button type="button" aria-label={t.back} onClick={back}>
-                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                      <path d="m10 3-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" />
-                    </svg>
-                    <span>{t.previous}</span>
-                  </button>
+              </p>
+            </div>
+          </div>
+
+          <History
+            t={t}
+            history={history}
+            frame={frame}
+            before={before}
+            moving={moving}
+            settle={() => setMoving(false)}
+            news={news}
+          />
+
+          <details className={styles.transcript}>
+            <summary>{t.transcript}</summary>
+            {choices.map((other) => (
+              <Fragment key={other}>
+                {choices.length > 1 && (
+                  <p>
+                    <Run t={t} choices={choices} choice={other} />
+                  </p>
                 )}
-                {/* The steps seen can be shown again. The rest have not happened. */}
-                <fieldset className={styles.rail}>
-                  <legend className={styles.hidden}>{t.steps}</legend>
-                  {frames.map(({ kind }, at) => {
-                    const turn = kind === scenario.turn && (
-                      <span className={styles.turn}>{sign}</span>
-                    );
-                    return at > furthest ? (
-                      <span key={at} aria-hidden="true">
-                        {turn}
-                        {at}
-                      </span>
-                    ) : (
-                      <label key={at}>
-                        <input
-                          type="radio"
-                          name={rail}
-                          aria-label={`${t.at} ${at}${turn ? `, ${t.turn}` : ""}`}
-                          checked={at === step}
-                          onChange={() => visit(at)}
-                        />
-                        {turn}
-                        <span className={styles.word}>{t.at} </span>
-                        {at}
-                      </label>
-                    );
-                  })}
-                </fieldset>
-              </div>
-            </div>
-          </div>
-
-          {scenario.world?.(frame, before, moving)}
-
-          <div className={styles.panel} data-empty={worker === null}>
-            <div className={styles.bar}>
-              <code>{scenario.file}</code>
-              <span data-fresh={(before && status(before) !== status(frame)) || undefined}>
-                {status(frame)}
-              </span>
-            </div>
-            <p className={styles.workers} aria-hidden="true">
-              {scenario.heads.map((head) => (
-                <span key={head}>{head}</span>
-              ))}
-            </p>
-            <pre aria-label={scenario.file}>
-              <code>
-                {scenario.code(frame).map((content, index) => {
-                  const soon = step === 0 && scenario.preview?.[choice].includes(index);
-                  const notes = scenario.gutter(frames, step, index);
-                  const were = before && scenario.gutter(frames, step - 1, index);
-                  const fresh = notes.find(
-                    (note, column) => note?.mark && were && note.key !== were[column]?.key,
-                  );
-                  // The mark of a line that a Worker ran stays when it is read.
-                  const read = index === line && frame.reading;
-                  return (
-                    <span
-                      key={index}
-                      className={styles.line}
-                      data-quiet={scenario.quiet(choice).includes(index) || undefined}
-                      data-active={index === line ? (frame.reading || frame.compared ? "read" : "new") : undefined}
-                    >
-                      {notes.map((note, column) =>
-                        note?.mark ? (
-                          <MarkIcon
-                            key={note.key}
-                            mark={note.mark}
-                            label={note.label}
-                            fresh={note === fresh}
-                            moving={moving}
-                          />
-                        ) : (
-                          <span key={column}>{note?.text}</span>
-                        ),
-                      )}
-                      <span data-stop={index === source ? "source" : undefined}>{content}</span>
-                      {/* The mark has it as its name, and the story said it. The
-                          code is copied without it. */}
-                      {(soon || read || fresh) && (
-                        <span
-                          className={styles.tag}
-                          data-soon={soon || undefined}
-                          data-word={
-                            soon ? t.preview[choice] : read ? t.read : t.marks[fresh!.mark!]
-                          }
-                        />
-                      )}
-                      {soon && (
-                        <span className={styles.soon} role="img" aria-label={t.preview[choice]}>
-                          {sign}
-                        </span>
-                      )}
-                    </span>
-                  );
-                })}
-              </code>
-            </pre>
-            <p className={styles.legend} aria-hidden="true">
-              {(Object.keys(shapes) as Mark[]).map((mark) => (
-                <span key={mark}>
-                  <MarkIcon mark={mark} /> {t.marks[mark]}
-                </span>
-              ))}
-              {scenario.legend}
-            </p>
-            <p className={styles.memory}>
-              {t.memory}{" "}
-              {scenario.memory ? (
-                scenario.memory(frame, before)
-              ) : (
-                <>
-                  {quote === null && t.nothing}
-                  {quote === "lost" && (
-                    <>
-                      <s>
-                        <code>quote = {value}</code>
-                      </s>{" "}
-                      <span>{t.lost}</span>
-                    </>
-                  )}
-                  {quote === "known" && (
-                    <>
-                      <code>
-                        quote ={" "}
-                        <span data-stop="memory" data-fresh={recalled || undefined}>
-                          {value}
-                        </span>
-                      </code>{" "}
-                      <small>{together(fill(t.from, { id: stored.id }))}</small>
-                    </>
-                  )}
-                </>
-              )}
-            </p>
-          </div>
+                <ol start={0}>
+                  {t.stories[other].map((told, index) => (
+                    <li key={index}>
+                      <Story {...told} />
+                    </li>
+                  ))}
+                </ol>
+                {choices.length > 1 && (
+                  <p>
+                    <strong>{t.result}</strong> <WithCode text={lower(t.results[other])} />
+                  </p>
+                )}
+              </Fragment>
+            ))}
+          </details>
         </div>
       </div>
-
-      <History
-        t={t}
-        history={history}
-        frame={frame}
-        before={before}
-        moving={moving}
-        settle={() => setMoving(false)}
-        news={news}
-      />
-
       {flight && (
         <code key={step} className={styles.token} aria-hidden="true">
           {value}
         </code>
       )}
-
-      <details className={styles.transcript}>
-        <summary>{t.transcript}</summary>
-        {choices.map((other) => (
-          <Fragment key={other}>
-            {choices.length > 1 && (
-              <p>
-                <Run t={t} choices={choices} choice={other} />
-              </p>
-            )}
-            <ol start={0}>
-              {t.stories[other].map((told, index) => (
-                <li key={index}>
-                  <Story {...told} />
-                </li>
-              ))}
-            </ol>
-            {choices.length > 1 && (
-              <p>
-                <strong>{t.result}</strong> <WithCode text={lower(t.results[other])} />
-              </p>
-            )}
-          </Fragment>
-        ))}
-      </details>
     </div>
   );
 }

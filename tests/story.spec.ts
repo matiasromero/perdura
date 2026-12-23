@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { events, moved, places, press, story } from "./story";
+import { buttons, events, moved, places, press, story } from "./story";
 import { expect, test } from "./test";
 
 // What each step of each recorded run did: the Events it brought, among those
@@ -403,6 +403,37 @@ for (const lang of languages) {
       }
     });
 }
+
+test("a lesson opens with its choices and its first button in sight", async ({ page }) => {
+  const [choices, first] = [page.locator("label:has(small)"), buttons(page).first()];
+  for (const lang of languages)
+    for (const name of names) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`/${lang}/learn/${lessons[name].path}/practice/`);
+      await expect(first).toBeInViewport({ ratio: 1 });
+      for (const choice of await choices.all())
+        await expect(choice).toBeInViewport({ ratio: 1 });
+
+      // On a phone it is fixed below, but never over the choices: it comes after them.
+      for (const [width, height] of [
+        [375, 812],
+        [375, 667],
+        [320, 640],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const covered = await choices.evaluateAll((all) =>
+          all.filter((choice) => {
+            choice.scrollIntoView({ block: "end", behavior: "instant" });
+            const { left, bottom } = choice.getBoundingClientRect();
+            return !choice.contains(document.elementFromPoint(left + 8, bottom - 8));
+          }).length,
+        );
+        expect(covered, `${lang}, ${name}, ${width} by ${height}`).toBe(0);
+        await story(page).evaluate((part) => part.scrollIntoView({ behavior: "instant" }));
+        await expect(first).toBeInViewport({ ratio: 1 });
+      }
+    }
+});
 
 for (const lang of languages)
   test(`${lang}: a letter or a number stays on the line of what it names`, async ({ page }) => {
