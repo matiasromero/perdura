@@ -153,13 +153,7 @@ async function ask(always?: boolean): Promise<void> {
     // Someone signed in or out meanwhile, here or in another tab: this answer is old.
     if (now.owner !== owner) return await ask(always);
     if (owner && owner !== user?.id) forgetName();
-    if (!user) {
-      // Signed out, here or somewhere else. The account's copy goes, but not
-      // what it never got: that is this browser's again.
-      const left = owner ? now.pending : Object.keys(now.done);
-      update({ ...empty, done: Object.fromEntries(left.map((id) => [id, now.done[id]])) }, { account: null });
-      return;
-    }
+    if (!user) return signedOut();
     const saved: Progress["done"] = Object.fromEntries(lessons.map(({ id, completedAt }) => [id, completedAt]));
     // A lesson completed while this was on its way is kept, and saved the next
     // time. One that was sent and not saved is one the site no longer has.
@@ -207,12 +201,20 @@ export async function signIn(back: string, failed: string) {
   }
 }
 
+// Signed out, here or somewhere else. The account's copy goes, but not what the
+// account never got: that is this browser's again.
+function signedOut() {
+  const { owner, done, pending } = read();
+  const left = owner ? pending : Object.keys(done);
+  update({ ...empty, done: Object.fromEntries(left.map((id) => [id, done[id]])) }, { account: null });
+}
+
 // The device may be shared: signing out, or deleting the account, also clears
 // the account's copy in this browser, and the name on the diploma.
-async function leave(request: Promise<Response>) {
+async function leave(request: Promise<Response>, clear: () => void) {
   if (!(await request).ok) throw new Error();
   forgetName();
-  update(empty, { account: null });
+  clear();
 }
 
 export const signOut = () =>
@@ -222,9 +224,12 @@ export const signOut = () =>
       headers: { "content-type": "application/json" },
       body: "{}",
     }),
+    signedOut,
   );
 
-export const deleteAccount = () => leave(fetch("/api/account", { method: "DELETE" }));
+// Here, not even what the account never got stays.
+export const deleteAccount = () =>
+  leave(fetch("/api/account", { method: "DELETE" }), () => update(empty, { account: null }));
 
 // The lessons of the path that are completed, in its order. Every page counts
 // them here: a lesson the site no longer has does not count, nor one whose

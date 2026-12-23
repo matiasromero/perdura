@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { lessons } from "../src/content/path";
 import { pathEs } from "../src/content/path.es";
 import { dated, rows, signIn, someone, stored } from "./people";
@@ -23,6 +23,12 @@ const saysDone = async (page: Page, done: number, kept = "Guardado en tu cuenta"
   await expect(progress.getByText(`${done} de 35 lecciones completadas`, { exact: true })).toBeVisible();
   await expect(progress.getByText(kept, { exact: true })).toBeVisible();
 };
+
+const complete = (page: Page) => page.getByRole("button", { name: "Marcar la lección como completada" }).click();
+
+// The account cannot take a lesson for now: the server still says who is signed in.
+const noRoom = (route: Route) =>
+  route.request().method() === "POST" ? route.fulfill({ status: 503 }) : route.fallback();
 
 // The lessons done, as the account page lists them.
 const listed = (page: Page) => page.getByRole("region", { name: "Lecciones completadas" }).getByRole("listitem");
@@ -442,6 +448,28 @@ test("signing out clears this browser's copy of the account's progress, and the 
   await expect(page.getByRole("button", { name: "Marcar la lección como completada" })).toBeVisible();
 });
 
+test("signing out leaves this browser the lessons the account never got", async ({ page, baseURL }) => {
+  const { id } = await signIn(page, baseURL!);
+  await page.request.post("/api/progress", { data: { lessons: dated([first]) } });
+  await page.goto("/es/account/");
+  await saysDone(page, 1);
+  await page.route("**/api/progress", noRoom);
+  await page.goto(`/es/learn/${second}/recap/`);
+  await complete(page);
+  await expect(
+    page.getByText("Completaste esta lección. Guardado en este navegador hasta poder guardarlo en tu cuenta."),
+  ).toBeVisible();
+  await accountLink(page).click();
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
+  await saysDone(page, 1, "Guardado en este navegador");
+  await lists(page, [second]);
+  await page.goto(`/es/learn/${second}/recap/`);
+  await expect(page.getByText("Completaste esta lección. Guardado en este navegador.")).toBeVisible();
+  expect(await stored(page)).toMatchObject({ owner: null, pending: [] });
+  expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId)).toEqual([first]);
+});
+
 test("signing in or out in a tab shows in another one already open", async ({ page, context, baseURL }) => {
   const other = await context.newPage();
   await Promise.all([page.goto("/es/account/"), other.goto("/es/account/")]);
@@ -552,6 +580,14 @@ test("deleting the account says what goes, and then everything goes", async ({ p
   await expect(warning).toHaveCount(0);
   expect((await rows(page.request, id)).user).not.toBeNull();
 
+  // Not even a lesson the account never got stays in this browser.
+  await page.evaluate((id) => {
+    const progress = JSON.parse(localStorage.getItem("perdura.progress")!);
+    localStorage.setItem(
+      "perdura.progress",
+      JSON.stringify({ ...progress, done: { ...progress.done, [id]: "2026-01-02T03:04:05.000Z" }, pending: [id] }),
+    );
+  }, second);
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
   await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
   await expect(page.getByRole("status")).toHaveText("Tu cuenta se borró, con todos sus datos.");
