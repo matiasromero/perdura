@@ -1129,6 +1129,9 @@ test("says what each mark next to the code means, and what its columns are", asy
   // Each one with its own shape.
   const drawings = await legend.locator("svg").evaluateAll((all) => all.map((svg) => svg.innerHTML));
   expect(new Set(drawings).size).toBe(4);
+  // On a phone too, all of them.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(legend.filter({ visible: true })).toHaveCount(5);
 });
 
 test("gives each state its own icon", async ({ page }) => {

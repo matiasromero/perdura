@@ -1310,11 +1310,6 @@
     padding-right: 0.25rem;
   }
 
-  /* The line it marks is already the one that stands out. */
-  .legend span:has([data-mark="now"]) {
-    display: none;
-  }
-
   .legend {
     gap: 0 0.5rem;
     padding-right: 0.5rem;
@@ -1702,6 +1697,16 @@
   .rail {
     margin-inline: -0.25rem;
     font-size: 0.9375rem;
+  }
+
+  /* In two lines, not three: the longest mark goes in the second one. */
+  .legend {
+    gap: 0 0.25rem;
+    padding-right: 0;
+  }
+
+  .simulator:not([data-scenario="change"]) .legend > :is(:has([data-mark="read"]), :last-child) {
+    order: 1;
   }
 }
 
