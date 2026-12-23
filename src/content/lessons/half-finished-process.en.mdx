@@ -136,7 +136,7 @@ To cover those gaps you add a `reminding` status, a date for every step, a searc
   why={[
     "That would happen if each retry went on from the order, which is what failed.",
     "Two is the number of retries. You also have to count the first attempt, which sent its own text before the order failed.",
-    "They are the first attempt and two retries, and in all three the text goes out before the order.",
+    "The first attempt and two retries make three, and in all of them the text goes out before the order.",
   ]}
 >
   Every retry runs the whole job, from the first line. Three attempts are three texts: the queue does not know the first one already went out.
