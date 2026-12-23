@@ -187,6 +187,26 @@ function show(part: HTMLElement) {
   part.scrollIntoView({ behavior: still ? "instant" : "smooth" });
 }
 
+// After a press that changed the page. When it was the first of a double one, by
+// habit, the second does nothing, wherever it falls: it would pass by what the first
+// one did, or press what came up in its place. The browser counts the clicks of a
+// mouse, as far apart as each person set theirs: a second later, it is another press.
+// Those of a finger may all say they are the first, as on an iPhone: only the time
+// tells. A key counts as none, however quick.
+function once() {
+  const since = performance.now();
+  const second = (event: MouseEvent) => {
+    const { detail, pointerType, timeStamp } = event as PointerEvent;
+    const apart = detail > 1 ? 1000 : detail && pointerType !== "mouse" ? 400 : -Infinity;
+    // Stryker disable next-line EqualityOperator: exactly then is as well one thing as the other. The comment turns off >= too, which the tests detect.
+    if (timeStamp - since < apart) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  addEventListener("click", second, { capture: true, signal: AbortSignal.timeout(1000) });
+}
+
 // Goes through an execution step by step, above and below the line. Each scenario
 // says what can be chosen and what happens then.
 export function Simulator<Choice extends string, F extends Frame>({
@@ -297,6 +317,7 @@ export function Simulator<Choice extends string, F extends Frame>({
   const pressed = useRef<"start" | "on" | "back">(null);
   useEffect(() => {
     if (!pressed.current) return;
+    once();
     // A press can remove the control that had the focus: it moves to the next one.
     main.current!.focus({ preventScroll: true });
     // From the start on, the story, the code and the history are read together,
@@ -330,6 +351,7 @@ export function Simulator<Choice extends string, F extends Frame>({
     choose(other);
   };
   const reopen = () => {
+    once();
     show(moments.current!);
     moments.current!.querySelector<HTMLInputElement>(":checked")!.focus({ preventScroll: true });
   };

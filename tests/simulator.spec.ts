@@ -578,6 +578,69 @@ test("pressing twice, by habit, does not answer what comes up in the place of th
   await expect(question(page)).toHaveCount(0);
 });
 
+test("pressing twice, by habit, passes one step, and never the end of a run", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const step of [1, 7]) {
+    await page.goto(at("wait", step));
+    await run(page).evaluate((line) => line.scrollIntoView());
+    await buttons(page).first().dblclick();
+    await expect(page).toHaveURL(at("wait", step + 1));
+  }
+});
+
+// Clicks in a row on what goes on by then, or on the first answer, as a browser
+// sends them: which one of the row each says it is, and how long after the last one
+// it comes, in ms, which nobody waits for. Tells which ones were stopped.
+const clicks = (page: Page, row: [count: number, later: number][]) =>
+  page.evaluate(async (row) => {
+    const stopped = [];
+    let last = performance.now();
+    for (const [detail, later] of row) {
+      const on = [...document.querySelectorAll("[class*='_action'] > button, [tabindex] > button")]
+        .find((one) => !one.closest("[aria-hidden=true]"))!;
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail });
+      Object.defineProperty(click, "timeStamp", { value: last + later });
+      on.dispatchEvent(click);
+      stopped.push(click.defaultPrevented);
+      await new Promise((drawn) => setTimeout(drawn));
+      last = performance.now();
+    }
+    return stopped;
+  }, row);
+
+test("with a finger too, on a phone where every tap says it is the first one", async ({ page }) => {
+  await page.goto(at("wait", 1));
+  expect(await clicks(page, [[1, 0], [1, 100]])).toEqual([false, true]);
+  await expect(shows(page, 2)).toBeVisible();
+  // Apart, each one is a press. The question comes up under the second, and then
+  // what goes on, under the fourth.
+  const twice = [[1, 400], [1, 100], [1, 400], [1, 100]] as [number, number][];
+  expect(await clicks(page, twice)).toEqual([false, true, false, true]);
+  await expect(shows(page, 3)).toBeVisible();
+  await expect(question(page)).toHaveCount(0);
+  // A mouse set to count slower clicks as double: a second later, it is another press.
+  expect(await clicks(page, [[1, 400], [2, 500], [2, 1000]])).toEqual([false, true, false]);
+  await expect(shows(page, 5)).toBeVisible();
+  // At the end, what goes on is another run.
+  expect(await clicks(page, [[1, 400], [1, 400], [1, 400], [1, 100]])).toEqual([false, false, false, true]);
+  await expect(page).toHaveURL(at("wait", 8));
+
+  // A key counts as no click, even one pressed before the last step was drawn.
+  await page.goto(at("wait", 1));
+  expect(await clicks(page, [[1, 0], [0, -200]])).toEqual([false, false]);
+  await expect(shows(page, 3)).toBeVisible();
+
+  // Nor does it choose another run, when the choices come up under it.
+  await page.goto(at("reminder", 5));
+  const chosen = await button(page, s.another).evaluate((another: HTMLElement) => {
+    another.click();
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
+    return document.querySelector("label:has(small)")!.dispatchEvent(click);
+  });
+  expect(chosen).toBe(false);
+  await expect(page).toHaveURL(at("reminder", 5));
+});
+
 test("before the first step, the code shows where the chosen crash will be", async ({ page }) => {
   await page.goto(practice);
   // What the choices say, then and later.
