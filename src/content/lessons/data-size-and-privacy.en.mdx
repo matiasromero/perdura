@@ -163,8 +163,8 @@ A history lasts while the execution is open, plus the Namespace's Retention Peri
   right={2}
   why={[
     "The 3 MB never leave your process. The service gets 640 KB, less than its 2 MB limit.",
-    "640 KB leave the codec, and that is what the service compares with its 2 MB limit. In this run, the compressed report got in.",
-    "The limit is the service's, not the Worker's. In this run, the Worker decompressed the report and read the 3 MB.",
+    "640 KB leave the codec, and that is what the service compares with its 2 MB limit. In a test, the compressed report got in.",
+    "The limit is the service's, not the Worker's. In a test, the Worker decompressed the report and read the 3 MB.",
   ]}
 >
   A 3 MB photo barely compresses: it does not fit.
