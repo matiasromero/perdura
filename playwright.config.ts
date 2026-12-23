@@ -53,6 +53,7 @@ const specs = [
   ["app/[lang]/reference", "reference.spec.ts", "share.spec.ts"],
   ["app/[lang]/search", "search.spec.ts", "share.spec.ts"],
   ["components/code-block", "code.spec.ts", "lessons.spec.ts"],
+  ["components/copy-code", "code.spec.ts"],
   ["components/example-code", "code.spec.ts", "lessons.spec.ts"],
   ["components/", "lessons.spec.ts"],
   ["content/", "lessons.spec.ts"],

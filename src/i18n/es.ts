@@ -324,6 +324,8 @@ export const es = {
     // Under a history without the Worker's turns.
     left: "Events WorkflowTask omitidos:\u00a0{count}",
   },
+  // The button that copies a block of code, before and after.
+  code: { copy: "Copiar", copied: "Copiado" },
   simulator: {
     label: "Simulador",
     choose: "¿Cuándo muere el Worker?",

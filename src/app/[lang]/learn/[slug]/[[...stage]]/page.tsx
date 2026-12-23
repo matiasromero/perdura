@@ -7,8 +7,8 @@ import { code } from "@/components/code-block";
 import { EventHistory } from "@/components/event-history";
 import {
   chargeVersions,
+  codeComponents,
   Compare,
-  ExampleCode,
   repairVersions,
   repairWorkflow,
 } from "@/components/example-code";
@@ -68,7 +68,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const lessonComponents = (lang: Locale, t: Dictionary, current: Stage, explanation: string) => ({
   // A lesson is one file. Each page shows the part it is about.
   Stage: ({ name, children }: { name: Stage; children: ReactNode }) => name === current && children,
-  ExampleCode,
+  ...codeComponents(t.code),
   Compare,
   Simulator: () => (
     <CrashSimulator t={t.simulator} code={repairWorkflow} explanation={explanation} />

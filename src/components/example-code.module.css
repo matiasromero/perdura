@@ -1,4 +1,7 @@
 .figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   margin: 0;
   border: 1px solid var(--control-border);
   border-radius: 4px;
@@ -7,7 +10,6 @@
 
 .figure figcaption {
   padding: 0.625rem 1.25rem;
-  border-bottom: 1px solid var(--hairline);
   color: var(--text-secondary);
   font-size: 0.9375rem;
 }
@@ -36,8 +38,15 @@
   padding-inline: 0.25em;
 }
 
+/* The button that copies the code, beside its name. */
+.figure > button {
+  margin-right: 1.25rem;
+}
+
 .figure pre {
+  grid-column: 1 / -1;
   padding: 1rem 1.25rem;
+  border-top: 1px solid var(--hairline);
   font-size: 0.9375rem;
   line-height: 1.667;
 }
@@ -47,6 +56,10 @@
   .figure figcaption,
   .figure pre {
     padding-inline: 0.75rem;
+  }
+
+  .figure > button {
+    margin-right: 0.75rem;
   }
 
   .figure pre {

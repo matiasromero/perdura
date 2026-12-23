@@ -19,7 +19,7 @@ import { dictionaries, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { issueUrl } from "@/site";
 import { code } from "./code-block";
-import { ExampleCode } from "./example-code";
+import { codeComponents } from "./example-code";
 import { withCode } from "./question";
 import { Table } from "./table";
 import { keepUnits, Paragraph } from "./units";
@@ -389,7 +389,7 @@ export const referenceComponents = (lang: Locale, headings: Record<string, strin
         </tbody>
       </Table>
     ),
-    ExampleCode,
+    ...codeComponents(t.code),
     // Words keep each number with its unit. Code keeps its spaces as they are.
     p: Paragraph,
     li: ({ children }: { children?: ReactNode }) => <li>{keepUnits(children)}</li>,

@@ -45,8 +45,10 @@ const rowsOf = (element: Locator) =>
 const textsOf = async (element: Locator) => (await rowsOf(element)).map(({ text }) => text);
 
 // Every block keeps its code inside it: none scrolls sideways, and the text of
-// no line is drawn past either side of it, over its padding. Each option of
-// every <Options> is chosen in turn, in the page, so that the code of each is
+// no line is drawn past either side of it, over its padding. The button that
+// copies it is beside code that needs no more room, or on a row above it, where
+// the code takes the whole width: it is never over the code, nor makes a line
+// break. Each option of every <Options> is chosen in turn, in the page, so that the code of each is
 // in sight once; a question's answer holds no code.
 const cutIn = (page: Page) =>
   page.getByRole("main").evaluate((main) => {
@@ -83,6 +85,15 @@ const cutIn = (page: Page) =>
         for (const line of block.querySelectorAll("span[style*='--indent']"))
           for (const side of sides(line, block))
             cut.add(`${start}: ${line.textContent!.slice(0, 40)} is cut on the ${side}`);
+        const button = block.parentElement!.querySelector(":scope > [data-copy]");
+        if (!button) continue;
+        const [copy, code] = [button, block].map((element) => element.getBoundingClientRect());
+        const rows = [...block.querySelectorAll("span[style*='--indent']")].map(
+          (line) => line.getBoundingClientRect().height,
+        );
+        if (copy.bottom > code.top && copy.left < code.right) cut.add(`${start} is under its button`);
+        if (copy.bottom > code.top && Math.max(...rows) > 1.5 * Math.min(...rows))
+          cut.add(`${start} has less room beside its button`);
       }
     };
     look("");
@@ -544,12 +555,117 @@ test("a block copies and reads as the code it shows", async ({ page }) => {
   expect(await code.innerText()).toContain(lines[0]);
 });
 
-test("a block is no Tab stop: its lines fit, so there is nothing to scroll", async ({ page }) => {
+test("a block is no Tab stop, only its button: its lines fit, so there is nothing to scroll", async ({
+  page,
+}) => {
   await page.goto("/en/learn/first-workflow/practice/");
   await expect(page.locator("pre[tabindex]")).toHaveCount(0);
   await page.getByRole("link", { name: "Temporal CLI" }).focus();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Copy" }).first()).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "the complete project" })).toBeFocused();
+});
+
+const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
+test("a button copies the exact code of its block, and says so for two seconds", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/es/learn/first-workflow/practice/");
+  const status = page.getByRole("main").getByRole("status");
+  const [commands, worker] = [
+    page.getByRole("main").locator("div", { hasText: "npm init -y" }),
+    page.getByRole("figure", { name: "worker.ts" }),
+  ];
+  // At the end of the row of the first command, which leaves it room.
+  const [copy, code] = [
+    (await commands.getByRole("button").boundingBox())!,
+    (await commands.locator("pre").boundingBox())!,
+  ];
+  expect(copy.x).toBeGreaterThanOrEqual(code.x + code.width);
+  expect(copy.y).toBeLessThan(code.y + 4);
+  // Commands written in the lesson: each on its line, and none run on pasting.
+  await expect(status).toHaveText("");
+  await commands.getByRole("button", { name: "Copiar", exact: true }).click();
+  await expect(commands.getByRole("button", { name: "Copiado", exact: true })).toBeVisible();
+  await expect(status).toHaveText("Copiado");
+  const text = (await clipboard(page)).split("\n");
+  expect(text.slice(0, 2)).toEqual(["npm init -y", "npm pkg set type=module"]);
+  expect(text.at(-1)).toMatch(/^npm install @temporalio\/workflow@[\d.]+$/);
+
+  // A listing: its file. Only the last button pressed says so, with the keyboard too.
+  const width = async () => (await worker.getByRole("button").boundingBox())!.width;
+  const before = await width();
+  await worker.getByRole("button", { name: "Copiar", exact: true }).press("Enter");
+  await expect(worker.getByRole("button", { name: "Copiado", exact: true })).toBeFocused();
+  await expect(commands.getByRole("button", { name: "Copiar", exact: true })).toBeVisible();
+  expect(await width()).toBe(before);
+  expect(`${await clipboard(page)}\n`).toBe(readFileSync("examples/first-workflow/worker.ts", "utf8"));
+  await expect(worker.getByRole("button", { name: "Copiar", exact: true })).toBeFocused();
+  await expect(status).toHaveText("");
+
+  // At least 24 px each way. Search does not read its words, and a panel of
+  // options that says what changes in it does not say them again.
+  for (const button of await page.locator("[data-copy]").all()) {
+    const box = (await button.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+    await expect(button).toHaveAttribute("data-pagefind-ignore");
+    await expect(button).toHaveAttribute("aria-live", "off");
+  }
+});
+
+test("the reference has the button too, and what a program printed has none", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/reference/timeouts-and-retries/");
+  await page.getByRole("button", { name: "Copy" }).first().click();
+  await expect(page.getByRole("button", { name: "Copied" })).toHaveCount(1);
+  expect(await clipboard(page)).toMatch(/^const \{ orderPart \} = [^]*\n\}\);$/);
+
+  // What two commands printed, and the code of a simulator.
+  await page.goto("/en/learn/find-and-follow/explanation/");
+  await expect(page.locator("pre:visible")).toHaveCount(2);
+  await expect(page.locator("[data-copy]")).toHaveCount(0);
+  await page.goto("/en/learn/durable-execution/practice/");
+  await expect(page.locator("pre:visible")).not.toHaveCount(0);
+  await expect(page.locator("[data-copy]")).toHaveCount(0);
+});
+
+test("a browser that does not let a page copy gets the code selected", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
+  });
+  await page.goto("/es/learn/first-workflow/practice/");
+  const worker = page.getByRole("figure", { name: "worker.ts" });
+  await worker.getByRole("button", { name: "Copiar" }).click();
+  await expect
+    .poll(() => page.evaluate(() => getSelection()!.toString()))
+    .toBe(readFileSync("examples/first-workflow/worker.ts", "utf8").slice(0, -1));
+  await expect(worker.getByRole("button", { name: "Copiar", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("");
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a block has no button", async ({ page }) => {
+    await page.goto("/es/learn/first-workflow/practice/");
+    await expect(page.locator("pre").first()).toBeVisible();
+    await expect(page.locator("[data-copy]")).not.toHaveCount(0);
+    await expect(page.locator("[data-copy]:visible")).toHaveCount(0);
+  });
+});
+
+test("a block has no button on paper", async ({ page }) => {
+  await page.goto("/es/learn/first-workflow/practice/");
+  await expect(page.locator("[data-copy]:visible")).not.toHaveCount(0);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("[data-copy]:visible")).toHaveCount(0);
 });
 
 test("two listings side by side start at the same height, each as tall as its code", async ({
@@ -611,8 +727,8 @@ test("a caption that does not fit takes the dot down with the declaration", asyn
   }
 });
 
-// The width of a character of a block, and how far in from its edge its lines
-// start.
+// The width of a character of a block, and how far in from the edge of its box
+// its lines start.
 const setting = (block: Locator) =>
   block.evaluate((pre) => {
     const probe = document.createElement("span");
@@ -621,7 +737,8 @@ const setting = (block: Locator) =>
     pre.querySelector("span[style*='--indent']")!.prepend(probe);
     const { width, left } = probe.getBoundingClientRect();
     probe.remove();
-    return { ch: width / 10, inset: left - pre.getBoundingClientRect().left };
+    const box = pre.closest("[class*='_block']")!;
+    return { ch: width / 10, inset: left - box.getBoundingClientRect().left };
   });
 
 test("on a phone a block is set smaller and nearer its edges, in a page and in an option", async ({

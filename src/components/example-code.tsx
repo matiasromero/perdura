@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import type { ReactNode } from "react";
-import { CodeLine } from "./code-block";
+import type { ComponentProps, ReactNode } from "react";
+import type { Dictionary } from "@/i18n";
+import { Block, CodeLine, CopyButton } from "./code-block";
+import { CopyCode } from "./copy-code";
 import styles from "./example-code.module.css";
 
 // The lessons show the files that run in examples/, never a copy. `file` is a
@@ -57,8 +59,17 @@ export function Compare({ children }: { children: ReactNode }) {
   );
 }
 
-// A whole file, or only one top-level declaration of it.
-export function ExampleCode({ file, only }: { file: string; only?: string }) {
+// A whole file, or only one top-level declaration of it. With the words of its
+// button, it can be copied: the page needs CopyCode.
+export function ExampleCode({
+  file,
+  only,
+  t,
+}: {
+  file: string;
+  only?: string;
+  t?: Dictionary["code"];
+}) {
   const name = file.split("/").at(-1);
   const lines = only ? declarationIn(file, only) : linesOf(file);
   return (
@@ -76,6 +87,7 @@ export function ExampleCode({ file, only }: { file: string; only?: string }) {
           </>
         )}
       </figcaption>
+      {t && <CopyButton t={t} />}
       <pre aria-label={name}>
         <code>
           {lines.map((line, index) => (
@@ -88,3 +100,18 @@ export function ExampleCode({ file, only }: { file: string; only?: string }) {
     </figure>
   );
 }
+
+// The code of a page written in Markdown, which the reader can copy.
+export const codeComponents = (t: Dictionary["code"]) => ({
+  ExampleCode: (props: { file: string; only?: string }) => <ExampleCode t={t} {...props} />,
+  pre: ({ children }: { children: ComponentProps<typeof Block>["children"] }) => (
+    <Block t={t}>{children}</Block>
+  ),
+  // Around the whole page.
+  wrapper: ({ children }: { children: ReactNode }) => (
+    <>
+      {children}
+      <CopyCode copied={t.copied} />
+    </>
+  ),
+});

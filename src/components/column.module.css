@@ -33,7 +33,7 @@
   font-family: var(--font-heading), sans-serif;
 }
 
-.column > :is(p, ul, ol, figure, pre, table, dl, [role="note"]) {
+.column > :is(p, ul, ol, figure, table, dl, [role="note"]) {
   margin-top: 1.25rem;
 }
 
@@ -132,23 +132,6 @@
   .column tr[id]:target {
     outline: 2px solid Highlight;
     outline-offset: 2px;
-  }
-}
-
-.column > pre {
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
-  background: var(--process);
-  font-size: 0.9375rem;
-  line-height: 1.75;
-}
-
-/* On a phone every character of a line counts. */
-@media (max-width: 52rem) {
-  .column > pre {
-    padding-inline: 0.75rem;
-    font-size: 0.875rem;
   }
 }
 
@@ -461,7 +444,7 @@
   }
 
   /* Wide enough for the longest line of code. */
-  .column > :is(figure, pre) {
+  .column > :is(figure, pre, :has(> pre)) {
     margin-right: -5.5rem;
   }
 
