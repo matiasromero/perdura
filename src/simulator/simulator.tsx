@@ -17,7 +17,7 @@ import { fill } from "@/i18n/fill";
 import { History, quoteOf } from "./history";
 import type { Action, Frame, Mark, Scenario } from "./scenario";
 import styles from "./simulator.module.css";
-import { keep, useRuns } from "./runs";
+import { keep, unchanging, useRuns } from "./runs";
 import { Question, Story, WithCode, type Texts } from "./story";
 import { usePosition } from "./use-position";
 
@@ -184,9 +184,6 @@ function show(part: HTMLElement) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   part.scrollIntoView({ behavior: still ? "instant" : "smooth" });
 }
-
-// Stryker disable next-line ArrowFunction: it never calls back, so there is nothing to undo.
-const unchanging = () => () => {};
 
 // Goes through an execution step by step, above and below the line. Each scenario
 // says what can be chosen and what happens then.

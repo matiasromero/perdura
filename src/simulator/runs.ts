@@ -9,7 +9,6 @@ type Runs = Record<string, Record<string, number>>;
 
 const none: Runs = {};
 let runs: Runs | undefined;
-const listeners = new Set<() => void>();
 
 function getSnapshot() {
   if (!runs) {
@@ -23,14 +22,12 @@ function getSnapshot() {
   return runs;
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  // Stryker disable next-line ArrowFunction: a leftover listener changes nothing on screen.
-  return () => listeners.delete(listener);
-}
+// Stryker disable next-line ArrowFunction: it never calls back, so there is nothing to undo.
+export const unchanging = () => () => {};
 
-// Read once the page is live: the server knows of none.
-export const useRuns = () => useSyncExternalStore(subscribe, getSnapshot, () => none);
+// Read once the page is live: the server knows of none. Nobody is told of a
+// change, because the step that is kept is already on the screen.
+export const useRuns = () => useSyncExternalStore(unchanging, getSnapshot, () => none);
 
 export function keep(simulator: string, choice: string, step: number) {
   const before = getSnapshot();
@@ -38,5 +35,4 @@ export function keep(simulator: string, choice: string, step: number) {
   try {
     sessionStorage.setItem(key, JSON.stringify(runs));
   } catch {}
-  for (const listener of listeners) listener();
 }
