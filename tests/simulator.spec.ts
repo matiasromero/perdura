@@ -724,9 +724,14 @@ test("starting brings the code and the history into view", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(practice);
   expect(await topOf(page)).toBeGreaterThan(100);
-  await button(page, ready.press).click();
-  // Not at once: the reader sees where the page goes.
-  expect(await topOf(page)).toBeGreaterThan(30);
+  // Not at once: the reader sees where the page goes. Asked inside the page: on a
+  // busy machine, it would have arrived before a question from here.
+  const leaving = await button(page, ready.press).evaluate(async (start: HTMLElement) => {
+    start.click();
+    await new Promise((drawn) => setTimeout(drawn));
+    return document.querySelector("[aria-live=polite]")!.getBoundingClientRect().top;
+  });
+  expect(leaving).toBeGreaterThan(30);
   await arrive(page);
   await expect(page.locator("tbody tr").last()).toBeInViewport({ ratio: 1 });
 
