@@ -1281,8 +1281,8 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
   );
 
   await page.goto("/es/learn/production-workers/explanation/");
-  expect(await main.locator("li", { hasText: "Fija la memoria" }).textContent()).toContain(
-    `cerca del 80${nbsp}% de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4${nbsp}GB: desaprovecha`,
+  expect(await main.locator("li", { hasText: "Fijá la memoria" }).textContent()).toContain(
+    `alrededor del 80${nbsp}% de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4${nbsp}GB: desaprovecha`,
   );
 
   // Code that holds a number and its unit keeps it as it is.

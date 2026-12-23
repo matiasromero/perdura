@@ -2,7 +2,7 @@
 
 <h2 id="deploy">Un despliegue corta un pedido a la mitad</h2>
 
-Al mediodía, el taller despliega una versión nueva de sus Workers. La plataforma envía `SIGTERM` al Worker A cuando lleva 5 segundos en `orderPart`: ya pidió el repuesto, y el proveedor tarda 20 segundos en confirmar. El Worker B, con la versión nueva, ya está encendido.
+Al mediodía, el taller despliega una versión nueva de sus Workers. El Worker A lleva 5 segundos en `orderPart`: ya pidió el repuesto, y el proveedor tarda 20 segundos en confirmar. Ahí recibe `SIGTERM`, la señal con la que una plataforma como Kubernetes le pide a un proceso que cierre. El Worker B, con la versión nueva, ya está corriendo.
 
 <Timeline title="`orderPart` en el despliegue, con los valores por defecto" end={30} ticks={["0 s", "15 s", "30 s"]} unit="s">
   <Track name="Worker A">
@@ -24,17 +24,17 @@ Al mediodía, el taller despliega una versión nueva de sus Workers. La platafor
 
 Nada se perdió: el historial guardaba `orderPart` como pendiente, y el Worker B la repitió. Pero el proveedor recibió dos pedidos, y la reparación siguió a los 26 s y no a los 20.
 
-<h2 id="idea">El servicio guarda, los Workers avanzan</h2>
+<h2 id="idea">El servicio guarda, los Workers ejecutan</h2>
 
 El servicio guarda el progreso, pero no ejecuta tu código. **Solo tus Workers hacen avanzar una reparación.** Sin ninguno, queda guardada y quieta, aunque sus timeouts siguen corriendo.
 
-Reemplazar un Worker no duele si se cumplen tres condiciones:
+Un Worker se reemplaza sin problemas si se cumplen tres condiciones:
 
 1. **Hay otro** en su Task Queue, con código compatible (<Lesson to="worker-versioning" />).
 2. **Cierra en orden:** deja terminar lo que tiene en curso.
-3. **Todos los de su cola registran lo mismo:** cualquiera puede tomar cualquier tarea de ella.
+3. **Todos los de su cola registran lo mismo:** tienen la misma lista de Workflows y Activities en `Worker.create`. Cualquiera de ellos puede recibir cualquier tarea de la cola.
 
-Aquí faltó la segunda.
+Acá faltó la segunda.
 
 </Stage>
 
@@ -42,30 +42,55 @@ Aquí faltó la segunda.
 
 <h2 id="grace">Cuánto tiempo le das al Worker para cerrar</h2>
 
-`shutdownGraceTime` es cuánto deja trabajar el Worker a sus Activities después del `SIGTERM`. Por defecto, 0. Aquí, la Activity espera con `sleep` del SDK, que se detiene si el Worker la cancela.
+`orderPart` tarda 20 s, lo que el proveedor demora en confirmar. A los 5 s, un despliegue le envía `SIGTERM` al Worker A; el Worker B sigue corriendo. Si un intento se corta, el servicio programa otro 1 s después.
+
+`shutdownGraceTime` es cuánto deja trabajar el Worker a sus Activities después del `SIGTERM`; por defecto, 0. Acá la Activity espera con el `sleep` del SDK, que se corta si el Worker la cancela.
 
 <Question
-  ask="1. Sin el Worker B: el único Worker se detiene a los 5 s, y el nuevo arranca a los 45 s. ¿Cuándo termina `orderPart`?"
-  options={["A los 26 s: el servicio la reintenta a los 6 s.", "A los 65 s: el intento 2 espera al Worker nuevo.", "A los 60 s: el Worker nuevo sigue el intento 1."]}
-  right={2}
+  ask="1. Supongamos que el Worker B no existe: el único Worker se detiene a los 5 s y el nuevo arranca a los 45 s. ¿Cuándo termina `orderPart`?"
+  options={["A los 26 s: el servicio la reintenta a los 6 s.", "A los 60 s: el Worker nuevo sigue el intento 1.", "A los 65 s: el intento 2 espera al Worker nuevo."]}
+  right={3}
+  why={[
+    "A los 6 s, el intento 2 ya estaba en la cola. Pero hasta los 45 s no hubo ningún Worker que lo tomara.",
+    "Un intento no pasa de un Worker a otro: el 1 se cortó a los 5 s. El 2 empieza de cero y tarda otros 20 s.",
+    "El intento 2 esperó en la cola desde los 6 s. El Worker nuevo lo tomó al arrancar y lo hizo entero: 45 + 20 = 65.",
+  ]}
 >
-  El servicio dejó el intento 2 en la cola a los 6 s, pero no puede ejecutarlo: no tiene tu código. El Worker nuevo lo repitió entero al arrancar. Con un solo Worker, la reparación estuvo 40 s quieta.
+  El servicio guarda el intento 2, pero no puede ejecutarlo: no tiene tu código. Con un solo Worker, la reparación estuvo 40 s quieta.
+
+  <Timeline title="Sin el Worker B" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
+    <Track name="Worker A">
+      <Span from={0} to={5} as="failed">intento 1, cortado</Span>
+    </Track>
+    <Moment at={5}>SIGTERM</Moment>
+    <Track name="Worker nuevo">
+      <Span from={45} to={65} as="done">intento 2</Span>
+    </Track>
+    <Track name="Task Queue" saved>
+      <Span from={6} to={45} as="wait">intento 2, en la cola</Span>
+    </Track>
+  </Timeline>
 </Question>
 
 <Question
-  ask="2. Otra vez con el Worker B, y `'10 seconds'` de gracia: al llegar el `SIGTERM` faltan 15 s. ¿Cuándo sigue la reparación?"
+  ask="2. El Worker B vuelve a estar, y `shutdownGraceTime` vale `'10 seconds'`. Cuando llega el `SIGTERM`, al intento 1 le faltan 15 s. ¿Cuándo termina `orderPart`?"
   options={["A los 15 s.", "A los 26 s.", "A los 36 s."]}
   right={3}
+  why={[
+    "A los 15 s el intento 1 se corta, no termina: le faltaban 5 s para la confirmación.",
+    "26 s es lo que tarda sin gracia, cuando el corte llega a los 5 s. Con 10 s, el Worker A recién corta a los 15 s.",
+    "Los 10 s de gracia terminan a los 15 s, antes que la confirmación. El Worker A cancela el intento 1, y el Worker B lo repite desde cero.",
+  ]}
 >
-  A los 15 s, el Worker A cancela el intento y el B lo repite desde cero. Esperar no evitó el segundo pedido.
+  El intento 2 empieza a los 16 s y tarda otros 20 s: termina a los 36 s. Esperar no evitó el segundo pedido: 10 s de gracia no cubren los 15 s que faltaban.
 </Question>
 
-El resultado de cada caso:
+Primero respondé. Después abrí cada caso y comprobá.
 
-<Options ask="¿Cuánto vale `shutdownGraceTime`?">
+<Options closed ask="¿Cuánto ponés en `shutdownGraceTime`?">
   <Option name="0, por defecto">
 
-    Dos pedidos; la reparación sigue a los 26 s.
+    Dos pedidos. `orderPart` termina a los 26 s.
 
     <Timeline title="Con 0 s de gracia" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
       <Track name="Worker A">
@@ -82,27 +107,9 @@ El resultado de cada caso:
     </Timeline>
 
   </Option>
-  <Option name="25 segundos">
-
-    Un pedido; la reparación sigue a los 20 s.
-
-    <Timeline title="Con 25 s de gracia" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
-      <Track name="Worker A">
-        <Span from={0} to={20} as="done">intento 1, termina</Span>
-      </Track>
-      <Moment at={5}>SIGTERM</Moment>
-      <Track name="Worker B">
-        <Span from={5} to={20} as="wait">no recibe nada</Span>
-      </Track>
-      <Track name="Proveedor">
-        <Span from={0} to={0}>pedido 1</Span>
-      </Track>
-    </Timeline>
-
-  </Option>
   <Option name="10 segundos">
 
-    Dos pedidos; la reparación sigue a los 36 s.
+    Dos pedidos. `orderPart` termina a los 36 s, 10 s más tarde que sin gracia.
 
     <Timeline title="Con 10 s de gracia" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
       <Track name="Worker A">
@@ -119,6 +126,24 @@ El resultado de cada caso:
     </Timeline>
 
   </Option>
+  <Option name="25 segundos">
+
+    Un solo pedido. `orderPart` termina a los 20 s, en el primer intento.
+
+    <Timeline title="Con 25 s de gracia" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={20} as="done">intento 1, termina</Span>
+      </Track>
+      <Moment at={5}>SIGTERM</Moment>
+      <Track name="Worker B">
+        <Span from={5} to={20} as="wait">no recibe nada</Span>
+      </Track>
+      <Track name="Proveedor">
+        <Span from={0} to={0}>pedido 1</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
 </Options>
 
 </Stage>
@@ -127,21 +152,21 @@ El resultado de cada caso:
 
 <h2 id="shutdown">El Worker cierra en cuatro pasos</h2>
 
-1. **Deja de pedir trabajo.** Lo nuevo va a los otros Workers de la cola.
-2. **Deja seguir lo que tiene** durante `shutdownGraceTime`.
+1. **Deja de pedir tareas.** Lo nuevo va a los otros Workers de la cola.
+2. **Deja seguir lo que tiene en curso** durante `shutdownGraceTime`.
 3. **Cancela lo que no terminó.** La Activity recibe un `CancelledFailure` con el motivo `WORKER_SHUTDOWN`.
-4. **Informa el intento como fallido** y se apaga. El servicio aplica la Retry Policy: aquí, otro intento 1 s después.
+4. **Informa que el intento falló** y se detiene. El servicio aplica la Retry Policy: acá, otro intento 1 s después.
 
 <h2 id="limits">El tiempo de gracia tiene dos límites</h2>
 
-- **Solo se corta la Activity que escucha la cancelación,** como `sleep` del SDK o un `fetch` con `cancellationSignal()`. Con un `setTimeout` común, el Worker esperó los 20 s aunque el tiempo de gracia era 0.
-- **La plataforma no espera para siempre.** Kubernetes da 30 s por defecto para detener el Pod, contando un `preStop` si lo hay, y luego envía `SIGKILL`. Un Worker muerto así no informa nada: el servicio espera el timeout del intento.
+- **Solo se corta la Activity que escucha la cancelación,** como la que espera con el `sleep` del SDK o hace un `fetch` con `cancellationSignal()`. Con un `setTimeout` común, el Worker esperó los 20 s aunque el tiempo de gracia era 0.
+- **La plataforma no espera para siempre.** Kubernetes da 30 s por defecto para detener el Pod. Después envía `SIGKILL`, que mata al Worker en el acto: no informa nada, y el servicio espera a que venza el timeout del intento. Si usás `preStop`, una acción que corre antes del `SIGTERM`, su tiempo también cuenta.
 
-Una Activity más larga que el plazo de tu plataforma se va a cortar: que retome donde quedó (<Lesson to="heartbeat" />) y que repetirla no duplique el pedido (<Lesson to="idempotency" />).
+Si una Activity dura más que ese plazo, un despliegue la va a cortar. Hacé que retome donde quedó (<Lesson to="heartbeat" />) y que repetirla no duplique el pedido (<Lesson to="idempotency" />).
 
 <h2 id="one-kind">Una cola, un tipo de trabajo</h2>
 
-Una Task Queue no reparte por tipo (<Lesson to="who-does-what" />). En otra prueba, un Worker de avisos que solo registraba `notifyShop` compartía la cola con el B, y recibió `orderPart` en tres de seis reparaciones:
+Una Task Queue no mira qué registró cada Worker: le da la tarea al que pregunta (<Lesson to="who-does-what" />). En otra prueba, un Worker de avisos que solo registraba `notifyShop` compartía la cola con el B, y recibió `orderPart` en tres de seis reparaciones:
 
 ```text
 Activity function orderPart
@@ -149,7 +174,7 @@ is not registered on this Worker,
 available activities: ["notifyShop"]
 ```
 
-Cada intento falló y se reintentó hasta caer en el B. Una cola por tipo de trabajo evita eso (<Lesson to="namespaces-and-task-queues" />).
+Cada intento falló y se reintentó hasta que le tocó al B. Con una cola por tipo de trabajo, eso no pasa (<Lesson to="namespaces-and-task-queues" />).
 
 <h2 id="production">En producción</h2>
 
@@ -157,49 +182,65 @@ El ejemplo aplica parte de estas decisiones:
 
 <ExampleCode file="production-workers/worker.ts" />
 
-- **Mantén al menos dos Workers por cola, en máquinas distintas,** y despliégalos uno por uno. Con Worker Versioning, cuenta dos por versión (<Lesson to="worker-versioning" />).
-- **Elige `shutdownGraceTime` entre tu Activity normal y el plazo de tu plataforma.** Con los 30 s de Kubernetes, el ejemplo usa 25.
-- **Empaqueta los Workflows al construir la imagen** con `bundleWorkflowCode`; el Worker los carga con `workflowBundle` y arranca antes.
-- **Ejecuta el Worker en su propio proceso,** no dentro de tu API.
-- **Fija la memoria de Node en el contenedor:** `--max-old-space-size` en `NODE_OPTIONS`, cerca del 80 % de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4 GB: desaprovecha el contenedor, o lo desborda si detecta la de la máquina.
+- **Mantené al menos dos Workers por cola, en máquinas distintas,** y desplegalos uno por uno. Con Worker Versioning, contá dos por versión (<Lesson to="worker-versioning" />).
+- **Poné un `shutdownGraceTime` entre lo que dura tu Activity normal y el plazo de tu plataforma.** Con los 30 s de Kubernetes, el ejemplo usa 25.
+- **Empaquetá los Workflows al construir la imagen del contenedor** con `bundleWorkflowCode`; el Worker los carga con `workflowBundle` y arranca antes.
+- **Ejecutá el Worker en su propio proceso,** no dentro de tu API.
+- **Fijá la memoria de Node en el contenedor:** `--max-old-space-size` en `NODE_OPTIONS`, alrededor del 80 % de la memoria del contenedor en MB. Sin eso, Node da a su heap una cuarta parte de la memoria que detecta, hasta 4 GB: desaprovecha el contenedor, o lo desborda si detecta la de la máquina.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="`copyData` tarda 3 horas y no escucha la cancelación. Kubernetes da 30 s y el Worker, 25 s de gracia. Despliegas en medio de una copia. ¿Qué pasa?"
-  options={["Se corta a los 25 s, y otro Worker la repite.", "El Worker la espera, y Kubernetes lo mata a los 30 s.", "El Worker espera las 3 horas y se apaga."]}
+  ask="`copyData` copia un disco durante 3 horas y no escucha la cancelación. Kubernetes da 30 s para cerrar, y el Worker tiene 25 s de gracia. Desplegás en medio de una copia. ¿Qué pasa?"
+  options={["Se corta a los 25 s, y otro Worker la repite.", "El Worker la espera, y Kubernetes lo mata a los 30 s.", "El Worker espera las 3 horas y después cierra."]}
   right={2}
+  why={[
+    "A los 25 s el Worker la cancela, pero `copyData` no escucha la cancelación y sigue copiando.",
+    "El Worker no puede cortar una Activity que no escucha, así que la espera. A los 30 s llega el `SIGKILL`.",
+    "Eso haría el Worker si nadie lo apurara. Kubernetes no espera tanto: a los 30 s lo mata con `SIGKILL`.",
+  ]}
 >
-  El `SIGKILL` llega antes de que informe nada: el servicio espera el timeout del intento, que sin Heartbeat pasa de 3 horas.
+  El Worker muere antes de informar nada. El servicio espera el timeout del intento, que sin Heartbeat pasa de 3 horas.
 </Question>
 
 <Question
-  ask="`copyData` necesita el lector de discos que solo tiene la computadora del mostrador. Solo su Worker la registra, y pregunta en `repairs` como los demás. ¿Qué pasa con cada copia?"
-  options={["Va siempre a ese Worker: es el único que la registra.", "Puede caer en otro Worker: falla y se reintenta.", "El servicio la rechaza: la cola tiene Workers distintos."]}
-  right={2}
+  ask="El lector de discos está en la computadora del mostrador, así que solo su Worker registra `copyData`. Ese Worker pregunta en `repairs`, como los demás. ¿Qué pasa con cada copia?"
+  options={["Puede caer en otro Worker: falla y se reintenta.", "Va siempre a ese Worker: es el único que la registra.", "El servicio la rechaza: la cola tiene Workers distintos."]}
+  right={1}
+  why={[
+    "Cualquier Worker de `repairs` puede recibirla. El que no la registra falla con `is not registered on this Worker`, y la copia vuelve a la cola.",
+    "La cola no mira qué registró cada Worker: le da la copia al que pregunta, aunque no sepa hacerla.",
+    "El servicio no compara los Workers de una cola. Deja la copia ahí, y se la lleva el que pregunta.",
+  ]}
 >
-  La cola no reparte por tipo: cualquier Worker de `repairs` puede tomarla. Dale a `copyData` su propia cola, donde solo pregunte ese Worker.
+  Dale a `copyData` su propia cola, donde solo pregunte ese Worker.
 </Question>
 
-<h2 id="run">Compruébalo en tu máquina</h2>
+<h2 id="run">Detené un Worker a mitad de un pedido</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/production-workers">examples/production-workers</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/production-workers">examples/production-workers</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, ejecuta `node bundle.ts`. Luego inicia dos Workers, cada uno en su terminal, con `node worker.ts`.
-3. En otra terminal, ejecuta `node client.ts`. En el Worker que muestra `attempt 1 sends the order`, pulsa Ctrl+C en los primeros 5 s. Ese Worker muestra `gets the confirmation at 20 s` y se apaga.
-4. En `worker.ts`, cambia `'25 seconds'` por `'10 seconds'`, reinicia los dos Workers y repite el paso 3. El que cierras se corta 10 s después del Ctrl+C (`is cut at 13 s` si lo pulsaste a los 3 s), y el otro muestra `attempt 2`.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, ejecutá `node bundle.ts`. Después iniciá dos Workers con `node worker.ts`, cada uno en su terminal.
+3. En otra terminal, ejecutá `node client.ts`. En el Worker que muestra `attempt 1 sends the order`, apretá Ctrl+C en los primeros 5 s. Ese Worker muestra `gets the confirmation at 20 s` y se detiene.
+4. En `worker.ts`, cambiá `'25 seconds'` por `'10 seconds'` y reiniciá los dos Workers. Antes de repetir el paso 3: ¿llega la confirmación del intento 1?
+
+   <Reveal title="Ver el resultado">
+
+   No. El intento se corta 10 s después del Ctrl+C: si lo apretaste a los 3 s, ese Worker muestra `is cut at 13 s`. El otro muestra `attempt 2`.
+
+   </Reveal>
 
 Ctrl+C envía `SIGINT`, que el Worker trata igual que `SIGTERM`.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
-1. El servicio guarda el progreso, pero solo tus Workers lo hacen avanzar. Ten al menos dos por cola, salvo la de una sola máquina.
-2. Al cerrar, el Worker da `shutdownGraceTime` a lo que tiene: más que tu Activity normal, menos que el plazo de tu plataforma.
-3. Todos los Workers de una cola deben registrar lo mismo: cada tipo de trabajo, en su cola.
+1. El servicio guarda el progreso, pero solo tus Workers lo hacen avanzar. Tené al menos dos por cola, salvo que la cola sea de una sola máquina.
+2. Al cerrar, el Worker les da `shutdownGraceTime` a las Activities en curso: más de lo que dura una normal, menos que el plazo de tu plataforma.
+3. Todos los Workers de una cola tienen que registrar lo mismo: cada tipo de trabajo, en su cola.
 
 </Stage>

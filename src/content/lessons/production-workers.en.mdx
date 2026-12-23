@@ -2,7 +2,7 @@
 
 <h2 id="deploy">A deploy cuts an order in half</h2>
 
-At noon, the shop deploys a new version of its Workers. The platform sends `SIGTERM` to Worker A 5 seconds into `orderPart`: it has already ordered the part, and the supplier takes 20 seconds to confirm. Worker B, with the new version, is already running.
+At noon, the shop deploys a new version of its Workers. Worker A is 5 seconds into `orderPart`: it has already ordered the part, and the supplier takes 20 seconds to confirm. Then it gets `SIGTERM`, the signal a platform such as Kubernetes uses to ask a process to shut down. Worker B, with the new version, is already running.
 
 <Timeline title="`orderPart` during the deploy, with the defaults" end={30} ticks={["0 s", "15 s", "30 s"]} unit="s">
   <Track name="Worker A">
@@ -24,17 +24,17 @@ At noon, the shop deploys a new version of its Workers. The platform sends `SIGT
 
 Nothing was lost: the history kept `orderPart` as pending, and Worker B ran it again. But the supplier got two orders, and the repair moved on at 26 s instead of 20.
 
-<h2 id="idea">The service keeps, the Workers advance</h2>
+<h2 id="idea">The service keeps, the Workers run</h2>
 
 The service keeps the progress but does not run your code. **Only your Workers move a repair forward.** With none of them, it stays saved and still, though its timeouts keep running.
 
-Replacing a Worker is painless when three conditions hold:
+A Worker can be replaced without trouble when three conditions hold:
 
 1. **There is another one** on its Task Queue, with compatible code (<Lesson to="worker-versioning" />).
 2. **It shuts down in order:** it lets the work in progress finish.
-3. **Every Worker on its queue registers the same code:** any of them can take any task on it.
+3. **Every Worker on its queue registers the same code:** they have the same list of Workflows and Activities in `Worker.create`. Any of them can get any task on the queue.
 
-This deploy was missing the second one.
+Here, the second one was missing.
 
 </Stage>
 
@@ -42,30 +42,55 @@ This deploy was missing the second one.
 
 <h2 id="grace">How much time you give the Worker to shut down</h2>
 
-`shutdownGraceTime` is how long the Worker lets its Activities work after `SIGTERM`. By default, 0. Here, the Activity waits with the SDK's `sleep`, which stops if the Worker cancels it.
+`orderPart` takes 20 s, the time the supplier needs to confirm. At 5 s, a deploy sends `SIGTERM` to Worker A; Worker B keeps running. If an attempt is cut off, the service schedules another one 1 s later.
+
+`shutdownGraceTime` is how long the Worker lets its Activities work after `SIGTERM`; by default, 0. Here, the Activity waits with the SDK's `sleep`, which stops if the Worker cancels it.
 
 <Question
-  ask="1. Without Worker B: the only Worker stops at 5 s, and the new one starts at 45 s. When does `orderPart` finish?"
-  options={["At 26 s: the service retries it at 6 s.", "At 65 s: attempt 2 waits for the new Worker.", "At 60 s: the new Worker continues attempt 1."]}
-  right={2}
+  ask="1. Suppose Worker B does not exist: the only Worker stops at 5 s, and the new one starts at 45 s. When does `orderPart` finish?"
+  options={["At 26 s: the service retries it at 6 s.", "At 60 s: the new Worker continues attempt 1.", "At 65 s: attempt 2 waits for the new Worker."]}
+  right={3}
+  why={[
+    "At 6 s, attempt 2 was already on the queue. But until 45 s there was no Worker to take it.",
+    "An attempt does not move from one Worker to another: attempt 1 was cut off at 5 s. Attempt 2 starts from scratch and takes another 20 s.",
+    "Attempt 2 waited on the queue from 6 s. The new Worker took it as soon as it started and ran all of it: 45 + 20 = 65.",
+  ]}
 >
-  The service put attempt 2 on the queue at 6 s but cannot run it: it does not have your code. The new Worker ran it from scratch as soon as it started. With a single Worker, the repair sat still for 40 s.
+  The service keeps attempt 2 but cannot run it: it does not have your code. With a single Worker, the repair sat still for 40 s.
+
+  <Timeline title="Without Worker B" end={80} ticks={["0 s", "20 s", "40 s", "60 s", "80 s"]} unit="s">
+    <Track name="Worker A">
+      <Span from={0} to={5} as="failed">attempt 1, cut off</Span>
+    </Track>
+    <Moment at={5}>SIGTERM</Moment>
+    <Track name="New Worker">
+      <Span from={45} to={65} as="done">attempt 2</Span>
+    </Track>
+    <Track name="Task Queue" saved>
+      <Span from={6} to={45} as="wait">attempt 2, on the queue</Span>
+    </Track>
+  </Timeline>
 </Question>
 
 <Question
-  ask="2. With Worker B again, and `'10 seconds'` of grace: when `SIGTERM` arrives, 15 s are left. When does the repair move on?"
+  ask="2. Worker B is back, and `shutdownGraceTime` is `'10 seconds'`. When `SIGTERM` arrives, attempt 1 has 15 s left. When does `orderPart` finish?"
   options={["At 15 s.", "At 26 s.", "At 36 s."]}
   right={3}
+  why={[
+    "At 15 s attempt 1 is cut off, not finished: it was 5 s short of the confirmation.",
+    "26 s is what it takes with no grace, when the cut comes at 5 s. With 10 s, Worker A does not cut it off until 15 s.",
+    "The 10 s of grace end at 15 s, before the confirmation. Worker A cancels attempt 1, and Worker B repeats it from scratch.",
+  ]}
 >
-  At 15 s, Worker A cancels the attempt and B repeats it from scratch. Waiting did not prevent the second order.
+  Attempt 2 starts at 16 s and takes another 20 s: it finishes at 36 s. Waiting did not prevent the second order: 10 s of grace do not cover the 15 s that were left.
 </Question>
 
-What happened in each case:
+Answer first. Then open each case and check.
 
-<Options ask="What is `shutdownGraceTime` set to?">
+<Options closed ask="What do you set `shutdownGraceTime` to?">
   <Option name="0, the default">
 
-    Two orders; the repair moves on at 26 s.
+    Two orders. `orderPart` finishes at 26 s.
 
     <Timeline title="With 0 s of grace" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
       <Track name="Worker A">
@@ -82,27 +107,9 @@ What happened in each case:
     </Timeline>
 
   </Option>
-  <Option name="25 seconds">
-
-    One order; the repair moves on at 20 s.
-
-    <Timeline title="With 25 s of grace" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
-      <Track name="Worker A">
-        <Span from={0} to={20} as="done">attempt 1, finishes</Span>
-      </Track>
-      <Moment at={5}>SIGTERM</Moment>
-      <Track name="Worker B">
-        <Span from={5} to={20} as="wait">gets nothing</Span>
-      </Track>
-      <Track name="Supplier">
-        <Span from={0} to={0}>order 1</Span>
-      </Track>
-    </Timeline>
-
-  </Option>
   <Option name="10 seconds">
 
-    Two orders; the repair moves on at 36 s.
+    Two orders. `orderPart` finishes at 36 s, 10 s later than with no grace.
 
     <Timeline title="With 10 s of grace" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
       <Track name="Worker A">
@@ -119,6 +126,24 @@ What happened in each case:
     </Timeline>
 
   </Option>
+  <Option name="25 seconds">
+
+    Only one order. `orderPart` finishes at 20 s, on the first attempt.
+
+    <Timeline title="With 25 s of grace" end={40} ticks={["0 s", "20 s", "40 s"]} unit="s">
+      <Track name="Worker A">
+        <Span from={0} to={20} as="done">attempt 1, finishes</Span>
+      </Track>
+      <Moment at={5}>SIGTERM</Moment>
+      <Track name="Worker B">
+        <Span from={5} to={20} as="wait">gets nothing</Span>
+      </Track>
+      <Track name="Supplier">
+        <Span from={0} to={0}>order 1</Span>
+      </Track>
+    </Timeline>
+
+  </Option>
 </Options>
 
 </Stage>
@@ -127,21 +152,21 @@ What happened in each case:
 
 <h2 id="shutdown">The Worker shuts down in four steps</h2>
 
-1. **It stops asking for work.** New work goes to the other Workers on the queue.
-2. **It lets what it has keep running** for `shutdownGraceTime`.
+1. **It stops asking for tasks.** New ones go to the other Workers on the queue.
+2. **It lets the work in progress continue** for `shutdownGraceTime`.
 3. **It cancels what did not finish.** The Activity gets a `CancelledFailure` with the reason `WORKER_SHUTDOWN`.
-4. **It reports the attempt as failed** and shuts down. The service applies the Retry Policy: here, another attempt 1 s later.
+4. **It reports that the attempt failed** and stops. The service applies the Retry Policy: here, another attempt 1 s later.
 
 <h2 id="limits">Grace time has two limits</h2>
 
-- **Only an Activity that listens for cancellation is cut off,** like the SDK's `sleep` or a `fetch` with `cancellationSignal()`. With a plain `setTimeout`, the Worker waited the 20 s even though grace time was 0.
-- **The platform does not wait forever.** Kubernetes gives 30 s by default to stop the Pod, counting any `preStop` hook, and then sends `SIGKILL`. A Worker killed that way reports nothing: the service waits out the attempt's timeout.
+- **Only an Activity that listens for cancellation is cut off,** like one that waits with the SDK's `sleep` or makes a `fetch` with `cancellationSignal()`. With a plain `setTimeout`, the Worker waited the 20 s even though grace time was 0.
+- **The platform does not wait forever.** Kubernetes gives 30 s by default to stop the Pod. Then it sends `SIGKILL`, which kills the Worker on the spot: it reports nothing, and the service waits out the attempt's timeout. If you use `preStop`, an action that runs before `SIGTERM`, its time counts too.
 
-An Activity longer than your platform's period will be cut off: make it resume where it left off (<Lesson to="heartbeat" />) and repeat without a second order (<Lesson to="idempotency" />).
+If an Activity takes longer than that, a deploy will cut it off. Make it resume where it left off (<Lesson to="heartbeat" />), and make sure repeating it does not place a second order (<Lesson to="idempotency" />).
 
 <h2 id="one-kind">One queue, one kind of work</h2>
 
-A Task Queue does not route by type (<Lesson to="who-does-what" />). In another run, a notifications Worker that only registered `notifyShop` shared the queue with B, and got `orderPart` in three of six repairs:
+A Task Queue does not look at what each Worker registered: it gives the task to whoever asks (<Lesson to="who-does-what" />). In another run, a notifications Worker that only registered `notifyShop` shared the queue with B, and got `orderPart` in three of six repairs:
 
 ```text
 Activity function orderPart
@@ -149,7 +174,7 @@ is not registered on this Worker,
 available activities: ["notifyShop"]
 ```
 
-Each attempt failed and was retried until it landed on B. One queue per kind of work prevents that (<Lesson to="namespaces-and-task-queues" />).
+Each attempt failed and was retried until it landed on B. With one queue per kind of work, that does not happen (<Lesson to="namespaces-and-task-queues" />).
 
 <h2 id="production">In production</h2>
 
@@ -158,8 +183,8 @@ The example applies some of these decisions:
 <ExampleCode file="production-workers/worker.ts" />
 
 - **Keep at least two Workers per queue, on different machines,** and deploy them one at a time. With Worker Versioning, count two per version (<Lesson to="worker-versioning" />).
-- **Pick a `shutdownGraceTime` between your normal Activity and your platform's period.** With Kubernetes' 30 s, the example uses 25.
-- **Bundle the Workflow code when you build the image,** with `bundleWorkflowCode`; the Worker loads it with `workflowBundle` and starts sooner.
+- **Set a `shutdownGraceTime` between how long your normal Activity takes and your platform's limit.** With Kubernetes' 30 s, the example uses 25.
+- **Bundle the Workflows when you build the container image,** with `bundleWorkflowCode`; the Worker loads them with `workflowBundle` and starts sooner.
 - **Run the Worker in its own process,** not inside your API.
 - **Set Node's memory in the container:** `--max-old-space-size` in `NODE_OPTIONS`, at about 80% of the container's memory in MB. Without it, Node gives its heap a quarter of the memory it detects, up to 4 GB: it wastes the container, or overflows it if it detects the machine's memory.
 
@@ -170,36 +195,52 @@ The example applies some of these decisions:
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="`copyData` takes 3 hours and does not listen for cancellation. Kubernetes gives 30 s, and the Worker 25 s of grace. You deploy in the middle of a copy. What happens?"
-  options={["It is cut off at 25 s, and another Worker repeats it.", "The Worker waits, and Kubernetes kills it at 30 s.", "The Worker waits the 3 hours and shuts down."]}
+  ask="`copyData` copies a disk for 3 hours and does not listen for cancellation. Kubernetes gives 30 s to shut down, and the Worker has 25 s of grace. You deploy in the middle of a copy. What happens?"
+  options={["It is cut off at 25 s, and another Worker repeats it.", "The Worker waits for it, and Kubernetes kills it at 30 s.", "The Worker waits the 3 hours and then shuts down."]}
   right={2}
+  why={[
+    "At 25 s the Worker cancels it, but `copyData` does not listen for cancellation and keeps copying.",
+    "The Worker cannot cut off an Activity that does not listen, so it waits for it. At 30 s, `SIGKILL` arrives.",
+    "That is what the Worker would do if nobody rushed it. Kubernetes does not wait that long: at 30 s it kills it with `SIGKILL`.",
+  ]}
 >
-  `SIGKILL` arrives before it reports anything: the service waits for the attempt's timeout, which without Heartbeat is over 3 hours.
+  The Worker dies before it reports anything. The service waits for the attempt's timeout, which without Heartbeat is over 3 hours.
 </Question>
 
 <Question
-  ask="`copyData` needs the disk reader that only the front-desk computer has. Only its Worker registers it, and it polls `repairs` like the others. What happens to each copy?"
-  options={["It always goes to that Worker: only it registers it.", "It may land on another Worker: it fails and is retried.", "The service rejects it: the queue has different Workers."]}
-  right={2}
+  ask="The disk reader is on the front-desk computer, so only its Worker registers `copyData`. That Worker polls `repairs`, like the others. What happens to each copy?"
+  options={["It may land on another Worker: it fails and is retried.", "It always goes to that Worker: only it registers it.", "The service rejects it: the queue has different Workers."]}
+  right={1}
+  why={[
+    "Any Worker on `repairs` can get it. One that does not register it fails with `is not registered on this Worker`, and the copy goes back to the queue.",
+    "The queue does not look at what each Worker registered: it gives the copy to whoever asks, even one that cannot do it.",
+    "The service does not compare the Workers on a queue. It leaves the copy there, and whoever asks takes it.",
+  ]}
 >
-  The queue does not route by type: any Worker on `repairs` can take it. Give `copyData` its own queue, polled only by that Worker.
+  Give `copyData` its own queue, polled only by that Worker.
 </Question>
 
-<h2 id="run">Try it on your machine</h2>
+<h2 id="run">Stop a Worker halfway through an order</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/production-workers">examples/production-workers</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
-2. In another terminal, run `node bundle.ts`. Then start two Workers, each in its own terminal, with `node worker.ts`.
-3. In another terminal, run `node client.ts`. In the Worker that shows `attempt 1 sends the order`, press Ctrl+C within 5 s. That Worker shows `gets the confirmation at 20 s` and shuts down.
-4. In `worker.ts`, change `'25 seconds'` to `'10 seconds'`, restart both Workers and repeat step 3. The one you stop is cut off 10 s after the Ctrl+C (`is cut at 13 s` if you pressed it at 3 s), and the other shows `attempt 2`.
+2. In another terminal, run `node bundle.ts`. Then start two Workers with `node worker.ts`, each in its own terminal.
+3. In another terminal, run `node client.ts`. In the Worker that shows `attempt 1 sends the order`, press Ctrl+C within 5 s. That Worker shows `gets the confirmation at 20 s` and stops.
+4. In `worker.ts`, change `'25 seconds'` to `'10 seconds'` and restart both Workers. Before you repeat step 3: does the confirmation of attempt 1 arrive?
+
+   <Reveal title="See the result">
+
+   No. The attempt is cut off 10 s after the Ctrl+C: if you pressed it at 3 s, that Worker shows `is cut at 13 s`. The other one shows `attempt 2`.
+
+   </Reveal>
 
 Ctrl+C sends `SIGINT`, which the Worker treats the same as `SIGTERM`.
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. The service keeps the progress, but only your Workers move it forward. Keep at least two per queue, except the queue of a single machine.
-2. On shutdown, the Worker gives `shutdownGraceTime` to what it has: more than your normal Activity, less than your platform's period.
+1. The service keeps the progress, but only your Workers move it forward. Keep at least two per queue, unless the queue belongs to a single machine.
+2. On shutdown, the Worker gives `shutdownGraceTime` to the Activities in progress: more than a normal one takes, less than your platform's limit.
 3. Every Worker on a queue must register the same things: each kind of work on its own queue.
 
 </Stage>
