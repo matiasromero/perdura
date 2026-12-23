@@ -54,7 +54,11 @@ The proposal, for 1,000 repairs a day:
 - **F.** The customer's phone number is a Search Attribute.
 - **G.** A single Worker, on the computer at the main workshop.
 
-Two limits of the service, to do the numbers: 51,200 Events per history and 2 MB for the arguments of a start.
+Three facts for the review:
+
+- The service has limits: 51,200 Events per history and 2 MB for the arguments of a start.
+- A Child Workflow is created in its parent's Namespace.
+- Sometimes a step is done and its answer is lost.
 
 <Question
   ask="1. A follows a pattern from the catalog. Norte, the largest branch, receives 20 repairs a day, and each one adds 10 Events to the history. What happens to `branch-norte`?"
@@ -211,7 +215,7 @@ The eight questions do not replace having operated a real system.
 
 Another proposal, for the warranties:
 
-- **H.** When the device is handed back, `repairWorkflow` starts `warrantyWorkflow` with `startChild` and ends. It uses the default option for a child, `TERMINATE`.
+- **H.** When the device is handed back, `repairWorkflow` starts `warrantyWorkflow` with `startChild` and ends. It uses the default option, `TERMINATE`: a child closes along with its parent.
 - **I.** `warrantyWorkflow` waits with `sleep('365 days')` and writes to the customer with `textCustomer`.
 - **J.** `textCustomer` uses as its idempotency key a `crypto.randomUUID()` created inside the Activity.
 - **K.** There are two Workers, on two machines, and an alert if the queue is left with none.

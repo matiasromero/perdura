@@ -54,7 +54,11 @@ La propuesta, para 1.000 reparaciones por día:
 - **F.** El teléfono del cliente es un Search Attribute.
 - **G.** Un solo Worker, en la computadora del taller central.
 
-Dos límites del servicio, para hacer las cuentas: 51.200 Events por historial y 2 MB para los argumentos de un inicio.
+Tres datos para la revisión:
+
+- El servicio tiene límites: 51.200 Events por historial y 2 MB para los argumentos de un inicio.
+- Un Child Workflow se crea en el Namespace de su padre.
+- A veces un paso se hace y su respuesta se pierde.
 
 <Question
   ask="1. A sigue un patrón del catálogo. Norte, la sucursal más grande, recibe 20 reparaciones por día, y cada una suma 10 Events al historial. ¿Qué pasa con `branch-norte`?"
@@ -211,7 +215,7 @@ Las ocho preguntas no reemplazan haber operado un sistema real.
 
 Otra propuesta, para las garantías:
 
-- **H.** Al entregar el aparato, `repairWorkflow` inicia `warrantyWorkflow` con `startChild` y termina. Usa la opción por defecto para un hijo, `TERMINATE`.
+- **H.** Al entregar el aparato, `repairWorkflow` inicia `warrantyWorkflow` con `startChild` y termina. Usa la opción por defecto, `TERMINATE`: un hijo se cierra junto con su padre.
 - **I.** `warrantyWorkflow` espera con `sleep('365 days')` y le escribe al cliente con `textCustomer`.
 - **J.** `textCustomer` usa como clave de idempotencia un `crypto.randomUUID()` creado dentro de la Activity.
 - **K.** Hay dos Workers, en dos máquinas, y una alerta si la cola se queda sin ninguno.
