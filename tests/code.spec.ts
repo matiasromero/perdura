@@ -595,6 +595,11 @@ test("a button copies the exact code of its block, and says so for two seconds",
   // The rest of the page copies nothing.
   await page.getByRole("heading", { level: 1 }).click();
   await expect(status).toHaveText("");
+  const said = await status.evaluateHandle((status) => {
+    const texts: string[] = [];
+    new MutationObserver(() => texts.push(status.textContent)).observe(status, { childList: true });
+    return texts;
+  });
   // Commands written in the lesson: each on its line, and none run on pasting.
   await commands.getByRole("button", { name: "Copiar", exact: true }).click();
   await expect(commands.getByRole("button", { name: "Copiado", exact: true })).toBeVisible();
@@ -611,8 +616,13 @@ test("a button copies the exact code of its block, and says so for two seconds",
   await expect(commands.getByRole("button", { name: "Copiar", exact: true })).toBeVisible();
   expect(await width()).toBe(before);
   expect(`${await clipboard(page)}\n`).toBe(readFileSync("examples/first-workflow/worker.ts", "utf8"));
-  await expect(worker.getByRole("button", { name: "Copiar", exact: true })).toBeFocused();
+  // The word stays two seconds, as long as a mutation run waits for anything.
+  await expect(worker.getByRole("button", { name: "Copiar", exact: true })).toBeFocused({
+    timeout: 5_000,
+  });
   await expect(status).toHaveText("");
+  // A screen reader says only what changes: the second copy is said too.
+  expect(await said.jsonValue()).toEqual(["Copiado", "", "Copiado", ""]);
 
   // At least 24 px each way. Search does not read its words, and a panel of
   // options that says what changes in it does not say them again.

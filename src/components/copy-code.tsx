@@ -28,7 +28,9 @@ export function CopyCode({ copied }: { copied: string }) {
         reset();
         pressed = button;
         button.toggleAttribute("data-copied", true);
-        setSaid(true);
+        // A moment after it was emptied: a screen reader says only what changes,
+        // and the word may still be there from another copy.
+        setTimeout(() => setSaid(true), 100);
         timer = setTimeout(reset, 2000);
       } catch {
         // Without permission, the code is left selected: one key copies it.
