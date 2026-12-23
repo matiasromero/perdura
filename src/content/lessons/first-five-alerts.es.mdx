@@ -2,14 +2,18 @@
 
 <h2 id="friday">Todo en verde, y nada avanza</h2>
 
-Viernes, 23:00. Los paneles del taller están en verde: los Workers usan 3 % de CPU, la memoria no se mueve y el servicio responde. Desde las 21:00, ninguna reparación avanzó. Ningún Worker pide trabajo. Nada falló, así que nada avisó.
+Viernes, 23:00. Los dashboards del taller están en verde: los Workers usan 3 % de CPU, la memoria no se mueve y el servicio responde. Desde las 21:00, ninguna reparación avanzó. Ningún Worker pide trabajo. Nada falló, así que nada avisó.
 
 La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una reparación detenida no gasta nada: espera.
 
-**Las primeras alertas vigilan lo que detiene ejecuciones.** Casi todo eso pasa en tus Workers: el cliente del taller no ve un error y el servicio sigue sano. Un Worker pide tareas con sus pollers y ejecuta cada una en uno de sus slots (<Lesson to="bottlenecks" />). La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de alertas de Temporal</a> propone empezar por estas cinco, que publican tus procesos y no el servicio:
+**Las primeras alertas vigilan lo que detiene ejecuciones.** Casi todo eso pasa en tus Workers: el cliente del taller no ve un error y el servicio sigue sano.
+
+Un Worker le pide tareas a la cola con sus <Term id="poller">pollers</Term> y ejecuta cada una en un <Term id="slot">slot</Term>, un lugar para una tarea en curso. Con todos los slots ocupados deja de pedir, y sus pollers bajan a 0 (<Lesson to="bottlenecks" />).
+
+La <a href="https://docs.temporal.io/best-practices/worker-alerting">guía de alertas de Temporal</a> propone empezar por estas cinco, sobre métricas que exponen tus procesos y no el servicio. En la tabla, p99 es el tiempo que 99 de cada 100 tareas no superan. gRPC es el protocolo entre el Worker y el servicio, y admite hasta 4 MB por mensaje.
 
 <Table>
-  <caption>Las cinco primeras alertas</caption>
+  <caption>Las primeras cinco alertas</caption>
   <thead>
     <tr>
       <th scope="col">Qué pasa</th>
@@ -20,28 +24,28 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
   <tbody>
     <tr>
       <th scope="row">Ningún Worker pide tareas de un tipo</th>
-      <td>`temporal_num_pollers` en 0</td>
-      <td>Mira si los Workers viven y si tienen los slots llenos.</td>
+      <td>`temporal_num_pollers` en 0, o ausente</td>
+      <td>En 0: mirá si los slots están llenos. Ausente: mirá si hay Workers corriendo.</td>
     </tr>
     <tr>
       <th scope="row">El código ya no coincide con el historial</th>
       <td>`temporal_workflow_task_execution_failed`,<br />con `NonDeterminismError`</td>
-      <td>Si sigue al terminar el despliegue, vuelve al código anterior.</td>
+      <td>Si sigue al terminar el despliegue, volvé al código anterior.</td>
     </tr>
     <tr>
       <th scope="row">Una respuesta del Worker supera el límite de gRPC</th>
       <td>La misma, con `GrpcMessageTooLarge`</td>
-      <td>Corrige el código y vuelve a iniciar esas ejecuciones: el servicio las terminó.</td>
+      <td>Corregí el código y volvé a iniciar esas ejecuciones: el servicio las cerró a la fuerza.</td>
     </tr>
     <tr>
       <th scope="row">Las tareas esperan a un Worker</th>
       <td>`temporal_workflow_task_schedule_to_start_latency`, p99 sobre 5 s</td>
-      <td>Mira los pollers y los slots.</td>
+      <td>Mirá los pollers y los slots.</td>
     </tr>
     <tr>
       <th scope="row">El servicio rechaza inicios, Signals o Updates</th>
-      <td>`temporal_request_failure`, con `RESOURCE_EXHAUSTED` (en TypeScript 1.28 no contó inicios, Signals ni Updates rechazados)</td>
-      <td>Averigua qué límite alcanzaste.</td>
+      <td>`temporal_request_failure`, con `RESOURCE_EXHAUSTED`. El SDK 1.28 no cuenta estos rechazos: contalos en tu código.</td>
+      <td>Averiguá qué límite alcanzaste.</td>
     </tr>
   </tbody>
 </Table>
@@ -52,7 +56,7 @@ La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una repar
 
 <h2 id="diagnose">Qué alerta suena</h2>
 
-El Worker del ejemplo tiene 2 slots de Activity y publica sus métricas en `localhost:9464/metrics`. Cada presupuesto tarda 30 s. Sano, muestra 1 poller de Workflow Tasks, 2 de Activities, 2 slots libres y ninguna línea de fallos. Sus valores reales en otros dos momentos:
+El Worker del ejemplo tiene 2 slots de Activity y expone sus métricas en `localhost:9464/metrics`. Cada presupuesto es una Activity que espera 30 s el precio del proveedor. Cuando todo anda bien, hay 1 poller de Workflow Tasks, 2 de Activities, 2 slots libres y ninguna línea de fallas. Estos son sus valores reales en otros dos momentos:
 
 <Table>
   <caption>Líneas del endpoint en los momentos A y B, sin el prefijo temporal_</caption>
@@ -93,27 +97,42 @@ El Worker del ejemplo tiene 2 slots de Activity y publica sus métricas en `loca
 </Table>
 
 <Question
-  ask="1. En el momento A, el proveedor deja de responder y esos valores siguen así 5 minutos. ¿Qué alerta suena?"
-  options={["Ninguna.", "La de pollers en 0.", "La de latencia de las Workflow Tasks."]}
+  ask="1. En el momento A, el proveedor deja de responder. Esos valores siguen así 5 minutos, lo que esperan tus alertas antes de sonar. ¿Cuál suena?"
+  options={["Ninguna: nada falló.", "La de pollers en 0.", "La de Workflow Tasks que esperan más de 5 s."]}
   right={2}
+  why={[
+    "Nada falló, pero los pollers de `activity_task` llevan 5 minutos en 0. Esa alerta no espera un error: mira cada tipo de poller por separado.",
+    "`num_pollers` está en 0 para `activity_task`. La alerta mira cada tipo de poller por separado, así que el 1 de `workflow_task` no lo tapa.",
+    "Las Workflow Tasks tienen sus propios slots, y su poller sigue en 1: su latencia no subió. Los que faltan son los slots de Activity, en 0.",
+  ]}
 >
-  La alerta mira cada tipo de poller por separado. Los dos slots esperan precios, así que el Worker dejó de pedir Activities. Las Workflow Tasks tienen sus propios slots, y su latencia no subió. La causa está un paso antes que la alerta: los slots.
+  Los dos slots esperan precios, así que el Worker dejó de pedir Activities. La causa está un paso antes que la alerta: los slots.
 </Question>
 
 <Question
-  ask="2. En el momento B, ¿cuándo deja de subir esa cuenta?"
-  options={["Cuando se agotan los reintentos.", "Cuando vuelve el código anterior.", "Cuando el servicio la da por fallida."]}
-  right={2}
+  ask="2. En el momento B, el código dejó de coincidir con el historial de una reparación. ¿Cuándo deja de subir el conteo de `NonDeterminismError`?"
+  options={["Cuando vuelve el código anterior.", "Cuando se agotan los reintentos.", "Cuando el servicio da por fallida la reparación."]}
+  right={1}
+  why={[
+    "El intento siguiente encuentra un código que coincide con el historial, y la reparación avanza. Ninguna otra cosa la mueve.",
+    "Una Workflow Task que falla se reintenta sin límite de intentos: nunca se agotan. Por eso el conteo va por 6 y sube.",
+    "Lo que falla en cada intento es la Workflow Task, no la reparación. El servicio vuelve a probar y nunca la da por fallida.",
+  ]}
 >
-  Alguien cambió el orden de dos pasos. Una Workflow Task que falla se reintenta sin límite de intentos: la reparación no falla y sigue abierta, como en la <Lesson to="replay-and-determinism" />, salvo que antes la cierre un `workflowExecutionTimeout` o un `workflowRunTimeout`. Solo la mueve un código que coincida con el historial.
+  Alguien cambió el orden de dos pasos. Como en la <Lesson to="replay-and-determinism" />, la reparación sigue abierta, salvo que antes la cierre un `workflowExecutionTimeout` o un `workflowRunTimeout`.
 </Question>
 
 <Question
-  ask="3. Ahora se apagan todos los Workers. ¿Qué línea lo dice?"
-  options={["La de pollers, en 0.", "La de latencia, que sube.", "Ninguna."]}
+  ask="3. Ahora se detienen todos los Workers. ¿Qué línea del endpoint te lo dice?"
+  options={["La de pollers, en 0.", "La de latencia de las Workflow Tasks, que sube.", "Ninguna."]}
   right={3}
+  why={[
+    "Un 0 lo escribe un Worker que está corriendo, como en el momento A. Sin Workers, el endpoint no responde: no hay un 0, no hay nada.",
+    "La espera crece, pero la mide el Worker cuando toma la tarea. Y no hay ninguno.",
+    "Las líneas las expone el Worker. Sin él, el endpoint no responde: no hay un 0, no hay nada.",
+  ]}
 >
-  Las publica el Worker. Sin él, el endpoint no responde: no hay un 0, no hay nada. La latencia se mide cuando un Worker toma la tarea: en esta prueba, una espera de 363 s apareció solo cuando volvió un Worker.
+  En esta prueba, una espera de 363 s apareció en la latencia recién cuando volvió un Worker.
 </Question>
 
 </Stage>
@@ -122,10 +141,10 @@ El Worker del ejemplo tiene 2 slots de Activity y publica sus métricas en `loca
 
 <h2 id="silence">Sin Workers no hay cero: hay silencio</h2>
 
-Una regla como `temporal_num_pollers == 0` necesita una serie para comparar: si el Worker muere, Prometheus no recibe nada y la regla nunca se cumple. Hay dos salidas:
+Prometheus es el sistema que junta tus métricas y evalúa las reglas de alerta. Una regla como `temporal_num_pollers == 0` compara una serie: los valores de una línea a lo largo del tiempo. Si el Worker muere, Prometheus no recibe nada. No hay qué comparar, y la regla nunca se cumple. Hay dos salidas:
 
-- **Alerta también por la ausencia:** que la serie falte o que el endpoint no responda.
-- **Pregúntale al servicio.** No ve tus slots, pero sabe quién pidió trabajo y cuánto espera. Así respondió `temporal task-queue describe --task-queue repairs` cuatro minutos después de apagar el único Worker (recortado):
+- **Alertá también por la ausencia:** que la serie falte o que el endpoint no responda.
+- **Preguntale al servicio.** No ve tus slots, pero sabe quién pidió trabajo y cuánto hace que esperan las tareas. Así respondió `temporal task-queue describe --task-queue repairs` cuatro minutos después de detener el único Worker (recortado):
 
 ```text
 TaskQueueType  ApproximateBacklogAge
@@ -136,62 +155,95 @@ workflow       4 minutes ago
 activity       4 minutes ago
 ```
 
-Cinco minutos después de la última vez que pidió trabajo, el Worker sale de la lista, y la espera sigue creciendo. Para una alerta, el servicio publica lo mismo como métrica: en el endpoint de OpenMetrics de Cloud, `temporal_cloud_v1_approximate_backlog_age` por Task Queue.
+Cinco minutos después de la última vez que pidió trabajo, el Worker sale de la lista, y la espera sigue creciendo. Para una alerta, el servicio expone lo mismo como métrica: en el endpoint de OpenMetrics de Cloud, `temporal_cloud_v1_approximate_backlog_age` por Task Queue.
+
+<h2 id="rule">La primera alerta, completa</h2>
+
+Así queda como <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">regla de Prometheus</a>. Cubre los dos casos: nadie pide Activities (`sum` da 0), o ya no hay quién lo diga (`absent`). Suena si eso dura 5 minutos (`for`).
+
+```yaml
+- alert: NobodyPollsRepairs
+  expr: |
+    sum(temporal_num_pollers{
+      task_queue="repairs",
+      poller_type="activity_task"
+    }) == 0
+    or
+    absent(temporal_num_pollers{
+      task_queue="repairs",
+      poller_type="activity_task"
+    })
+  for: 5m
+  labels:
+    severity: critical
+```
+
+`sum` junta a todos los Workers de la cola: mientras uno pida, la alerta no suena. Hace falta una regla igual por cada tipo de poller que usen tus Workers.
 
 <h2 id="chain">Una causa, varias alertas</h2>
 
-Las alertas llegan en cadena: slots llenos, pollers en 0 y, si son de Workflow Tasks, latencia alta. **Busca el primer eslabón.** Si el Worker reparte sus slots según la CPU y la memoria, no publica `temporal_worker_task_slots_available`: mira también `temporal_activity_schedule_to_start_latency`.
+Las alertas llegan en cadena: slots llenos, pollers en 0 y, si son de Workflow Tasks, latencia alta. **Buscá el primer eslabón.** Si el Worker reparte sus slots según la CPU y la memoria, no expone `temporal_worker_task_slots_available`: mirá también `temporal_activity_schedule_to_start_latency`.
 
 <h2 id="names">Los nombres, como los escribe tu Worker</h2>
 
 <ExampleCode file="first-five-alerts/worker.ts" />
 
-`Runtime.install`, antes de crear el Worker, abre el endpoint. Con estas opciones, el SDK de TypeScript 1.28 no agrega `_total` a los contadores y mide los histogramas en milisegundos: el p99 sobre 5 s se busca en `temporal_workflow_task_schedule_to_start_latency_bucket`, con `le="5000"`. La guía escribe `_seconds_bucket` y `workflow_sticky_task`; aquí son `_bucket` y `sticky_workflow_task`.
+`Runtime.install`, antes de crear el Worker, abre el endpoint. Con estas opciones, el SDK de TypeScript 1.28 no agrega `_total` a los contadores y mide los histogramas en milisegundos: el p99 sobre 5 s se busca en `temporal_workflow_task_schedule_to_start_latency_bucket`, con `le="5000"`. La guía escribe `_seconds_bucket` y `workflow_sticky_task`; acá son `_bucket` y `sticky_workflow_task`.
 
-Si agregas `globalTags: { team: 'repairs' }` junto a `prometheus`, cada línea dice de quién es el Worker. Nunca uses un Workflow Id como valor: cada valor nuevo es una serie nueva.
+Si agregás `globalTags: { team: 'repairs' }` junto a `prometheus`, cada línea dice de quién es el Worker. Nunca uses un Workflow Id como valor: cada valor nuevo es una serie nueva.
 
 <h2 id="production">En producción</h2>
 
-- **Despierta a alguien por lo que detiene ejecuciones,** y manda a un canal lo que solo degrada. Escribe el primer paso de cada alerta.
-- **Dale a cada alerta una espera más larga que tu despliegue.** Al reiniciar un Worker, sus series desaparecen y vuelven. Una alerta que suena en cada despliegue deja de leerse.
-- **Provoca cada falla una vez y busca su línea.** En esta prueba, el límite del Namespace rechazó 48 inicios y ninguna métrica del SDK contó esos rechazos: solo los vio, como `ServiceError`, el código que pidió los inicios. Cuenta ahí cada rechazo, y en Temporal Cloud alerta también si `temporal_cloud_v1_total_action_throttled_count` o `temporal_cloud_v1_service_request_throttled_count` pasan de 0.
-- **Suma una alerta del negocio:** reparaciones abiertas hace más de 7 días. Es un conteo con una consulta (<Lesson to="find-and-follow" />).
+- **Despertá a alguien por lo que detiene ejecuciones,** y mandá a un canal lo que solo degrada. Escribí el primer paso de cada alerta.
+- **Dale a cada alerta una espera más larga que tu despliegue:** es el `for` de la regla. Cuando un Worker se reinicia, sus series desaparecen y vuelven. Una alerta que suena en cada despliegue deja de leerse.
+- **Provocá cada falla una vez y buscá su línea.** En esta prueba, el límite del Namespace rechazó 48 inicios y ninguna métrica del SDK contó esos rechazos: solo los vio, como `ServiceError`, el código que pidió los inicios. Contá ahí cada rechazo, y en Temporal Cloud alertá también si `temporal_cloud_v1_total_action_throttled_count` o `temporal_cloud_v1_service_request_throttled_count` pasan de 0.
+- **Sumá una alerta del negocio:** reparaciones abiertas hace más de 7 días. Es un conteo con un filtro (<Lesson to="find-and-follow" />).
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="El viernes despliegas un cambio que pone `orderPart` antes de `createQuote`. Las reparaciones abiertas esperan aprobaciones que llegan el lunes. ¿Cuándo suena la alerta de no determinismo?"
+  ask="El viernes desplegás un cambio que pone `orderPart` antes de `createQuote`. Las reparaciones abiertas esperan aprobaciones que llegan el lunes. ¿Cuándo suena la alerta de no determinismo?"
   options={["Al desplegar.", "El lunes.", "Nunca."]}
   right={2}
+  why={[
+    "Un despliegue no mueve a las reparaciones abiertas: el viernes siguen esperando su aprobación.",
+    "Con la aprobación del lunes, un Worker procesa la reparación. Su historial tiene `createQuote` primero, y el código nuevo pide `orderPart`.",
+    "El error no desaparece, espera. El lunes llega la aprobación, y el código nuevo pide `orderPart` donde el historial tiene `createQuote`.",
+  ]}
 >
   El código se compara con el historial cuando un Worker procesa la reparación, y hasta el lunes nadie la procesa.
 </Question>
 
 <Question
-  ask="Tu alerta de latencia consulta una serie que termina en `_seconds_bucket`, y no sonó en seis meses. ¿Qué revisas primero?"
-  options={["Que el umbral de 5 s no sea alto.", "Que el servicio publique esa métrica.", "Que esa serie exista en tu endpoint."]}
+  ask="Tus Workers usan el SDK de TypeScript con las opciones por defecto. Tu alerta de latencia consulta una serie que termina en `_seconds_bucket`, y no sonó en seis meses. ¿Qué revisás primero?"
+  options={["Que el umbral de 5 s no sea muy alto.", "Que el servicio exponga esa métrica.", "Que esa serie exista en tu endpoint."]}
   right={3}
+  why={[
+    "Un umbral necesita un valor para comparar. Si la serie no existe, la alerta no suena con 5 s ni con 1 s.",
+    "Esa latencia no la expone el servicio: la mide tu Worker cuando toma la tarea. Se busca en su endpoint.",
+    "Un `curl` a tu endpoint lo muestra en el acto, y explica seis meses de silencio.",
+  ]}
 >
   Con las opciones por defecto de TypeScript, la serie termina en `_bucket`. Una consulta sobre una serie que no existe no falla: nunca se cumple.
 </Question>
 
-<h2 id="run">Compruébalo en tu máquina</h2>
+<h2 id="run">Provocá tres fallas y mirá las métricas</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>. Necesitas Node.js 24, el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a> y `curl`.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>. Necesitás Node.js 24, el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a> y `curl`.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, inicia el Worker con `node worker.ts`. En una tercera, ejecuta `node client.ts 17` y, un minuto después, el comando de abajo: hay 2 pollers de `activity_task` y 2 slots de `ActivityWorker`.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, iniciá el Worker con `node worker.ts`. En una tercera, ejecutá `node client.ts 17`. Un minuto después, ejecutá el comando de abajo: hay 2 pollers de `activity_task` y 2 slots de `ActivityWorker`.
 
 ```bash
 curl -s localhost:9464/metrics \
   | grep -E 'pollers|slots_available'
 ```
 
-3. Detén el Worker con Ctrl+C, pon la línea de `orderPart` antes de la de `createQuote` en `workflows.ts` y vuelve a iniciarlo. Ejecuta los comandos de abajo: el primero aprueba la reparación y el segundo muestra `NonDeterminismError`.
+3. Detené el Worker con Ctrl+C, poné la línea de `orderPart` antes de la de `createQuote` en `workflows.ts` y volvé a iniciarlo. Ejecutá los comandos de abajo: el primero aprueba la reparación y el segundo muestra `NonDeterminismError`.
 
 ```bash
 temporal workflow signal \
@@ -201,13 +253,13 @@ curl -s localhost:9464/metrics \
   | grep execution_failed
 ```
 
-4. Deshaz el cambio, reinicia el Worker, ejecuta `node client.ts 18 19 20` y repite el `curl` del paso 2 antes de 30 s: `activity_task` y `ActivityWorker` están en 0.
-5. Detén el Worker: el `curl` ya no conecta, y `temporal task-queue describe --task-queue repairs` dice cuánto hace que cada Worker pidió trabajo.
+4. Deshacé el cambio, reiniciá el Worker, ejecutá `node client.ts 18 19 20` y repetí el `curl` del paso 2 antes de 30 s: `activity_task` y `ActivityWorker` están en 0.
+5. Detené el Worker: el `curl` ya no conecta, y `temporal task-queue describe --task-queue repairs` dice cuánto hace que cada Worker pidió trabajo.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. La CPU y la memoria dicen cuánto trabaja un Worker, no si las ejecuciones avanzan.
-2. Empieza por las cinco alertas de lo que detiene ejecuciones, con los nombres que publican tus procesos.
-3. Sin Workers no hay métricas: alerta también por la ausencia, o pregúntale al servicio.
+2. Empezá por las cinco alertas de lo que detiene ejecuciones, con los nombres que exponen tus procesos.
+3. Sin Workers no hay métricas: alertá también por la ausencia, o preguntale al servicio.
 
 </Stage>

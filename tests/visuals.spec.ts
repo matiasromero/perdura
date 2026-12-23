@@ -250,6 +250,62 @@ test("a timeline writes its decimals as the page's language does, and draws them
   }
 });
 
+test("in 5.2 no drawing gives an answer away, and each case draws the orders and the second it says", async ({
+  page,
+}) => {
+  for (const [lang, ask, alone, answers, verdict, order, finished, cases] of [
+    [
+      "es",
+      "¿Cuánto ponés en shutdownGraceTime?",
+      "Sin el Worker B",
+      ["A los 65 s: el intento 2 espera al Worker nuevo.", "A los 36 s."],
+      "Así es.",
+      "pedido",
+      "Terminó: intento",
+      [
+        ["0, por defecto", 2, 26, "Dos pedidos. orderPart termina a los 26 s"],
+        ["10 segundos", 2, 36, "Dos pedidos. orderPart termina a los 36 s"],
+        ["25 segundos", 1, 20, "Un solo pedido. orderPart termina a los 20 s"],
+      ],
+    ],
+    [
+      "en",
+      "What do you set shutdownGraceTime to?",
+      "Without Worker B",
+      ["At 65 s: attempt 2 waits for the new Worker.", "At 36 s."],
+      "That's right.",
+      "order",
+      "Finished: attempt",
+      [
+        ["0, the default", 2, 26, "Two orders. orderPart finishes at 26 s"],
+        ["10 seconds", 2, 36, "Two orders. orderPart finishes at 36 s"],
+        ["25 seconds", 1, 20, "Only one order. orderPart finishes at 20 s"],
+      ],
+    ],
+  ] as const) {
+    await page.goto(`/${lang}/learn/production-workers/practice/`);
+    await expect(page.locator("figure:visible")).toHaveCount(0);
+    for (const answer of answers) await page.getByRole("radio", { name: answer }).check();
+    await expect(page.locator("fieldset strong:visible")).toHaveText([verdict, verdict]);
+    await expect(row(page.getByRole("figure", { name: alone }), finished)).toHaveText(/45–65$/);
+
+    const group = page.getByRole("group", { name: ask });
+    const drawing = group.locator("figure:visible");
+    for (const [name, orders, end, said] of cases) {
+      await group.getByRole("radio", { name, exact: true }).check();
+      await expect(group.locator("[aria-live=polite] p:visible").first()).toContainText(said);
+      await expect(row(drawing, order)).toHaveCount(orders);
+      await expect(row(drawing, finished)).toHaveText(new RegExp(`–${end}$`));
+    }
+  }
+  // Nor does the step to try it: what it has to show waits closed.
+  await page.goto("/es/learn/production-workers/recap/");
+  const result = page.locator("li details");
+  await expect(result.locator("p")).toBeHidden();
+  await result.locator("summary").click();
+  await expect(result.locator("p")).toContainText(/^No\. .* is cut at 13 s\. .* attempt 2\.$/);
+});
+
 // How a row's bar is drawn, and the end drawn over it.
 const drawn = (row: Locator) =>
   row.locator("[aria-hidden=true] > span").evaluate((bar) => {

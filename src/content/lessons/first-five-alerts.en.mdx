@@ -6,7 +6,11 @@ Friday, 11 p.m. The workshop's dashboards are green: the Workers use 3% CPU, mem
 
 CPU tells you how hard a Worker works, not whether repairs move forward. A stopped repair costs nothing: it waits.
 
-**The first alerts watch what stops executions.** Most of that happens in your Workers: the customer sees no error and the service stays healthy. A Worker asks for tasks with its pollers and runs each one in one of its slots (<Lesson to="bottlenecks" />). Temporal's <a href="https://docs.temporal.io/best-practices/worker-alerting">alerting guide</a> suggests starting with these five, which your processes publish, not the service:
+**The first alerts watch what stops executions.** Most of that happens in your Workers: the customer sees no error and the service stays healthy.
+
+A Worker asks the queue for tasks with its <Term id="poller">pollers</Term> and runs each one in a <Term id="slot">slot</Term>, a place for one task in progress. With every slot taken it stops asking, and its pollers drop to 0 (<Lesson to="bottlenecks" />).
+
+Temporal's <a href="https://docs.temporal.io/best-practices/worker-alerting">alerting guide</a> suggests starting with these five, on metrics that your processes expose, not the service. In the table, p99 is the time that 99 of every 100 tasks do not go over. gRPC is the protocol between the Worker and the service, and it takes up to 4 MB per message.
 
 <Table>
   <caption>The first five alerts</caption>
@@ -20,8 +24,8 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
   <tbody>
     <tr>
       <th scope="row">No Worker asks for one kind of task</th>
-      <td>`temporal_num_pollers` at 0</td>
-      <td>Check whether the Workers are alive and whether their slots are full.</td>
+      <td>`temporal_num_pollers` at 0, or missing</td>
+      <td>At 0: check whether the slots are full. Missing: check for running Workers.</td>
     </tr>
     <tr>
       <th scope="row">The code no longer matches the history</th>
@@ -40,7 +44,7 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
     </tr>
     <tr>
       <th scope="row">The service rejects starts, Signals or Updates</th>
-      <td>`temporal_request_failure`, with `RESOURCE_EXHAUSTED` (in TypeScript 1.28 it counted no rejected starts, Signals or Updates)</td>
+      <td>`temporal_request_failure`, with `RESOURCE_EXHAUSTED`. SDK 1.28 does not count these: count them in your code.</td>
       <td>Find out which limit you reached.</td>
     </tr>
   </tbody>
@@ -52,7 +56,7 @@ CPU tells you how hard a Worker works, not whether repairs move forward. A stopp
 
 <h2 id="diagnose">Which alert goes off</h2>
 
-The example's Worker has 2 Activity slots and publishes its metrics at `localhost:9464/metrics`. Each quote takes 30 s. When healthy, it shows 1 Workflow Task poller, 2 Activity pollers, 2 free slots and no failure line. Its real values at two other moments:
+The example's Worker has 2 Activity slots and exposes its metrics at `localhost:9464/metrics`. Each quote is an Activity that waits 30 s for the supplier's price. When all is well, it shows 1 Workflow Task poller, 2 Activity pollers, 2 free slots and no failure line. These are its real values at two other moments:
 
 <Table>
   <caption>Endpoint lines at moments A and B, without the temporal_ prefix</caption>
@@ -93,27 +97,42 @@ The example's Worker has 2 Activity slots and publishes its metrics at `localhos
 </Table>
 
 <Question
-  ask="1. At moment A, the supplier stops answering and these values stay like this for 5 minutes. Which alert goes off?"
-  options={["None.", "The pollers-at-0 one.", "The Workflow Task latency one."]}
+  ask="1. At moment A, the supplier stops answering. These values stay like this for 5 minutes, the time your alerts wait before they go off. Which one goes off?"
+  options={["None: nothing failed.", "The one for pollers at 0.", "The one for Workflow Tasks that wait over 5 s."]}
   right={2}
+  why={[
+    "Nothing failed, but the `activity_task` pollers have been at 0 for 5 minutes. That alert does not wait for an error: it looks at each kind of poller on its own.",
+    "`num_pollers` is at 0 for `activity_task`. The alert looks at each kind of poller on its own, so the 1 of `workflow_task` does not hide it.",
+    "Workflow Tasks have their own slots, and their poller is still at 1: their latency did not go up. The slots that ran out are the Activity ones, at 0.",
+  ]}
 >
-  The alert looks at each kind of poller on its own. Both slots are waiting for prices, so the Worker stopped asking for Activities. Workflow Tasks have their own slots, and their latency did not go up. The cause is one step before the alert: the slots.
+  Both slots are waiting for prices, so the Worker stopped asking for Activities. The cause is one step before the alert: the slots.
 </Question>
 
 <Question
-  ask="2. At moment B, when does that count stop rising?"
-  options={["When the retries run out.", "When the previous code is back.", "When the service marks it failed."]}
-  right={2}
+  ask="2. At moment B, the code no longer matches the history of a repair. When does the `NonDeterminismError` count stop rising?"
+  options={["When the previous code is back.", "When the retries run out.", "When the service marks the repair as failed."]}
+  right={1}
+  why={[
+    "The next attempt finds code that matches the history, and the repair moves forward. Nothing else moves it.",
+    "A failed Workflow Task is retried with no limit on attempts: they never run out. That is why the count is at 6 and rising.",
+    "What fails on each attempt is the Workflow Task, not the repair. The service tries again and never marks the repair as failed.",
+  ]}
 >
-  Someone swapped two steps. A failed Workflow Task is retried with no limit on attempts: the repair does not fail and stays open, as in <Lesson to="replay-and-determinism" />, unless a `workflowExecutionTimeout` or a `workflowRunTimeout` closes it first. Only code that matches the history moves it.
+  Someone swapped two steps. As in <Lesson to="replay-and-determinism" />, the repair stays open, unless a `workflowExecutionTimeout` or a `workflowRunTimeout` closes it first.
 </Question>
 
 <Question
-  ask="3. Now every Worker shuts down. Which line tells you?"
-  options={["The pollers one, at 0.", "The latency one, going up.", "None."]}
+  ask="3. Now every Worker stops. Which line of the endpoint tells you?"
+  options={["The pollers line, at 0.", "The Workflow Task latency line, going up.", "None."]}
   right={3}
+  why={[
+    "A 0 is written by a Worker that is running, as at moment A. Without Workers, the endpoint does not answer: there is no 0, there is nothing.",
+    "The wait does grow, but the Worker measures it when it takes the task. And there is no Worker.",
+    "The Worker exposes those lines. Without it, the endpoint does not answer: there is no 0, there is nothing.",
+  ]}
 >
-  The Worker publishes them. Without it, the endpoint does not answer: there is no 0, there is nothing. Latency is measured when a Worker takes the task: in this run, a 363 s wait showed up only when a Worker came back.
+  In this run, a 363 s wait showed up in the latency only when a Worker came back.
 </Question>
 
 </Stage>
@@ -122,10 +141,10 @@ The example's Worker has 2 Activity slots and publishes its metrics at `localhos
 
 <h2 id="silence">Without Workers there is no zero, only silence</h2>
 
-A rule such as `temporal_num_pollers == 0` needs a series to compare: if the Worker dies, Prometheus receives nothing, and the rule is never true. There are two ways out:
+Prometheus is the system that collects your metrics and evaluates the alert rules. A rule such as `temporal_num_pollers == 0` compares a series: the values of one line over time. If the Worker dies, Prometheus receives nothing. There is nothing to compare, and the rule is never true. There are two ways out:
 
 - **Alert on absence too:** the series is missing, or the endpoint does not answer.
-- **Ask the service.** It does not see your slots, but it knows who asked for work and how much is waiting. This is what `temporal task-queue describe --task-queue repairs` answered four minutes after the only Worker shut down (trimmed):
+- **Ask the service.** It does not see your slots, but it knows who asked for work and how long tasks have been waiting. This is what `temporal task-queue describe --task-queue repairs` answered four minutes after the only Worker stopped (trimmed):
 
 ```text
 TaskQueueType  ApproximateBacklogAge
@@ -136,11 +155,34 @@ workflow       4 minutes ago
 activity       4 minutes ago
 ```
 
-Five minutes after it last asked for work, the Worker leaves the list, and the wait keeps growing. For an alert, the service publishes the same as a metric: in Cloud's OpenMetrics endpoint, `temporal_cloud_v1_approximate_backlog_age` per Task Queue.
+Five minutes after it last asked for work, the Worker leaves the list, and the wait keeps growing. For an alert, the service exposes the same as a metric: in Cloud's OpenMetrics endpoint, `temporal_cloud_v1_approximate_backlog_age` per Task Queue.
+
+<h2 id="rule">The first alert, in full</h2>
+
+This is how it looks as a <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">Prometheus rule</a>. It covers both cases: nobody asks for Activities (`sum` is 0), or nobody is left to say so (`absent`). It goes off if that lasts 5 minutes (`for`).
+
+```yaml
+- alert: NobodyPollsRepairs
+  expr: |
+    sum(temporal_num_pollers{
+      task_queue="repairs",
+      poller_type="activity_task"
+    }) == 0
+    or
+    absent(temporal_num_pollers{
+      task_queue="repairs",
+      poller_type="activity_task"
+    })
+  for: 5m
+  labels:
+    severity: critical
+```
+
+`sum` adds up all the Workers on the queue: as long as one of them asks, the alert does not go off. You need one rule like this for each kind of poller your Workers use.
 
 <h2 id="chain">One cause, several alerts</h2>
 
-Alerts come in a chain: full slots, pollers at 0 and, when they are Workflow Task ones, high latency. **Look for the first link.** If the Worker hands out slots by CPU and memory, it publishes no `temporal_worker_task_slots_available`: also watch `temporal_activity_schedule_to_start_latency`.
+Alerts come in a chain: full slots, pollers at 0 and, when they are Workflow Task ones, high latency. **Look for the first link.** If the Worker hands out slots by CPU and memory, it exposes no `temporal_worker_task_slots_available`: also watch `temporal_activity_schedule_to_start_latency`.
 
 <h2 id="names">The names, as your Worker writes them</h2>
 
@@ -153,9 +195,9 @@ If you add `globalTags: { team: 'repairs' }` next to `prometheus`, every line sa
 <h2 id="production">In production</h2>
 
 - **Page someone for what stops executions,** and send what only degrades to a channel. Write down the first step of every alert.
-- **Give every alert a wait longer than your deploy.** When a Worker restarts, its series disappear and come back. An alert that goes off on every deploy stops being read.
+- **Give every alert a wait longer than your deploy:** it is the `for` of the rule. When a Worker restarts, its series disappear and come back. An alert that goes off on every deploy stops being read.
 - **Cause each failure once and look for its line.** In this run, the Namespace limit rejected 48 starts and no SDK metric counted those rejections: only the code that asked for the starts saw them, as a `ServiceError`. Count every rejection there, and on Temporal Cloud also alert when `temporal_cloud_v1_total_action_throttled_count` or `temporal_cloud_v1_service_request_throttled_count` goes above 0.
-- **Add a business alert:** repairs open for more than 7 days. It is a count with a query (<Lesson to="find-and-follow" />).
+- **Add a business alert:** repairs open for more than 7 days. It is a count with a filter (<Lesson to="find-and-follow" />).
 
 </Stage>
 
@@ -167,24 +209,34 @@ If you add `globalTags: { team: 'repairs' }` next to `prometheus`, every line sa
   ask="On Friday you deploy a change that puts `orderPart` before `createQuote`. The open repairs are waiting for approvals that arrive on Monday. When does the non-determinism alert go off?"
   options={["When you deploy.", "On Monday.", "Never."]}
   right={2}
+  why={[
+    "A deploy does not move the open repairs: on Friday they are still waiting for their approval.",
+    "With Monday's approval, a Worker processes the repair. Its history has `createQuote` first, and the new code asks for `orderPart`.",
+    "The error does not go away, it waits. The approval arrives on Monday, and the new code asks for `orderPart` where the history has `createQuote`.",
+  ]}
 >
   The code is compared with the history when a Worker processes the repair, and until Monday nobody processes it.
 </Question>
 
 <Question
-  ask="Your latency alert queries a series ending in `_seconds_bucket`, and has not gone off in six months. What do you check first?"
-  options={["That the 5 s threshold is not too high.", "That the service publishes that metric.", "That the series exists in your endpoint."]}
+  ask="Your Workers use the TypeScript SDK with its default options. Your latency alert queries a series ending in `_seconds_bucket`, and has not gone off in six months. What do you check first?"
+  options={["That the 5 s threshold is not too high.", "That the service exposes that metric.", "That the series exists in your endpoint."]}
   right={3}
+  why={[
+    "A threshold needs a value to compare. If the series does not exist, the alert does not go off at 5 s, nor at 1 s.",
+    "The service does not expose that latency: your Worker measures it when it takes the task. Look for it in the Worker's endpoint.",
+    "One `curl` to your endpoint shows it on the spot, and explains six months of silence.",
+  ]}
 >
   With TypeScript's default options, the series ends in `_bucket`. A query on a series that does not exist does not fail: it is never true.
 </Question>
 
-<h2 id="run">Try it on your machine</h2>
+<h2 id="run">Cause three failures and watch the metrics</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/first-five-alerts">examples/first-five-alerts</Repository>. You need Node.js 24, the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a> and `curl`.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
-2. In another terminal, start the Worker with `node worker.ts`. In a third one, run `node client.ts 17` and, a minute later, the command below: there are 2 `activity_task` pollers and 2 `ActivityWorker` slots.
+2. In another terminal, start the Worker with `node worker.ts`. In a third one, run `node client.ts 17`. A minute later, run the command below: there are 2 `activity_task` pollers and 2 `ActivityWorker` slots.
 
 ```bash
 curl -s localhost:9464/metrics \
@@ -207,7 +259,7 @@ curl -s localhost:9464/metrics \
 <h2 id="takeaway">Takeaways</h2>
 
 1. CPU and memory tell you how hard a Worker works, not whether executions move forward.
-2. Start with the five alerts for what stops executions, with the names your processes publish.
+2. Start with the five alerts for what stops executions, with the names your processes expose.
 3. Without Workers there are no metrics: alert on absence too, or ask the service.
 
 </Stage>

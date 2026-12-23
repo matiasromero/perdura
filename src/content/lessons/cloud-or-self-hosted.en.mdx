@@ -24,7 +24,7 @@ In production, the Temporal Service and its database must stay up and protected 
       <td>Your&nbsp;team</td>
     </tr>
     <tr>
-      <th scope="row">The keys that encrypt your data</th>
+      <th scope="row">The encryption keys for your data</th>
       <td>Your&nbsp;team</td>
       <td>Your&nbsp;team</td>
     </tr>
@@ -51,12 +51,16 @@ In production, the Temporal Service and its database must stay up and protected 
     <tr>
       <th scope="row">Its capacity</th>
       <td>Your&nbsp;team</td>
-      <td>Temporal, with limits per Namespace</td>
+      <td>Temporal, with limits</td>
     </tr>
   </tbody>
 </Table>
 
-**Your code runs on your Workers in both cases**: Cloud does not run it. It does store your histories, with each repair's data; if you encrypt them with your keys, it cannot read them (<Lesson to="data-size-and-privacy" />). What you choose is who operates the service and the database your repairs live in. With that, you choose who gets woken up by each problem.
+Those limits are per Namespace, the isolated space your executions live in (<Lesson to="namespaces-and-task-queues" />).
+
+**Your code runs on your Workers in both cases**: Cloud does not run it. It does store your histories, with each repair's data. If you encrypt them with your own encryption key, it cannot read them (<Lesson to="data-size-and-privacy" />).
+
+What you choose is who operates the service and the database your repairs live in. With that, you choose who gets woken up by each problem.
 
 </Stage>
 
@@ -64,36 +68,98 @@ In production, the Temporal Service and its database must stay up and protected 
 
 <h2 id="three-am">It is 3 a.m.: who gets woken up?</h2>
 
+If you self-host, your team operates everything. On Cloud, Temporal operates the service, its database, its upgrades and its capacity, with limits per Namespace. The Client, the Workers and the code stay with your team.
+
+In each case, look first at which part the problem is in.
+
 <Question
-  ask="1. A spike of repairs goes over the Namespace's per-second limit."
-  options={["Your team, even on Cloud.", "Your team, only if self-hosted."]}
+  ask="1. A spike of repairs goes over the Namespace's per-second limit, and the service rejects requests. Who gets woken up?"
+  options={["Your team, either way.", "On Cloud, Temporal; if self-hosted, your team."]}
   right={1}
+  why={[
+    "On Cloud, Temporal sets the limit, but what goes over it is your code, and that is always yours.",
+    "Temporal sets the limit, but what goes over it is your code, and the on-call for your code is yours.",
+  ]}
 >
-  On Cloud, Temporal sets the limit. If the spike outlasts the SDK's retries, about 40 s, the start fails in your code.
+  The SDK retries on its own. If the spike outlasts those retries, about 40 s, the start fails in your code.
 </Question>
 
 <Question
-  ask="2. The certificate your Workers connect with expires."
-  options={["Your team, even on Cloud.", "Your team, only if self-hosted."]}
+  ask="2. The certificate your Workers use to connect to the service expires. Who gets woken up?"
+  options={["Your team, either way.", "On Cloud, Temporal; if self-hosted, your team."]}
   right={1}
+  why={[
+    "The certificate lives with your Workers and proves who they are. Cloud only checks it.",
+    "Cloud checks the certificate, but does not issue it: it lives with your Workers and proves who they are.",
+  ]}
 >
-  The certificate lives with your Workers and proves who they are; Cloud only checks it. You issue and renew it, as you do API keys.
+  You issue it and renew it, as you do API keys.
 </Question>
 
 <Question
-  ask="3. The disk of the service's database reaches 95%."
-  options={["Your team, even on Cloud.", "Your team, only if self-hosted."]}
+  ask="3. The disk of the service's database reaches 95%. Who gets woken up?"
+  options={["Your team, either way.", "On Cloud, Temporal; if self-hosted, your team."]}
   right={2}
+  why={[
+    "The data is yours, but the database belongs to the service: on Cloud, Temporal operates it.",
+    "The database is part of the service: on Cloud, Temporal operates it.",
+  ]}
 >
-  On Cloud, Temporal operates that database. You pay for what it stores.
+  On Cloud, you pay for what that database stores.
 </Question>
 
 <Question
-  ask="4. A repair gets stuck because you changed the Workflow's code."
-  options={["Your team, even on Cloud.", "Your team, only if self-hosted."]}
+  ask="4. A repair gets stuck because you changed the Workflow's code. Who gets woken up?"
+  options={["Your team, either way.", "On Cloud, Temporal; if self-hosted, your team."]}
   right={1}
+  why={[
+    "The change came from your team, and only your team can fix it.",
+    "Temporal keeps that repair's history, but what blocks it is your code, and Temporal does not have it.",
+  ]}
 >
   The code runs on your Workers: Cloud neither sees nor fixes it.
+</Question>
+
+<Question
+  ask="5. The service needs a minor version upgrade. Who gets woken up?"
+  options={["Your team, either way.", "On Cloud, Temporal; if self-hosted, your team."]}
+  right={2}
+  why={[
+    "What changes version is the server and its database, not your Workers. On Cloud, Temporal operates both.",
+    "The server and its database change version: on Cloud, Temporal operates both.",
+  ]}
+>
+  If you self-host, your team does it: one minor version at a time, and the database schema before the server.
+</Question>
+
+<h2 id="choose">Now choose for two teams</h2>
+
+You are missing one fact, the price. Cloud charges per Action: a billable operation, such as starting a Workflow or a Timer.
+
+<Question
+  ask="6. A workshop of 4 people has nobody on call at night. It expects 1,000 repairs a day: on Cloud, about 6 USD a month in Actions. Its data can leave the network if it is encrypted. What do you choose?"
+  options={["Self-hosted: that way it pays for no Actions.", "Self-hosted: on Cloud, Temporal could read the data.", "Cloud: at night, nobody at the workshop can look after the database."]}
+  right={3}
+  why={[
+    "It saves what the Actions cost, about 6 USD a month, but takes on a database that needs looking after at night too. Those hours cost more.",
+    "The data is encrypted before it leaves, and the encryption key stays in the workshop: Temporal stores something it cannot read.",
+    "On Cloud, Temporal looks after the service and its database. The workshop only has to look after its Workers.",
+  ]}
+>
+  The math: 1,000 repairs a day, at 4 Actions each, are about 6 USD a month at list price. The cost does not decide; the on-call does. **What changes it:** data that cannot leave the network, not even encrypted.
+</Question>
+
+<Question
+  ask="7. A hospital cannot let data leave its network, not even encrypted. Its platform team already operates PostgreSQL, with an on-call rotation. What do you choose?"
+  options={["Self-hosted, with that team in charge of the server and its database.", "Cloud, with the data encrypted before it leaves.", "Self-hosted, with `temporal server start-dev` on a machine with a good disk."]}
+  right={1}
+  why={[
+    "Nothing leaves the network, and that team already knows how to look after a database like the one the service needs.",
+    "Encrypted or not, the data would end up in Temporal's database, outside the network. The rule says “not even encrypted”.",
+    "`start-dev` is for development: it keeps its data in memory or in a SQLite file. A good disk does not make it a production server.",
+  ]}
+>
+  The rule about the data decides first. Then, who can look after the database at night.
 </Question>
 
 </Stage>
@@ -131,38 +197,38 @@ If you self-host, preventing this is your team's job. On Cloud, each change is s
 
 <h2 id="self-hosted">Self-hosted: your team configures, upgrades and secures</h2>
 
-You operate the server and a PostgreSQL, MySQL or Cassandra database; SQLite, the one `start-dev` uses, is for development only.
+You operate the server and a PostgreSQL, MySQL or Cassandra database. SQLite, the one `start-dev` uses, is for development only.
 
 - **Back up the database, not the server,** which holds no state of its own. Turn on the database's automated backups and point-in-time recovery.
 - **The number of History Shards is fixed at the first start.** They are the parts the service splits histories into. The documentation recommends 512 to begin with; your local server has 1, as `temporal operator cluster describe --detail` shows.
 - **Upgrades go one minor version at a time,** with the database schema first.
-- **Security is off by default.** Your Worker connected to the local server with no key and no TLS.
+- **Security is off by default.** Your Worker connected to the local server with no credentials and no TLS (an encrypted connection).
 
 <h2 id="cloud">Cloud: you pay per Action</h2>
 
-An Action is a billable operation, such as starting a Workflow or a Timer, scheduling or retrying an Activity, sending a Signal or answering a Query. `repair-17` left more than 20 Events, but only 4 Actions: the start, `createQuote`, the Timer and `remindCustomer`.
+An Action is a billable operation, such as starting a Workflow or a Timer, scheduling or retrying an Activity, sending a Signal or answering a Query. In the run, `repair-17` left more than 20 Events, but only 4 Actions: the start, `createQuote`, the Timer and `remindCustomer`.
 
 A thousand repairs a day is 4 × 1,000 × 30 = 120,000 Actions a month. At the December 2026 list price, 50 USD per million, they are worth about 6 USD; higher plans already include them. Limits are per Namespace: 500 Actions per second at minimum, rising with use.
 
 <h2 id="same-code">The code stays the same; the profile changes</h2>
 
-`client.ts` and `worker.ts` read their connection with `loadClientConnectConfig()`: from a profile, or from variables such as `TEMPORAL_ADDRESS`. With nothing set, they use `localhost:7233`.
+`client.ts` and `worker.ts` read their connection with `loadClientConnectConfig()`: from a profile, or from environment variables such as `TEMPORAL_ADDRESS`. With nothing set, they use `localhost:7233`.
 
 <ExampleCode file="cloud-or-self-hosted/client.ts" />
 
 <ExampleCode file="cloud-or-self-hosted/temporal.toml" />
 
-With `TEMPORAL_CONFIG_FILE=temporal.toml` and `TEMPORAL_PROFILE=cloud`, the same code goes to Cloud, with TLS and the API key from `TEMPORAL_API_KEY`.
+With `TEMPORAL_CONFIG_FILE=temporal.toml` and `TEMPORAL_PROFILE=cloud`, the same code connects to Cloud, with TLS and the API key from `TEMPORAL_API_KEY`.
 
 <h2 id="decide">How to decide</h2>
 
-- **Who operates the database at night?** If nobody on your team can, Cloud. At low volume, those hours cost more than the Actions.
 - **Is there data that cannot leave your network, not even encrypted?** Then, self-hosted.
+- **Who operates the database at night?** If nobody on your team can, Cloud. At low volume, those hours cost more than the Actions.
 
 <h2 id="production">In production</h2>
 
 - **One Namespace per environment,** each with its own profile (<Lesson to="namespaces-and-task-queues" />).
-- **Do not put a trial self-hosted setup into production.** Its History Shards stay fixed, and moving to Cloud later is a migration: each open repair finishes where it started. Automated migration is in Pre-release.
+- **Do not put a trial self-hosted setup into production.** Its History Shards stay fixed, and moving to Cloud later is a migration: each open repair finishes where it started. Automated migration is in <Label id="pre-release" />.
 - **Retry the starts that fail, with the same Workflow Id.** If the service does not answer or throttles (`RESOURCE_EXHAUSTED`) for longer than the SDK's retries, `workflow.start` throws.
 
 </Stage>
@@ -172,19 +238,29 @@ With `TEMPORAL_CONFIG_FILE=temporal.toml` and `TEMPORAL_PROFILE=cloud`, the same
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="Nobody on your team runs databases, so you choose Cloud. What stays on your on-call?"
-  options={["The Workers and their alerts.", "Only paying for Actions.", "The database and its upgrades."]}
-  right={1}
+  ask="Nobody on your team runs databases, so you choose Cloud. What stays with your on-call team?"
+  options={["Only paying for the Actions.", "The Workers and their alerts.", "The service's database and its upgrades."]}
+  right={2}
+  why={[
+    "Paying is not enough: Cloud does not run your code. If your Workers go down, Temporal does not bring them back up.",
+    "Cloud takes the service and its database. The Workers stay on your machines, and their alerts come to you.",
+    "That is exactly what Cloud takes: the service, its database and its upgrades.",
+  ]}
 >
-  Cloud takes the service and its database. The Workers stay on your machines: if they go down, the repairs wait without moving.
+  If the Workers go down, the repairs wait without moving.
 </Question>
 
 <Question
   ask="While the part is on its way, you add a Timer and an Activity per day. On Cloud, what does waiting 10 days add?"
-  options={["Nothing: waiting is free.", "About 20 Actions: two a day.", "About 10 Actions: Timers don't count."]}
-  right={2}
+  options={["Nothing: waiting is free.", "About 10 Actions: Timers don't count.", "About 20 Actions: two a day."]}
+  right={3}
+  why={[
+    "Waiting adds no Actions, but the steps do: each day has a Timer and an Activity.",
+    "The Timer counts too: starting it is an Action, just like scheduling the Activity.",
+    "Each Timer and each Activity is an Action: two a day, for 10 days.",
+  ]}
 >
-  Each Timer and each Activity is an Action: the steps count, not the time.
+  The steps count, not the time.
 </Question>
 
 <h2 id="run">Stop the service on your machine</h2>
@@ -193,9 +269,9 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 1. Clone the repository, go to that folder and run `npm install`. Start the server with `temporal server start-dev --db-filename repairs.db`.
 2. In another terminal, run `node worker.ts`. In a third one, `node client.ts`: `repair-17` asks for the quote and waits one minute.
-3. Before the minute is up, stop the server with Ctrl+C. The Worker shows `retried` warnings, and `node client.ts 18` fails after about 10 s, the default deadline to connect, with `Failed to connect before the deadline`.
+3. Before the minute is up, stop the server with Ctrl+C: the Worker shows `retried` warnings. Run `node client.ts 18`. It fails after about 10 s, the default deadline to connect, with `Failed to connect before the deadline`.
 4. Once the minute has passed, start the server with the same command. The Worker shows `remindCustomer 17 quote-17`.
-5. Stop the server and start it without `--db-filename`. Run `node client.ts 18`, restart the server the same way, and `temporal workflow describe -w repair-18` answers `workflow not found`.
+5. Stop the server and start it without `--db-filename`. Run `node client.ts 18` and restart the server the same way. Now `temporal workflow describe -w repair-18` answers `workflow not found`.
 
 <h2 id="extend">Add an environment without touching the code</h2>
 
@@ -211,7 +287,7 @@ It shows `repair-19 started in staging`. Your Worker polls in `default` and does
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. On Cloud or self-hosted, your code, your Workers and the keys to your data are yours.
+1. On Cloud or self-hosted, the code, the Workers and the encryption keys are yours.
 2. What you choose is who operates the service and its database, where your repairs live.
 3. Switching changes the connection, not the code; moving the executions is a migration.
 

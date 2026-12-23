@@ -2,9 +2,9 @@
 
 <h2 id="laptop">El servidor de tu computadora no sirve para producción</h2>
 
-Hasta ahora, el taller ejecutó todo con `temporal server start-dev`. Ese servidor guarda los historiales en memoria. Si lo reinicias, las reparaciones abiertas desaparecen: el Worker tiene el código, pero sin el historial no sabe dónde quedó cada una.
+Hasta ahora, el taller ejecutó todo con `temporal server start-dev`. Ese servidor guarda los historiales en memoria. Si lo reiniciás, las reparaciones abiertas desaparecen: el Worker tiene el código, pero sin el historial no sabe dónde quedó cada una.
 
-En producción, el Temporal Service y su base de datos tienen que estar encendidos y protegidos siempre. Alguien tiene que operarlos: tu equipo (**self-hosted**) o Temporal (**Temporal Cloud**, que se paga por uso).
+En producción, el Temporal Service y su base de datos tienen que funcionar siempre y estar protegidos. Alguien tiene que operarlos: tu equipo (**self-hosted**) o Temporal (**Temporal Cloud**, que se paga por uso).
 
 <h2 id="sides">Qué cambia de manos</h2>
 
@@ -24,7 +24,7 @@ En producción, el Temporal Service y su base de datos tienen que estar encendid
       <td>Tu&nbsp;equipo</td>
     </tr>
     <tr>
-      <th scope="row">Las claves que cifran tus datos</th>
+      <th scope="row">Las claves de cifrado de tus datos</th>
       <td>Tu&nbsp;equipo</td>
       <td>Tu&nbsp;equipo</td>
     </tr>
@@ -51,12 +51,16 @@ En producción, el Temporal Service y su base de datos tienen que estar encendid
     <tr>
       <th scope="row">Su capacidad</th>
       <td>Tu&nbsp;equipo</td>
-      <td>Temporal, con límites por Namespace</td>
+      <td>Temporal, con límites</td>
     </tr>
   </tbody>
 </Table>
 
-**Tu código se ejecuta en tus Workers en los dos casos**: Cloud no lo ejecuta. Sí guarda tus historiales, con los datos de cada reparación; si los cifras con tus claves, no puede leerlos (<Lesson to="data-size-and-privacy" />). Lo que eliges es quién opera el servicio y la base donde viven tus reparaciones. Con eso eliges a quién despierta cada problema.
+Esos límites van por Namespace, el espacio aislado donde viven tus ejecuciones (<Lesson to="namespaces-and-task-queues" />).
+
+**Tu código se ejecuta en tus Workers en los dos casos**: Cloud no lo ejecuta. Sí guarda tus historiales, con los datos de cada reparación. Si los cifrás con tu clave de cifrado, no puede leerlos (<Lesson to="data-size-and-privacy" />).
+
+Lo que elegís es quién opera el servicio y la base donde viven tus reparaciones. Con eso elegís a quién despierta cada problema.
 
 </Stage>
 
@@ -64,36 +68,98 @@ En producción, el Temporal Service y su base de datos tienen que estar encendid
 
 <h2 id="three-am">Son las 3 de la mañana: ¿a quién despierta?</h2>
 
+Con self-hosted, tu equipo opera todo. Con Cloud, Temporal opera el servicio, su base, sus upgrades y su capacidad, con límites por Namespace. El Client, los Workers y el código siguen a cargo de tu equipo.
+
+En cada caso, fijate primero de qué parte es el problema.
+
 <Question
-  ask="1. Un pico de reparaciones supera el límite por segundo del Namespace."
-  options={["A tu equipo, también con Cloud.", "A tu equipo, solo si es self-hosted."]}
+  ask="1. Un pico de reparaciones supera el límite por segundo del Namespace, y el servicio rechaza solicitudes. ¿A quién despierta?"
+  options={["A tu equipo, con cualquiera de las dos.", "Con Cloud, a Temporal; con self-hosted, a tu equipo."]}
   right={1}
+  why={[
+    "Con Cloud, el límite lo pone Temporal, pero quien lo supera es tu código, y ese es tuyo siempre.",
+    "El límite lo pone Temporal, pero quien lo supera es tu código, y la guardia de tu código es tuya.",
+  ]}
 >
-  Con Cloud, Temporal pone el límite. Si el pico dura más que los reintentos del SDK, unos 40 s, el inicio falla en tu código.
+  El SDK reintenta por su cuenta. Si el pico dura más que esos reintentos, unos 40 s, el inicio falla en tu código.
 </Question>
 
 <Question
-  ask="2. Vence el certificado con el que tus Workers se conectan."
-  options={["A tu equipo, también con Cloud.", "A tu equipo, solo si es self-hosted."]}
+  ask="2. Vence el certificado con el que tus Workers se conectan al servicio. ¿A quién despierta?"
+  options={["A tu equipo, con cualquiera de las dos.", "Con Cloud, a Temporal; con self-hosted, a tu equipo."]}
   right={1}
+  why={[
+    "El certificado vive con tus Workers y prueba quiénes son. Cloud solo lo comprueba.",
+    "Cloud comprueba el certificado, pero no lo emite: vive con tus Workers y prueba quiénes son.",
+  ]}
 >
-  El certificado vive con tus Workers y prueba quiénes son; Cloud solo lo comprueba. Lo emites y renuevas tú, como las API keys.
+  Lo emitís y lo renovás vos, como las API keys.
 </Question>
 
 <Question
-  ask="3. El disco de la base del servicio llega al 95 %."
-  options={["A tu equipo, también con Cloud.", "A tu equipo, solo si es self-hosted."]}
+  ask="3. El disco de la base del servicio llega al 95 %. ¿A quién despierta?"
+  options={["A tu equipo, con cualquiera de las dos.", "Con Cloud, a Temporal; con self-hosted, a tu equipo."]}
   right={2}
+  why={[
+    "Los datos son tuyos, pero la base es del servicio: con Cloud, la opera Temporal.",
+    "La base es parte del servicio: con Cloud, la opera Temporal.",
+  ]}
 >
-  Con Cloud, esa base la opera Temporal. Tú pagas lo que guarda.
+  Con Cloud, vos pagás lo que esa base guarda.
 </Question>
 
 <Question
-  ask="4. Una reparación queda atascada porque cambiaste el código del Workflow."
-  options={["A tu equipo, también con Cloud.", "A tu equipo, solo si es self-hosted."]}
+  ask="4. Una reparación queda trabada porque cambiaste el código del Workflow. ¿A quién despierta?"
+  options={["A tu equipo, con cualquiera de las dos.", "Con Cloud, a Temporal; con self-hosted, a tu equipo."]}
   right={1}
+  why={[
+    "El cambio salió de tu equipo, y solo tu equipo puede corregirlo.",
+    "Temporal guarda el historial de esa reparación, pero lo que la traba es tu código, y Temporal no lo tiene.",
+  ]}
 >
   El código se ejecuta en tus Workers: Cloud no lo ve ni lo corrige.
+</Question>
+
+<Question
+  ask="5. El servicio necesita un upgrade de versión menor. ¿A quién despierta?"
+  options={["A tu equipo, con cualquiera de las dos.", "Con Cloud, a Temporal; con self-hosted, a tu equipo."]}
+  right={2}
+  why={[
+    "Lo que cambia de versión es el servidor y su base, no tus Workers. Con Cloud, los dos los opera Temporal.",
+    "Cambian de versión el servidor y su base: con Cloud, los dos los opera Temporal.",
+  ]}
+>
+  Con self-hosted lo hace tu equipo: una versión menor a la vez, y el esquema de la base antes que el servidor.
+</Question>
+
+<h2 id="choose">Ahora elegí por dos equipos</h2>
+
+Te falta un dato, el precio. Cloud cobra por Action: una operación facturable, como iniciar un Workflow o un Timer.
+
+<Question
+  ask="6. Un taller de 4 personas no tiene guardia de noche. Espera 1.000 reparaciones por día: con Cloud, unos 6 USD por mes en Actions. Sus datos pueden salir de la red si van cifrados. ¿Qué elegís?"
+  options={["Self-hosted: así no paga las Actions.", "Self-hosted: con Cloud, Temporal podría leer los datos.", "Cloud: de noche, nadie del taller puede cuidar la base."]}
+  right={3}
+  why={[
+    "Se ahorra las Actions, unos 6 USD por mes, pero suma una base que hay que cuidar también de noche. Esas horas cuestan más.",
+    "Los datos se cifran antes de salir, y la clave de cifrado queda en el taller: Temporal guarda algo que no puede leer.",
+    "Con Cloud, el servicio y su base los cuida Temporal. El taller solo tiene que cuidar sus Workers.",
+  ]}
+>
+  La cuenta: 1.000 reparaciones por día, con 4 Actions cada una, son unos 6 USD por mes a precio de lista. El costo no decide; la guardia, sí. **Cambia si** los datos no pueden salir de la red ni cifrados.
+</Question>
+
+<Question
+  ask="7. Un hospital no puede sacar datos de su red, ni cifrados. Su equipo de plataforma ya opera PostgreSQL, con guardia. ¿Qué elegís?"
+  options={["Self-hosted, con el servidor y su base a cargo de ese equipo.", "Cloud, con los datos cifrados antes de salir.", "Self-hosted, con `temporal server start-dev` en una máquina con buen disco."]}
+  right={1}
+  why={[
+    "Nada sale de la red, y ese equipo ya sabe cuidar una base como la que necesita el servicio.",
+    "Cifrados o no, los datos terminarían en la base de Temporal, afuera de la red. La regla dice “ni cifrados”.",
+    "`start-dev` es para desarrollo: guarda en memoria o en un archivo SQLite. Un buen disco no lo convierte en un servidor de producción.",
+  ]}
+>
+  La regla de los datos decide primero. Después, quién puede cuidar la base de noche.
 </Question>
 
 </Stage>
@@ -116,7 +182,7 @@ Cada reparación vive en la base del servicio: su historial, sus Timers, sus tar
   <Moment at={75.5}>el servidor vuelve, con la misma base</Moment>
   <Track name="Timer" saved>
     <Span from={0} to={60} as="wait">espera un minuto</Span>
-    <Span from={60} to={75.5} as="failed">vencido, nadie lo dispara</Span>
+    <Span from={60} to={75.5} as="failed">ya le toca, nadie lo dispara</Span>
   </Track>
   <Track name="Event History" saved>
     <Span from={75.5} to={75.5} as="done">`TimerFired`</Span>
@@ -127,79 +193,89 @@ Cada reparación vive en la base del servicio: su historial, sus Timers, sus tar
 - **Si vuelve con la misma base, no se pierde nada.** El Timer se disparó 15 s tarde y la reparación terminó.
 - **Sin la base, se pierde todo,** como al reiniciar un servidor en memoria.
 
-Si es self-hosted, evitarlo es tarea de tu equipo. Con Cloud, cada cambio se guarda en tres zonas de disponibilidad antes de confirmarse. Para resistir la caída de una región entera, un Namespace con High Availability se replica en otra región o nube, y su uso cuesta el doble.
+Con self-hosted, evitarlo es tarea de tu equipo. Con Cloud, cada cambio se guarda en tres zonas de disponibilidad antes de confirmarse. Para resistir la caída de una región entera, un Namespace con High Availability se replica en otra región o nube, y su uso cuesta el doble.
 
 <h2 id="self-hosted">Self-hosted: tu equipo configura, actualiza y protege</h2>
 
-Operas el servidor y una base PostgreSQL, MySQL o Cassandra; SQLite, la de `start-dev`, sirve solo para desarrollo.
+Operás el servidor y una base PostgreSQL, MySQL o Cassandra. SQLite, la de `start-dev`, sirve solo para desarrollo.
 
-- **Respalda la base, no el servidor,** que no guarda estado propio. Activa los backups automáticos de la base y la recuperación a un momento dado.
-- **El número de History Shards se fija al primer arranque.** Son las partes en que se reparten los historiales. La documentación recomienda 512 para empezar; tu servidor local tiene 1, según `temporal operator cluster describe --detail`.
+- **Hacé backup de la base, no del servidor,** que no guarda estado propio. Activá los backups automáticos de la base y la recuperación a un momento dado.
+- **El número de History Shards se fija en el primer arranque.** Son las partes en que se reparten los historiales. La documentación recomienda 512 para empezar; tu servidor local tiene 1, según `temporal operator cluster describe --detail`.
 - **Los upgrades se hacen una versión menor a la vez,** con el esquema de la base primero.
-- **La seguridad viene apagada.** Tu Worker se conectó al servidor local sin clave ni TLS.
+- **La seguridad viene desactivada.** Tu Worker se conectó al servidor local sin credenciales ni TLS (conexión cifrada).
 
-<h2 id="cloud">Cloud: pagas por Action</h2>
+<h2 id="cloud">Cloud: pagás por Action</h2>
 
-Una Action es una operación facturable, como iniciar un Workflow o un Timer, programar o reintentar una Activity, enviar una Signal o responder una Query. `repair-17` dejó más de 20 Events, pero solo 4 Actions: el inicio, `createQuote`, el Timer y `remindCustomer`.
+Una Action es una operación facturable, como iniciar un Workflow o un Timer, programar o reintentar una Activity, enviar una Signal o responder una Query. En la prueba, `repair-17` dejó más de 20 Events, pero solo 4 Actions: el inicio, `createQuote`, el Timer y `remindCustomer`.
 
 Mil reparaciones por día son 4 × 1.000 × 30 = 120.000 Actions por mes. Con el precio de lista de diciembre de 2026, 50 USD por millón, valen unos 6 USD; los planes más altos ya las incluyen. Los límites van por Namespace: 500 Actions por segundo como mínimo, que suben con el uso.
 
 <h2 id="same-code">El código no cambia; cambia el perfil</h2>
 
-`client.ts` y `worker.ts` leen la conexión con `loadClientConnectConfig()`: de un perfil o de variables como `TEMPORAL_ADDRESS`. Sin nada configurado, usan `localhost:7233`.
+`client.ts` y `worker.ts` leen la conexión con `loadClientConnectConfig()`: de un perfil o de variables de entorno como `TEMPORAL_ADDRESS`. Sin nada configurado, usan `localhost:7233`.
 
 <ExampleCode file="cloud-or-self-hosted/client.ts" />
 
 <ExampleCode file="cloud-or-self-hosted/temporal.toml" />
 
-Con `TEMPORAL_CONFIG_FILE=temporal.toml` y `TEMPORAL_PROFILE=cloud`, el mismo código va a Cloud, con TLS y la API key de `TEMPORAL_API_KEY`.
+Con `TEMPORAL_CONFIG_FILE=temporal.toml` y `TEMPORAL_PROFILE=cloud`, el mismo código se conecta a Cloud, con TLS y la API key de `TEMPORAL_API_KEY`.
 
 <h2 id="decide">Cómo decidir</h2>
 
-- **¿Quién opera la base de noche?** Si nadie en tu equipo puede, Cloud. Con poco volumen, esas horas cuestan más que las Actions.
 - **¿Hay datos que no pueden salir de tu red, ni cifrados?** Entonces, self-hosted.
+- **¿Quién opera la base de noche?** Si nadie en tu equipo puede, Cloud. Con poco volumen, esas horas cuestan más que las Actions.
 
 <h2 id="production">En producción</h2>
 
-- **Un Namespace por entorno,** cada uno con su perfil (<Lesson to="namespaces-and-task-queues" />).
-- **No lleves a producción un self-hosted de prueba.** Sus History Shards quedan fijos, y pasar después a Cloud es una migración: cada reparación abierta termina donde empezó. La migración automática está en Pre-release.
-- **Reintenta los inicios que fallan, con el mismo Workflow Id.** Si el servicio no responde o limita (`RESOURCE_EXHAUSTED`) más que los reintentos del SDK, `workflow.start` lanza un error.
+- **Un Namespace por ambiente,** cada uno con su perfil (<Lesson to="namespaces-and-task-queues" />).
+- **No lleves a producción un self-hosted de prueba.** Sus History Shards quedan fijos, y pasar después a Cloud es una migración: cada reparación abierta termina donde empezó. La migración automática está en <Label id="pre-release" />.
+- **Reintentá los inicios que fallan, con el mismo Workflow Id.** Si el servicio no responde o limita (`RESOURCE_EXHAUSTED`) por más tiempo que los reintentos del SDK, `workflow.start` lanza un error.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Nadie en tu equipo opera bases de datos, así que eliges Cloud. ¿Qué queda en tu guardia?"
-  options={["Los Workers y sus alertas.", "Solo pagar las Actions.", "La base y sus upgrades."]}
-  right={1}
->
-  Cloud se lleva el servicio y su base. Los Workers siguen en tus máquinas: si se caen, las reparaciones esperan sin avanzar.
-</Question>
-
-<Question
-  ask="Mientras llega el repuesto, agregas un Timer y una Activity por día. Con Cloud, ¿cuánto suma esperar 10 días?"
-  options={["Nada: esperar no cuesta.", "Unas 20 Actions: dos por día.", "Unas 10 Actions: el Timer no cuenta."]}
+  ask="Nadie en tu equipo opera bases de datos, así que elegís Cloud. ¿Qué queda en tu guardia?"
+  options={["Solo pagar las Actions.", "Los Workers y sus alertas.", "La base del servicio y sus upgrades."]}
   right={2}
+  why={[
+    "Con pagar no alcanza: Cloud no ejecuta tu código. Si se caen tus Workers, Temporal no los levanta.",
+    "Cloud se lleva el servicio y su base. Los Workers siguen en tus máquinas, y sus alertas te llegan a vos.",
+    "Eso es justo lo que se lleva Cloud: el servicio, su base y sus upgrades.",
+  ]}
 >
-  Cada Timer y cada Activity es una Action: cuentan los pasos, no el tiempo.
+  Si los Workers se caen, las reparaciones esperan sin avanzar.
 </Question>
 
-<h2 id="run">Apaga el servicio en tu máquina</h2>
+<Question
+  ask="Mientras llega el repuesto, agregás un Timer y una Activity por día. Con Cloud, ¿cuánto suma esperar 10 días?"
+  options={["Nada: esperar no cuesta.", "Unas 10 Actions: el Timer no cuenta.", "Unas 20 Actions: dos por día."]}
+  right={3}
+  why={[
+    "Esperar no suma Actions, pero los pasos sí: cada día hay un Timer y una Activity.",
+    "El Timer también cuenta: iniciarlo es una Action, igual que programar la Activity.",
+    "Cada Timer y cada Activity es una Action: dos por día, durante 10 días.",
+  ]}
+>
+  Cuentan los pasos, no el tiempo.
+</Question>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/cloud-or-self-hosted">examples/cloud-or-self-hosted</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+<h2 id="run">Detené el servicio en tu máquina</h2>
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Inicia el servidor con `temporal server start-dev --db-filename repairs.db`.
-2. En otra terminal, ejecuta `node worker.ts`. En una tercera, `node client.ts`: `repair-17` pide el presupuesto y espera un minuto.
-3. Antes del minuto, detén el servidor con Ctrl+C. El Worker muestra avisos `retried`, y `node client.ts 18` falla en unos 10 s, el plazo por defecto para conectarse, con `Failed to connect before the deadline`.
-4. Pasado el minuto, inicia el servidor con el mismo comando. El Worker muestra `remindCustomer 17 quote-17`.
-5. Detén el servidor e inícialo sin `--db-filename`. Ejecuta `node client.ts 18`, reinicia el servidor igual y `temporal workflow describe -w repair-18` responde `workflow not found`.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/cloud-or-self-hosted">examples/cloud-or-self-hosted</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-<h2 id="extend">Agrega un entorno sin tocar el código</h2>
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Iniciá el servidor con `temporal server start-dev --db-filename repairs.db`.
+2. En otra terminal, ejecutá `node worker.ts`. En una tercera, `node client.ts`: `repair-17` pide el presupuesto y espera un minuto.
+3. Antes de que pase el minuto, detené el servidor con Ctrl+C: el Worker muestra warnings `retried`. Ejecutá `node client.ts 18`. Falla en unos 10 s, el plazo por defecto para conectarse, con `Failed to connect before the deadline`.
+4. Cuando haya pasado el minuto, iniciá el servidor con el mismo comando. El Worker muestra `remindCustomer 17 quote-17`.
+5. Detené el servidor e inicialo sin `--db-filename`. Ejecutá `node client.ts 18` y reiniciá el servidor igual. Ahora `temporal workflow describe -w repair-18` responde `workflow not found`.
 
-Agrega a `temporal.toml` un perfil `staging` con la dirección local y `namespace = "staging"`. Crea el Namespace con `temporal operator namespace create -n staging` y ejecuta:
+<h2 id="extend">Agregá un ambiente sin tocar el código</h2>
+
+Agregá a `temporal.toml` un perfil `staging` con la dirección local y `namespace = "staging"`. Creá el Namespace con `temporal operator namespace create -n staging` y ejecutá:
 
 ```bash
 TEMPORAL_CONFIG_FILE=temporal.toml \
@@ -209,10 +285,10 @@ TEMPORAL_PROFILE=staging \
 
 Muestra `repair-19 started in staging`. Tu Worker pide tareas en `default` y no la ejecuta; uno iniciado con las mismas dos variables, sí.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
-1. Con Cloud o self-hosted, tu código, tus Workers y las claves de tus datos son tuyos.
-2. Lo que eliges es quién opera el servicio y su base, donde viven tus reparaciones.
+1. Con Cloud o self-hosted, el código, los Workers y las claves de cifrado son tuyos.
+2. Lo que elegís es quién opera el servicio y su base, donde viven tus reparaciones.
 3. Pasar de uno a otro cambia la conexión, no el código; mover las ejecuciones es una migración.
 
 </Stage>
