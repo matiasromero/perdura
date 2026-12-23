@@ -12,6 +12,13 @@
   margin-top: 1.75rem;
 }
 
+/* And the whole sheet of paper, where the column is a block (at the end). */
+@media print and (width < 70rem) {
+  .lesson > :global([data-wide]) {
+    width: auto;
+  }
+}
+
 /* A question belongs to what is above it. */
 .lesson > fieldset:has(+ figure) {
   margin-bottom: 2.25rem;
@@ -183,5 +190,24 @@
 @media (max-width: 24rem) {
   .stages ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On paper the rows of a grid do not grow with what is moved to the next page,
+   and the text after it was printed over it: the column is a block there, in
+   the same place. A figure that fits on a page is not cut. */
+@media print and (width < 70rem) {
+  .lesson {
+    --side: max(var(--gutter), 50vw - 21rem);
+    display: block;
+    padding-inline: var(--side);
+  }
+
+  .lesson > :global([data-wide]) {
+    margin-inline: calc(-1 * var(--side));
+  }
+
+  .lesson figure {
+    break-inside: avoid;
   }
 }

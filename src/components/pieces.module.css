@@ -1,3 +1,8 @@
+/* Whole on paper: cut by the end of a page, its rows are printed over each other. */
+.pieces {
+  break-inside: avoid;
+}
+
 .pieces dt {
   font-family: var(--font-heading), sans-serif;
   font-size: 1.25rem;

@@ -405,6 +405,57 @@ test("a history and a timeline keep the dark blue of what is saved on paper", as
   await expect(moment).toHaveCSS("display", "none", { pseudo: "after" });
 });
 
+// The words of a page drawn over others when it is cut every `height` pixels.
+// Chrome cuts columns as it cuts the pages it prints, and a column can be measured.
+const overprinted = (page: Page, heights: number[]) =>
+  page.evaluate((heights) => {
+    const clipped = (element: Element | null): boolean =>
+      !!element && (getComputedStyle(element).clipPath !== "none" || clipped(element.parentElement));
+    const texts: Node[] = [];
+    const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const parent = walker.currentNode.parentElement!;
+      if (parent.checkVisibility({ visibilityProperty: true }) && !clipped(parent))
+        texts.push(walker.currentNode);
+    }
+    const over = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height / 3;
+    const range = document.createRange();
+    return heights.flatMap((height) => {
+      document.body.style.cssText = `height: ${height}px; columns: ${innerWidth}px; column-gap: 0; column-fill: auto`;
+      const lines = texts.flatMap((text) => {
+        range.selectNodeContents(text);
+        return [...range.getClientRects()].map((box) => ({ text, box }));
+      });
+      return lines.flatMap((a, index) =>
+        lines
+          .slice(index + 1)
+          .filter((b) => a.text !== b.text && over(a.box, b.box))
+          .map((b) => `${height}: ${a.text.textContent} / ${b.text.textContent}`),
+      );
+    });
+  }, heights);
+
+test("on paper nothing is printed over what follows it, wherever a page ends", async ({ page }) => {
+  // As wide as a sheet of Letter between the margins of Chrome.
+  await page.setViewportSize({ width: 741, height: 900 });
+  await page.emulateMedia({ media: "print" });
+  const heights = Array.from({ length: 21 }, (_, step) => 700 + 20 * step);
+  // A long history, a timeline and the drawing of the pieces.
+  for (const path of ["patching/practice/", "production-workers/", "bottlenecks/"]) {
+    await page.goto(`/es/learn/${path}`);
+    expect(await overprinted(page, heights), path).toEqual([]);
+  }
+  // Two listings to compare, which are still as wide as the text at least.
+  await page.goto("/es/learn/workflow-id/");
+  const [listing, text] = await Promise.all(
+    ["main figure", "main > p"].map((part) => page.locator(part).first().boundingBox()),
+  );
+  expect(listing!.width).toBeGreaterThanOrEqual(text!.width);
+  expect(await overprinted(page, heights)).toEqual([]);
+});
+
 const durable = {
   es: {
     title: "Durable Execution en una pantalla",
