@@ -2,19 +2,19 @@
 
 <h2 id="two-reports">At 6:00, two reports or none</h2>
 
-Every morning at 6:00, the workshop builds the report for the day before. Today at 6:00, yesterday's report is still running, waiting on a slow supplier.
+Every morning at 6:00, the workshop builds the report for the day before. Today at 6:00, the one that started yesterday is still running: it is waiting for a slow supplier.
 
-With cron, the line `0 6 * * *` starts another one, and both write to the same data at once. If the cron machine was off at 6:00, neither starts, and nobody finds out. Cron only knows **when**.
+With cron, the line `0 6 * * *` starts another one, and both write to the same data at once. If the cron machine was off at 6:00, no report starts, and nobody finds out. Cron only knows **when**.
 
 A **Schedule** is an object in the Temporal Service, with its own Id. This program creates it once:
 
 <ExampleCode file="schedules/client.ts" />
 
-It has three decisions:
+The code makes three decisions:
 
-- **`spec`, when:** every day at 6:00, Madrid time.
+- **`spec`, when:** every day at 6:00, Buenos Aires time (UTC-3). In UTC, that is 09:00.
 - **`overlap`, what to do if the previous one is still open:** with `'BUFFER_ONE'`, today's waits for yesterday's to close.
-- **`catchupWindow`, what to do with a missed start:** if the service was down, it starts it on return, up to a day late.
+- **`catchupWindow`, what to do with a missed start:** if the service was down, it starts the report when it comes back, up to a day late.
 
 <Diagram>
   <Programs>
@@ -23,17 +23,17 @@ It has three decisions:
       <Call>“Start `reportWorkflow` every day at 6:00.”</Call>
     </Program>
     <Program name="Worker">
-      Runs each report; if it is down, the report waits for it.
+      Runs each report. If it is not running, the report waits for it.
     </Program>
   </Programs>
   <Service name="Temporal Service">
     Keeps the Schedule and starts each execution.
     <Piece name="Schedule">Its three decisions, and whether it is paused.</Piece>
-    <Piece name="Executions">One per start, with the time in UTC in its&nbsp;Id:<br />`nightly-report-2026-12-18T05:00:00Z`.</Piece>
+    <Piece name="Executions">One per start, with the time in UTC in its&nbsp;Id:<br />`nightly-report-2026-12-18T09:00:00Z`.</Piece>
   </Service>
 </Diagram>
 
-**A Schedule is not a cron expression: it is an object in the service that keeps those three decisions.** So you can pause it, run it now and fill in the past without touching your code.
+**A Schedule is not a cron expression: it is an object in the service that keeps those three decisions.** So you can pause it, trigger it by hand or backfill it (start what was due on past dates) without touching your code.
 
 </Stage>
 
@@ -41,30 +41,40 @@ It has three decisions:
 
 <h2 id="overlap">A report takes longer than the interval</h2>
 
-Another Schedule starts the report every 10 minutes, four times, and has no `overlap` line. Each report takes 3 minutes, except the first one, which takes 25.
+Another Schedule starts the report every 10 minutes, four times: at minutes 0, 10, 20 and 30. Each report takes 3 minutes, except the first one, which takes 25.
+
+With no `overlap` line, it uses the default **Overlap Policy**, `'SKIP'`: it drops a start if a report is still open.
 
 <Question
   ask="1. Which reports start?"
-  options={["All four, each on time.", "Only the ones at minutes 0 and 30.", "All four, one after another."]}
-  right={2}
+  options={["All four, one after another.", "The ones at minutes 0, 20 and 30.", "Only the ones at minutes 0 and 30."]}
+  right={3}
+  why={[
+    "For that, the Schedule would have to keep the starts in line, as it does with `'BUFFER_ALL'`. `'SKIP'` keeps none.",
+    "At minute 20, the first one is still open: it takes 25. Both starts are dropped, the one at 10 and the one at 20.",
+    "The first one stays open until minute 25, so the ones at 10 and 20 are dropped. At 30, no report is open.",
+  ]}
 >
-  Without the line, the Overlap Policy is `'SKIP'`: if the previous one is still open, the start is dropped for good.
+  A dropped start is not kept: that report is never made.
 </Question>
 
 <Question
-  ask="2. With `overlap: 'BUFFER_ONE'`, what happens to the report at minute 20?"
-  options={["It starts at minute 28, when the one at 10 closes.", "It starts at minute 25, along with the one at 10.", "It never starts: another one is waiting."]}
-  right={3}
->
-  `'BUFFER_ONE'` keeps a single start, and at minute 20 the one at 10 held that place.
-</Question>
+  ask="2. With `overlap: 'BUFFER_ONE'`, the Schedule keeps a single start until the previous one closes. What happens to the report at minute 20?"
+  options={["It starts at minute 25, along with the one at 10.", "It never starts: another one is waiting.", "It starts at minute 28, when the one at 10 closes."]}
+  right={2}
+  why={[
+    "Two reports only run at once with `'ALLOW_ALL'`. And at minute 25 a single start is waiting: the one at 10.",
+    "At minute 10 the first one is still open, and the Schedule keeps that start. At 20 the place is taken, and the new one is dropped.",
+    "That is `'BUFFER_ALL'`, which keeps them all in line. `'BUFFER_ONE'` has a single place, and the one at 10 already held it.",
+  ]}
+/>
 
-These are the real runs, in which a minute lasted a second:
+Answer first. Then open each case and check. These are real runs, in which a minute lasted a second:
 
 <Options ask="Which Overlap Policy does the Schedule have?">
   <Option name="`'ALLOW_ALL'`, like cron">
 
-    While the first one is still open, two more start.
+    All four start on time. While the first one is still open, two more run.
 
     <Timeline title="With `'ALLOW_ALL'`" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
       <Track name="min 0">
@@ -84,7 +94,7 @@ These are the real runs, in which a minute lasted a second:
   </Option>
   <Option name="`'SKIP'`">
 
-    The ones at minutes 10 and 20 are dropped.
+    This is the default policy. Two start: the ones at minutes 10 and 20 are dropped.
 
     <Timeline title="With `'SKIP'`" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
       <Track name="min 0">
@@ -104,7 +114,7 @@ These are the real runs, in which a minute lasted a second:
   </Option>
   <Option name="`'BUFFER_ONE'`">
 
-    The one at minute 10 waits until the first one closes. The one at 20 is dropped.
+    Three start: the one at minute 10 waits until the first one closes, and the one at 20 is dropped.
 
     <Timeline title="With `'BUFFER_ONE'`" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
       <Track name="min 0">
@@ -174,15 +184,15 @@ These are the real runs, in which a minute lasted a second:
   </tbody>
 </Table>
 
-Canceling or terminating closes the previous Workflow; its Activity only finds out if it sends Heartbeats (<Lesson to="heartbeat" />). Here it sent none, and the first report's Activity kept writing until minute 25, while the next two ran.
+The last two close the previous Workflow, but its Activity only finds out if it sends Heartbeats (<Lesson to="heartbeat" />). In another test it sent none: the first report's Activity kept writing until minute 25, while the next two ran.
 
 <h2 id="catchup">What was missed is caught up within the window</h2>
 
-After an outage, the service catches up the missed starts that are less late than `catchupWindow` (without the line, **365 days**), following the Overlap Policy.
+After an outage, the service catches up the missed starts that are less late than `catchupWindow`, following the Overlap Policy. Without that line, the window is **365 days**.
 
-Here, a Schedule every 10 s missed seven starts in a 66 s outage. With the default window, the oldest one started and `SKIP` dropped the other six. With a 10 s window, only the last one was in time, and `describe` counted the other six in `MissedCatchupWindow`.
+In a test, a Schedule with a start every 10 s missed seven in a 66 s outage. With the default window, the oldest one started and `SKIP` dropped the other six. With a 10 s window, only the last one was in time, and `describe` counted the other six in `MissedCatchupWindow`.
 
-<h2 id="operate">What cron does not have: you operate it</h2>
+<h2 id="operate">What cron does not have: you can operate it</h2>
 
 ```bash
 temporal schedule toggle -s nightly-report \
@@ -198,17 +208,19 @@ temporal schedule backfill -s nightly-report \
 - **`trigger`** starts a report now, even while paused.
 - **`backfill`** starts now what was due in a range: December 1, 2 and 3.
 
-Without `--overlap-policy`, the CLI uses `Skip`, not the Schedule's policy: here, the backfill started only one.
+Without `--overlap-policy`, the CLI uses `Skip`, not the Schedule's policy. In a test, this backfill then started only one of the three.
 
 <h2 id="scheduled-time">Each report knows what time it was for</h2>
 
-The scheduled time arrives as the `TemporalScheduledStartTime` Search Attribute (<Lesson to="find-and-follow" />). The Workflow uses it to decide which day it covers:
+The scheduled time arrives as the `TemporalScheduledStartTime` <Term id="search-attribute">Search Attribute</Term> (<Lesson to="find-and-follow" />). The Workflow uses it to decide which day it covers:
 
 <ExampleCode file="schedules/workflows.ts" />
 
 With `new Date()` instead, the three reports of the backfill covered the same day: yesterday.
 
-Without `timezone`, `spec` uses UTC, as the documentation recommends; the example uses the workshop's local time. According to `temporal schedule list-matching-times` (experimental), a Schedule at 2:30 in `Europe/Madrid` does not start on March 29, 2026, and one at 1:30 in `America/New_York` starts twice on November 1.
+Without `timezone`, `spec` uses UTC, as the documentation recommends; the example uses the workshop's local time. Buenos Aires currently has no daylight saving time. Where clocks do change, one hour a year is skipped and another happens twice.
+
+According to `temporal schedule list-matching-times` (experimental), a Schedule at 2:30 in `Europe/Madrid` does not start on March 29, 2026. One at 1:30 in `America/New_York` starts twice on November 1.
 
 <Note>The `cronSchedule` option of `workflow.start` still works, but it cannot be paused or backfilled.</Note>
 
@@ -216,8 +228,8 @@ Without `timezone`, `spec` uses UTC, as the documentation recommends; the exampl
 
 - **Check that the report was made, not that it started.** A paused Schedule warns nobody, and `describe` still shows its next time.
 - **Spread, pause, delete.** `spec.jitter` delays each start at random, up to that value: a hundred 6:00 Schedules spread out. `policies.pauseOnFailure` pauses the Schedule when a report fails. A paused Schedule, or one with no end, is never deleted on its own: if you no longer use it, delete it.
-- **Give each Schedule its own `workflowId`.** Here, two Schedules with `workflowId: 'report'` at the same time produced the same Id (<Lesson to="workflow-id" />), and one start was lost with no trace in its Schedule.
-- **A Schedule starts processes; to wait inside one, use a Timer** (<Lesson to="durable-timers" />).
+- **Give each Schedule its own `workflowId`.** In a test, two Schedules with `workflowId: 'report'` at the same time produced the same Id (<Lesson to="workflow-id" />), and one start was lost with no trace in its Schedule.
+- **A Schedule starts Workflows; to wait inside one, use a Timer** (<Lesson to="durable-timers" />).
 
 </Stage>
 
@@ -226,22 +238,30 @@ Without `timezone`, `spec` uses UTC, as the documentation recommends; the exampl
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="The service was down from 5:00 to 9:00. What happens to the 6:00 report?"
-  options={["It is lost: its time has passed.", "It starts at 9:00 and covers yesterday.", "It starts tomorrow, along with the next one."]}
-  right={2}
+  ask="`nightly-report` has `catchupWindow: '1 day'`, and the service was down from 5:00 to 9:00, workshop time. What happens to the 6:00 report?"
+  options={["It starts at 9:00 and covers yesterday.", "It is lost: its time has passed.", "It starts tomorrow, along with the next one."]}
+  right={1}
+  why={[
+    "The service starts it when it comes back. The report keeps its scheduled time, 6:00 today, so it covers yesterday.",
+    "That happens with cron. A Schedule catches up a missed start if its delay fits in the window.",
+    "It does not wait for tomorrow: the service starts it as soon as it is back. Tomorrow's starts separately, on time.",
+  ]}
 >
-  It is 3 hours late, less than the one-day window, and it keeps its scheduled time.
+  It is 3 hours late, less than the one-day window.
 </Question>
 
 <Question
-  ask="You pause `nightly-report` from Friday night to Sunday night. What happens to the weekend reports?"
-  options={["They start when you unpause, in line.", "They do not start, unless you ask for a backfill.", "On Monday, one report covers both days."]}
+  ask="You pause `nightly-report` from Friday night to Sunday night. What happens to the 6:00 reports of Saturday and Sunday?"
+  options={["They start when you unpause, in line.", "They do not start, unless you ask for a backfill.", "On Monday, a single report covers both days."]}
   right={2}
->
-  The Schedule does not catch up on what was due while paused; a backfill does.
-</Question>
+  why={[
+    "The service catches up after an outage, not after a pause. Nothing that was due during the pause waits in line.",
+    "When you unpause, the Schedule goes on with the next start, Monday at 6:00. It does not look at what was due during the pause.",
+    "Monday's covers only Sunday: each report is for the day before its scheduled time.",
+  ]}
+/>
 
-<h2 id="run">Try it on your machine</h2>
+<h2 id="run">Build the 6:00 report on your machine</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/schedules">examples/schedules</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
@@ -254,7 +274,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 <h2 id="takeaway">Takeaways</h2>
 
 1. A Schedule is an object in the service: when to start, what to do on overlap and what to do with missed starts. You operate it without touching the code.
-2. By default, what overlaps is dropped, and after an outage only the oldest missed start runs, up to a year late.
+2. By default, what overlaps is dropped and, after an outage, only the oldest missed start runs, up to a year late.
 3. Each execution uses its scheduled time, not the current one.
 
 </Stage>

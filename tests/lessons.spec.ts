@@ -1436,7 +1436,7 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
 
   // Emphasis keeps its words.
   await page.goto("/es/learn/child-workflows/");
-  await expect(main.locator("p em")).toHaveText(["child"]);
+  await expect(main.locator("p em")).toHaveText(["hijo"]);
 
   await page.goto("/en/learn/timeouts/");
   expect(await main.locator("li", { hasText: "of 2 min" }).textContent()).toContain(
@@ -1815,13 +1815,16 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
     "/reservations",
   ]);
   await page.goto("/es/learn/schedules/");
-  expect(await partsOf(code("nightly-report-2026-12-18T05:00:00Z"))).toEqual([
+  expect(await partsOf(code("nightly-report-2026-12-18T09:00:00Z"))).toEqual([
     "nightly",
     "-report",
     "-2026",
     "-12",
-    "-18T05:00:00Z",
+    "-18T09:00:00Z",
   ]);
+  // That time, in UTC, is 6:00 in the time zone of the code above it.
+  const zone = (await main.locator("pre").textContent())!.match(/timezone: '(.+)'/)![1];
+  expect(new Date("2026-12-18T09:00:00Z").toLocaleTimeString("en-GB", { timeZone: zone })).toBe("06:00:00");
   // A slash starts a part before a capital too.
   await page.goto("/es/learn/schedules/explanation/");
   expect(await partsOf(code("Europe/Madrid"))).toEqual(["Europe", "/Madrid"]);
@@ -3461,6 +3464,13 @@ test("a question leaves no word alone on its last line, and a history stands apa
   const paragraph = (await answer.locator(":scope > p").boundingBox())!;
   const figure = (await answer.locator(":scope > figure").boundingBox())!;
   expect(figure.y - (paragraph.y + paragraph.height)).toBe(20);
+
+  // The line that question 3 says someone deletes is pointed out in its code.
+  const deleted = page
+    .getByRole("figure", { name: "workflows.ts deviceFileWorkflow", exact: true })
+    .locator("pre code > span:has([role=img])");
+  expect(await deleted.allTextContents()).toEqual(["  await condition(allHandlersFinished);\n"]);
+  await expect(deleted.getByRole("img")).toHaveAccessibleName("borrada");
 });
 
 test("the pieces sit on the side of the line where they live", async ({ page }) => {
