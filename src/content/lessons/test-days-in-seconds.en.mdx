@@ -66,7 +66,7 @@ In `quoteWorkflow`, the reminder goes out after one day and the quote expires af
   </tbody>
 </Table>
 
-Each question brings a change with a bug. Decide which test fails.
+Each question describes a change that introduces a bug. Decide which test fails.
 
 <Question
   ask="1. A change makes the Workflow ignore the approval when it arrives after the reminder. Which test fails?"
@@ -76,7 +76,7 @@ Each question brings a change with a bug. Decide which test fails.
     "Nobody approves there, so ignoring the approval changes nothing: it expects `expired`, gets `expired` and passes.",
     "It approves on day 2, when the reminder has already gone out: it expects `approved` and gets `expired`. And you find out without waiting 3 days.",
     "That test runs `remindCustomer` alone. What gets ignored is the approval, and the Workflow is the one that handles it.",
-    "One test approves on day 2, and the reminder went out after the first. That is exactly the case this change breaks.",
+    "One test approves on day 2, and the reminder went out at the end of the first day. That is exactly the case this change breaks.",
   ]}
 />
 
@@ -215,7 +215,7 @@ After the Workers' messages, the final summary says `pass 3` and `fail 0`.
 
 <h2 id="extend">Write the missing test</h2>
 
-It is the one that would have caught the bug of question 3 in the practice.
+It is the one that would have caught the bug from question 3 of the practice.
 
 1. Copy `approved.test.ts` to `approved-early.test.ts`. In the copy, change the name of the test, `'2 days'` to `'12 hours'`, and `['17']` to `[]` on the `reminded` line.
 2. In `workflows.ts`, delete the first `if (approved) return 'approved';`. That is the bug.

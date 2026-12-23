@@ -6,7 +6,7 @@ El presupuesto de la reparación 17 espera la respuesta del cliente. Al cumplirs
 
 <ExampleCode file="test-days-in-seconds/workflows.ts" only="quoteWorkflow" />
 
-Está en producción, y nadie lo vio vencer en ningún otro lado. Un test que espera tres días no entra en ningún CI (lo que corre solo con cada push).
+Está en producción, y fuera de ahí nadie lo vio vencer. Un test que espera tres días no entra en ningún CI (lo que corre solo con cada push).
 
 Este test ejecuta el Workflow entero, con Activities falsas (mocks): dos de ellas anotan cada llamada. Comprueba que el presupuesto vence y que el recordatorio sale una sola vez:
 
@@ -76,7 +76,7 @@ Cada pregunta trae un cambio con un error. Decidí qué test falla.
     "Ahí nadie aprueba, así que ignorar la aprobación no cambia nada: espera `expired`, recibe `expired` y pasa.",
     "Aprueba el día 2, cuando el recordatorio ya salió: espera `approved` y recibe `expired`. Y te enterás sin esperar 3 días.",
     "Ese test ejecuta `remindCustomer` sola. La que se ignora es la aprobación, y de eso se ocupa el Workflow.",
-    "Un test aprueba el día 2, y el recordatorio salió al cumplirse el primero. Es justo el caso que rompe este cambio.",
+    "Un test aprueba el día 2, y el recordatorio salió al cumplirse el primero. Es justo el caso que este cambio rompe.",
   ]}
 />
 
