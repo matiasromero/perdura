@@ -508,15 +508,14 @@ for (const [lang, texts] of Object.entries(durable)) {
         idOf("ActivityTaskScheduled", "createQuote"),
       ]);
       const again = crashes.map((history) => history.filter(({ attempt = 1 }) => attempt > 1));
+      // Nothing else was tried twice: only the Activity that was cut off.
+      expect(again.map((retried) => retried.length)).toEqual([0, 1, 1]);
       await expect(table.locator("strong")).toHaveText(
         again.map(([event]) =>
           event ? new RegExp(`^${event.activity}: ${event.attempt} `) : /^\w+\.$/,
         ),
       );
-      expect(await cited(page.getByText(/\d+ Events/))).toEqual([
-        events.length,
-        ...again.flat().map(({ id }) => id),
-      ]);
+      expect(await cited(page.getByText(/\d+ Events/))).toEqual([events.length]);
     }
   });
 
