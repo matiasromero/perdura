@@ -19,7 +19,7 @@ type Texts = Omit<Dictionary["simulator"], keyof Dictionary["saga"]> & Dictionar
 
 function actionFor({ actions }: Texts, frames: SagaFrame[], step: number) {
   const { kind, pending } = frames[step];
-  const { [step + 1]: next } = frames;
+  const next = frames[step + 1];
   if (next.kind === "failed") return next.pending ? actions.cut : actions.decline;
   if (kind === "running" || kind === "undoing")
     return { label: fill(actions.finish.label, pending!) };
