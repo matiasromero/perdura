@@ -53,42 +53,18 @@ FAIL repair-17.json
 
 <Stage name="practice">
 
-<h2 id="three-changes">Tres cambios, dos tests</h2>
+<h2 id="three-changes">Probá tres cambios antes de desplegarlos</h2>
 
-En `histories/` hay dos historiales, guardados con el código original, el que vence. **`repair-18`** ya terminó: se aprobó, se pidió el repuesto y se cobró. **`repair-17`** es igual hasta el Event 11, `TimerStarted`, y sigue esperando la aprobación.
+En `histories/` hay dos historiales, guardados con el código original: `repair-18`, de una reparación que ya terminó, y `repair-17`, de una que todavía espera la aprobación. Elegí un cambio y ejecutá los dos tests: primero `npm test` y después `node replay.ts`. ¿Qué ve uno que el otro no? Los números al lado del código dicen con qué Event se comparó cada línea, en cada reparación.
 
-<EventHistory of="replay-in-ci/repair-18" brief caption="repair-18, aprobada y cobrada" />
+<ReplayTestSimulator />
 
-<Question
-  ask="1. Cambio&nbsp;A: `orderPart` se adelanta a la espera, para que el repuesto llegue antes. `npm test` pasa. ¿Con qué historiales falla `replay.ts`?"
-  options={["Ninguno.", "Solo `repair-17`.", "Solo `repair-18`.", "Los dos."]}
-  right={4}
->
-  Los dos tienen `TimerStarted` en el Event 11, y ahí el código nuevo pide `orderPart`. Los tests dicen que una reparación nueva funciona, no que las abiertas puedan seguir.
-</Question>
-
-<Question
-  ask="2. Cambio&nbsp;B: `chargeCard` se adelanta a `orderPart`, para no comprar repuestos que nadie pagó. `npm test` pasa. ¿Con cuáles falla?"
-  options={["Ninguno.", "Solo `repair-17`.", "Solo `repair-18`.", "Los dos."]}
-  right={3}
->
-  `repair-17` no llegó a ese lugar: su historial termina en la espera, y lo que sigue es trabajo nuevo. `repair-18` pidió el repuesto en el Event 17, y ahí el código nuevo pide `chargeCard`.
-</Question>
-
-<Question
-  ask="3. Cambio&nbsp;C: el cobro suma 15 USD de diagnóstico, `chargeCard(id, price + 15)`. Ahora `npm test` falla. ¿Con cuáles falla `replay.ts`?"
-  options={["Ninguno.", "Solo `repair-17`.", "Solo `repair-18`.", "Los dos."]}
-  right={1}
->
-  El replay compara qué pasos pide el código y en qué orden, no con qué datos. El test sí mira el monto: esperaba 120 y recibió 135.
-</Question>
-
-Esto mostraron los dos tests con cada cambio:
+Estas son las salidas de los dos tests en cada caso, para que las reconozcas en tu consola:
 
 <Options ask="¿Qué cambio tiene el código?">
   <Option name="Ninguno">
 
-    Pasan las dos.
+    Pasan los dos.
 
     ```text
     $ npm test

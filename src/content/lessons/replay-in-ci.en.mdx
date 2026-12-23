@@ -53,37 +53,13 @@ FAIL repair-17.json
 
 <Stage name="practice">
 
-<h2 id="three-changes">Three changes, two tests</h2>
+<h2 id="three-changes">Test three changes before you deploy them</h2>
 
-`histories/` holds two histories, saved with the original code, the one that expires. **`repair-18`** has finished: it was approved, the part was ordered and the card was charged. **`repair-17`** is the same up to Event 11, `TimerStarted`, and is still waiting for approval.
+`histories/` holds two histories, saved with the original code: `repair-18`, of a repair that has finished, and `repair-17`, of one that is still waiting for approval. Choose a change and run both tests: first `npm test`, then `node replay.ts`. What does one see that the other does not? The numbers next to the code say which Event each line was compared with, in each repair.
 
-<EventHistory of="replay-in-ci/repair-18" brief caption="repair-18, approved and charged" />
+<ReplayTestSimulator />
 
-<Question
-  ask="1. Change&nbsp;A: `orderPart` moves above the wait, so the part arrives sooner. `npm test` passes. With which histories does `replay.ts` fail?"
-  options={["None.", "Only `repair-17`.", "Only `repair-18`.", "Both."]}
-  right={4}
->
-  Both have `TimerStarted` at Event 11, and that is where the new code asks for `orderPart`. The tests say that a new repair works, not that the open ones can go on.
-</Question>
-
-<Question
-  ask="2. Change&nbsp;B: `chargeCard` moves before `orderPart`, so no part is bought before it is paid for. `npm test` passes. With which ones?"
-  options={["None.", "Only `repair-17`.", "Only `repair-18`.", "Both."]}
-  right={3}
->
-  `repair-17` has not reached that place: its history ends at the wait, and what follows is new work. `repair-18` ordered the part at Event 17, and that is where the new code asks for `chargeCard`.
-</Question>
-
-<Question
-  ask="3. Change&nbsp;C: the charge adds a 15 USD diagnosis fee, `chargeCard(id, price + 15)`. Now `npm test` fails. With which ones does `replay.ts` fail?"
-  options={["None.", "Only `repair-17`.", "Only `repair-18`.", "Both."]}
-  right={1}
->
-  Replay compares which steps the code asks for and in which order, not with which data. The test does look at the amount: it expected 120 and got 135.
-</Question>
-
-This is what the two tests showed with each change:
+These are the outputs of both tests in each case, so that you recognize them in your own console:
 
 <Options ask="Which change does the code have?">
   <Option name="None">

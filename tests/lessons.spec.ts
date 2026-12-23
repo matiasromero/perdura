@@ -197,6 +197,7 @@ test("a lesson downloads a simulator only if it shows one, and weighs no more th
     "/es/learn/durable-execution/practice/",
     "/es/learn/replay-and-determinism/practice/",
     "/es/learn/idempotency/practice/",
+    "/es/learn/replay-in-ci/practice/",
   ];
   // Each has a script that neither a lesson without one nor the others have.
   const [shared, ...own] = await Promise.all([plain, ...simulators].map(scripts));
@@ -3731,7 +3732,7 @@ test("a sentence that leads into a question sits with it, and a figure has room 
         "/en/learn/cancel-or-terminate/practice/",
         "These are runs recorded on a real server: see how each one closes and whether it releases the part.",
       ],
-      ["/es/learn/replay-in-ci/practice/", "Esto mostraron los dos tests con cada cambio:"],
+      ["/es/learn/replay-in-ci/practice/", "Estas son las salidas de los dos tests en cada caso, para que las reconozcas en tu consola:"],
     ]) {
       await page.goto(path);
       const { above, below } = await space(text);
