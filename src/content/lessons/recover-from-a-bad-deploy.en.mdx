@@ -2,7 +2,7 @@
 
 <h2 id="two-damages">One deploy, two kinds of damage</h2>
 
-Friday, 5:00 p.m. The shop deploys version 2.0 of `repairWorkflow`: it charges before ordering the part, and `findPrice` reads a new catalog. By 5:40 there are 12 stuck repairs and 40 quotes of 8,500 USD for an 85 USD screen.
+Friday, 5:00 p.m. The shop deploys version 2.0 of `repairWorkflow`: it charges before ordering the part, and `findPrice` reads a new catalog, which gives prices in cents. By 5:40 there are 12 stuck repairs and 40 quotes of 8,500 USD for an 85 USD screen.
 
 The first impulse is to terminate them all and start over. That repeats every step that went well: another text, approval and part.
 
@@ -47,12 +47,14 @@ In 2.0, `chargeCard` moves from the end to right after the approval, and `findPr
 
 <Compare>
   <ExampleCode file="recover-from-a-bad-deploy/workflows-1.0.ts" only="repairWorkflow" />
-  <ExampleCode file="recover-from-a-bad-deploy/workflows-2.0.ts" only="repairWorkflow" />
+  <ExampleCode file="recover-from-a-bad-deploy/workflows-2.0.ts" only="repairWorkflow" moved="chargeCard(id, price)" />
 </Compare>
 
-Repair 17 started on 1.0 and was waiting for the part. It arrived with 2.0 deployed:
+Repair 17 started on 1.0. The part arrived with 2.0 already deployed:
 
-<EventHistory of="recover-from-a-bad-deploy/stuck" brief caption="Repair 17, after the part arrived" />
+<EventHistory of="recover-from-a-bad-deploy/stuck" brief deployedAfter={23} caption="Repair 17, after the part arrived" />
+
+The Worker's next turn (a Workflow Task) fails on 2.0, and the service retries it:
 
 ```text
 Worker 2.0:
@@ -66,32 +68,51 @@ activity command 'chargeCard'
 
 <Question
   ask="1. You go back to 1.0. What does repair 17 need to go on?"
-  options={["Nothing: the next retry picks it up, `partArrived` included.", "Sending `partArrived` again: 2.0 did not process it.", "A Reset: the 2.0 error got written in its history."]}
+  options={["Nothing: the next retry picks it up.", "Sending `partArrived` again: 2.0 did not process it.", "A Reset: the 2.0 error got written in its history."]}
   right={1}
+  why={[
+    "The saved steps are fine and match 1.0. `partArrived` is already in Event 27: the retry finds it there.",
+    "2.0 could not finish its turn, but the Signal is already saved in Event 27. Sending it again would leave two.",
+    "What got written is that a turn failed, not wrong data. The saved steps are the same as before, and the service retries the turn.",
+  ]}
 >
-  `partArrived` is already in Event 27; only a turn of the Worker failed. In a test, 1.0 took that turn and charged 85 USD.
+  In a test, 1.0 took that turn and charged 85 USD.
 </Question>
 
-Repair 18 started on 2.0 and is waiting for approval. Its history is below, under **Before the Reset**.
+Repair 18 started on 2.0 and is waiting for approval:
+
+<EventHistory of="recover-from-a-bad-deploy/cents" brief caption="Repair 18, waiting for approval" />
 
 <Question
   ask="2. You are back on 1.0. The customer approves repair 18 and the part arrives. How much does `chargeCard` charge?"
   options={["85 USD: 1.0 has the correct `findPrice`.", "8,500 USD: the price comes from the history.", "Nothing: 1.0 does not match its history."]}
   right={2}
+  why={[
+    "1.0 does not run `findPrice` again: its result is already in Event 7, and it is 8500.",
+    "Event 7 saved 8500. In the replay, 1.0 takes that result without running `findPrice`.",
+    "With 17, it was 2.0 that did not match. In 18, both versions ask for the same steps up to the approval, and it has not gone past that.",
+  ]}
 >
-  In the replay, 1.0 takes the 8500 from Event 7 without running `findPrice`. It does not get stuck: the 2.0 change comes after the approval, which 18 has not reached.
+  Going back to 1.0 does not change what is already written. And 18 does not get stuck: it has not reached the line that moved.
 </Question>
 
 <Question
-  ask="3. You reset it to Event 4, the Worker's last turn before `findPrice`. What happens to `textCustomer`, which already sent 8,500 USD?"
-  options={["It runs again: the customer gets a second text.", "It does not run: its result is copied to the new execution.", "It does not run: the Reset cancels the first text."]}
-  right={1}
+  ask="3. You reset 18 to Event 4, the Worker's last turn before `findPrice`: the new execution starts with a copy of the history up to there. What happens to `textCustomer`, which already sent the 8,500 USD quote?"
+  options={["It does not run: its result is copied to the new execution.", "It does not run: the Reset cancels the first text.", "It runs again: the customer gets a second text."]}
+  right={3}
+  why={[
+    "Only what comes before the point is copied. `textCustomer` is in Events 11 to 13, after Event 4.",
+    "A Reset opens another execution, with another history; it does not undo what already happened outside. And the Events of `textCustomer`, 11 to 13, come after the point: they are not copied.",
+    "Its Events, 11 to 13, come after the point and are not copied. The new execution asks for `findPrice` and `textCustomer` again.",
+  ]}
 >
-  The new execution copies Events 1 to 3; as Event 4 it writes a `WorkflowTaskFailed`, and the rest runs again. The first text is already out: the Reset does not undo it.
+  The new execution copies Events 1 to 3; as Event 4 it writes a `WorkflowTaskFailed`, and the rest runs again. The first text is already out and the Reset does not undo it: the customer ends up with two, one for 8,500 USD and one for 85.
 </Question>
 
-<Options ask="Which history of repair 18 do you want to see?">
-  <Option name="Before the Reset">
+Answer first. Then open each case and check.
+
+<Options ask="What do you do with repair 18?">
+  <Option name="Leave it as it is">
 
     On 2.0, the Worker printed:
 
@@ -100,10 +121,12 @@ Repair 18 started on 2.0 and is waiting for approval. Its history is below, unde
     textCustomer 18: Your quote: 8500 USD
     ```
 
+    This is the whole history, with the Worker's turns. The 8500 is still there, in Event 7; a Reset would go to Event 4:
+
     <EventHistory of="recover-from-a-bad-deploy/cents" caption="Repair 18, started on 2.0" />
 
   </Option>
-  <Option name="After the Reset">
+  <Option name="Reset it to Event 4">
 
     On 1.0, the Worker printed:
 
@@ -111,6 +134,8 @@ Repair 18 started on 2.0 and is waiting for approval. Its history is below, unde
     findPrice 18: 85
     textCustomer 18: Your quote: 85 USD
     ```
+
+    Events 1 to 3 are the same. Event 4 now says who asked for the Reset and why, and from Event 5 on everything is new:
 
     <EventHistory of="recover-from-a-bad-deploy/reset" caption="Repair 18, in the new execution" />
 
@@ -124,12 +149,12 @@ Repair 18 started on 2.0 and is waiting for approval. Its history is below, unde
 <h2 id="reset">A Reset redoes everything after the point</h2>
 
 - **The point is a turn of the Worker:** the last `WorkflowTaskCompleted` before the first wrong Event. `--type FirstWorkflowTask` picks the first; `--event-id`, any other.
-- **It undoes nothing outside.** If the point is before `chargeCard`, there is a second charge, unless the Activity sends a business key (<Lesson to="idempotency" />): the Run Id, or a `uuid4()` made after the point, changes with the new execution.
+- **It undoes nothing outside.** If the point is before `chargeCard`, there is a second charge. An idempotency key made from business data prevents it (<Lesson to="idempotency" />). The Run Id does not work, and neither does a `uuid4()` made after the point: they change with the new execution.
 - **Later Signals are copied,** by default right after the point. In a test, the approval of the 8,500 USD quote landed before the 85 one, and the part was ordered with no new approval. `--reapply-exclude Signal` prevents it.
 
 <h2 id="many">With 40 of them, count first</h2>
 
-The 8,500 USD ones ran `findPrice` on 2.0. The query approximates them by `StartTime`, from shortly before the deploy to the rollback. The times and output are from a test:
+The 8,500 USD ones ran `findPrice` on 2.0. The filter approximates them by `StartTime`, from shortly before the deploy until 1.0 was back. The times and output are from a test:
 
 ```bash
 q="ExecutionStatus='Running'
@@ -150,11 +175,13 @@ Total: 3
 Started batch for job ID: 49c7d104-…
 ```
 
-With `--query`, a batch job resets them all to the same point. Going back to 1.0 also sticks those past the change on 2.0: in a test, repair 20, already charged 8,500 USD, failed with a `Nondeterminism error` when the part arrived. The Reset gets it out; the 8,500 are refunded separately, and approving it orders the part again.
+With `--query`, a **batch job** resets them all to the same point: a job the service runs over many executions.
+
+Back on 1.0, the ones that had gone past the change on 2.0 get stuck too. In a test, repair 20 had already been charged 8,500 USD. When the part arrived, the Worker's turn failed with a `Nondeterminism error`. The Reset gets it out; the 8,500 are refunded separately, and approving it orders the part again.
 
 <h2 id="pinned">Pinned executions do not come back by themselves</h2>
 
-With Worker Versioning (<Lesson to="worker-versioning" />), making 1.0 Current again moves new and Auto-Upgrade executions. A Pinned execution that started on 2.0 stays there: in a test, one left there was charged 8,500 USD when approved. This resets it and moves it to 1.0 before the approval:
+With Worker Versioning (<Lesson to="worker-versioning" />), going back means making 1.0 Current again: new and Auto-Upgrade executions go to it. A Pinned one that started on 2.0 stays on 2.0: in a test, one that nobody moved was charged 8,500 USD when approved. This resets it and moves it to 1.0 before the approval:
 
 ```bash
 temporal workflow reset \
@@ -206,8 +233,8 @@ temporal workflow reset \
 
 <h2 id="production">In production</h2>
 
-- **If only one Activity fails, pause it** with `temporal activity pause` (Public Preview): it is not retried until `unpause`, after your fix.
-- **Keep the history of a stuck execution** for the replay in CI (<Lesson to="replay-in-ci" />).
+- **If only one Activity fails, pause it** with `temporal activity pause` (<Label id="public-preview" />): it is not retried until the `unpause`, after your fix.
+- **Keep the history of a stuck repair** for the replay in CI (<Lesson to="replay-in-ci" />).
 - **The Retention Period limits how far back you can look:** when it runs out, a closed execution is deleted.
 
 </Stage>
@@ -220,14 +247,24 @@ temporal workflow reset \
   ask="A deploy charged 8,500 USD in 30 repairs that are already closed. You reset them to the Worker's first turn. What happens to those charges?"
   options={["They are refunded: the new history no longer has them.", "They stay done, and each new execution charges again.", "Nothing: a closed execution cannot be reset."]}
   right={2}
+  why={[
+    "The new history does not have them, but the payment system does. A Reset undoes nothing outside: the charges are refunded separately.",
+    "A Reset does not undo what already happened in the payment system. And `chargeCard` comes after the point: it runs again.",
+    "It can, until the Retention Period runs out. The closed one stays as it is, and the Reset opens another with the same Workflow Id.",
+  ]}
 >
-  In a test with no key, the closed one stayed Completed, and the new one charged 85 USD: two charges.
+  In a test with no idempotency key, the closed one stayed Completed, and the new one charged 85 USD: two charges.
 </Question>
 
 <Question
   ask="Another deploy leaves 12 repairs stuck with healthy histories, and you can no longer deploy the previous version. What do you do?"
-  options={["Publish a fix that matches the history: they go on by themselves.", "A Reset to the first turn: without it, they stay stuck.", "Terminate them and start over: there is no other way."]}
+  options={["Deploy a fix that matches the history.", "A Reset to the first turn: without it, they stay stuck.", "Terminate them and start over: there is no other way."]}
   right={1}
+  why={[
+    "The mistake is only in the code. With code that matches the history, they go on by themselves at the next retry, from where they were.",
+    "What keeps them stuck is the code, not what is written: there is nothing to redo in the history.",
+    "That repeats what went well: another text, approval and part. With healthy histories, there is no need to lose anything.",
+  ]}
 >
   The history is fine: a fix that matches it is enough, such as a patch (<Lesson to="patching" />). A Reset also works, but it repeats the text and the order of the part.
 </Question>

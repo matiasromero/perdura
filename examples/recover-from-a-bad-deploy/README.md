@@ -1,8 +1,8 @@
 # Volver de un mal despliegue
 
-El proyecto de la lección 4.5 de [Perdura](../../README.md): un despliegue que atasca una reparación y deja otra con el precio en centavos, y cómo se recupera cada una.
+El proyecto de la lección 4.5 de [Perdura](../../README.md): un despliegue que deja una reparación trabada y otra con el precio en centavos, y cómo se recupera cada una.
 
-Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instala las dependencias con `npm install` y ejecuta cada comando en su propia terminal:
+Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instalá las dependencias con `npm install` y ejecutá cada comando en su propia terminal:
 
 ```bash
 temporal server start-dev

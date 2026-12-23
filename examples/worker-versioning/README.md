@@ -1,8 +1,8 @@
 # Worker Versioning
 
-El proyecto de la lección 4.4 de [Perdura](../../README.md): dos versiones del Worker encendidas a la vez, y el servicio decide cuál atiende cada reparación. La 2.0 agrega `inspectSafety` antes de `repairDevice`, sin `patched`.
+El proyecto de la lección 4.4 de [Perdura](../../README.md): dos versiones del Worker corriendo a la vez, y el servicio decide cuál atiende cada reparación. La 2.0 agrega `inspectSafety` antes de `repairDevice`, sin `patched`.
 
-Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instala las dependencias con `npm install` y ejecuta cada comando en su propia terminal:
+Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instalá las dependencias con `npm install` y ejecutá cada comando en su propia terminal:
 
 ```bash
 temporal server start-dev

@@ -1460,6 +1460,78 @@ test("a case that was opened shows an eye while another is open, which moves not
   }
 });
 
+test("the cases of 4.4 start closed, and each one proves an answer to the questions above", async ({
+  page,
+}) => {
+  for (const [lang, ask, ...names] of [
+    ["es", "¿Cómo desplegás la 2.0?", "Con Pinned", "Con Auto-Upgrade", "Con Pinned, sin Worker 1.0"],
+    ["en", "How do you deploy 2.0?", "With Pinned", "With Auto-Upgrade", "With Pinned, without Worker 1.0"],
+  ]) {
+    await page.goto(`/${lang}/learn/worker-versioning/practice/`);
+    const group = page.getByRole("group", { name: ask });
+    const output = group.locator("pre:visible");
+    await expect(group.getByRole("radio")).toHaveCount(names.length);
+    await expect(output).toHaveCount(0);
+    // Who repaired 17, where 18 got stuck, and what charged it in the end.
+    for (const [index, proof] of [
+      /^Worker 1\.0:\nrepairDevice 18\nrepairDevice 17\n/,
+      /^inspectSafety 17\n[^]*'repairDevice' does not match\n/m,
+      /^ {2}24 {2}WorkflowTaskScheduled\n\n.* node worker\.ts 1\.0\nchargeCard 18 /m,
+    ].entries()) {
+      await group.getByRole("radio", { name: names[index], exact: true }).check();
+      await expect(output).toHaveText(proof);
+    }
+  }
+});
+
+test("in 4.5 each history comes before the question it answers, and shows when 2.0 was deployed", async ({
+  page,
+}) => {
+  for (const [lang, moved, deployed, stuck, waiting] of [
+    [
+      "es",
+      "movida",
+      "Acá se desplegó el código nuevo",
+      "La reparación 17, después de llegar el repuesto",
+      "La reparación 18, a la espera de la aprobación",
+    ],
+    [
+      "en",
+      "moved",
+      "The new code was deployed here",
+      "Repair 17, after the part arrived",
+      "Repair 18, waiting for approval",
+    ],
+  ]) {
+    await page.goto(`/${lang}/learn/recover-from-a-bad-deploy/practice/`);
+    const main = page.getByRole("main");
+    // What 2.0 changed: one line, which charges before it orders the part.
+    const line = main.locator("pre code > span", { has: page.getByRole("img", { name: moved }) });
+    await expect(line).toHaveText(/^ {2}await chargeCard\(id, price\);/);
+
+    const pieces = main.locator("figure > table, fieldset");
+    const order = await pieces.evaluateAll((all) =>
+      all.map((each) => each.getAttribute("aria-label") ?? parseInt(each.getAttribute("data-ask")!)),
+    );
+    expect(order.slice(0, 5)).toEqual([stuck, 1, waiting, 2, 3]);
+
+    // Between the last step of 1.0 and the Signal that 2.0 could not take.
+    const rows = pieces.first().locator("tbody tr");
+    expect((await rows.allTextContents()).slice(-3)).toEqual([
+      expect.stringMatching(/^23/),
+      deployed,
+      expect.stringMatching(/^27/),
+    ]);
+
+    // Then the cases. Event 4 is where the Reset went, and what tells them apart.
+    const cases = pieces.nth(5);
+    for (const [index, event4] of ["WorkflowTaskCompleted", "WorkflowTaskFailed"].entries()) {
+      await cases.getByRole("radio").nth(index).check();
+      await expect(cases.locator("tbody tr:visible").nth(3)).toContainText(event4);
+    }
+  }
+});
+
 test("on paper every case of a group is there, under its name", async ({ page }) => {
   // As wide as a sheet of A4.
   await page.setViewportSize({ width: 794, height: 1123 });
