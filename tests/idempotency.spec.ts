@@ -78,7 +78,7 @@ function steps(loss: Loss): Step[] {
       saved: 0,
       charged: 0,
       press: "Iniciar el cobro",
-      hint: "El servicio le dará chargeCard al Worker A.",
+      hint: "El servicio le da chargeCard al Worker A.",
     },
     {
       status: "Worker A, intento 1",
@@ -90,8 +90,8 @@ function steps(loss: Loss): Step[] {
       press: "Cortar la conexión",
       hint:
         loss === "lost-request"
-          ? "Se cortará antes de que la solicitud llegue al sistema de pagos."
-          : "Se cortará después de que el sistema de pagos cobre.",
+          ? "Se corta antes de que la solicitud llegue al sistema de pagos."
+          : "Se corta después de que el sistema de pagos cobra.",
     },
     {
       status: "Worker A, con un error",
@@ -202,8 +202,8 @@ const rows = (page: Page) =>
       const [text, kept] = event.querySelectorAll(":scope > div > span");
       return [
         ...(id.textContent
-          ? [id.textContent, text.textContent, kept?.textContent ?? ""]
-          : [event.textContent.replace("\u00a0", " ")]),
+          ? [id.textContent, text.textContent, kept?.textContent.replaceAll("\u00a0", " ") ?? ""]
+          : [event.textContent.replaceAll("\u00a0", " ")]),
         state.querySelector("span")!.textContent,
         state.querySelector("strong")?.textContent ?? "",
       ];
@@ -229,9 +229,8 @@ function expectedRows(loss: Loss, index: number) {
       return [String(id), text, kept, state, before && id > before.saved ? "Nuevo" : ""];
     });
   if (!pending) return main;
-  // Another attempt, or the same one in another state.
-  const same = pending[0] === before?.pending?.[0];
-  return [...main, [...pending, same ? "Cambió" : "Nuevo"]];
+  const [attempt, state] = pending;
+  return [...main, [`Sin Event todavía: ${attempt}`, state, ""]];
 }
 
 // The charges there are by then, and which of them the step brought.
@@ -658,7 +657,7 @@ test("keeps an amount and a wait with their number, in what it says and what it 
   await page.goto(at("lost-answer", 2));
   await button(page, answers[1]).click();
   expect(await page.locator("p[id$=-hint]").textContent()).toBe(
-    `Predijiste: “1 cobro”. Esta Retry Policy espera 5${nbsp}segundos antes del intento${nbsp}2. El servicio cuenta ese tiempo.`,
+    `Predijiste: “1 cobro”.Esta Retry Policy espera 5${nbsp}segundos antes del intento${nbsp}2. El servicio cuenta ese tiempo.`,
   );
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 5${nbsp}segundos`);
   await page.goto(at("lost-answer", 3));
@@ -689,7 +688,7 @@ test.describe(() => {
     for (const [path, stories, first, last, told] of [
       [practice, s.stories, "Falla 1 de 3: la respuesta", "Resultado: 1 cobro", s.noScript],
       [crash, es.simulator.stories, "Caída 1 de 3: durante la espera", "Resultado: remindCustomer: 2 intentos", s.noScript],
-      [change, en.change.stories, "Change 1 of 3: remind before waiting", "Result: it went on, with the new step", en.simulator.noScript],
+      [change, en.change.stories, "Change 1 of 3: remind before waiting", "Result: it ran, with the new step", en.simulator.noScript],
     ] as const) {
       await page.goto(path);
       const root = page.locator("[data-scenario]");
@@ -736,7 +735,8 @@ test("on a desktop, the name of an Event leaves the rest of its row to what the 
   const rows = events(page);
   const error = rows.locator("code", { hasText: "fetch failed" });
   for (const path of [at("lost-answer", 5), "/en/learn/idempotency/practice/?cut=lost-answer&step=5"]) {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    // A window with room for all the rows.
+    await page.setViewportSize({ width: 1280, height: 1000 });
     await page.goto(path);
     await expect(error).toBeVisible();
     // Event 6 takes one line, as Event 5 does.
@@ -745,7 +745,7 @@ test("on a desktop, the name of an Event leaves the rest of its row to what the 
       .evaluateAll((both) => both.map((row) => row.getBoundingClientRect().height));
     expect(six, path).toBe(five);
     // With less room, the error of the attempt before moves to the next line whole.
-    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.setViewportSize({ width: 1000, height: 1250 });
     expect(await error.evaluate((code) => code.getClientRects().length), path).toBe(1);
   }
 });

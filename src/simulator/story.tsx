@@ -34,11 +34,15 @@ export type Texts = Omit<
 const names =
   /(quote = 'quote-17'|'(?:quote-17|charge-\d|\d days)'|createQuote|remindCustomer|notifyShop|chargeCard|fetch failed|charge-\d|repair-17-charge)/;
 
-// The letter or the number that says which one it is, on the same line as its name.
-const which = /(?<=\b(?:Events?|Worker|líneas?|lines?|intento|attempt)) (?=(?:[ABC]|\d+)\b)/g;
+// The letter or the number that says which one it is.
+const which =
+  /(?<=\b(?:Events?|Worker|líneas?|lines?|lección|lesson|[Ii]ntento|[Aa]ttempt)) (?=(?:[ABC]|\d+)\b)/g;
 
-// Sets Activity names, and what they send and get, in the code font. The words
-// around them keep each number with its unit.
+// How the simulator writes any text: that letter or number stays on the line of its
+// name, and each number, on the line of its unit.
+export const together = (text: string) => withUnits(text).replace(which, "\u00a0");
+
+// The same, with the names of Activities, and what they send and get, in the code font.
 export function WithCode({ text }: { text: string }) {
   return text
     .split(names)
@@ -46,7 +50,7 @@ export function WithCode({ text }: { text: string }) {
       index % 2 ? (
         <code key={index}>{breakable(part)}</code>
       ) : (
-        withUnits(part).replace(which, "\u00a0")
+        together(part)
       ),
     );
 }

@@ -64,7 +64,7 @@ export const en: Dictionary = {
           {
             did: "3 days went by and another process started.",
             changed: [
-              "Code: Worker B starts from line 1.",
+              "Code: Worker B starts from line 1, createQuote.",
               "History: new Event 12. Event 7 is being read.",
               "Memory: quote = 'quote-17', again.",
             ],
@@ -72,13 +72,16 @@ export const en: Dictionary = {
           },
           {
             did: "The code reached the wait.",
-            changed: ["Code: line 2, read from the history.", "History: Event 12 is being read."],
+            changed: [
+              "Code: line 2, the wait, is read from the history.",
+              "History: Event 12 is being read.",
+            ],
             why: "The wait is already over: no new one starts.",
           },
           {
             did: "The code reached remindCustomer.",
             changed: [
-              "Code: Worker B runs line 3.",
+              "Code: Worker B runs line 3, remindCustomer.",
               "History: new Event 16, “A reminder was requested”.",
             ],
             why: "It was not in the history: it is new work.",
@@ -467,7 +470,7 @@ export const en: Dictionary = {
           {
             say: "createQuote and the wait",
             verdict:
-              "You said createQuote and the wait. The code starts from line 1, but what is saved is read: nothing repeats.",
+              "You said createQuote and the wait. The code starts over, but what is saved is read: nothing repeats.",
           },
         ],
       },
@@ -475,7 +478,7 @@ export const en: Dictionary = {
         ask: "When Worker B starts, what will run again?",
         answers: [
           {
-            say: "Nothing: it was requested",
+            say: "Nothing: it was already requested",
             verdict:
               "You said “nothing”. Event 5 keeps the request, not the result. With no result, it runs again.",
           },
@@ -499,7 +502,7 @@ export const en: Dictionary = {
               "You said both. remindCustomer, yes. createQuote, no: its result was already in Event 7.",
           },
           {
-            say: "Nothing: it was requested",
+            say: "Nothing: it was already requested",
             verdict:
               "You said “nothing”. Event 16 keeps the request, not the result. With no result, it runs again.",
           },
@@ -561,7 +564,7 @@ export const en: Dictionary = {
         {
           did: "Worker B started.",
           changed: [
-            "Code: B starts from line 1.",
+            "Code: B starts from line 1, createQuote.",
             "History: Event 7 is being read.",
             "Memory: quote = 'quote-17', again.",
           ],
@@ -569,13 +572,16 @@ export const en: Dictionary = {
         },
         {
           did: "The code reached the wait.",
-          changed: ["Code: line 2, read from the history.", "History: Event 12 is being read."],
+          changed: [
+            "Code: line 2, the wait, is read from the history.",
+            "History: Event 12 is being read.",
+          ],
           why: "The wait is already over: no new one starts.",
         },
         {
           did: "The code reached remindCustomer.",
           changed: [
-            "Code: Worker B runs line 3.",
+            "Code: Worker B runs line 3, remindCustomer.",
             "History: new Event 16, “A reminder was requested”.",
           ],
           why: "It was not in the history: it is new work.",
@@ -584,7 +590,7 @@ export const en: Dictionary = {
           did: "remindCustomer finished.",
           changed: [
             "History: new Events 18 and 22, “The repair finished”.",
-            "Code: line 3, the last one, is done.",
+            "Code: line 3, remindCustomer, the last one, is done.",
           ],
           why: "Each step was done only once.",
         },
@@ -634,13 +640,16 @@ export const en: Dictionary = {
         },
         {
           did: "createQuote finished.",
-          changed: ["History: new Event 7, 'quote-17'.", "Memory: nothing yet."],
-          why: "The result goes to the history first; the Workflow has not read it yet.",
+          changed: [
+            "History: new Event 7, 'quote-17'.",
+            "Memory: nothing yet; the Workflow still has to read it.",
+          ],
+          why: "There may now be two quotes, one per attempt: that is why idempotency exists (lesson 2.4).",
         },
         {
           did: "Worker B picked up the Workflow.",
           changed: [
-            "Code: it starts from line 1.",
+            "Code: it starts from line 1, createQuote.",
             "History: Event 7 is being read.",
             "Memory: quote = 'quote-17'.",
           ],
@@ -649,7 +658,7 @@ export const en: Dictionary = {
         {
           did: "The code reached the wait.",
           changed: [
-            "Code: Worker B runs line 2.",
+            "Code: Worker B runs line 2, the wait.",
             "History: new Event 11, “The 3-day wait started”.",
           ],
           why: "It was not in the history: it is new work.",
@@ -666,7 +675,7 @@ export const en: Dictionary = {
           did: "remindCustomer finished.",
           changed: [
             "History: new Events 18 and 22, “The repair finished”.",
-            "Code: line 3, the last one, is done.",
+            "Code: line 3, remindCustomer, the last one, is done.",
           ],
           why: "createQuote started twice; the wait and the reminder, once.",
         },
@@ -740,7 +749,7 @@ export const en: Dictionary = {
         {
           did: "Worker B picked up the Workflow.",
           changed: [
-            "Code: it starts from line 1.",
+            "Code: it starts from line 1, createQuote.",
             "History: Event 7 is being read.",
             "Memory: quote = 'quote-17', again.",
           ],
@@ -748,12 +757,18 @@ export const en: Dictionary = {
         },
         {
           did: "The code reached the wait.",
-          changed: ["Code: line 2, read from the history.", "History: Event 12 is being read."],
+          changed: [
+            "Code: line 2, the wait, is read from the history.",
+            "History: Event 12 is being read.",
+          ],
           why: "The wait does not repeat either.",
         },
         {
           did: "The code reached remindCustomer.",
-          changed: ["Code: line 3, read from the history.", "History: Event 18 is being read."],
+          changed: [
+            "Code: line 3, remindCustomer, is read from the history.",
+            "History: Event 18 is being read.",
+          ],
           why: "Attempt 2 had already completed it.",
         },
         {
@@ -770,13 +785,14 @@ export const en: Dictionary = {
     historyTitle: "History saved by the service",
     historyShort: "Saved history",
     news: {
+      title: "History",
       saved: ["New: Event {last}", "New: Events {first} and {last}", "New: Events {first} to {last}"],
       reading: "Event {id} is being read",
       same: "Event {id} matches",
       different: "Event {id} does not match",
       none: "No new Events",
     },
-    fresh: { new: "New", updated: "Changed" },
+    fresh: "New",
     columns: { id: "ID", event: "What happened", state: "State" },
     states: { Started: "Started", Scheduled: "Scheduled", Completed: "Completed", Fired: "Fired", Failed: "Failed" },
     events: {
@@ -801,7 +817,7 @@ export const en: Dictionary = {
     reading: "Being read",
     compared: { same: "Matches", different: "Does not match" },
     nothing: "nothing yet",
-    attempt: "{activity}, attempt {attempt}",
+    attempt: "No Event yet: {activity}, attempt {attempt}",
     pending: { running: "In progress", lost: "No answer", waiting: "Waiting for a Worker", failing: "Will fail again" },
     emptyHistory: "Empty. Every step the service saves will appear here.",
     shown: "Showing {shown} of {total} Events.",
@@ -824,8 +840,8 @@ export const en: Dictionary = {
     },
     results: {
       reorder: "It got stuck",
-      "longer-wait": "It went on, and waited 3 days",
-      "new-step": "It went on, with the new step",
+      "longer-wait": "It went on, after 3 days",
+      "new-step": "It ran, with the new step",
     },
     preview: {
       reorder: "Changes place",
@@ -853,7 +869,7 @@ export const en: Dictionary = {
         label: "Let the 3\u00a0days pass",
         hint: "The service will give the repair to Worker B.",
       },
-      follow: "Let the code reach line {line}",
+      follow: { wait: "Let the code reach the wait", reminder: "Let the code reach remindCustomer" },
       mismatch: { label: "Let Worker B report it" },
       failed: {
         label: "Go back to the previous code",
@@ -945,12 +961,12 @@ export const en: Dictionary = {
             "Memory: quote = 'quote-17'.",
             "History: it already has Events 1, 5, 7 and 11.",
           ],
-          why: "You will swap lines 2 and 3.",
+          why: "You will swap lines 2 and 3: the wait and remindCustomer.",
         },
         {
           did: "You deployed the change.",
           changed: [
-            "Code: lines 2 and 3 swapped places.",
+            "Code: remindCustomer moved to line 2, and the wait, to line 3.",
             "Worker: A stopped and B started, with no memory.",
             "History: no change.",
           ],
@@ -960,13 +976,13 @@ export const en: Dictionary = {
           did: "After 3 days, B picked up the repair.",
           changed: [
             "Clock: the wait is over. New Event 12.",
-            "Code: line 1 matches Event 5.",
+            "Code: line 1, createQuote, matches Event 5.",
             "Memory: quote = 'quote-17'. Event 7 is being read.",
           ],
           why: "The code asks for the same step that is already saved.",
         },
         {
-          did: "The code reached line 2.",
+          did: "The code reached remindCustomer.",
           changed: [
             "Code: line 2 asks for remindCustomer.",
             "History: it has a wait there. Event 11 does not match.",
@@ -986,18 +1002,18 @@ export const en: Dictionary = {
           did: "You went back to the previous code.",
           changed: [
             "Worker: C started, with the code from before.",
-            "Code: line 1 matches Event 5.",
+            "Code: line 1, createQuote, matches Event 5.",
             "Memory: quote = 'quote-17'. Event 7 is being read.",
           ],
           why: "The error did not break what was already saved.",
         },
         {
-          did: "The code reached line 2.",
-          changed: ["Code: line 2 matches Event 11.", "History: Event 12 is being read."],
+          did: "The code reached the wait.",
+          changed: ["Code: line 2, the wait, matches Event 11.", "History: Event 12 is being read."],
           why: "The wait is already over: no new one starts.",
         },
         {
-          did: "The code reached line 3.",
+          did: "The code reached remindCustomer.",
           changed: [
             "Code: Worker C runs line 3, remindCustomer.",
             "History: new Event 19, “A reminder was requested”.",
@@ -1008,7 +1024,7 @@ export const en: Dictionary = {
           did: "remindCustomer finished.",
           changed: [
             "History: new Events 21 and 25, “The repair finished”.",
-            "Code: line 3, the last one, is done.",
+            "Code: line 3, remindCustomer, the last one, is done.",
           ],
           why: "There was only one reminder: B never got to run remindCustomer.",
         },
@@ -1021,12 +1037,12 @@ export const en: Dictionary = {
             "Memory: quote = 'quote-17'.",
             "History: it already has Events 1, 5, 7 and 11.",
           ],
-          why: "You will change line 2: '3 days' becomes '5 days'.",
+          why: "You will change line 2, the wait: '3 days' becomes '5 days'.",
         },
         {
           did: "You deployed the change.",
           changed: [
-            "Code: line 2 now says '5 days'; before, '3 days'.",
+            "Code: line 2, the wait, now says '5 days'; before, '3 days'.",
             "Worker: A stopped and B started, with no memory.",
             "History: no change.",
           ],
@@ -1036,13 +1052,13 @@ export const en: Dictionary = {
           did: "After 3 days, B picked up the repair.",
           changed: [
             "Clock: the wait is over. New Event 12.",
-            "Code: line 1 matches Event 5.",
+            "Code: line 1, createQuote, matches Event 5.",
             "Memory: quote = 'quote-17'. Event 7 is being read.",
           ],
           why: "The code asks for the same step that is already saved.",
         },
         {
-          did: "The code reached line 2.",
+          did: "The code reached the wait.",
           changed: [
             "Code: line 2 asks for a wait, and matches Event 11.",
             "History: Event 12 is being read.",
@@ -1050,7 +1066,7 @@ export const en: Dictionary = {
           why: "What is compared is the step, not its length.",
         },
         {
-          did: "The code reached line 3.",
+          did: "The code reached remindCustomer.",
           changed: [
             "Code: Worker B runs line 3, remindCustomer.",
             "History: new Event 16, “A reminder was requested”.",
@@ -1061,7 +1077,7 @@ export const en: Dictionary = {
           did: "remindCustomer finished.",
           changed: [
             "History: new Events 18 and 22, “The repair finished”.",
-            "Code: line 3, the last one, is done.",
+            "Code: line 3, remindCustomer, the last one, is done.",
           ],
           why: "It waited 3 days: that wait had already been requested.",
         },
@@ -1074,12 +1090,12 @@ export const en: Dictionary = {
             "Memory: quote = 'quote-17'.",
             "History: it already has Events 1, 5, 7 and 11.",
           ],
-          why: "You will add a step after line 3: notifyShop.",
+          why: "You will add notifyShop after line 3, remindCustomer.",
         },
         {
           did: "You deployed the change.",
           changed: [
-            "Code: line 4 is new, notifyShop.",
+            "Code: line 4, notifyShop, is new.",
             "Worker: A stopped and B started, with no memory.",
             "History: no change.",
           ],
@@ -1089,18 +1105,18 @@ export const en: Dictionary = {
           did: "After 3 days, B picked up the repair.",
           changed: [
             "Clock: the wait is over. New Event 12.",
-            "Code: line 1 matches Event 5.",
+            "Code: line 1, createQuote, matches Event 5.",
             "Memory: quote = 'quote-17'. Event 7 is being read.",
           ],
           why: "The code asks for the same step that is already saved.",
         },
         {
-          did: "The code reached line 2.",
-          changed: ["Code: line 2 matches Event 11.", "History: Event 12 is being read."],
+          did: "The code reached the wait.",
+          changed: ["Code: line 2, the wait, matches Event 11.", "History: Event 12 is being read."],
           why: "The wait is already over: no new one starts.",
         },
         {
-          did: "The code reached line 3.",
+          did: "The code reached remindCustomer.",
           changed: [
             "Code: Worker B runs line 3, remindCustomer.",
             "History: new Event 16, “A reminder was requested”.",
@@ -1119,7 +1135,7 @@ export const en: Dictionary = {
           did: "notifyShop finished.",
           changed: [
             "History: new Events 24 and 28, “The repair finished”.",
-            "Code: line 4, the last one, is done.",
+            "Code: line 4, notifyShop, the last one, is done.",
           ],
           why: "The new step ran because it comes after what was saved.",
         },

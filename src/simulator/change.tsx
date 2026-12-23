@@ -18,8 +18,10 @@ type Texts = Omit<Dictionary["simulator"], keyof Dictionary["change"]> & Diction
 function actionFor({ actions }: Texts, frames: ChangeFrame[], step: number) {
   const { kind, pending } = frames[step];
   if (kind === "running") return { label: fill(actions.finish.label, pending!) };
-  // By its number: the code and the history are compared place by place.
-  if (kind === "replay") return { label: fill(actions.follow, { line: frames[step + 1].line! }) };
+  // Named after what the code gets to. After the first line, only the wait was saved.
+  if (kind === "replay") {
+    return { label: actions.follow[frames[step + 1].kind === "replay" ? "wait" : "reminder"] };
+  }
   return actions[kind as "ready" | "deployed" | "mismatch" | "failed"];
 }
 

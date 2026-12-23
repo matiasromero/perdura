@@ -1,5 +1,5 @@
-import type { Page } from "@playwright/test";
-import { events, moved, places, press, story } from "./story";
+import type { Locator, Page } from "@playwright/test";
+import { buttons, events, missed, moved, places, press, story } from "./story";
 import { expect, test } from "./test";
 
 // What each step of each recorded run did: the Events it brought, among those
@@ -403,6 +403,161 @@ for (const lang of languages) {
       }
     });
 }
+
+// A laptop, and the two phones that have the least room for all of it.
+for (const [lang, width, height] of [
+  ["es", 1280, 900],
+  ["en", 1280, 900],
+  ["es", 375, 812],
+  ["en", 375, 812],
+  ["es", 375, 667],
+  ["en", 375, 667],
+] as const)
+  test(`${lang}: what each press did is on a screen of ${width} by ${height}`, async ({ page }) => {
+    // A scroll is then instant.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height });
+    for (const name of names) {
+      await page.goto(`/${lang}/learn/${lessons[name].path}/practice/`);
+      const steps = Object.values(lessons[name].runs).flat().length;
+      // Every step of the three runs, after each one's first, with an answer in each,
+      // and what leads to the next one.
+      for (let count = 1; count <= steps + 2; count++) {
+        const pressed = await press(page, 0);
+        expect(await missed(page), `${name}, press ${count}: ${pressed}`).toEqual([]);
+      }
+      // To the very end.
+      await expect(story(page)).toHaveText(/^\w+ (\d+) \w+ \1\. /);
+    }
+  });
+
+test("a lesson opens with its choices and its first button in sight", async ({ page }) => {
+  const [choices, first] = [page.locator("label:has(small)"), buttons(page).first()];
+  for (const lang of languages)
+    for (const name of names) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`/${lang}/learn/${lessons[name].path}/practice/`);
+      await expect(first).toBeInViewport({ ratio: 1 });
+      for (const choice of await choices.all())
+        await expect(choice).toBeInViewport({ ratio: 1 });
+
+      // On a phone it is fixed below, but never over the choices: it comes after them.
+      for (const [width, height] of [
+        [375, 812],
+        [375, 667],
+        [320, 640],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const covered = await choices.evaluateAll((all) =>
+          all.filter((choice) => {
+            choice.scrollIntoView({ block: "end", behavior: "instant" });
+            const { left, bottom } = choice.getBoundingClientRect();
+            return !choice.contains(document.elementFromPoint(left + 8, bottom - 8));
+          }).length,
+        );
+        expect(covered, `${lang}, ${name}, ${width} by ${height}`).toBe(0);
+        await story(page).evaluate((part) => part.scrollIntoView({ behavior: "instant" }));
+        await expect(first).toBeInViewport({ ratio: 1 });
+      }
+    }
+});
+
+test("on a phone, the phrase of the history is over the button until the history is in sight", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, "es", "crash");
+  const strip = page.locator("[data-scenario] p", { hasText: /^Historial [NS]/ });
+  const show = (part: Locator) =>
+    part.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(strip).toHaveText("Historial Nuevos: Events 1 y 5");
+  // The story already said it.
+  await expect(strip).toHaveAttribute("aria-hidden", "true");
+  const title = page.locator("[data-all] caption");
+  await show(title);
+  await expect(strip).toHaveCount(0);
+  await show(story(page));
+  await expect(strip).toBeVisible();
+  // Further down than the history, there is nothing to announce.
+  await show(page.locator("[data-scenario] summary").last());
+  await expect(strip).toHaveCount(0);
+
+  // The next press brings back the story, and says its own.
+  await press(page, 0);
+  await expect(strip).toHaveText("Historial Nuevos: Events 7 y 11");
+  // This step has a hint, and the one before had none. Behind it, the title is as
+  // hidden as behind the button.
+  await page.evaluate(async () => {
+    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+    const under = top("caption span:last-child") - top("p[id$=-hint]");
+    scrollBy({ top: under, behavior: "instant" });
+    for (let turn = 0; turn < 2; turn++)
+      await new Promise((drawn) => requestAnimationFrame(() => setTimeout(drawn)));
+  });
+  await expect(strip).toBeVisible();
+  // Nor is there anything when a step leaves the history as it was, though its
+  // title is under what goes with the button.
+  await press(page, 0);
+  await press(page, 0);
+  await expect(story(page)).toContainText("Historial: igual.");
+  const top = async (part: Locator) => (await part.boundingBox())!.y;
+  expect(await top(title)).toBeGreaterThan(await top(page.locator("p[id$=-hint]")));
+  await expect(strip).toHaveCount(0);
+
+  // With the buttons in their place, nothing covers it.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await go(page, "crash", "wait", 1);
+  await show(story(page));
+  await expect(title).not.toBeInViewport();
+  await expect(strip.filter({ visible: true })).toHaveCount(0);
+});
+
+test("on a phone, the Tab key stops at nothing that is under the buttons", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`/es/learn/${lessons.change.path}/practice/`);
+  const step = page.getByRole("radio", { name: /^Paso \d/, checked: true });
+  const stops = new Set<string>();
+  const covered: string[] = [];
+  // Every step of the three runs, and the end with all their results: the buttons
+  // are the highest there.
+  for (let left = Object.values(lessons.change.runs).flat().length + 2; left > 0; left--) {
+    const pressed = await press(page, 0);
+    // What follows the buttons, up to what the simulator ends with.
+    await step.focus();
+    for (let name = ""; !name.startsWith("Leer las tres"); stops.add(name)) {
+      await page.keyboard.press("Tab");
+      const stop = await page.evaluate(() => {
+        const one = document.activeElement as HTMLElement;
+        const { left, top, width, height } = one.getBoundingClientRect();
+        const front = document.elementFromPoint(left + width / 2, top + height / 2);
+        return { name: one.innerText, seen: one.contains(front) };
+      });
+      name = stop.name;
+      if (!stop.seen) covered.push(`${pressed}: ${name}`);
+    }
+  }
+  expect(covered).toEqual([]);
+  expect([...stops]).toEqual(
+    expect.arrayContaining(["Ya estaban: 1 y 5", "Ver el error grabado", "Mostrar todos"]),
+  );
+});
+
+for (const lang of languages)
+  test(`${lang}: a letter or a number stays on the line of what it names`, async ({ page }) => {
+    for (const name of names) {
+      await open(page, lang, name);
+      await go(page, name, Object.keys(lessons[name].runs)[0], 2);
+      // All that a lesson can say, in every step, is there: as text, or making room.
+      const said = (await page.locator("[data-scenario]").textContent())!;
+      expect(said).toMatch(/Worker\u00a0A/);
+      expect(said).toMatch(/Events\u00a01/);
+      const apart =
+        /.{0,20}\b(Events?|Worker|líneas?|lines?|lección|lesson|[Ii]ntento|[Aa]ttempt) ([ABC]|\d+)\b.{0,9}/g;
+      expect(said.match(apart), name).toBeNull();
+    }
+  });
 
 test("a step is said whole, in the only live region of the simulator", async ({ page }) => {
   for (const [path, text] of [

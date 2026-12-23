@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { lessons } from "../src/content/path";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
 import quote from "../src/simulator/histories/quote.json";
@@ -44,7 +45,7 @@ const ready: Step = {
   status: "Worker A, esperando",
   saved: 0,
   press: "Iniciar la reparación",
-  hint: "El servicio le dará el trabajo al Worker A.",
+  hint: "El servicio le da el trabajo al Worker A.",
 };
 const runningQuote: Step = {
   status: A,
@@ -68,11 +69,11 @@ const runningReminder: Step = {
   quote: "known",
   press: "Dejar que remindCustomer termine",
 };
-const kill = { press: "Matar el Worker A", hint: "Dejará de ejecutar el código y perderá su memoria." };
+const kill = { press: "Matar el Worker A", hint: "Deja de ejecutar el código y pierde su memoria." };
 const down = { status: "Sin Worker" };
 const start = {
   press: "Iniciar el Worker B",
-  hint: "Le pedirá al servicio el trabajo pendiente.",
+  hint: "Le pide al servicio el trabajo pendiente.",
 };
 // The name of each press is where the code gets to.
 const toWait = "Dejar que el código llegue a la espera";
@@ -287,7 +288,7 @@ const rows = (page: Page) =>
       return [
         ...(type
           ? [id.textContent, event.querySelector("span")?.textContent, type.textContent]
-          : [event.textContent.replace("\u00a0", " ")]),
+          : [event.textContent.replaceAll("\u00a0", " ")]),
         state.querySelector("span")?.textContent,
         state.querySelector("strong")?.textContent ?? "",
       ];
@@ -312,9 +313,8 @@ function expectedRows(crash: Crash, index: number) {
     ];
   });
   if (!step.pending) return saved;
-  // Another attempt, or the same one in another state.
-  const same = step.pending[0] === before.pending?.[0];
-  return [...saved, [...step.pending, same ? "Cambió" : "Nuevo"]];
+  const [attempt, state] = step.pending;
+  return [...saved, [`Sin Event todavía: ${attempt}`, state, ""]];
 }
 
 // The phrase beside the title of the history, with all its Events in sight.
@@ -391,9 +391,9 @@ for (const crash of crashes) {
       // What was predicted stays in sight until it is known.
       await expect(buttons(page)).toHaveText(index ? [step.press, s.previous] : [step.press]);
       const predicted = index === asked || index === asked + 1 ? `Predijiste: “${answer}”.` : "";
-      await expect(button(page, step.press)).toHaveAccessibleDescription(
-        [predicted, step.hint].filter(Boolean).join(" "),
-      );
+      const hints = [predicted, step.hint ?? ""].filter(Boolean);
+      await expect(button(page, step.press)).toHaveAccessibleDescription(hints.join(" "));
+      await expect(page.locator("p[id$=-hint]")).toHaveText(hints.length ? [hints.join("")] : []);
       if (index < steps.length - 1) await button(page, step.press).click();
     }
   });
@@ -625,6 +625,10 @@ test("in a low window, the rows the step says nothing about go together", async 
   await page.goto(at("wait", 4));
   await expect(together).toHaveText("Ya estaban: 1, 5, 7 y 11");
   await expect(together).toHaveAttribute("aria-expanded", "false");
+  // As easy to press on a phone.
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect((await together.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(ids).toHaveText(["12"]);
   await button(page, start.press).click();
   await expect(together).toHaveText("Ya estaban: 1, 5, 11 y 12");
@@ -983,6 +987,23 @@ test("hides internal Events until asked", async ({ page }) => {
 
   await button(page, s.showMain).click();
   expect(await ids()).toHaveLength(8);
+
+  // After a crash, the attempt that a Worker took says which one it is, though its
+  // Event keeps no error. A first one says nothing.
+  await page.goto(at("quote", 9));
+  await button(page, s.showAll).click();
+  await expect(events(page).filter({ hasText: "ActivityTaskStarted" })).toHaveText([
+    "6Un Worker tomó el presupuestoActivityTaskStartedIntento 2.Iniciado",
+    "17Un Worker tomó el avisoActivityTaskStartedIniciadoNuevo",
+  ]);
+});
+
+test("the second quote leads to the lesson that says how to avoid it", async ({ page }) => {
+  const { number } = lessons.find(({ slug }) => slug === "idempotency")!;
+  await page.goto(at("quote", 5));
+  await expect(narration(page)).toContainText(`la idempotencia (lección ${number})`);
+  await page.goto(at("quote", 5).replace("/es/", "/en/"));
+  await expect(narration(page)).toContainText(`idempotency exists (lesson ${number})`);
 });
 
 test("starts at step 0 with nothing done, and ignores a broken URL", async ({ page }) => {
@@ -1030,7 +1051,7 @@ test("speaks English too", async ({ page }) => {
     `Step 6 of 11. ${said(en.simulator.stories.reminder[6])}`,
   );
   await expect(page.getByText("Worker B, retrying")).toBeVisible();
-  await expect(events(page).last()).toHaveText("remindCustomer, attempt 2In progressChanged");
+  await expect(events(page).last()).toHaveText("No Event yet: remindCustomer, attempt 2In progress");
   await expect(shows(page, 6)).toBeVisible();
   for (const crash of crashes)
     expect(en.simulator.stories[crash]).toHaveLength(scenarios[crash].length);
@@ -1074,8 +1095,13 @@ test("keeps a wait with its number, in what it says, on its button and in its Ev
   await button(page, "createQuote").click();
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 10${nbsp}segundos`);
   expect(await page.locator("p[id$=-hint]").textContent()).toBe(
-    `Predijiste: “createQuote”. createQuote tiene 10${nbsp}segundos para responder. Ese plazo es su timeout.`,
+    `Predijiste: “createQuote”.createQuote tiene 10${nbsp}segundos para responder. Ese plazo es su timeout.`,
   );
+  // Each thing has its line.
+  const [predicted, next] = await page
+    .locator("p[id$=-hint] > span")
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect()));
+  expect(next.top).toBeGreaterThanOrEqual(predicted.bottom);
 });
 
 test("shows the value each Event keeps, as it was recorded", async ({ page }) => {
@@ -1103,6 +1129,9 @@ test("says what each mark next to the code means, and what its columns are", asy
   // Each one with its own shape.
   const drawings = await legend.locator("svg").evaluateAll((all) => all.map((svg) => svg.innerHTML));
   expect(new Set(drawings).size).toBe(4);
+  // On a phone too, all of them.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(legend.filter({ visible: true })).toHaveCount(5);
 });
 
 test("gives each state its own icon", async ({ page }) => {

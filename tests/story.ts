@@ -45,6 +45,45 @@ export const press = (page: Page, index: number) =>
     return name;
   }, index);
 
+// Which parts of what a step did cannot be seen: outside the window or, on a
+// phone, under the buttons fixed over the page. There the rows can be further
+// down: the phrase beside their title is then over the buttons too.
+export const missed = (page: Page) =>
+  page.evaluate(async () => {
+    const root = document.querySelector("[data-scenario]")!;
+    const all = (selector: string) =>
+      [...root.querySelectorAll(selector)].filter((one) =>
+        one.checkVisibility({ visibilityProperty: true }),
+      );
+    const controls = root.querySelector("[class*='_controls']")!;
+    const fixed = getComputedStyle(controls).position === "sticky";
+    // It is known one frame later what is under them.
+    if (fixed)
+      for (let turn = 0; turn < 2; turn++)
+        await new Promise((drawn) => requestAnimationFrame(() => setTimeout(drawn)));
+    const [strip] = all("[class*='_headline']");
+    const end = fixed ? (strip ?? controls).getBoundingClientRect().top : innerHeight;
+    const out = (selector: string) =>
+      all(selector).some((part) => {
+        const { top, bottom, height } = part.getBoundingClientRect();
+        return top < 0 || bottom > end + height / 10;
+      });
+    const half = all("[class*='_run'] > p").some((line) => {
+      const { top, bottom } = line.getBoundingClientRect();
+      return top < 0 && bottom > 1;
+    });
+    const news = all("caption span").at(-1)!.textContent;
+    const rows = "tbody tr:is([data-fresh], [data-reading=true], [data-same], [class*='_pending'])";
+    return [
+      out("[aria-live]") && "the story",
+      half && "half of the line over the story",
+      out("pre :is([data-active], svg[data-fresh])") && "the code",
+      !fixed && out(rows) && "the rows",
+      // It names the Events the step is about, if there is any.
+      out("caption span:last-child") && /\d/.test(news) && !strip && "the phrase",
+    ].filter(Boolean);
+  });
+
 // Goes through every run to its end, with the answers in turns from the first
 // one on, and says where the history and its first row are at each step, and how
 // much of the story is under what is asked or offered below it.

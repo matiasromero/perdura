@@ -43,7 +43,7 @@ function Payments({
             return (
               <li key={id} data-new={(moving && fresh) || undefined}>
                 <code>{id}</code> <span>{amount}&nbsp;USD</span>
-                {fresh && <strong className={styles.new}>{t.fresh.new}</strong>}
+                {fresh && <strong className={styles.new}>{t.fresh}</strong>}
                 {key && (
                   <span>
                     {world.key} <code>{key}</code>
