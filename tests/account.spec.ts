@@ -267,7 +267,7 @@ test("with the last lesson done, the account leads to the diploma, whichever les
   await saysDone(page, 35);
   const progress = page.getByRole("region", { name: "Tu progreso" });
   await expect(progress).toContainText(
-    "Completaste las 35 lecciones el 4 de marzo de 2026. Worker\u00a0B ya firmó tu diploma.",
+    "Completaste las 35 lecciones el 4 de marzo de 2026. Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.",
   );
   await expect(progress.getByRole("link")).toHaveText("Ver tu diploma");
   await expect(progress.getByRole("link")).toHaveAttribute("href", "/es/diploma/");

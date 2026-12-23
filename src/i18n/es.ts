@@ -1498,8 +1498,9 @@ export const es = {
     completed: "Completaste esta lección.",
     tally: "Llevás {done} de {total}.",
     // The lesson that completes the path, whichever it is: then, what each
-    // level leaves. A no-break space keeps the name of a Worker whole.
-    finished: "Con esta, las\u00a0{total}. Worker\u00a0B ya firmó tu diploma.",
+    // level leaves. It holds whether the diploma has a name, and so is signed,
+    // or not yet. A no-break space keeps the name of a Worker whole.
+    finished: "Con esta, las\u00a0{total}. Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.",
     now: "Ahora podés",
     review: "Para seguir, revisá tu propio diseño en la {lesson}.",
     // In that same lesson: its section, by its title.
@@ -1538,7 +1539,9 @@ export const es = {
     count: "{done} de {total}",
     next: "Sigue la lección {number}, del nivel {level}.",
     none: "Todavía no completaste ninguna lección. Se marcan al final de cada repaso.",
-    finished: "Completaste las {total} lecciones el {date}. Worker\u00a0B ya firmó tu diploma.",
+    // As `progress.finished`: with a name on the diploma or without.
+    finished:
+      "Completaste las {total} lecciones el {date}. Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.",
     levels: "Por nivel",
     // The name of the link to a level, for screen readers.
     level: "Nivel {number}, {name}: {done} de {total} lecciones completadas",

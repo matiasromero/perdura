@@ -388,7 +388,9 @@ test("the lesson that completes the path ends the course, whichever lesson it is
   await button(page).click();
   await expect(savedLine(page)).toHaveText("Completaste esta lección. Guardado en este navegador.");
   await expect(savedLine(page)).toBeFocused();
-  await expect(main.getByText("Con esta, las\u00a035. Worker\u00a0B ya firmó tu diploma.", { exact: true })).toBeVisible();
+  await expect(
+    main.getByText("Con esta, las\u00a035. Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.", { exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(main.getByRole("link", { name: "Ver tu diploma" })).toBeFocused();
   await expect(main.getByRole("link", { name: "Ver tu diploma" })).toHaveAttribute("href", "/es/diploma/");

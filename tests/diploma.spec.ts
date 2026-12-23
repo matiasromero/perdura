@@ -158,6 +158,22 @@ test("with nothing done yet, the diploma starts the path and lists it all, by le
   await expect(page.getByRole("link", { name: `Start: ${pathEn.lessons[slugs[0]].title}`, exact: true })).toBeVisible();
 });
 
+test("with every lesson done, no page says that a diploma without a name is signed", async ({ page }) => {
+  await alreadyDone(page, slugs);
+  for (const [lang, offer, unsigned] of [
+    ["es", "Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.", "Diploma · sin firmar"],
+    ["en", "You can now have your diploma, with your name and the signature of Worker\u00a0B.", "Diploma · unsigned"],
+  ]) {
+    await page.goto(`/${lang}/diploma/`);
+    await expect(sheet(page).getByText(unsigned, { exact: true })).toBeVisible();
+    // The same words hold once it has a name.
+    for (const from of [`learn/${slugs.at(-1)}/recap/`, "account/"]) {
+      await page.goto(`/${lang}/${from}`);
+      await expect(page.getByRole("main").getByText(offer), from).toBeVisible();
+    }
+  }
+});
+
 test("without a name nobody signs, and the button to print asks for it", async ({ page }) => {
   await alreadyDone(page, slugs);
   await page.addInitScript(() => {

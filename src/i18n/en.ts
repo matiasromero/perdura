@@ -1436,7 +1436,7 @@ export const en: Dictionary = {
     complete: "Mark the lesson as completed",
     completed: "You completed this lesson.",
     tally: "That is {done} of {total}.",
-    finished: "That makes all\u00a0{total}. Worker\u00a0B has signed your diploma.",
+    finished: "That makes all\u00a0{total}. You can now have your diploma, with your name and the signature of Worker\u00a0B.",
     now: "Now you can",
     review: "To go on, review your own design in {lesson}.",
     reviewHere: "To go on, {section}, further up this page.",
@@ -1468,7 +1468,8 @@ export const en: Dictionary = {
     count: "{done} of {total}",
     next: "Next is lesson {number}, in the level {level}.",
     none: "You have not completed a lesson yet. You mark one at the end of its recap.",
-    finished: "You completed all {total} lessons on {date}. Worker\u00a0B has signed your diploma.",
+    finished:
+      "You completed all {total} lessons on {date}. You can now have your diploma, with your name and the signature of Worker\u00a0B.",
     levels: "By level",
     level: "Level {number}, {name}: {done} of {total} lessons completed",
     lessons: "Completed lessons",
