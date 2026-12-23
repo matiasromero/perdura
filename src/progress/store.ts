@@ -38,21 +38,41 @@ const empty: Progress = { owner: null, done: {}, pending: [], signingIn: false }
 let state: State | undefined;
 const listeners = new Set<() => void>();
 
-// This browser refused to keep a change, as it does when its storage is full:
-// what this page knows is then the newest.
-let refused = false;
+// What this browser held when it refused to keep a change, as it does when its
+// storage is full or off. While it holds the same, what this page knows is newer.
+let refused: { text?: string | null } | undefined;
+
+// What is stored, as it is: undefined, if storage is off.
+function held() {
+  try {
+    return localStorage.getItem(key);
+  } catch {}
+}
 
 // What this browser holds now. Another tab may have changed it since this page
-// last looked. Storage may be off, or hold something else: then, what this
-// page knows.
+// last looked. If it holds something else, what this page knows.
 function read(): Progress {
+  const known = state?.progress ?? empty;
+  const text = held();
+  if (refused && text === refused.text) return known;
   try {
-    const progress = { ...empty, ...JSON.parse(localStorage.getItem(key)!) };
+    const progress = { ...empty, ...JSON.parse(text!) };
     const { owner, done, pending } = progress;
     const ours = (owner === null || typeof owner === "string") && done instanceof Object && Array.isArray(pending);
-    if (ours && !refused) return progress;
-  } catch {}
-  return state?.progress ?? empty;
+    if (!ours) return known;
+    // Another tab signed in or out: what this page knew was somebody else's.
+    if (owner !== known.owner) refused = undefined;
+    if (!refused) return progress;
+    // Another tab could write after this one was refused: both count.
+    return {
+      ...known,
+      ...progress,
+      done: { ...known.done, ...done },
+      pending: [...new Set([...known.pending, ...pending])],
+    };
+  } catch {
+    return known;
+  }
 }
 
 export const getSnapshot = (): State => (state ??= { progress: read() });
@@ -84,8 +104,9 @@ function update(change: Partial<Progress>, asked: Omit<State, "progress"> = getS
   const progress = { ...read(), ...change };
   try {
     localStorage.setItem(key, JSON.stringify(progress));
+    refused = undefined;
   } catch {
-    refused = true;
+    refused = { text: held() };
   }
   show({ ...asked, progress });
 }
@@ -254,6 +275,7 @@ export const nextLesson = <Lesson extends { id: string }>(lessons: Lesson[], don
   return lessons.find((lesson) => !saved.includes(lesson));
 };
 
-// Where the progress shown is kept, as the page says it.
-export const where = ({ progress }: State) =>
-  !progress.owner ? "browser" : progress.pending.length ? "waiting" : "account";
+// Where the progress shown is kept, as the page says it. What the browser
+// refused is nowhere but in the page, unless the account has it.
+export const where = ({ progress: { owner, pending } }: State) =>
+  owner && !pending.length ? "account" : refused ? "nowhere" : owner ? "waiting" : "browser";

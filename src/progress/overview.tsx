@@ -26,6 +26,7 @@ export function Overview({
   const saved = latest(lessons, done);
   const next = nextLesson(lessons, done);
   const total = lessons.length;
+  const kept = where(state);
   // The day it was where the reader is: this is drawn only in the browser.
   const date = (id: string, dateStyle: "medium" | "long") =>
     new Intl.DateTimeFormat(lang, { dateStyle }).format(new Date(done[id]));
@@ -48,8 +49,8 @@ export function Overview({
           ))}
         </div>
         <p className={styles.where}>
-          <Mark done />
-          {t.places[where(state)]}
+          <Mark done={kept !== "nowhere"} />
+          {t.places[kept]}
         </p>
         <div className={styles.next}>
           {next ? (

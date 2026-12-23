@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { lessons, path } from "../src/content/path";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
-import { alreadyDone, rows, signIn, stored } from "./people";
+import { alreadyDone, full, room, rows, signIn, stored } from "./people";
 import { expect, fits, hrefs, painted, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -95,6 +95,50 @@ test("a change starts from what the browser holds, even if this page did not hea
   await page.getByRole("button", { name: "No, gracias" }).click();
   const { done, dismissed } = await stored(page);
   expect([Object.keys(done), dismissed]).toEqual([[second, first, third], true]);
+});
+
+test("a lesson the browser cannot keep says so, and stays beside those of another tab once there is room", async ({ page, context }) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto(`/es/learn/${first}/recap/`), other.goto(`/es/learn/${second}/recap/`)]);
+  await expect(button(page)).toBeVisible();
+  await full(page);
+  await button(page).click();
+  const lost = "Este navegador no lo pudo guardar: se pierde al cerrar la página.";
+  await expect(savedLine(page)).toHaveText(`Completaste esta lección. ${lost} Llevás 1 de 35.`);
+  expect(await stored(page)).toBeNull();
+  await button(other).click();
+  await expect(savedLine(page)).toHaveText(`Completaste esta lección. ${lost} Llevás 2 de 35.`);
+  // The next change takes both.
+  await room(page);
+  await page.getByRole("button", { name: "No, gracias" }).click();
+  await expect(savedLine(page)).toHaveText("Completaste esta lección. Guardado en este navegador. Llevás 2 de 35.");
+  expect(Object.keys((await stored(page)).done)).toEqual([first, second]);
+  // From then on, what the browser holds is all there is.
+  await other.evaluate(() => localStorage.clear());
+  await expect(button(page)).toBeVisible();
+});
+
+test("every page says that the progress is nowhere, if the browser keeps nothing", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("It is full.", "QuotaExceededError");
+    };
+  });
+  const lost = "This browser could not keep it: it is lost when you close the page";
+  await complete(page, first, "en");
+  await expect(savedLine(page)).toHaveText(`You completed this lesson. ${lost}. That is 1 of 35.`);
+  // By its links, a page of the site opens without closing the one before.
+  const header = page.getByRole("banner");
+  for (const link of ["Perdura", "Path"]) {
+    await header.getByRole("link", { name: link }).click();
+    await expect(page.getByText(`1 of 35 lessons completed · ${lost}`, { exact: true }), link).toBeVisible();
+  }
+  await header.getByRole("link", { name: "Sign in" }).click();
+  const kept = page.getByRole("region", { name: "Your progress" }).getByText(lost, { exact: true });
+  await expect(kept).toBeVisible();
+  // The tick is for what is saved.
+  await expect(kept.locator("svg")).toHaveCount(1);
+  await expect(kept.locator("svg path")).toHaveCount(0);
 });
 
 test("anything else the browser holds in the place of the progress counts as none", async ({ page }) => {

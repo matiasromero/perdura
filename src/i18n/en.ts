@@ -1422,6 +1422,7 @@ export const en: Dictionary = {
     browser: "Saved in this browser",
     account: "Saved in your account",
     waiting: "Saved in this browser until it can be saved in your account",
+    nowhere: "This browser could not keep it: it is lost when you close the page",
     summary: "{done} of {total} lessons completed",
     continue: "Continue: {title}",
     next: "Next: {lesson}",

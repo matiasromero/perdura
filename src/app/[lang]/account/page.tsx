@@ -25,7 +25,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
   const t = dictionaries[lang];
   // The island gets only the texts it shows.
   const { title, noScript, description, signIn, yours, ...texts } = t.account;
-  const { browser, account, waiting } = t.progress;
+  const { browser, account, waiting, nowhere } = t.progress;
   return (
     <main id="content" className={column.column}>
       <h1>{title}</h1>
@@ -37,7 +37,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
         levels={levelsOf(lang)}
         t={{
           ...texts,
-          places: { browser, account, waiting },
+          places: { browser, account, waiting, nowhere },
           start: t.home.start,
           continue: t.progress.continue,
           diplomaOpen: t.progress.diploma,

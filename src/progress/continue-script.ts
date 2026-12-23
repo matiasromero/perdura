@@ -19,6 +19,7 @@ export function wayIn(lang: Locale) {
       browser: t.browser,
       account: t.account,
       waiting: t.waiting,
+      nowhere: t.nowhere,
       all: t.all,
       path: t.path,
     },

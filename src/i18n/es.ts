@@ -1479,6 +1479,8 @@ export const es = {
     account: "Guardado en tu cuenta",
     // Signed in, with a change the account has not saved yet.
     waiting: "Guardado en este navegador hasta poder guardarlo en tu cuenta",
+    // The browser refused it: its storage is full, or off.
+    nowhere: "Este navegador no lo pudo guardar: se pierde al cerrar la página",
     summary: "{done} de {total} lecciones completadas",
     continue: "Continuar: {title}",
     // The path: of the whole, of a level and of a lesson.

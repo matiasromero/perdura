@@ -1,7 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { lessons } from "../src/content/path";
 import { pathEs } from "../src/content/path.es";
-import { dated, rows, signIn, someone, stored } from "./people";
+import { dated, full, rows, signIn, someone, stored } from "./people";
 import { expect, fits, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -550,6 +550,30 @@ test("an answer from before another tab saved a lesson does not leave it waiting
   expect((await rows(page.request, id)).progress).toHaveLength(1);
 });
 
+test("a tab whose browser keeps nothing more still follows the others", async ({ page, context, baseURL }) => {
+  const { id } = await signIn(page, baseURL!);
+  await page.goto("/es/account/");
+  await saysDone(page, 0);
+  await context.route("**/api/progress", noRoom);
+  const other = await context.newPage();
+  await Promise.all([page.goto(`/es/learn/${first}/recap/`), other.goto(`/es/learn/${second}/recap/`)]);
+  await expect(page.getByRole("button", { name: "Marcar la lección como completada" })).toBeVisible();
+  await full(page);
+  await complete(page);
+  await complete(other);
+  await expect(page.getByText("Llevás 2 de 35.")).toBeVisible();
+  // Its own lesson and the other tab's reach the account from here.
+  await context.unroute("**/api/progress", noRoom);
+  await page.getByRole("link", { name: "Ver el camino completo" }).click();
+  await expect(page.getByText("2 de 35 lecciones completadas · Guardado en tu cuenta", { exact: true })).toBeVisible();
+  expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId).sort()).toEqual([first, second].sort());
+  // Signed out there, signed out here.
+  await other.goto("/es/account/");
+  await other.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByText("0 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
+  await expect(accountLink(page)).toHaveAccessibleName("Entrar");
+});
+
 test("a lesson the browser cannot keep, its storage being full, still reaches the account", async ({ page, baseURL }) => {
   const { id } = await signIn(page, baseURL!);
   await page.goto("/es/account/");
@@ -559,9 +583,16 @@ test("a lesson the browser cannot keep, its storage being full, still reaches th
       throw new Error("QuotaExceededError");
     };
   });
+  await page.route("**/api/progress", noRoom);
   await page.goto(`/es/learn/${first}/recap/`);
-  await page.getByRole("button", { name: "Marcar la lección como completada" }).click();
-  await expect(page.getByText("Completaste esta lección. Guardado en tu cuenta.")).toBeVisible();
+  await complete(page);
+  // Until the account has it, only this page does.
+  await expect(
+    page.getByText("Completaste esta lección. Este navegador no lo pudo guardar: se pierde al cerrar la página."),
+  ).toBeVisible();
+  await page.unroute("**/api/progress");
+  await page.getByRole("link", { name: "Ver el camino completo" }).click();
+  await expect(page.getByText("1 de 35 lecciones completadas · Guardado en tu cuenta", { exact: true })).toBeVisible();
   expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId)).toEqual([first]);
 });
 
