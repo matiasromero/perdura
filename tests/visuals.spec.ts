@@ -1609,6 +1609,9 @@ test("on paper every case of a group is there, under its name", async ({ page })
   // the next page. And a drawing that fits on a page is not cut.
   await expect(page.getByRole("main")).toHaveCSS("display", "block");
   await expect(cases.first().locator("figure")).toHaveCSS("break-inside", "avoid");
+  // A reader can print the backgrounds too: the sheet is still white, like
+  // what hides a line behind the words of a drawing.
+  await expect(page.getByRole("main")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   // Where none starts open, nothing asks to choose one.
   await page.goto("/es/learn/cancel-or-terminate/practice/");
   await expect(page.getByText("Elegí un caso para ver qué pasó.")).toBeHidden();

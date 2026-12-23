@@ -16,13 +16,9 @@
   --surface: var(--process);
 }
 
-/* Paper is white in every stage. The line of a moment, which nothing clips on
-   the next page, would cross the text there: its diamond says when it is. */
+/* On paper nothing clips the line of a moment on the next page, where it would
+   cross the text: its diamond says when it is. */
 @media print {
-  .timeline.timeline {
-    --surface: var(--process);
-  }
-
   .timeline .moment .plot::after {
     display: none;
   }
