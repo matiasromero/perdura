@@ -1422,6 +1422,54 @@ test("the cases of 4.4 start closed, and each one proves an answer to the questi
   }
 });
 
+test("in 4.5 each history comes before the question it answers, and shows when 2.0 was deployed", async ({
+  page,
+}) => {
+  for (const [lang, moved, deployed, stuck, waiting] of [
+    [
+      "es",
+      "movida",
+      "Acá se desplegó el código nuevo",
+      "La reparación 17, después de llegar el repuesto",
+      "La reparación 18, a la espera de la aprobación",
+    ],
+    [
+      "en",
+      "moved",
+      "The new code was deployed here",
+      "Repair 17, after the part arrived",
+      "Repair 18, waiting for approval",
+    ],
+  ]) {
+    await page.goto(`/${lang}/learn/recover-from-a-bad-deploy/practice/`);
+    const main = page.getByRole("main");
+    // What 2.0 changed: one line, which charges before it orders the part.
+    const line = main.locator("pre code > span", { has: page.getByRole("img", { name: moved }) });
+    await expect(line).toHaveText(/^ {2}await chargeCard\(id, price\);/);
+
+    const pieces = main.locator("figure > table, fieldset");
+    const order = await pieces.evaluateAll((all) =>
+      all.map((each) => each.getAttribute("aria-label") ?? parseInt(each.getAttribute("data-ask")!)),
+    );
+    expect(order.slice(0, 5)).toEqual([stuck, 1, waiting, 2, 3]);
+
+    // Between the last step of 1.0 and the Signal that 2.0 could not take.
+    const rows = pieces.first().locator("tbody tr");
+    expect((await rows.allTextContents()).slice(-3)).toEqual([
+      expect.stringMatching(/^23/),
+      deployed,
+      expect.stringMatching(/^27/),
+    ]);
+
+    // Then the cases. Event 4 is where the Reset went, and what tells them apart.
+    const cases = pieces.nth(5);
+    for (const [index, event4] of ["WorkflowTaskCompleted", "WorkflowTaskFailed"].entries()) {
+      await cases.getByRole("radio").nth(index).check();
+      await expect(cases.locator("tbody tr:visible").nth(3)).toContainText(event4);
+    }
+  }
+});
+
 test("on paper every case of a group is there, under its name", async ({ page }) => {
   // As wide as a sheet of A4.
   await page.setViewportSize({ width: 794, height: 1123 });
