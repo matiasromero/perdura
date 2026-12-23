@@ -788,7 +788,10 @@ test("two listings side by side start at the same height, each as tall as its co
     await expect(page.getByRole("figure", { name: "cron.ts everyTenMinutes" })).toBeVisible();
     // Each name of the caption stays on one line.
     for (const name of await figures.locator("figcaption code").all())
-      expect(await name.evaluate((name) => name.getClientRects().length), `at ${width}px`).toBe(1);
+      expect(
+        await name.evaluate((name) => new Set([...name.getClientRects()].map(({ top }) => top)).size),
+        `at ${width}px`,
+      ).toBe(1);
     // Each figure ends where its code ends.
     for (const figure of await figures.all()) {
       const box = (await figure.boundingBox())!;

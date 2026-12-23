@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { ComponentProps, ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
+import { breakable } from "./code";
 import { Block, CodeLine, CopyButton } from "./code-block";
 import { CopyCode } from "./copy-code";
 import styles from "./example-code.module.css";
@@ -89,7 +90,7 @@ export function ExampleCode({
   const all = linesOf(file);
   const start = from ? lineWith(from, all, file) : 0;
   const lines = only ? declarationIn(file, only) : all.slice(start);
-  const part = only ? <code>{only}</code> : from && t && fill(t.from, { line: start + 1 });
+  const part = only ? <code>{breakable(only)}</code> : from && t && fill(t.from, { line: start + 1 });
   const marked = new Map(
     Object.entries(marks).flatMap(([mark, texts]) =>
       [texts].flat().map((text) => [lineWith(text, lines, file), mark as Mark]),
