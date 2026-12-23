@@ -715,7 +715,15 @@ test.describe(() => {
   });
 });
 
-test("the outputs under the simulator are those of the same three changes", async ({ page }) => {
+// The Event where each replay of a change stops.
+const stops = (change?: Change) =>
+  (change ? scenarios[change] : []).flatMap(({ compared }) =>
+    compared && !compared[1] ? [compared[0]] : [],
+  );
+
+test("the outputs under the simulator are those of the same three changes, and say at which Event a replay stops", async ({
+  page,
+}) => {
   for (const [lang, ask] of [
     ["es", "¿Qué cambio tiene el código?"],
     ["en", "Which change does the code have?"],
@@ -735,7 +743,31 @@ test("the outputs under the simulator are those of the same three changes", asyn
         expect.stringMatching(new RegExp(`^${seventeen} +repair-17`)),
         expect.stringMatching(new RegExp(`^${eighteen} +repair-18`)),
       ]);
+      const sentence = await group.locator("[data-name] > p:visible").innerText();
+      const named = [...sentence.matchAll(/Event\s(\d+)/g)].map(([, id]) => Number(id));
+      expect(new Set(named)).toEqual(new Set(stops(changes[index - 1])));
     }
+  }
+});
+
+test("the recap tests the same three changes on your machine, and keeps what they give closed", async ({
+  page,
+}) => {
+  // "The first two": the replay of the third one does not stop anywhere.
+  expect(changes.map((change) => stops(change).length > 0)).toEqual([true, true, false]);
+  for (const [lang, title, result] of [
+    ["es", "Ver el resultado", /^Los dos primeros\./],
+    ["en", "See the result", /^The first two\./],
+  ] as const) {
+    await page.goto(`/${lang}/learn/replay-in-ci/recap/`);
+    const step = page.locator("main li", { has: page.locator("pre") });
+    const commands = (await step.locator("pre").textContent())!;
+    expect(commands.trim().split("\n")).toEqual(
+      changes.map((change) => `node replay.ts changes/${change}.ts; echo $?`),
+    );
+    await expect(step.getByText(result)).toBeHidden();
+    await step.getByText(title, { exact: true }).click();
+    await expect(step.getByText(result)).toBeVisible();
   }
 });
 
