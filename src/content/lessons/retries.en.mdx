@@ -29,11 +29,16 @@ If the supplier comes back soon, both get the part equally fast. The difference 
 
 The test supplier does not have model `x2000`, and answers 404. For any other model, it answers 503 to the first five attempts and 200 to the sixth:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="retries/activities.ts" only="callSupplier" />
 
 The Workflow calls `orderPart` with no retry options, so the default Retry Policy applies. It waits 1 s before the first retry, and each wait is twice as long as the one before, up to 100 s. It has no attempt limit.
 
 <ExampleCode file="retries/workflows.ts" only="orderPart" />
+
+</Listings>
 
 <Question
   ask="1. You run `repairWorkflow` with `x200`. What does the Workflow get, and when?"
@@ -58,6 +63,8 @@ The Workflow calls `orderPart` with no retry options, so the default Retry Polic
 >
   If there is no Worker at 7 s, attempt 4 waits in the queue until one starts.
 </Question>
+
+</CodeInView>
 
 Look again at the two Activities the lesson started with. Both are called with no retry options. See what each one does with a 404:
 

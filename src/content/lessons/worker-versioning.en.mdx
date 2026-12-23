@@ -47,10 +47,15 @@ Repair 17 stayed on 1.0, where it started: your change cannot break it. But the 
 
 <h2 id="three-repairs">Three repairs, two versions</h2>
 
+<CodeInView>
+<Listings>
+
 <Compare>
   <ExampleCode file="worker-versioning/workflows-1.0.ts" only="repairWorkflow" />
   <ExampleCode file="worker-versioning/workflows-2.0.ts" only="repairWorkflow" added="inspectSafety(id)" />
 </Compare>
+
+</Listings>
 
 Repairs 17 and 18 started with 1.0 as the Current Version. Then you deployed 2.0 and made it Current, without stopping Worker 1.0. Now:
 
@@ -96,6 +101,8 @@ Repairs 17 and 18 started with 1.0 as the Current Version. Then you deployed 2.0
 >
   Getting no new repairs is not enough to stop 1.0: it still has repairs open.
 </Question>
+
+</CodeInView>
 
 <Options closed ask="How do you deploy 2.0?">
   <Option name="With Pinned">

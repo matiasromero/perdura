@@ -34,6 +34,9 @@ Y esa columna `status` tiene una tarea difícil: decir la verdad aunque el proce
 
 Este es el mismo flujo en código. Leelo y predecí qué pasa en tres situaciones. Cuando elegís una respuesta, abajo aparece el porqué. Podés cambiarla las veces que quieras.
 
+<CodeInView>
+<Listings>
+
 ```ts
 // Job 1, en la cola
 await createQuote(repair);
@@ -57,6 +60,8 @@ await db.save(repair, {
   status: 'reminded',
 });
 ```
+
+</Listings>
 
 <Question
   ask="1. El proceso muere después de `createQuote` y antes de `db.save`. La cola reintenta el job&nbsp;1. ¿Qué hace ese reintento?"
@@ -96,6 +101,8 @@ await db.save(repair, {
 >
   Para el cron, `status` sigue en `'quoted'`. Nadie anotó que el aviso ya estaba en camino, y el cliente puede recibir dos.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

@@ -34,7 +34,12 @@ Cuando hay más trabajo que capacidad, alguien espera. **Si no lo decidís, espe
 
 Norte carga 60 reparaciones y, un segundo después, Sur y Centro cargan 3 cada una. Un Worker de un solo slot ejecuta `orderPart`, de 0,2 s. `control` es el argumento de `node client.ts`:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="volume/client.ts" only="startRepair" />
+
+</Listings>
 
 Sin controles, Norte terminó a los 12,3 s, y Sur y Centro después: 13,0 y 13,7 s. Una sucursal termina cuando termina la última de sus reparaciones. Predecí qué pasa con cada control.
 
@@ -70,6 +75,8 @@ Sin controles, Norte terminó a los 12,3 s, y Sur y Centro después: 13,0 y 13,7
     "Una a la vez no es una por segundo: de 0,2 s cada una, por ese slot pasan casi 5 por segundo. Con el límite de 2, Centro terminó a los 32,2 s.",
   ]}
 />
+
+</CodeInView>
 
 <Options ask="¿Con qué control cargás las 66 reparaciones?">
   <Option name="Ninguno">

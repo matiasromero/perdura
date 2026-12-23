@@ -37,7 +37,12 @@ The service keeps bytes it cannot read. The metadata says, in base64, `binary/en
 
 `repair-17` ran with the codec in the Client and in the Worker. The codec encrypts the Payloads: arguments and results. The Activity fails on the first attempt and works on the second:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="data-size-and-privacy/activities.ts" />
+
+</Listings>
 
 The Client set the repair's Search Attribute `CustomerId` to `c-2291`.
 
@@ -79,6 +84,8 @@ The Client set the repair's Search Attribute `CustomerId` to `c-2291`.
 >
   The service needs it readable to search with `CustomerId = 'c-2291'`.
 </Question>
+
+</CodeInView>
 
 </Stage>
 

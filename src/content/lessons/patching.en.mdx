@@ -55,7 +55,12 @@ The marker is an Event like the others: code without that `patched` call no long
 
 The workshop replaces the old Worker with one that runs this code:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="patching/workflows.ts" only="repairWorkflow" />
+
+</Listings>
 
 At the moment of the deploy:
 
@@ -100,6 +105,8 @@ Two rules are enough to answer:
     "For repair 18, the code asks for `inspectSafety` where its history has `repairDevice`. Repairs 17 and 19 have a marker that the code no longer asks for: an Event without its line.",
   ]}
 />
+
+</CodeInView>
 
 <Options closed ask="Which repair does the new Worker take?">
   <Option name="repair-17, not approved">

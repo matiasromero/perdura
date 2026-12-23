@@ -29,11 +29,16 @@ Si el proveedor vuelve enseguida, las dos consiguen el repuesto igual de rápido
 
 El proveedor de prueba no tiene el modelo `x2000`, y responde 404. Con cualquier otro, responde 503 a los cinco primeros intentos y 200 al sexto:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="retries/activities.ts" only="callSupplier" />
 
 El Workflow pide `orderPart` sin opciones de reintento, así que vale la Retry Policy por defecto. Espera 1 s antes del primer reintento, y cada espera dura el doble que la anterior, hasta 100 s. No tiene límite de intentos.
 
 <ExampleCode file="retries/workflows.ts" only="orderPart" />
+
+</Listings>
 
 <Question
   ask="1. Ejecutás `repairWorkflow` con `x200`. ¿Qué recibe el Workflow, y cuándo?"
@@ -58,6 +63,8 @@ El Workflow pide `orderPart` sin opciones de reintento, así que vale la Retry P
 >
   Si a los 7 s no hay ningún Worker, el intento 4 espera en la cola hasta que arranque uno.
 </Question>
+
+</CodeInView>
 
 Volvé a mirar las dos Activities del principio, que se piden sin opciones de reintento. Fijate qué hace cada una con un 404:
 

@@ -55,7 +55,12 @@ La marca es un Event como los otros: un código sin ese `patched` ya no coincide
 
 El taller reemplaza el Worker anterior por uno que ejecuta este código:
 
+<CodeInView>
+<Listings>
+
 <ExampleCode file="patching/workflows.ts" only="repairWorkflow" />
+
+</Listings>
 
 En el momento del despliegue:
 
@@ -100,6 +105,8 @@ Para responder alcanzan dos reglas:
     "En la 18, el código pide `inspectSafety` donde el historial tiene `repairDevice`. La 17 y la 19 tienen una marca que el código ya no pide: un Event sin su línea.",
   ]}
 />
+
+</CodeInView>
 
 <Options closed ask="¿Qué reparación atiende el Worker nuevo?">
   <Option name="repair-17, sin aprobar">
