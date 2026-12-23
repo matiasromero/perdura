@@ -1801,7 +1801,7 @@ test("the histories of a group of options keep their columns where the others ha
     ["/es/learn/signal-query-update/practice/", "¿Qué envías a la reparación 17?"],
     ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
     ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
-    ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué historial de la 18 querés ver?"],
+    ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué hacés con la 18?"],
     ["/es/learn/saga/explanation/", "¿Cuándo se anota releasePart?"],
   ]) {
     await page.goto(path);
