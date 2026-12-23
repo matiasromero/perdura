@@ -4,11 +4,11 @@
 
 In <Lesson to="half-finished-process" />, three steps ended up split between two jobs, a cron and a `status` column. All of it to remember how far each repair got.
 
-**Temporal** is a platform that saves that position for you. The process becomes one function again, even if it takes three days:
+**Temporal** is a platform that saves that position for you. The flow becomes one function again, even if it takes three days:
 
 <ExampleCode file="typescript/src/workflows.ts" />
 
-<Note>`createQuote` and `remindCustomer` are ordinary functions that talk to the outside world. `startToCloseTimeout` is how long each one has to answer.</Note>
+<Note>`createQuote` and `remindCustomer` are ordinary functions that talk to the outside world. The time limit of each attempt is `startToCloseTimeout` (Start-To-Close): if the function does not answer within 10 seconds, Temporal tries again. The wait, `sleep`, is a **Timer**: Temporal counts the three days, not your process.</Note>
 
 <h2 id="pieces">The pieces</h2>
 
@@ -19,12 +19,12 @@ That code needs something to run it and something to remember how far it got. Te
     <Program name="Worker">
       The process that runs your code. It can die at any moment.
       <Piece name="Workflow">Your function. It decides the steps and their order: create a quote, wait 3 days and remind the customer.</Piece>
-      <Piece name="Activity">Each job the Workflow asks for in the outside world, such as sending that reminder.</Piece>
+      <Piece name="Activity">Each piece of outside work the Workflow asks for, such as sending that reminder.</Piece>
     </Program>
   </Programs>
   <Service>
-    <Piece name="Temporal Service">Hands out the work and saves every step. It does not run your code.</Piece>
-    <Piece name="Event History">The list of what already happened. If a Worker dies, another one uses it to continue.</Piece>
+    <Piece name="Temporal Service">Hands out the work, counts the waits and saves every step. It does not run your code.</Piece>
+    <Piece name="Event History">The list of what already happened. Each line is an **Event**, with its number. If a Worker dies, another one uses it to continue.</Piece>
   </Service>
 </Diagram>
 
@@ -34,7 +34,9 @@ That code needs something to run it and something to remember how far it got. Te
 
 <h2 id="simulator">Kill the Worker</h2>
 
-The workshop creates a quote, waits three days and reminds the customer. Halfway through, you are going to kill the Worker, which is the process that runs that code. Start with the wait, predict what runs again and then compare it with the other two moments.
+The workshop creates a quote, waits three days and reminds the customer. Halfway through, you are going to kill the Worker, the process that runs that code.
+
+Try all three moments: during the wait, while it creates the quote and while it reminds the customer. Each time, first predict what will run again and then see what happened. At the end, look at how they differ.
 
 <Simulator />
 
@@ -44,21 +46,53 @@ The workshop creates a quote, waits three days and reminds the customer. Halfway
 
 <h2 id="idea">Why the work goes on</h2>
 
-**Durable Execution** means that progress is recorded outside the process. That record is called the **Event History**, and the Temporal Service keeps it.
+In the practice, the Worker died and the repair still finished. That is **Durable Execution**: progress is noted outside the process, step by step. The list of those steps is called the **Event History**, and the Temporal Service keeps it.
 
-Temporal does not save a copy of the memory or the line you were on. It saves what already happened: "a quote was requested", "the quote is `quote-17`", "a three-day wait started". That is enough to get back to the same point.
+Temporal does not save a copy of the memory or the line the code was on. It saves what already happened: “a quote was requested”, “the quote is `quote-17`”, “a three-day wait started”. That is enough to get back to the same point.
 
 When another Worker picks up the repair, it runs the function **from the first line**. Every time the code asks for something already in the history, it gets the saved result and moves on. This is called **replay** (<Lesson to="replay-and-determinism" />). When it reaches a step without a result, the work is new again.
 
-One rule follows from that:
+That is why what runs again depends on when the Worker died:
+
+<Table>
+  <caption>The three crashes from the practice, recorded on a real server</caption>
+  <thead>
+    <tr>
+      <th scope="col">It died during</th>
+      <th scope="col">What ran again, and why</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">The wait</th>
+      <td>**Nothing.** The result of `createQuote` (Event&nbsp;7) and the end of the wait (Event&nbsp;12) were already saved when Worker&nbsp;B started.</td>
+    </tr>
+    <tr>
+      <th scope="row">`createQuote`</th>
+      <td>**`createQuote`: 2 attempts.** The request was saved (Event&nbsp;5), but not the result.</td>
+    </tr>
+    <tr>
+      <th scope="row">`remindCustomer`</th>
+      <td>**`remindCustomer`: 2 attempts.** It was the only step without a saved result.</td>
+    </tr>
+  </tbody>
+</Table>
+
+**What was not saved runs again; what was saved is read.** All three histories have the same 22 Events. The only difference is the attempt number of the Activity that was cut off.
+
+<Note>If another Worker answers within seconds of the crash, the history can gain a `WorkflowTaskTimedOut`. Each <Term id="workflow-task">Workflow Task</Term> is one turn of the code, and the service had reserved the next one for the Worker that died.</Note>
+
+With an Activity, it all depends on whether the Worker got to report the result:
 
 - **If the result was saved, the Activity does not run again.**
-- **If the Worker died before reporting it, it runs once more.** The service does not know whether it managed to do anything. It waits for the timeout, 10 seconds in this code, and tries again.
+- **If the Worker died before reporting it, it runs once more.** The service does not know whether it managed to do anything. It waits for the timeout to run out, 10 seconds in this code, and tries again.
+
+**Now try it:** change when the Worker dies and see how many times the quote gets created. In both cases, Worker&nbsp;A creates it in the first second.
 
 <Options ask="When does Worker A die?">
   <Option name="After reporting the result">
 
-    The result of `createQuote` is already in the Event History. No Worker runs it again.
+    The result of `createQuote` is already in the Event History, so no Worker runs it again. The quote is created once.
 
     <Timeline title="`createQuote`, with 10 seconds to answer" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
       <Track name="Worker A">
@@ -68,7 +102,7 @@ One rule follows from that:
       <Track name="Worker B">
         <Span from={3} to={15} as="wait">nothing to repeat</Span>
       </Track>
-      <Track name="Start-To-Close" saved>
+      <Track name="Attempt time limit (Start-To-Close)" saved>
         <Span from={0} to={1} as="done">attempt 1, result saved</Span>
       </Track>
       <Track name="Event History" saved>
@@ -77,9 +111,9 @@ One rule follows from that:
     </Timeline>
 
   </Option>
-  <Option name="Before reporting it">
+  <Option name="Before reporting the result">
 
-    The service does not know what happened. It waits the 10 seconds, lets 1 more go by (the default pause before a retry) and hands it to Worker B. The quote is created twice.
+    The service does not know what happened. It waits the 10 seconds, lets 1 more go by (the default pause before a retry) and hands the Activity to Worker&nbsp;B. The quote is created twice.
 
     <Timeline title="`createQuote`, with 10 seconds to answer" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
       <Track name="Worker A">
@@ -89,7 +123,7 @@ One rule follows from that:
       <Track name="Worker B">
         <Span from={11} to={12} as="done">creates it again</Span>
       </Track>
-      <Track name="Start-To-Close" saved>
+      <Track name="Attempt time limit (Start-To-Close)" saved>
         <Span from={0} to={10} as="failed">attempt 1, time runs out</Span>
         <Span from={10} to={11} as="wait">waits before retrying</Span>
         <Span from={11} to={12} as="done">attempt 2, result saved</Span>
@@ -102,15 +136,11 @@ One rule follows from that:
   </Option>
 </Options>
 
-What you saw in the practice are executions recorded on a real server. The histories have the same 22 Events, whenever the Worker dies. Only the attempt number changes, on the Activity that was cut off.
-
-<Note>If another Worker answers within seconds of the crash, the history can gain a `WorkflowTaskTimedOut`. The service was still waiting for the previous Worker.</Note>
-
 <h2 id="production">In production</h2>
 
-- **Activities must tolerate running again.** If the Worker dies after charging a card and before reporting it, the card is charged twice. Temporal cannot prevent that. An idempotency key can (<Lesson to="idempotency" />): an identifier that lets the payment system recognize a charge it already made.
+- **Activities must be safe to repeat.** If the Worker dies after charging a card and before reporting it, the card is charged twice. Temporal cannot prevent that. An **idempotency key** can (<Lesson to="idempotency" />): an identifier that lets the payment system recognize a charge it already made.
 - **Run more than one Worker.** If one dies, another takes the work without waiting for someone to restart it.
-- **Without Workers there are no errors, only silence.** Executions stay saved and wait. You need an alert that says nobody is serving them.
+- **Without Workers there are no errors, only silence.** Repairs stay saved and wait. You need an alert that says nobody is serving them.
 
 </Stage>
 
@@ -122,27 +152,42 @@ What you saw in the practice are executions recorded on a real server. The histo
   ask="The Worker dies during the three-day wait. What happens to the wait?"
   options={["It starts over.", "It goes on and ends on time.", "It pauses until there is a Worker."]}
   right={2}
+  why={[
+    "It would start over if the Worker counted the days. The service counts them, and it saved when the wait started.",
+    "The service saved when it started, and the count goes on without the Worker.",
+    "The next step, reminding the customer, needs a Worker. Counting the three days does not.",
+  ]}
 >
-  The wait is a Timer: it lives in the Temporal Service, which recorded when it started. It fires on time even if no Worker is running.
+  The wait is a Timer: it lives in the Temporal Service and fires on time, even if no Worker is running.
 </Question>
 
 <Question
-  ask="During replay, the code goes through `createQuote` again. What does it get?"
+  ask="The Worker died during the wait, and another one picks up the repair. During replay, the code goes through `createQuote` again. What does it get?"
   options={["A new quote.", "An error, because it already ran.", "The result saved in the history."]}
   right={3}
+  why={[
+    "For that, the Activity would have to run again, and there is no need: its result is saved in Event\u00a07.",
+    "Asking again for something already done is not an error. In a replay it is normal: the code goes through every step again.",
+    "Event\u00a07 holds what the Activity returned, `quote-17`. The code gets that value and moves on.",
+  ]}
 >
-  It gets the result from Event 7. The Activity does not run, and the customer gets no second quote.
+  The Activity does not run, and the customer gets no second quote.
 </Question>
 
 <Question
   ask="You add `textCustomer`, an Activity that sends the customer a message. The Worker dies after sending it and before reporting it. How many messages does the customer get?"
   options={["One.", "Two.", "None."]}
   right={2}
+  why={[
+    "It would be one if the Worker had managed to report it. It died first, so the service tries again.",
+    "The first one went out before the crash. The second one goes out with the retry.",
+    "The first one had already gone out: the Worker dying afterwards does not undo it.",
+  ]}
 >
-  The service does not know the message went out. When its timeout runs out, a Worker runs `textCustomer` again.
+  The service does not know the message went out. When the time limit runs out, a Worker runs `textCustomer` again.
 </Question>
 
-<h2 id="run">Run it on your machine</h2>
+<h2 id="run">Stop the Worker on your machine</h2>
 
 This is optional, and easier on a computer. The full example is in <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 

@@ -2,9 +2,9 @@
 
 <h2 id="start">Who starts the repair?</h2>
 
-In the simulator, a button was enough. In your system, that button is code of yours: someone leaves a device at the workshop, your API receives the details and asks for a new repair.
+In the simulator, pressing a button was enough. In your system, that button is code of yours: someone leaves a device at the workshop, your API receives the details and asks for a new repair.
 
-To ask for it, your API uses a **Client**, an object from the Temporal SDK that knows how to talk to the service. It is one of the two pieces missing from the map.
+To ask for it, your API uses a **Client**: an object that knows how to talk to the service and comes with the Temporal SDK, the library you add to your project. The Client is one of the two pieces missing from the map.
 
 <h2 id="roles">Three roles</h2>
 
@@ -17,7 +17,7 @@ Above the line are your programs. Below it, the service that connects them. Noti
       <Call>“Start repair&nbsp;17.”</Call>
     </Program>
     <Program name="Worker">
-      Another program of yours, which stays on. It has your code and runs it.
+      Another program of yours, which keeps running. It has your code and runs it.
       <Call>“Is there any work in the `repairs` queue?”</Call>
     </Program>
   </Programs>
@@ -33,12 +33,12 @@ The other new piece is the **Task Queue**: the queue where tasks wait for a Work
 
 <h2 id="trip">The trip of a task</h2>
 
-1. Your API uses the Client to ask for an execution of `repairWorkflow`.
+1. Your API uses the Client to ask for an **execution** of `repairWorkflow`. Each repair is one execution, with its own history.
 2. The service records the request and leaves a task in the Task Queue.
 3. A Worker asks whether there is work, receives the task and runs your code.
 4. The Worker returns the result and the service saves it.
 
-Each task is a short stretch: moving the Workflow to its next wait, or running one Activity. Steps 2 to 4 repeat until the function ends.
+Each task is a short stretch: moving the Workflow to its next wait, or running one Activity. Steps 2 to 4 repeat until the function ends. Until then the execution is **open**; after that, it is **closed**.
 
 </Stage>
 
@@ -46,34 +46,38 @@ Each task is a short stretch: moving the Workflow to its next wait, or running o
 
 <h2 id="predict">A piece is missing. What happens?</h2>
 
-These are the workshop's two programs, complete. Each one runs on its own, and a Temporal Service is on to connect them.
+These are the workshop's two programs, complete. Each one runs on its own, and the Temporal Service that connects them is running too.
+
+The first one asks for repair 17. It uses `start`, which sends the request and does not wait for the result:
 
 <ExampleCode file="typescript/src/client.ts" />
+
+The second one keeps running and asks whether there is work:
 
 <ExampleCode file="typescript/src/worker.ts" />
 
 Find what they have in common, and predict what happens in these three situations, one after the other.
 
 <Question
-  ask="1. You run `client.ts`, but no Worker is on."
-  options={["It fails: nobody can do the work.", "It waits until a Worker shows up.", "It ends well, and the repair has been requested."]}
+  ask="1. You run `client.ts`, but no Worker is running. What does the program do?"
+  options={["It fails: nobody can do the work.", "It waits until a Worker shows up.", "It ends without errors, and the repair has been requested."]}
   right={3}
   why={[
-    "`start` only talks to the service, and the service is there. Neither the Client nor the service checks whether there is a Worker.",
-    "That would happen with `execute`, which waits for the result. This code uses `start`: it asks for the execution and returns.",
-    "The Client only needs the service, and the service is there.",
+    "`start` only talks to the service, and the service is running. Nobody checks whether there is a Worker.",
+    "That would happen with `execute`, which waits for the result. This code uses `start`: it sends the request and moves on.",
+    "The Client only needs the service, and the service is running. Once the request is saved, the program ends.",
   ]}
 >
   The history already has two Events: the repair started, and the service left a task in the queue. The task waits there.
 </Question>
 
 <Question
-  ask="2. You start the Worker, but in `worker.ts` you typed `'repairss'`, with one letter too many."
-  options={["The Worker does not start: that queue does not exist.", "The repair keeps waiting: no error shows up.", "The service gives it the task anyway: it is the only Worker."]}
+  ask="2. You start the Worker, but in `worker.ts` you typed `'repairss'`, with one letter too many. What happens to the repair?"
+  options={["It goes nowhere: the Worker does not start, because that queue does not exist.", "It keeps waiting, and no error shows up.", "It moves on anyway: the service gives the task to the only Worker there is."]}
   right={2}
   why={[
     "The Worker starts without a problem. To it, `'repairss'` is one more queue, and it is empty.",
-    "The Worker asks in an empty queue while the task waits in another.",
+    "The task waits in `repairs` and the Worker asks in `repairss`, an empty queue.",
     "The service does not look for a free Worker. Each Worker only gets the tasks of the queue it asks in.",
   ]}
 >
@@ -85,9 +89,9 @@ Find what they have in common, and predict what happens in these three situation
   options={["The Worker, as soon as it asks.", "The Temporal Service, which had the request.", "Nobody: the repair has to be requested again."]}
   right={1}
   why={[
-    "The Worker asks in the right queue, receives the task and runs your code.",
-    "The service keeps the request and hands out the task, but it does not have your code.",
-    "That would be needed if the request lived in `client.ts`. It lives in the service, and the Worker gets the task as soon as it asks.",
+    "Now it asks in the right queue, receives the task and runs your code.",
+    "The service keeps the request and hands out the task, but it does not have your code: it cannot run `createQuote`.",
+    "That would be needed if the request lived in `client.ts`. It lives in the service, and the task is still in the queue.",
   ]}
 >
   The request was saved, so the Client is no longer needed.
@@ -103,28 +107,28 @@ Find what they have in common, and predict what happens in these three situation
 
 This is also true on Temporal Cloud. You pay for someone else to operate the service, and the Workers are still yours.
 
-The responsibilities follow from that:
+What each one does follows from that:
 
 - **The Client asks.** It starts an execution and can leave. It imports `repairWorkflow` only for its name and types: it does not run it.
 - **The service records and hands out.** It keeps the history, counts the time and delivers the tasks.
-- **The Worker runs your code.** Both Workflows and Activities. That is why it needs your network and your keys.
+- **The Worker runs your code.** Both Workflows and Activities. That is why it needs your network and your credentials.
 
 <Note>These are roles, not servers. One program can hold both a Client and a Worker.</Note>
 
 <h2 id="calls">The Worker asks</h2>
 
-The service does not need to know where your Workers are. Each one connects, asks about a Task Queue and receives a task when there is one. This is called **polling**, and it has two consequences:
+The service does not need to know where your Workers are. Each one connects, asks in a Task Queue and receives a task when there is one. This is called **polling**, and it has two consequences:
 
 - The Worker opens no ports: the connection always leaves from your side.
 - It only asks for work when it has capacity. To spread the load, you start another Worker on the same queue.
 
-<Note>Serverless Workers on AWS Lambda and Cloud Run (Public Preview: you can use them in production, though their API is not final yet) change one part: Temporal starts the Worker when there are tasks. The code still runs in your account, and the Worker still asks.</Note>
+<Note>Serverless Workers, on AWS Lambda and Cloud Run, change one part: Temporal starts the Worker when there are tasks. The code still runs in your account, and the Worker still asks. They are in Public Preview: you can use them in production, though their API is not final yet.</Note>
 
 <h2 id="production">In production</h2>
 
 - **Write the queue name once.** The Client and the Worker meet there, and nobody tells you when it does not match. Put it in a constant that both import.
-- **Keep the keys where the Worker runs.** Do not send them as an argument: arguments and results stay in the history, and without encryption of your own they can be read there.
-- **Give the same code to every Worker on a queue.** Any of them can receive any task, including one it does not know.
+- **Keep the credentials where the Worker runs.** Do not send them as an argument: arguments and results stay in the history, and unless you encrypt them yourself, they can be read there.
+- **Use the same code in every Worker on a queue.** Any of them can receive any task, including one it does not know.
 - **If something is stuck, look at the queue.** `temporal task-queue describe` shows which Workers are asking in it.
 
 </Stage>
@@ -134,17 +138,27 @@ The service does not need to know where your Workers are. Each one connects, ask
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="`createQuote` needs a key to access the quoting system. Where does that key go?"
-  options={["In the Temporal Service, which saves everything.", "In the Client, which sends it with each request.", "In the Worker, which calls that system."]}
+  ask="`createQuote` needs credentials to access the quoting system. Where do they go?"
+  options={["In the Temporal Service, which saves everything.", "In the Client, which sends them with each request.", "In the Worker, which calls that system."]}
   right={3}
+  why={[
+    "The service does not run `createQuote`, so it never accesses that system.",
+    "The Client only asks for the repair. Whoever runs `createQuote` is the one that accesses that system.",
+    "Only the Worker runs `createQuote`, so it is the only one that accesses that system.",
+  ]}
 >
-  Only the Worker runs `createQuote`. If the Client sent the key as an argument, it would stay saved in the history.
+  If the Client sent them as an argument, they would stay saved in the history, where they can be read.
 </Question>
 
 <Question
-  ask="The workshop's API shuts down right after asking for the repair. What happens to the repair?"
+  ask="The workshop's API crashes right after asking for the repair. What happens to the repair?"
   options={["It goes on without the API.", "It stops until the API is back.", "It is canceled."]}
   right={1}
+  why={[
+    "The API was needed to ask for it, and that was already done.",
+    "It would stop if the API moved the work forward. The Worker does that, and it does not depend on the API.",
+    "It is only canceled if someone asks for that. The API crashed without asking for anything else.",
+  ]}
 >
   The Client already did its part, and the request was saved. From there on, the work goes between the service and the Worker.
 </Question>
@@ -153,11 +167,16 @@ The service does not need to know where your Workers are. Each one connects, ask
   ask="The Worker runs in a network that accepts no connections from outside. Can it work?"
   options={["No: the service could not send it tasks.", "Yes: the Worker is the one that connects to the service.", "Only if you open a port for Temporal."]}
   right={2}
+  why={[
+    "It could not if the service called the Worker. It is the other way round: the Worker connects and asks.",
+    "The connection leaves from your side, and that network only blocks the ones that come from outside.",
+    "An open port lets others call you from outside, and nobody calls the Worker: the Worker calls.",
+  ]}
 >
   Being able to reach the service is enough. The task arrives as the answer to its own question.
 </Question>
 
-<h2 id="run">Check it on your machine</h2>
+<h2 id="run">Ask for a repair with no Worker running</h2>
 
 This is optional, and easier on a computer. Use the same example as <Lesson to="durable-execution" />, <Repository path="examples/typescript">examples/typescript</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
@@ -166,12 +185,12 @@ This is optional, and easier on a computer. Use the same example as <Lesson to="
 3. Without any Worker, run `node src/client.ts 18`. It ends right away.
 4. See what was recorded with `temporal workflow show --workflow-id repair-18`. There are two Events.
 5. Run `node src/worker.ts`. It prints `createQuote` without you asking for anything again.
-6. In another terminal, run `temporal task-queue describe --task-queue repairs`. Your Worker appears under `Pollers`.
+6. In another terminal, run `temporal task-queue describe --task-queue repairs`. Your Worker appears under `Pollers`, the list of Workers that are asking.
 
 <h2 id="takeaway">Takeaways</h2>
 
 1. The Client asks, the service records and hands out work, the Worker runs your code.
-2. Your code and your keys are with the Worker, not in the service.
+2. Your code and your credentials are with the Worker, not in the service.
 3. The name of the Task Queue brings them together. If it does not match, there is no error, only waiting.
 
 </Stage>

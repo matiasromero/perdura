@@ -414,12 +414,12 @@ const durable = {
     stages: ["", "Práctica: ", "Explicación: ", "Repaso: "],
     sections: [
       ["El mismo taller, en una función", "Las piezas"],
-      ["Mata el Worker"],
+      ["Matá el Worker"],
       ["Por qué el trabajo sigue", "En producción"],
       [
-        "Comprueba lo que entendiste",
-        "Ejecútalo en tu máquina",
-        "Para llevar",
+        "Comprobá lo que entendiste",
+        "Detené el Worker en tu máquina",
+        "Lo que te llevás",
         "En la referencia",
         "Fuentes oficiales",
       ],
@@ -439,7 +439,7 @@ const durable = {
       ["Why the work goes on", "In production"],
       [
         "Check what you understood",
-        "Run it on your machine",
+        "Stop the Worker on your machine",
         "Takeaways",
         "In the reference",
         "Official sources",
@@ -452,6 +452,12 @@ const durable = {
     stage: "Recap",
   },
 };
+
+// The crashes that its explanation compares, in the order of its table.
+const crashes = ["wait", "quote", "reminder"].map(
+  (name): { id: number; type: string; activity?: string; attempt?: number }[] =>
+    JSON.parse(readFileSync(`src/simulator/histories/${name}.json`, "utf8")),
+);
 
 for (const [lang, texts] of Object.entries(durable)) {
   const path = `/${lang}/learn/durable-execution/`;
@@ -483,6 +489,33 @@ for (const [lang, texts] of Object.entries(durable)) {
         "background-color",
         stage === "practice/" ? "rgb(224, 239, 250)" : "rgba(0, 0, 0, 0)",
       );
+
+      if (stage !== "explanation/") continue;
+      // The numbers it gives of the three crashes are those of the recordings:
+      // the same Events in each, and in two of them a second attempt.
+      const [events, ...others] = crashes.map((history) =>
+        history.map(({ id, type, activity }) => ({ id, type, activity })),
+      );
+      for (const other of others) expect(other).toEqual(events);
+      const idOf = (type: string, activity?: string) =>
+        events.find((event) => event.type === type && event.activity === activity)!.id;
+      const cited = async (part: Locator) =>
+        (await part.innerText()).match(/(?<=Event\s)\d+|\d+(?=\sEvents)/g)!.map(Number);
+      const table = page.getByRole("table");
+      expect(await cited(table)).toEqual([
+        idOf("ActivityTaskCompleted", "createQuote"),
+        idOf("TimerFired"),
+        idOf("ActivityTaskScheduled", "createQuote"),
+      ]);
+      const again = crashes.map((history) => history.filter(({ attempt = 1 }) => attempt > 1));
+      // Nothing else was tried twice: only the Activity that was cut off.
+      expect(again.map((retried) => retried.length)).toEqual([0, 1, 1]);
+      await expect(table.locator("strong")).toHaveText(
+        again.map(([event]) =>
+          event ? new RegExp(`^${event.activity}: ${event.attempt} `) : /^\w+\.$/,
+        ),
+      );
+      expect(await cited(page.getByText(/\d+ Events/))).toEqual([events.length]);
     }
   });
 
@@ -516,13 +549,13 @@ for (const [lang, texts] of Object.entries(durable)) {
   });
 }
 
-test("the first lesson draws the split process and does not claim tested code", async ({ page }) => {
+test("the first lesson draws the split flow and does not claim tested code", async ({ page }) => {
   await page.goto("/es/learn/half-finished-process/");
   const steps = page.getByRole("main").getByRole("listitem").filter({ has: page.locator("code") });
   await expect(steps).toHaveText([
-    "Trabajo en una colaCrea el presupuesto.status = 'quoted'",
+    "Job en una colaCrea el presupuesto.status = 'quoted'",
     "Cron, cada horaBusca los presupuestos que ya cumplieron tres días.lee status y quotedAt",
-    "Otro trabajo en la colaAvisa al cliente.status = 'reminded'",
+    "Otro job en la colaAvisa al cliente.status = 'reminded'",
   ]);
   await page.goto("/es/learn/half-finished-process/practice/");
   // Long lines go on below instead of scrolling, so the block is no Tab stop.
@@ -533,7 +566,7 @@ test("the first lesson draws the split process and does not claim tested code", 
 
 test("the programs sit above the line, and both call the service", async ({ page }) => {
   for (const [lang, calls] of [
-    ["es", ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"]],
+    ["es", ["“Empezá la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"]],
     ["en", ["“Start repair 17.”", "“Is there any work in the repairs queue?”"]],
   ] as const)
     for (const width of [320, 1440]) {
@@ -1474,8 +1507,8 @@ test("a unit of time written as a word stays with its number, and what a number 
 
   // In a list.
   await page.goto("/es/learn/durable-execution/recap/");
-  expect(await main.locator("li", { hasText: "Detén el Worker" }).textContent()).toContain(
-    `espera 30${nbsp}segundos y vuelve`,
+  expect(await main.locator("li", { hasText: "Detené el Worker" }).textContent()).toContain(
+    `esperá 30${nbsp}segundos y volvé`,
   );
   await page.goto("/en/learn/durable-execution/recap/");
   expect(await main.locator("li", { hasText: "Stop the Worker" }).textContent()).toContain(
@@ -3217,7 +3250,7 @@ test("the right answers are the right ones, and names look like code", async ({ 
       "/es/learn/who-does-what/practice/",
       [
         "Termina bien y la reparación queda pedida.",
-        "La reparación sigue esperando: no aparece ningún error.",
+        "Sigue esperando, y no aparece ningún error.",
         "El Worker, en cuanto pregunta.",
       ],
     ],
@@ -3440,10 +3473,12 @@ test("a question leaves no word alone on its last line, and a history stands apa
       });
     });
   await page.setViewportSize({ width: 390, height: 900 });
-  // A question, which left "on." alone at this width.
+  // A question, which left "repair?" alone at this width.
   await page.goto("/en/learn/who-does-what/practice/");
-  const [is, on] = await lines(page.locator("legend").filter({ hasText: "no Worker is on." }));
-  expect(on).toBe(is);
+  const [the, repair] = await lines(
+    page.locator("legend").filter({ hasText: "What happens to the repair?" }),
+  );
+  expect(repair).toBe(the);
   // And the question of a group of options, which left "have?" alone.
   await page.goto("/en/learn/schedules/practice/");
   const [schedule, have] = await lines(

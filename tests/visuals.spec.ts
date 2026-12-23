@@ -31,7 +31,7 @@ test("a timeline draws each span to scale, on its side of the line", async ({ pa
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(explanation("es"));
-    await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+    await options(page).getByRole("radio", { name: "Antes de informar el resultado" }).check();
     const figure = timeline(page);
 
     // 15 seconds: the first attempt takes 10 of them, the second starts at 11.
@@ -72,7 +72,7 @@ test("a timeline draws each span to scale, on its side of the line", async ({ pa
     await expect(tracks).toHaveText([
       "Worker A",
       "Worker B",
-      "Start-To-Close, en el Temporal Service",
+      "Plazo del intento (Start-To-Close), en el Temporal Service",
       "Event History, en el Temporal Service",
     ]);
     expect(await Promise.all((await tracks.all()).map(saved))).toEqual([false, false, true, true]);
@@ -99,7 +99,7 @@ test("a timeline tells a screen reader what happens in each track, and when", as
   page,
 }) => {
   await page.goto(explanation("es"));
-  await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+  await options(page).getByRole("radio", { name: "Antes de informar el resultado" }).check();
   await expect(timeline(page)).toMatchAriaSnapshot(`
     - figure "createQuote, con 10 segundos para responder":
       - code: createQuote
@@ -111,9 +111,9 @@ test("a timeline tells a screen reader what happens in each track, and when", as
       - paragraph: Worker B
       - list:
         - listitem: "Terminó: lo crea otra vez 11–12 s"
-      - paragraph: Start-To-Close , en el Temporal Service
+      - paragraph: Plazo del intento (Start-To-Close) , en el Temporal Service
       - list:
-        - listitem: "Falló o se cortó: intento 1, se agota el plazo 0–10 s"
+        - listitem: "Falló o se cortó: intento 1, vence el plazo 0–10 s"
         - listitem: "Espera: no se ejecuta nada: espera antes de reintentar 10–11 s"
         - listitem: "Terminó: intento 2, resultado guardado 11–12 s"
       - paragraph: Event History , en el Temporal Service
@@ -138,7 +138,7 @@ test("a timeline tells a screen reader what happens in each track, and when", as
     "Waiting: nothing runs",
     "Finished",
   ]);
-  await options(page).getByRole("radio", { name: "Before reporting it" }).check();
+  await options(page).getByRole("radio", { name: "Before reporting the result" }).check();
   const legend = timeline(page).locator("[aria-hidden=true] > li:visible");
   await expect(legend).toHaveText([
     "Waiting: nothing runs",
@@ -320,7 +320,7 @@ test("a span that ran and whose result was lost is drawn as one that ran, not as
   const [wait, done] = await Promise.all(
     ["no hay nada que repetir", "crea el presupuesto"].map((text) => drawn(row(timeline(page), text))),
   );
-  await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+  await options(page).getByRole("radio", { name: "Antes de informar el resultado" }).check();
   const lost = await drawn(row(timeline(page), "crea el presupuesto"));
   // Dashes all round are a wait. A lost result is a bar that ran, closed by a
   // dashed end: the top, the end and the bottom of its last part.
@@ -422,7 +422,7 @@ test("the stroke of a bar is drawn in its colour, dashed for a wait and thicker 
   for (const [path, choice, text, style, width] of [
     ["/es/learn/timeouts/practice/", "", "sin trabajo", "dashed", "1px"],
     ["/es/learn/timeouts/practice/", "", "intento 2", "solid", "1px"],
-    ["/es/learn/durable-execution/explanation/", "Antes de informarlo", "crea el presupuesto", "solid", "1px"],
+    ["/es/learn/durable-execution/explanation/", "Antes de informar el resultado", "crea el presupuesto", "solid", "1px"],
     ["/es/learn/timeouts/practice/", "", "vence el plazo", "solid", "2px"],
     ["/es/learn/retries/explanation/", "", "intento 5", "solid", "2px"],
     ["/es/learn/schedules/practice/", "'SKIP'", "descartado", "solid", "1px"],
@@ -919,14 +919,14 @@ test("the line of a moment passes behind the bars it crosses, on a phone behind 
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(explanation("es"));
-    await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+    await options(page).getByRole("radio", { name: "Antes de informar el resultado" }).check();
     const figure = timeline(page);
     const x = await instant(
       figure.getByRole("paragraph").filter({ hasText: "muere el Worker A" }),
     );
     // A long bar it crosses in the middle, and a short one that ends where it passes.
     const bar = (text: string) => row(figure, text).locator("[aria-hidden=true] > span");
-    expect(await onTop(bar("se agota el plazo"), x, middle)).toBe(true);
+    expect(await onTop(bar("vence el plazo"), x, middle)).toBe(true);
     expect(await onTop(bar("crea el presupuesto"), x - 0.75, middle)).toBe(true);
   }
 
@@ -967,7 +967,7 @@ const covered = (figure: Locator) =>
 
 // A long bar a moment crosses, in each of its colours, and the page it is on.
 const crossed = [
-  ["/es/learn/durable-execution/explanation/", "intento 1, se agota el plazo"],
+  ["/es/learn/durable-execution/explanation/", "intento 1, vence el plazo"],
   ["/es/learn/timeouts/practice/", "vence el plazo"],
   ["/es/learn/worker-versioning/", "ejecuta workflows-1.0.ts"],
   ["/es/learn/worker-versioning/", "espera la aprobación"],
@@ -1015,7 +1015,7 @@ test("on a phone a short bar that ends where the line of a moment passes stays a
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(explanation("es"));
-    await options(page).getByRole("radio", { name: "Antes de informarlo" }).check();
+    await options(page).getByRole("radio", { name: "Antes de informar el resultado" }).check();
     const bar = row(timeline(page), "crea el presupuesto").locator("[aria-hidden=true] > span");
     await bar.scrollIntoViewIfNeeded();
     const box = (await bar.boundingBox())!;
@@ -1097,8 +1097,8 @@ test("on a desktop the words of a timeline fit beside it, and all of them get th
     ["/es/learn/durable-execution/explanation/", "", ["crea el presupuesto y lo informa"]],
     [
       "/es/learn/durable-execution/explanation/",
-      "Antes de informarlo",
-      ["intento 1, se agota el plazo", "intento 2, resultado guardado"],
+      "Antes de informar el resultado",
+      ["intento 1, vence el plazo", "intento 2, resultado guardado"],
     ],
     [
       "/es/learn/idempotency/explanation/",
@@ -1313,8 +1313,8 @@ test.describe(() => {
       // The lesson goes on right under what the chosen panel shows: the first
       // option is the shorter one, and no blank is left for the other.
       const panel = group.locator("[aria-live=polite] > :visible");
-      const next = page.getByText(/^Lo que viste en la práctica/);
-      const space = await group.evaluate((element) => parseFloat(getComputedStyle(element).marginTop));
+      const next = page.locator("#production");
+      const space = await next.evaluate((element) => parseFloat(getComputedStyle(element).marginTop));
       const layout = async () => ({
         top: (await box(panel)).top,
         gap: (await box(next)).top - (await box(panel.locator(":scope > :last-child"))).bottom,
@@ -1606,18 +1606,18 @@ test("choices on a row are as far apart as any two, and on a phone they are a li
 const diagram = {
   es: {
     said: [
-      "Vive dentro de tu aplicación. Aquí, en la API del taller.",
-      "Otro programa tuyo, que queda encendido. Tiene tu código y lo ejecuta.",
+      "Vive dentro de tu aplicación. Acá, en la API del taller.",
+      "Otro programa tuyo, que queda corriendo. Tiene tu código y lo ejecuta.",
       "Anota lo que pasa y reparte lo que falta. No tiene tu código.",
       "Lo que ya pasó en cada reparación.",
       "Las tareas que esperan un Worker. Esta se llama repairs.",
     ],
-    calls: ["“Empieza la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"],
+    calls: ["“Empezá la reparación 17.”", "“¿Hay trabajo en la cola repairs?”"],
   },
   en: {
     said: [
       "Lives inside your application. Here, in the workshop's API.",
-      "Another program of yours, which stays on. It has your code and runs it.",
+      "Another program of yours, which keeps running. It has your code and runs it.",
       "Records what happens and hands out what is left. It does not have your code.",
       "What already happened in each repair.",
       "The tasks waiting for a Worker. This one is called repairs.",
@@ -1657,7 +1657,7 @@ test("a piece of a drawing keeps a number with its unit, on one line on a phone"
     ["en", "wait 3\u00a0days"],
   ]) {
     await page.goto(`/${lang}/learn/durable-execution/`);
-    const said = page.locator("dd > span", { hasText: words.slice(0, 6) });
+    const said = page.locator("dd > span", { hasText: words });
     expect(await said.textContent()).toContain(words);
     // The top of each character of the number and its unit.
     const tops = await said.evaluate((element, text) => {

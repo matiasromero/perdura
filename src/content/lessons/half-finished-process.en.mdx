@@ -2,9 +2,9 @@
 
 <h2 id="problem">Three steps, three days</h2>
 
-A workshop repairs devices. For each one it creates a quote, waits three days and reminds the customer to approve it.
+A workshop repairs devices. Each one goes through the same flow: the workshop creates a quote, waits three days and reminds the customer to approve it.
 
-Written as one function, that is three lines. But no process is sure to live for three days: there are deploys, restarts and crashes. When the process dies, its place in the work is lost too.
+Written as one function, that is three lines. But you cannot count on the process that runs it to stay alive for three days: there are deploys, restarts and crashes. When it dies, its place in the work is lost too.
 
 <h2 id="split">The usual solution</h2>
 
@@ -32,7 +32,7 @@ And that `status` column has a hard task: telling the truth even when the proces
 
 <h2 id="predict">It died here. What happens next?</h2>
 
-This is the same flow as code. Read it and predict what happens in three situations.
+This is the same flow as code. Read it and predict what happens in three situations. When you pick an answer, the reason appears below. You can change your answer as many times as you like.
 
 ```ts
 // Job 1, in the queue
@@ -45,9 +45,11 @@ await db.save(repair, {
 // Cron, every hour
 const due = await db.find({
   status: 'quoted',
-  olderThan: '3 days',
+  quotedBefore: daysAgo(3),
 });
-await queue.add('remind', due);
+for (const repair of due) {
+  await queue.add('remind', repair);
+}
 
 // Job 2, in the queue
 await remindCustomer(repair);
@@ -57,25 +59,40 @@ await db.save(repair, {
 ```
 
 <Question
-  ask="1. The process dies after `createQuote` and before `db.save`. The queue retries job 1."
-  options={["It goes on with the three-day wait.", "It creates a second quote.", "It does nothing."]}
+  ask="1. The process dies after `createQuote` and before `db.save`. The queue retries job&nbsp;1. What does that retry do?"
+  options={["It goes on from the three-day wait.", "It creates a second quote.", "Nothing: it sees that the quote already exists."]}
   right={2}
+  why={[
+    "A retry does not go on from where it was cut off: it starts over. The cron takes care of the wait by looking at the database, and nothing was noted there.",
+    "The retry starts at the first line of job\u00a01, and that line is `createQuote`.",
+    "To see the quote, job\u00a01 would have to look for one, and it looks for nothing: its first line is `createQuote`.",
+  ]}
 >
-  The quote exists, but nobody noted it. For the queue, job 1 did not finish, so it runs the whole job again.
+  The quote exists, but nobody noted it. For the queue, job&nbsp;1 did not finish, so it runs the whole job again.
 </Question>
 
 <Question
-  ask="2. The cron was off for the whole day the wait ended. It comes back the next day."
+  ask="2. The cron was off for the whole day the wait ended, and it comes back the next day. What happens to the reminder?"
   options={["The reminder is lost.", "The wait starts over.", "The reminder goes out one day late."]}
   right={3}
+  why={[
+    "It would be lost if the cron only looked for the quotes that turn three days old today. But `quotedBefore` finds all those past that point, and this one is four days old.",
+    "It would start over if the cron kept the count. The count comes from comparing today with `quotedAt`, which is in the database and nobody changed.",
+    "`quotedBefore: daysAgo(3)` finds every quote past the three days. This one is four days old and still `'quoted'`.",
+  ]}
 >
-  The date was saved in `quotedAt`. The cron finds it when it comes back. What was noted survived.
+  The date was saved in `quotedAt`, and the cron finds it when it comes back. What was noted survived.
 </Question>
 
 <Question
-  ask="3. The queue is slow. An hour goes by and job 2 has not started. The cron runs again."
-  options={["It adds the same reminder a second time.", "It waits for the first one to finish.", "It marks the repair as reminded."]}
+  ask="3. The cron already put the reminder in the queue, but the queue is slow: an hour has gone by and job&nbsp;2 has not started. The cron runs again. What does it do with that repair?"
+  options={["It adds the same reminder a second time.", "It skips it: the reminder is already in the queue.", "It marks it as reminded."]}
   right={1}
+  why={[
+    "The cron does not look at the queue, only at the database. And nothing changed there: job\u00a02 writes its note only after reminding the customer.",
+    "To skip it, the cron would have to look at the queue, and it only looks at the database.",
+    "Job\u00a02 does that, after reminding the customer. The cron searches and adds to the queue: it notes nothing.",
+  ]}
 >
   For the cron, `status` is still `'quoted'`. Nobody noted that the reminder was on its way, and the customer may get two.
 </Question>
@@ -86,23 +103,23 @@ await db.save(repair, {
 
 <h2 id="position">What gets lost is the position</h2>
 
-In all three cases the fact that matters is the same: **how far each repair got**. When it was saved, the flow went on. When it was not, a step ran twice.
+In all three situations the fact that matters is the same: **how far each repair got**. When it was saved, the flow went on. When it was not, a step ran twice.
 
-A queue does not solve this. It retries **a job**, from the beginning and without knowing which part was already done. It knows nothing about the three-step process. Coordinating it is up to you.
+A queue does not solve this. It retries **a job**, from the beginning and without knowing which part was already done. It knows nothing about the three-step flow: coordinating it is up to you.
 
 <h2 id="gap">Doing and noting are two things</h2>
 
-Every step has two parts: doing the work and leaving a record. If the process dies between them, the work is done and not noted.
+Every step has two parts: doing the work and noting it. If the process dies between them, the work is done and not noted.
 
-Changing the order does not fix it. If you note first and die afterwards, it is noted and not done, which is often worse: whoever reads the note does not try again.
+Changing the order does not fix it. If the process notes first and dies before doing the work, it is noted and not done. That is often worse: whoever reads the note does not try again.
 
 <h2 id="cost">What it ends up costing</h2>
 
-To cover those gaps you add a `reminding` status, a date for every step, a search for the ones left halfway and a rule against reminding twice. All of that grows with every new step. Soon there is more code for remembering the position than for repairing devices.
+To cover those gaps you add a `reminding` status, a date for every step, a search for the cases left halfway and a rule against reminding twice. All of that grows with every new step. Soon there is more code for remembering the position than for repairing devices.
 
 <h2 id="production">In production</h2>
 
-- **Look for what stopped moving.** A half-finished process throws no errors. You need an alert for repairs that have spent too long in the same `status`.
+- **Look for what stopped moving.** A flow left halfway throws no errors. You need an alert for repairs that have spent too long in the same `status`.
 - **Make every step safe to repeat.** Use an identifier that belongs to the repair, so that creating the same quote twice gives one quote.
 - **Do not complicate a single step.** Sending an email with a queue and retries is fine. The problem appears when there are several steps and the order matters.
 
@@ -113,35 +130,45 @@ To cover those gaps you add a `reminding` status, a date for every step, a searc
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="A queue job texts the customer and then orders the part. The supplier fails twice before it answers, and the queue retries the job each time. How many texts does the customer get?"
+  ask="A queue job texts the customer and then orders the part from the supplier. The order fails twice before it goes through, and the queue retries the job each time. How many texts does the customer get?"
   options={["One.", "Two.", "Three."]}
   right={3}
+  why={[
+    "That would happen if each retry went on from the order, which is what failed.",
+    "Two is the number of retries. You also have to count the first attempt, which sent its own text before the order failed.",
+    "The first attempt and two retries make three, and in all of them the text goes out before the order.",
+  ]}
 >
   Every retry runs the whole job, from the first line. Three attempts are three texts: the queue does not know the first one already went out.
 </Question>
 
 <Question
-  ask="To stop double reminders, you change the cron: it notes `'reminded'` and then adds the reminder to the queue. The process dies between the two. How many reminders does the customer get?"
+  ask="Every hour, the cron looks for the repairs that are `'quoted'`. To stop double reminders, you change it: first it notes `'reminded'`, and then it puts the reminder in the queue. The process dies between the two. How many reminders does the customer get?"
   options={["No reminder.", "One reminder.", "Two reminders."]}
   right={1}
+  why={[
+    "The process died after noting and before reminding: it was noted and not done.",
+    "One would go out if the cron found the repair again an hour later. But it looks for the ones that are `'quoted'`.",
+    "Two could go out when nobody noted that the reminder was on its way. Now it is noted first, even if the reminder never went out.",
+  ]}
 >
   The reminder never reached the queue, and for the cron the repair is no longer `'quoted'`: it never looks for it again. The mistake stays hidden.
 </Question>
 
 <h2 id="apply">Find it in your system</h2>
 
-Think of a process at work with three steps or more: a sign-up, a payment, an import.
+Think of a flow at work with three steps or more: a sign-up, a payment, an import.
 
 1. Where is it noted which step each case reached?
 2. What happens if the process dies between doing a step and noting it?
-3. How do you find out that one was left halfway?
+3. How do you find out that a case was left halfway?
 
-If any answer is "I don't know", that is the problem the rest of the path solves.
+If any answer is “I don't know”, that is the problem the rest of the path solves.
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. Coordinating several steps means saving how far each one got.
+1. Coordinating several steps means saving how far each case got.
 2. Between doing a step and noting it there is always a gap.
-3. A queue retries jobs, not processes.
+3. A queue retries single jobs, not the whole flow.
 
 </Stage>

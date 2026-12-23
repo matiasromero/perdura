@@ -2,13 +2,13 @@
 
 <h2 id="problem">El mismo taller, en una función</h2>
 
-En la <Lesson to="half-finished-process" />, tres pasos terminaron repartidos entre dos trabajos, un cron y una columna `status`. Todo para recordar por dónde iba cada reparación.
+En la <Lesson to="half-finished-process" />, tres pasos terminaron repartidos entre dos jobs, un cron y una columna `status`. Todo para recordar por dónde iba cada reparación.
 
-**Temporal** es una plataforma que guarda esa posición por ti. El proceso vuelve a ser una función, aunque tarde tres días:
+**Temporal** es una plataforma que guarda esa posición por vos. El flujo vuelve a ser una función, aunque tarde tres días:
 
 <ExampleCode file="typescript/src/workflows.ts" />
 
-<Note>`createQuote` y `remindCustomer` son funciones comunes que hablan con el mundo exterior. `startToCloseTimeout` es el plazo que tiene cada una para responder.</Note>
+<Note>`createQuote` y `remindCustomer` son funciones comunes que hablan con el mundo exterior. El plazo de cada intento es `startToCloseTimeout` (Start-To-Close): si la función no responde en 10 segundos, Temporal lo intenta de nuevo. La espera, `sleep`, es un **Timer**: los tres días los cuenta Temporal, no tu proceso.</Note>
 
 <h2 id="pieces">Las piezas</h2>
 
@@ -19,12 +19,12 @@ Ese código necesita algo que lo ejecute y algo que recuerde por dónde va. Temp
     <Program name="Worker">
       El proceso que ejecuta tu código. Puede morir en cualquier momento.
       <Piece name="Workflow">Tu función. Decide los pasos y su orden: crear un presupuesto, esperar 3 días y avisar al cliente.</Piece>
-      <Piece name="Activity">Cada trabajo que el Workflow pide hacia afuera, como enviar ese aviso.</Piece>
+      <Piece name="Activity">Cada trabajo hacia afuera que pide el Workflow, como enviar ese aviso.</Piece>
     </Program>
   </Programs>
   <Service>
-    <Piece name="Temporal Service">Reparte el trabajo y guarda cada paso. No ejecuta tu código.</Piece>
-    <Piece name="Event History">La lista de lo que ya pasó. Si un Worker muere, otro la usa para continuar.</Piece>
+    <Piece name="Temporal Service">Reparte el trabajo, cuenta las esperas y guarda cada paso. No ejecuta tu código.</Piece>
+    <Piece name="Event History">La lista de lo que ya pasó. Cada línea es un **Event**, con su número. Si un Worker muere, otro la usa para continuar.</Piece>
   </Service>
 </Diagram>
 
@@ -32,9 +32,11 @@ Ese código necesita algo que lo ejecute y algo que recuerde por dónde va. Temp
 
 <Stage name="practice">
 
-<h2 id="simulator">Mata el Worker</h2>
+<h2 id="simulator">Matá el Worker</h2>
 
-El taller crea un presupuesto, espera tres días y avisa al cliente. A mitad de camino vas a matar el Worker, que es el proceso que ejecuta ese código. Empieza por la espera, predice qué se repite y luego compara con los otros dos momentos.
+El taller crea un presupuesto, espera tres días y avisa al cliente. A mitad de camino vas a matar el Worker, el proceso que ejecuta ese código.
+
+Probá los tres momentos: durante la espera, mientras crea el presupuesto y mientras avisa al cliente. Cada vez, primero predecí qué se va a repetir y después mirá qué pasó. Al final, fijate en qué se diferencian.
 
 <Simulator />
 
@@ -44,21 +46,53 @@ El taller crea un presupuesto, espera tres días y avisa al cliente. A mitad de 
 
 <h2 id="idea">Por qué el trabajo sigue</h2>
 
-**Durable Execution** significa que el progreso queda registrado fuera del proceso. Ese registro se llama **Event History** y lo guarda el Temporal Service.
+En la práctica, el Worker murió y la reparación igual terminó. Eso es **Durable Execution**: el avance queda anotado fuera del proceso, paso a paso. La lista de esos pasos se llama **Event History** y la guarda el Temporal Service.
 
-Temporal no guarda una copia de la memoria ni la línea en la que ibas. Guarda lo que ya pasó: "se pidió el presupuesto", "el presupuesto es `quote-17`", "empezó una espera de tres días". Con eso alcanza para volver al mismo punto.
+Temporal no guarda una copia de la memoria ni la línea por la que iba el código. Guarda lo que ya pasó: “se pidió el presupuesto”, “el presupuesto es `quote-17`”, “empezó una espera de tres días”. Con eso alcanza para volver al mismo punto.
 
 Cuando otro Worker retoma la reparación, ejecuta la función **desde la primera línea**. Cada vez que el código pide algo que ya está en el historial, recibe el resultado guardado y sigue. Esto se llama **replay** (<Lesson to="replay-and-determinism" />). Al llegar a un paso sin resultado, el trabajo vuelve a ser nuevo.
 
-De ahí sale una sola regla:
+Por eso, lo que se repite depende de cuándo murió el Worker:
+
+<Table>
+  <caption>Las tres caídas de la práctica, grabadas en un servidor real</caption>
+  <thead>
+    <tr>
+      <th scope="col">Murió durante</th>
+      <th scope="col">Qué se repitió, y por qué</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">La espera</th>
+      <td>**Nada.** El resultado de `createQuote` (Event&nbsp;7) y el fin de la espera (Event&nbsp;12) ya estaban guardados cuando arrancó el Worker&nbsp;B.</td>
+    </tr>
+    <tr>
+      <th scope="row">`createQuote`</th>
+      <td>**`createQuote`: 2 intentos.** Estaba guardado el pedido (Event&nbsp;5), no el resultado.</td>
+    </tr>
+    <tr>
+      <th scope="row">`remindCustomer`</th>
+      <td>**`remindCustomer`: 2 intentos.** Era lo único sin resultado guardado.</td>
+    </tr>
+  </tbody>
+</Table>
+
+**Se repite lo que no llegó a guardarse; lo guardado se lee.** Los tres historiales tienen los mismos 22 Events. Solo cambia el número de intento de la Activity que se cortó.
+
+<Note>Si otro Worker responde a los pocos segundos de la caída, el historial puede sumar un `WorkflowTaskTimedOut`. Cada <Term id="workflow-task">Workflow Task</Term> es un turno del código, y el servicio le había reservado el próximo al Worker que murió.</Note>
+
+Con una Activity, todo depende de si el Worker llegó a informar el resultado:
 
 - **Si el resultado quedó guardado, la Activity no se repite.**
-- **Si el Worker murió antes de informarlo, se ejecuta otra vez.** El servicio no sabe si llegó a hacer algo. Espera el timeout, 10 segundos en este código, y lo intenta de nuevo.
+- **Si el Worker murió antes de informarlo, se ejecuta otra vez.** El servicio no sabe si llegó a hacer algo. Espera a que venza el timeout, 10 segundos en este código, y lo intenta de nuevo.
+
+**Ahora probá:** cambiá cuándo muere el Worker y mirá cuántas veces se crea el presupuesto. En los dos casos, el Worker&nbsp;A lo crea en el primer segundo.
 
 <Options ask="¿Cuándo muere el Worker A?">
   <Option name="Después de informar el resultado">
 
-    El resultado de `createQuote` ya está en el Event History. Ningún Worker la vuelve a ejecutar.
+    El resultado de `createQuote` ya está en el Event History, así que ningún Worker la vuelve a ejecutar. El presupuesto se crea una vez.
 
     <Timeline title="`createQuote`, con 10 segundos para responder" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
       <Track name="Worker A">
@@ -68,7 +102,7 @@ De ahí sale una sola regla:
       <Track name="Worker B">
         <Span from={3} to={15} as="wait">no hay nada que repetir</Span>
       </Track>
-      <Track name="Start-To-Close" saved>
+      <Track name="Plazo del intento (Start-To-Close)" saved>
         <Span from={0} to={1} as="done">intento 1, resultado guardado</Span>
       </Track>
       <Track name="Event History" saved>
@@ -77,9 +111,9 @@ De ahí sale una sola regla:
     </Timeline>
 
   </Option>
-  <Option name="Antes de informarlo">
+  <Option name="Antes de informar el resultado">
 
-    El servicio no sabe qué pasó. Espera los 10 segundos, deja pasar 1 más (la pausa que pone por defecto antes de reintentar) y se la da al Worker B. El presupuesto se crea dos veces.
+    El servicio no sabe qué pasó. Espera los 10 segundos, deja pasar 1 más (la pausa que pone por defecto antes de reintentar) y le da la Activity al Worker&nbsp;B. El presupuesto se crea dos veces.
 
     <Timeline title="`createQuote`, con 10 segundos para responder" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
       <Track name="Worker A">
@@ -89,8 +123,8 @@ De ahí sale una sola regla:
       <Track name="Worker B">
         <Span from={11} to={12} as="done">lo crea otra vez</Span>
       </Track>
-      <Track name="Start-To-Close" saved>
-        <Span from={0} to={10} as="failed">intento 1, se agota el plazo</Span>
+      <Track name="Plazo del intento (Start-To-Close)" saved>
+        <Span from={0} to={10} as="failed">intento 1, vence el plazo</Span>
         <Span from={10} to={11} as="wait">espera antes de reintentar</Span>
         <Span from={11} to={12} as="done">intento 2, resultado guardado</Span>
       </Track>
@@ -102,63 +136,74 @@ De ahí sale una sola regla:
   </Option>
 </Options>
 
-Lo que viste en la práctica son ejecuciones grabadas en un servidor real. Los historiales tienen los mismos 22 Events, caiga cuando caiga el Worker. Solo cambia el número de intento de la Activity que se cortó.
-
-<Note>Si otro Worker responde a los pocos segundos de la caída, el historial puede sumar un `WorkflowTaskTimedOut`. El servicio todavía esperaba al Worker anterior.</Note>
-
 <h2 id="production">En producción</h2>
 
-- **Las Activities tienen que tolerar repetirse.** Si el Worker muere después de cobrar con tarjeta y antes de informarlo, se cobra dos veces. Temporal no puede evitarlo. Una clave de idempotencia, sí (<Lesson to="idempotency" />): un identificador que permite al sistema de cobros reconocer que ya hizo ese cobro.
-- **Ejecuta más de un Worker.** Si uno muere, otro toma el trabajo sin esperar a que alguien lo reinicie.
-- **Sin Workers no hay errores, hay silencio.** Las ejecuciones siguen guardadas y esperan. Hace falta una alerta que avise que nadie las atiende.
+- **Las Activities tienen que poder repetirse sin daño.** Si el Worker muere después de cobrar con tarjeta y antes de informarlo, se cobra dos veces. Temporal no puede evitarlo. Una **clave de idempotencia**, sí (<Lesson to="idempotency" />): un identificador que le permite al sistema de pagos reconocer que ya hizo ese cobro.
+- **Ejecutá más de un Worker.** Si uno muere, otro toma el trabajo sin esperar a que alguien lo reinicie.
+- **Sin Workers no hay errores, hay silencio.** Las reparaciones siguen guardadas y esperan. Hace falta una alerta que avise que nadie las atiende.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
   ask="El Worker muere durante la espera de tres días. ¿Qué pasa con la espera?"
   options={["Empieza de nuevo.", "Sigue y termina a su hora.", "Queda en pausa hasta que haya un Worker."]}
   right={2}
+  why={[
+    "Empezaría de nuevo si los días los contara el Worker. Los cuenta el servicio, que guardó cuándo empezó la espera.",
+    "El servicio guardó cuándo empezó la espera y sigue contando los días sin el Worker.",
+    "Hace falta un Worker para el paso siguiente, avisar al cliente. Para contar los tres días, no.",
+  ]}
 >
-  La espera es un Timer: vive en el Temporal Service, que registró cuándo empezó. Se dispara a su hora aunque no haya ningún Worker encendido.
+  La espera es un Timer: vive en el Temporal Service y se dispara a su hora, aunque no haya ningún Worker corriendo.
 </Question>
 
 <Question
-  ask="Durante el replay, el código vuelve a pasar por `createQuote`. ¿Qué recibe?"
+  ask="El Worker murió durante la espera y otro retoma la reparación. En el replay, el código vuelve a pasar por `createQuote`. ¿Qué recibe?"
   options={["Un presupuesto nuevo.", "Un error, porque ya se ejecutó.", "El resultado guardado en el historial."]}
   right={3}
+  why={[
+    "Para eso la Activity tendría que ejecutarse otra vez, y no hace falta: su resultado está guardado en el Event\u00a07.",
+    "Volver a pedir algo que ya se hizo no es un error. En un replay es lo normal: el código pasa de nuevo por cada paso.",
+    "El Event\u00a07 guarda lo que devolvió la Activity, `quote-17`. El código recibe ese valor y sigue.",
+  ]}
 >
-  Recibe el resultado del Event 7. La Activity no se ejecuta y el cliente no recibe otro presupuesto.
+  La Activity no se ejecuta y el cliente no recibe otro presupuesto.
 </Question>
 
 <Question
-  ask="Agregas `textCustomer`, una Activity que le envía un mensaje al cliente. El Worker muere después de enviarlo y antes de informarlo. ¿Cuántos mensajes recibe el cliente?"
+  ask="Agregás `textCustomer`, una Activity que le envía un mensaje al cliente. El Worker muere después de enviarlo y antes de informarlo. ¿Cuántos mensajes recibe el cliente?"
   options={["Uno.", "Dos.", "Ninguno."]}
   right={2}
+  why={[
+    "Sería uno si el Worker hubiera llegado a informarlo. Murió antes, así que el servicio lo intenta de nuevo.",
+    "El primero salió antes de la caída. El segundo sale en el reintento.",
+    "El primero ya había salido: que el Worker muera después no lo deshace.",
+  ]}
 >
   El servicio no sabe que el mensaje salió. Cuando vence el plazo, un Worker ejecuta `textCustomer` otra vez.
 </Question>
 
-<h2 id="run">Ejecútalo en tu máquina</h2>
+<h2 id="run">Detené el Worker en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El ejemplo completo está en <Repository path="examples/typescript">examples/typescript</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El ejemplo completo está en <Repository path="examples/typescript">examples/typescript</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio y entra en `examples/typescript`.
-2. Inicia un servidor local con `temporal server start-dev`.
-3. En `src/workflows.ts`, cambia `'3 days'` por `'30 seconds'`.
-4. En otra terminal, en esa carpeta, ejecuta `npm install` y luego `node src/worker.ts`.
-5. En una tercera, en la misma carpeta, ejecuta `node src/client.ts`. El Worker muestra `createQuote`.
-6. Detén el Worker con `Ctrl+C`, espera 30 segundos y vuelve a iniciarlo.
+1. Cloná el repositorio y entrá a `examples/typescript`.
+2. Iniciá un servidor local con `temporal server start-dev`.
+3. En `src/workflows.ts`, cambiá `'3 days'` por `'30 seconds'`.
+4. En otra terminal, en esa carpeta, ejecutá `npm install` y después `node src/worker.ts`.
+5. En una tercera, en la misma carpeta, ejecutá `node src/client.ts`. El Worker muestra `createQuote`.
+6. Detené el Worker con `Ctrl+C`, esperá 30 segundos y volvé a iniciarlo.
 
-Verás `remindCustomer`, pero no otro `createQuote`. El historial completo aparece en `http://localhost:8233`.
+Vas a ver `remindCustomer`, pero no otro `createQuote`. El historial completo aparece en `http://localhost:8233`.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. El estado vive en el Event History, no en el Worker.
 2. Al recuperarse, el código se ejecuta desde el principio y lee los resultados guardados.
-3. Lo que no llegó a guardarse se repite, así que debe poder repetirse.
+3. Lo que no llegó a guardarse se repite, así que tiene que poder repetirse sin daño.
 
 </Stage>
