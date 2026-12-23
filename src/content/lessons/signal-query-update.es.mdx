@@ -39,7 +39,7 @@ El Workflow declara un **handler** para cada mensaje, con `setHandler`: la funci
 - `getStatus` es la Query, `partShipped` la Signal y `answerQuote` el Update.
 - `condition` espera hasta que la función devuelva `true` o pasen tres días. Si pasaron los tres días, devuelve `false`.
 
-A la mañana, el cliente aprueba por teléfono y el taller pide el repuesto. A la tarde lo piensa mejor y rechaza en la web, y la web le dice “Listo”. ¿El taller recibió la respuesta, o la aceptó? Depende del mensaje que usa la web:
+A la mañana, el cliente aprueba el presupuesto por teléfono y el taller pide el repuesto. A la tarde lo piensa mejor y lo rechaza en la web, que le dice “Listo”. ¿El taller recibió la respuesta, o la aceptó? Depende del mensaje que usa la web:
 
 - **Con una Signal, solo la recibió.** La web dice “Listo” antes de que tu código vea la respuesta.
 - **Con un Update, la web sabe qué pasó.** El **validador** rechaza la segunda respuesta antes de que el handler la vea, y la web recibe `Quote already approved`.

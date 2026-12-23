@@ -1,6 +1,6 @@
 # Dormir tres días
 
-El proyecto de la lección 3.1 de [Perdura](../../README.md): un presupuesto con un recordatorio al día y un vencimiento a los tres días, escrito con dos `sleep`. Muestra que el Timer se dispara en el servicio aunque no haya Workers, y que el código sigue cuando vuelve uno.
+El proyecto de la lección 3.1 de [Perdura](../../README.md): un presupuesto con un recordatorio cuando se cumple el primer día y un vencimiento cuando se cumple el tercero, escrito con dos `sleep`. Muestra que el Timer se dispara en el servicio aunque no haya Workers, y que el código sigue cuando vuelve uno.
 
 Requiere Node 24 y el [CLI de Temporal](https://docs.temporal.io/cli/setup-cli). Instalá las dependencias con `npm install` y ejecutá cada comando en su propia terminal:
 

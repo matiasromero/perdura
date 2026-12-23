@@ -122,7 +122,7 @@ Primero respondé. Después abrí cada caso y comprobá. Son ejecuciones grabada
 - **`sleep` y `condition`** lanzan un `CancelledFailure`. Si había un Timer, se cancela.
 - **Una Activity en curso** falla enseguida en el Workflow, porque `cancellationType` vale `TRY_CANCEL` por defecto. La Activity solo se entera si envía Heartbeats (<Lesson to="heartbeat" />): en una prueba, una sin Heartbeats siguió trabajando 6 s después de cerrada la ejecución. Con `WAIT_CANCELLATION_COMPLETED`, el Workflow la espera, y la limpieza no se adelanta a ella.
 
-Atender la solicitud necesita un Worker que ejecute tu código. Sin ninguno, la ejecución sigue abierta con la solicitud guardada. Si el código no puede ejecutarse, como en la reparación 18, nadie la atiende hasta que lo corrijas.
+Para atender la solicitud hace falta un Worker que ejecute tu código. Sin ninguno, la ejecución sigue abierta con la solicitud guardada. Si el código no puede ejecutarse, como en la reparación 18, nadie la atiende hasta que lo corrijas.
 
 <h2 id="shield">La limpieza va donde la cancelación no llega</h2>
 

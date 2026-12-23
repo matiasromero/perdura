@@ -39,7 +39,7 @@ The Workflow declares a **handler** for each message with `setHandler`: the func
 - `getStatus` is the Query, `partShipped` the Signal and `answerQuote` the Update.
 - `condition` waits until the function returns `true` or three days pass. If the three days passed, it returns `false`.
 
-In the morning, the customer approves by phone and the shop orders the part. In the afternoon they change their mind and reject it on the website, which says “Done”. Did the shop get the answer, or did it accept it? It depends on the message the website uses:
+In the morning, the customer approves the quote by phone and the shop orders the part. In the afternoon they change their mind and reject it on the website, which says “Done”. Did the shop get the answer, or did it accept it? It depends on the message the website uses:
 
 - **With a Signal, it only got it.** The website says “Done” before your code sees the answer.
 - **With an Update, the website knows what happened.** The **validator** rejects the second answer before the handler sees it, and the website gets `Quote already approved`.
