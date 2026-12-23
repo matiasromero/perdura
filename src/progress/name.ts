@@ -18,6 +18,7 @@ function read(): string | undefined {
 
 const subscribe = (listener: () => void) => {
   window.addEventListener("storage", listener);
+  // Stryker disable next-line ArrowFunction,StringLiteral: a leftover listener changes nothing on screen.
   return () => window.removeEventListener("storage", listener);
 };
 
@@ -25,18 +26,17 @@ export function useName() {
   const kept = useSyncExternalStore(subscribe, read, () => undefined);
   // This browser may refuse to keep it, as it does when its storage is full:
   // then it lasts as long as the page.
-  const [refused, setRefused] = useState<string>();
+  const [refused, setRefused] = useState<{ name?: string }>({});
 
   function write(name: string) {
     try {
       localStorage.setItem(nameKey, JSON.stringify({ name }));
-      setRefused(undefined);
+      // A new object each time, so that what was kept is read again.
+      setRefused({});
     } catch {
-      setRefused(name);
+      setRefused({ name });
     }
-    // Other tabs get this event from the browser. This page gets it from here.
-    window.dispatchEvent(new StorageEvent("storage", { key: nameKey }));
   }
 
-  return [refused ?? kept, write] as const;
+  return [refused.name ?? kept, write] as const;
 }
