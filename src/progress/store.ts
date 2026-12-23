@@ -38,21 +38,41 @@ const empty: Progress = { owner: null, done: {}, pending: [], signingIn: false }
 let state: State | undefined;
 const listeners = new Set<() => void>();
 
-// This browser refused to keep a change, as it does when its storage is full:
-// what this page knows is then the newest.
-let refused = false;
+// What this browser held when it refused to keep a change, as it does when its
+// storage is full or off. While it holds the same, what this page knows is newer.
+let refused: { text?: string | null } | undefined;
+
+// What is stored, as it is: undefined, if storage is off.
+function held() {
+  try {
+    return localStorage.getItem(key);
+  } catch {}
+}
 
 // What this browser holds now. Another tab may have changed it since this page
-// last looked. Storage may be off, or hold something else: then, what this
-// page knows.
+// last looked. If it holds something else, what this page knows.
 function read(): Progress {
+  const known = state?.progress ?? empty;
+  const text = held();
+  if (refused && text === refused.text) return known;
   try {
-    const progress = { ...empty, ...JSON.parse(localStorage.getItem(key)!) };
+    const progress = { ...empty, ...JSON.parse(text!) };
     const { owner, done, pending } = progress;
     const ours = (owner === null || typeof owner === "string") && done instanceof Object && Array.isArray(pending);
-    if (ours && !refused) return progress;
-  } catch {}
-  return state?.progress ?? empty;
+    if (!ours) return known;
+    // Another tab signed in or out: what this page knew was somebody else's.
+    if (owner !== known.owner) refused = undefined;
+    if (!refused) return progress;
+    // Another tab could write after this one was refused: both count.
+    return {
+      ...known,
+      ...progress,
+      done: { ...known.done, ...done },
+      pending: [...new Set([...known.pending, ...pending])],
+    };
+  } catch {
+    return known;
+  }
 }
 
 export const getSnapshot = (): State => (state ??= { progress: read() });
@@ -63,8 +83,9 @@ export const getServerSnapshot = () => null;
 
 export const subscribe = (listener: () => void) => {
   listeners.add(listener);
-  // One function, so it is added once, however many parts of the page listen.
+  // The same functions, so they are added once, however many parts of the page listen.
   window.addEventListener("storage", changedElsewhere);
+  window.addEventListener("pageshow", shownAgain);
   // Stryker disable next-line ArrowFunction: a leftover listener changes nothing on screen.
   return () => listeners.delete(listener);
 };
@@ -83,8 +104,9 @@ function update(change: Partial<Progress>, asked: Omit<State, "progress"> = getS
   const progress = { ...read(), ...change };
   try {
     localStorage.setItem(key, JSON.stringify(progress));
+    refused = undefined;
   } catch {
-    refused = true;
+    refused = { text: held() };
   }
   show({ ...asked, progress });
 }
@@ -100,7 +122,7 @@ function forgetName() {
 // Another tab changed what this browser holds; with no key, it cleared it all.
 // This page shows it too. Signed out there, signed out here; if someone else
 // signed in, the server says who.
-function changedElsewhere({ key: changed }: StorageEvent) {
+function changedElsewhere({ key: changed }: Pick<StorageEvent, "key">) {
   // Stryker disable next-line ConditionalExpression: after any other key, it would find the same. The comment turns off three more, which the tests detect.
   if (changed !== key && changed !== null) return;
   const { account, offline } = getSnapshot();
@@ -108,6 +130,13 @@ function changedElsewhere({ key: changed }: StorageEvent) {
   const same = progress.owner === (account?.id ?? null);
   show({ progress, offline, account: same ? account : progress.owner ? undefined : null });
   if (!same) void sync();
+}
+
+// Going back, a browser can show a page as it was left, without loading it
+// again. Nothing told it what changed meanwhile: someone may have signed out.
+function shownAgain({ persisted }: PageTransitionEvent) {
+  // Stryker disable next-line ConditionalExpression: a page just loaded would find the same. The comment turns off one more, which the tests detect.
+  if (persisted) changedElsewhere({ key: null });
 }
 
 // Asks the server who is signed in, saves what the account is missing, and
@@ -145,23 +174,24 @@ async function ask(always?: boolean): Promise<void> {
     // Someone signed in or out meanwhile, here or in another tab: this answer is old.
     if (now.owner !== owner) return await ask(always);
     if (owner && owner !== user?.id) forgetName();
-    if (!user) {
-      // Signed out, here or somewhere else. The account's copy goes, but not
-      // what it never got: that is this browser's again.
-      const left = owner ? now.pending : Object.keys(now.done);
-      update({ ...empty, done: Object.fromEntries(left.map((id) => [id, now.done[id]])) }, { account: null });
-      return;
-    }
+    // Another tab may be at Google now: its mark stays, until a page that always
+    // asks, as the one Google sends back to when it says no, finds no account.
+    if (!user) return signedOut(!always && now.signingIn);
     const saved: Progress["done"] = Object.fromEntries(lessons.map(({ id, completedAt }) => [id, completedAt]));
     // A lesson completed while this was on its way is kept, and saved the next
     // time. One that was sent and not saved is one the site no longer has.
     const kept = mine ? { ...now.done, ...saved } : saved;
     for (const id of send) if (!saved[id]) delete kept[id];
+    // An answer older than the last change may lack a lesson already saved: only
+    // what was waiting still waits.
+    const waiting = owner ? now.pending : Object.keys(kept);
     update(
-      { owner: user.id, done: kept, pending: Object.keys(kept).filter((id) => !saved[id]), signingIn: false },
+      { owner: user.id, done: kept, pending: waiting.filter((id) => kept[id] && !saved[id]), signingIn: false },
       { account: user },
     );
   } catch {
+    // What failed was about whoever was signed in then, as above.
+    if (read().owner !== owner) return ask(always);
     // The change stays in this browser until it can be saved.
     show({ ...getSnapshot(), offline: true });
   }
@@ -199,12 +229,20 @@ export async function signIn(back: string, failed: string) {
   }
 }
 
+// Signed out, here or somewhere else. The account's copy goes, but not what the
+// account never got: that is this browser's again.
+function signedOut(signingIn = false) {
+  const { owner, done, pending } = read();
+  const left = owner ? pending : Object.keys(done);
+  update({ ...empty, signingIn, done: Object.fromEntries(left.map((id) => [id, done[id]])) }, { account: null });
+}
+
 // The device may be shared: signing out, or deleting the account, also clears
 // the account's copy in this browser, and the name on the diploma.
-async function leave(request: Promise<Response>) {
+async function leave(request: Promise<Response>, clear: () => void) {
   if (!(await request).ok) throw new Error();
   forgetName();
-  update(empty, { account: null });
+  clear();
 }
 
 export const signOut = () =>
@@ -214,9 +252,16 @@ export const signOut = () =>
       headers: { "content-type": "application/json" },
       body: "{}",
     }),
+    signedOut,
   );
 
-export const deleteAccount = () => leave(fetch("/api/account", { method: "DELETE" }));
+// Here, not even what the account never got stays.
+export const deleteAccount = () =>
+  leave(
+    fetch("/api/account", { method: "DELETE" }),
+    // Stryker disable next-line ObjectLiteral: the page says that it is deleted, and any other asks again.
+    () => update(empty, { account: null }),
+  );
 
 // The lessons of the path that are completed, in its order. Every page counts
 // them here: a lesson the site no longer has does not count, nor one whose
@@ -236,6 +281,7 @@ export const nextLesson = <Lesson extends { id: string }>(lessons: Lesson[], don
   return lessons.find((lesson) => !saved.includes(lesson));
 };
 
-// Where the progress shown is kept, as the page says it.
-export const where = ({ progress }: State) =>
-  !progress.owner ? "browser" : progress.pending.length ? "waiting" : "account";
+// Where the progress shown is kept, as the page says it. What the browser
+// refused is nowhere but in the page, unless the account has it.
+export const where = ({ progress: { owner, pending } }: State) =>
+  owner && !pending.length ? "account" : refused ? "nowhere" : owner ? "waiting" : "browser";

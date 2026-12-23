@@ -12,7 +12,8 @@ const sheet = (page: Page) => page.getByRole("article");
 const printButton = (page: Page) => page.getByRole("button", { name: "Imprimir o guardar como PDF" });
 const signature = (page: Page) => sheet(page).getByRole("img", { name: "Firma de Worker B" }).locator("path");
 const legal =
-  "Sin validez legal ni académica: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: que esta persona marcó como completadas las 35 lecciones.";
+  "Sin validez legal ni académica: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: ";
+const legalWhole = `${legal}que esta persona marcó como completadas las 35 lecciones.`;
 
 // The name for the diploma, as this browser keeps it.
 const kept = (page: Page) => page.evaluate(() => localStorage.getItem("perdura.diploma"));
@@ -32,9 +33,13 @@ test("with the 35 lessons done, Worker B signs a diploma that says what was comp
     "Perdura deja constancia de que",
     "Ada Prueba",
     "completó la capacitación “Temporal, de cero a producción”: las 35 lecciones de Perdura.",
-    legal,
+    legalWhole,
   ])
     await expect(spanish.getByText(text, { exact: true }), text).toBeVisible();
+  // What it is not is seen first: in bold, and white.
+  const standing = spanish.getByText("Sin validez legal ni académica", { exact: true });
+  await expect(standing).toHaveCSS("font-weight", "600");
+  await expect(standing).toHaveCSS("color", "rgb(241, 248, 253)");
   // The last lesson was completed on that day.
   await expect(spanish.getByRole("definition")).toHaveText(
     ["4 de marzo de 2026", "Completado: 35 de 35 lecciones", "Worker B Siguió desde el último paso guardado"],
@@ -111,7 +116,8 @@ test("with one lesson left, the sheet says so, unsigned, and the page leads to i
   for (const text of [
     "Diploma · sin firmar",
     "va por 34 de las 35 lecciones de la capacitación “Temporal, de cero a producción”.",
-    legal,
+    // Not that this person marked all of them.
+    `${legal}cuántas lecciones marcó esta persona como completadas.`,
   ])
     await expect(diploma.getByText(text, { exact: true }), text).toBeVisible();
   await expect(diploma.getByRole("definition")).toHaveText([
@@ -156,12 +162,30 @@ test("with nothing done yet, the diploma starts the path and lists it all, by le
   expect(await hrefs(left)).toEqual(slugs.map((slug) => `/es/learn/${slug}/`));
   await page.goto("/en/diploma/");
   await expect(page.getByRole("link", { name: `Start: ${pathEn.lessons[slugs[0]].title}`, exact: true })).toBeVisible();
+  await expect(sheet(page)).toContainText("This diploma says one thing: how many lessons this person marked as completed.");
+});
+
+test("with every lesson done, no page says that a diploma without a name is signed", async ({ page }) => {
+  await alreadyDone(page, slugs);
+  for (const [lang, offer, unsigned] of [
+    ["es", "Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.", "Diploma · sin firmar"],
+    ["en", "You can now have your diploma, with your name and the signature of Worker\u00a0B.", "Diploma · unsigned"],
+  ]) {
+    await page.goto(`/${lang}/diploma/`);
+    await expect(sheet(page).getByText(unsigned, { exact: true })).toBeVisible();
+    // The same words hold once it has a name.
+    for (const from of [`learn/${slugs.at(-1)}/recap/`, "account/"]) {
+      await page.goto(`/${lang}/${from}`);
+      await expect(page.getByRole("main").getByText(offer), from).toBeVisible();
+    }
+  }
 });
 
 test("without a name nobody signs, and the button to print asks for it", async ({ page }) => {
   await alreadyDone(page, slugs);
   await page.addInitScript(() => {
-    window.print = () => void document.documentElement.setAttribute("data-printed", "");
+    // A browser offers the title as the name of the file.
+    window.print = () => document.documentElement.setAttribute("data-printed", document.title);
   });
   const printed = page.locator("html[data-printed]");
   await page.goto("/es/diploma/");
@@ -192,7 +216,7 @@ test("without a name nobody signs, and the button to print asks for it", async (
     "Va en una hoja A4 horizontal. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
   );
   await printButton(page).click();
-  await expect(printed).toHaveCount(1);
+  await expect(printed).toHaveAttribute("data-printed", "Tu diploma · Perdura");
 
   // Taken out, it stays out.
   await field(page).fill("");
@@ -216,6 +240,8 @@ test("the name stays in this browser: no request, address or title carries it", 
   await field(page).fill("Grace Prueba");
   await field(page).press("Enter");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Grace Prueba");
+  // Now, not after a while: a title that had the name for a moment is in the history.
+  expect(await page.title()).toBe("Tu diploma · Perdura");
   expect(await kept(page)).toBe('{"name":"Grace Prueba"}');
   await page.reload();
   await expect(field(page)).toHaveValue("Grace Prueba");
@@ -308,6 +334,25 @@ test("a diploma left open follows the name written in another tab, and signing o
   await expect(sheet(page)).toHaveAccessibleName("Diploma");
 });
 
+test("going back to a diploma after signing out shows nothing of who was there", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.request.post("/api/progress", { data: { lessons: dated(slugs) } });
+  await page.goto("/es/diploma/");
+  await field(page).fill("Grace Prueba");
+  await expect(signature(page)).toBeVisible();
+  // What a browser that kept the page as it was does when it shows it again.
+  // Meanwhile, the account page signed out, and no event told this one.
+  await page.request.post("/api/auth/sign-out", { data: {}, headers: { origin: baseURL! } });
+  await page.evaluate(() => {
+    localStorage.clear();
+    dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await expect(field(page)).toHaveValue("");
+  await expect(sheet(page)).toHaveAccessibleName("Diploma");
+  await expect(sheet(page).getByRole("definition").nth(1)).toHaveText("En curso: 0 de 35 lecciones");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Entrar" })).toBeVisible();
+});
+
 test("a name written before signing in stays, and nobody finds the one of whoever was there before", async ({ page, baseURL }) => {
   await page.goto("/es/diploma/");
   await field(page).fill("Grace Prueba");
@@ -375,7 +420,7 @@ test("on paper there is only the sheet, whole, from corner to corner and on one 
   await expect(sheet(page)).toHaveCSS("print-color-adjust", "exact");
   // In its order, and nothing out of the sheet: the end of it is what it is not.
   let from = 0;
-  for (const text of [names[0], /^completó la capacitación/, "Lo que quedó guardado", "Completado: 35 de 35 lecciones", legal]) {
+  for (const text of [names[0], /^completó la capacitación/, "Lo que quedó guardado", "Completado: 35 de 35 lecciones", legalWhole]) {
     const box = (await sheet(page).getByText(text, { exact: true }).boundingBox())!;
     expect(box.y, `${text}`).toBeGreaterThanOrEqual(from);
     from = box.y + box.height;

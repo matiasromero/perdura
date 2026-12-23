@@ -258,6 +258,28 @@ for (const lang of ["es", "en"])
     expect(violations).toEqual([]);
   });
 
+test("the home page says that a diploma comes at the end, and does not load it ahead", async ({ page }) => {
+  const ahead: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/diploma")) ahead.push(request.url());
+  });
+  // All of it in sight: a link is loaded ahead when it is seen.
+  await page.setViewportSize({ width: 1280, height: 6000 });
+  for (const [lang, sentence, link] of [
+    ["es", /^Gratis y sin cuenta, en español y en inglés\. Al terminar, un diploma con tu nombre\. Los historiales/, "un diploma con tu nombre"],
+    ["en", /^Free, with no account, in English and Spanish\. At the end, a diploma with your name\. The histories/, "a diploma with your name"],
+  ] as const) {
+    // Once it has loaded what the last of its links leads to, it has loaded all it was going to.
+    const last = page.waitForRequest(`**/${lang}/reference/versions/**`);
+    await page.goto(`/${lang}/`);
+    await last;
+    const facts = page.getByRole("paragraph").filter({ hasText: sentence });
+    await expect(facts.getByRole("link")).toHaveText(link);
+    await expect(facts.getByRole("link")).toHaveAttribute("href", `/${lang}/diploma/`);
+  }
+  expect(ahead).toEqual([]);
+});
+
 test("the sections of the home page lead where they say", async ({ page }) => {
   await page.goto("/es/");
   const section = (name: RegExp) => page.getByRole("region", { name });
@@ -295,6 +317,7 @@ test("the sections of the home page lead where they say", async ({ page }) => {
     "Repaso Preguntas para comprobar y lo que te llevás.",
   ]);
   expect(await hrefs(section(/^Un camino/))).toEqual([
+    "/es/diploma/",
     ...levels,
     "/es/path/",
     "/es/reference/",

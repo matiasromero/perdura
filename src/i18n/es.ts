@@ -116,7 +116,8 @@ export const es = {
     course: {
       title: "Un camino, de cero a producción",
       facts:
-        "Gratis y sin cuenta, en español y en inglés. Los historiales que ves se grabaron en un servidor real de Temporal, y el código de {count} de las {total} lecciones se probó con el SDK de TypeScript {sdk} y Temporal Server {server}.",
+        "Gratis y sin cuenta, en español y en inglés. Al terminar, {diploma}. Los historiales que ves se grabaron en un servidor real de Temporal, y el código de {count} de las {total} lecciones se probó con el SDK de TypeScript {sdk} y Temporal Server {server}.",
+      diploma: "un diploma con tu nombre",
       levels: "{count} niveles, en orden",
       stages: "{count} etapas en cada lección",
       // One line about each stage, in their order.
@@ -136,6 +137,11 @@ export const es = {
   inSentence: { path: "camino", reference: "referencia" },
   pathTitle: "El camino, de cero a producción",
   pathCount: "{total} lecciones en {levels} niveles.",
+  // After the last level.
+  pathEnd: {
+    title: "Al final, tu diploma",
+    text: "Con las {total} lecciones completadas, Worker\u00a0B firma un diploma con tu nombre, para imprimir o guardar como PDF. No tiene validez legal.",
+  },
   level: "Nivel {number}",
   levelCount: "{total} lecciones",
   version: "Versión",
@@ -1479,6 +1485,8 @@ export const es = {
     account: "Guardado en tu cuenta",
     // Signed in, with a change the account has not saved yet.
     waiting: "Guardado en este navegador hasta poder guardarlo en tu cuenta",
+    // The browser refused it: its storage is full, or off.
+    nowhere: "Este navegador no lo pudo guardar: se pierde al cerrar la página",
     summary: "{done} de {total} lecciones completadas",
     continue: "Continuar: {title}",
     // The path: of the whole, of a level and of a lesson.
@@ -1496,10 +1504,14 @@ export const es = {
     completed: "Completaste esta lección.",
     tally: "Llevás {done} de {total}.",
     // The lesson that completes the path, whichever it is: then, what each
-    // level leaves. A no-break space keeps the name of a Worker whole.
-    finished: "Con esta, las\u00a0{total}. Worker\u00a0B ya firmó tu diploma.",
+    // level leaves. It holds whether the diploma has a name, and so is signed,
+    // or not yet. A no-break space keeps the name of a Worker whole.
+    finished: "Con esta, las\u00a0{total}. Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.",
     now: "Ahora podés",
     review: "Para seguir, revisá tu propio diseño en la {lesson}.",
+    // In that same lesson: its section, by its title.
+    reviewHere: "Para seguir, {section}, más arriba en esta página.",
+    reviewSection: "revisá tu propio diseño",
     // After `lesson.last`, with lessons left before it.
     left: "Te faltan {left} más atrás",
     leftOne: "Te falta 1 más atrás",
@@ -1533,7 +1545,9 @@ export const es = {
     count: "{done} de {total}",
     next: "Sigue la lección {number}, del nivel {level}.",
     none: "Todavía no completaste ninguna lección. Se marcan al final de cada repaso.",
-    finished: "Completaste las {total} lecciones el {date}. Worker\u00a0B ya firmó tu diploma.",
+    // As `progress.finished`: with a name on the diploma or without.
+    finished:
+      "Completaste las {total} lecciones el {date}. Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.",
     levels: "Por nivel",
     // The name of the link to a level, for screen readers.
     level: "Nivel {number}, {name}: {done} de {total} lecciones completadas",
@@ -1601,8 +1615,13 @@ export const es = {
     role: "Siguió desde el último paso guardado",
     signs: "Worker\u00a0B firma cuando estén las {total}",
     signsNamed: "Worker\u00a0B firma cuando esté tu nombre",
+    // Always there. {standing} is in bold, and {says} one of the last two: the
+    // first is true only with every lesson done.
     legal:
-      "Sin validez legal ni académica: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: que esta persona marcó como completadas las {total} lecciones.",
+      "{standing}: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: {says}.",
+    standing: "Sin validez legal ni académica",
+    says: "que esta persona marcó como completadas las {total} lecciones",
+    saysPart: "cuántas lecciones marcó esta persona como completadas",
   },
   privacyLink: "Privacidad",
   privacyPage: {
@@ -1639,7 +1658,7 @@ export const es = {
     whereText: "En una base de datos Postgres de Neon, conectada al sitio desde Vercel, que lo publica.",
     delete: "Cómo borrarlo",
     deleteText:
-      "En {account}, “Borrar mi cuenta” borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer. Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma. Sin cuenta, los borrás al borrar los datos del sitio en tu navegador.",
+      "En {account}, “Borrar mi cuenta” borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer. Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma. Sin cuenta, los borrás al borrar los datos del sitio en tu navegador. Las lecciones que tu cuenta todavía no recibió al cerrar sesión quedan en el navegador, para que no las pierdas.",
     accountLink: "tu cuenta",
     who: "Quién lo hace",
     whoText:

@@ -103,10 +103,16 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className={styles.course} aria-labelledby="course">
         <h2 id="course">{home.course.title}</h2>
         <p>
-          {fill(home.course.facts, {
+          {fillNodes(home.course.facts, {
             ...tested,
             count: lessons.filter((lesson) => lesson.tested).length,
             total: lessons.length,
+            // Few open it from here: its code is not fetched ahead.
+            diploma: (
+              <Link href={`/${lang}/diploma/`} prefetch={false}>
+                {home.course.diploma}
+              </Link>
+            ),
           })}
         </p>
         <div className={styles.levels}>

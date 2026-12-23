@@ -121,6 +121,16 @@
   --full: var(--saved-completed);
 }
 
+/* Nothing could keep it: no dark blue, but dashes, as for what is not written. */
+.saved[data-nowhere] {
+  border: 1.5px dashed var(--control-border);
+  --saved: var(--process);
+  --saved-text: var(--text);
+  --saved-text-secondary: var(--text-secondary);
+  --saved-control: var(--control-border);
+  --saved-completed: var(--navy);
+}
+
 .saved > p:first-child {
   display: flex;
   gap: 0.625rem;
@@ -175,7 +185,7 @@
   margin-block: 1rem 0.375rem;
   border-color: var(--saved-text);
   background: var(--saved-text);
-  color: var(--navy);
+  color: var(--saved);
 }
 
 .saved .primary:hover {

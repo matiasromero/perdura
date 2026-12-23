@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { lessons, path } from "../src/content/path";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
-import { alreadyDone, rows, signIn, stored } from "./people";
+import { alreadyDone, full, room, rows, signIn, stored } from "./people";
 import { expect, fits, hrefs, painted, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -97,6 +97,58 @@ test("a change starts from what the browser holds, even if this page did not hea
   expect([Object.keys(done), dismissed]).toEqual([[second, first, third], true]);
 });
 
+test("a lesson the browser cannot keep says so, and stays beside those of another tab once there is room", async ({ page, context }) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto(`/es/learn/${first}/recap/`), other.goto(`/es/learn/${second}/recap/`)]);
+  await expect(button(page)).toBeVisible();
+  await full(page);
+  await button(page).click();
+  const lost = "Este navegador no lo pudo guardar: se pierde al cerrar la página.";
+  await expect(savedLine(page)).toHaveText(`Completaste esta lección. ${lost} Llevás 1 de 35.`);
+  // Dark blue is for what is saved.
+  const block = savedLine(page).locator("..");
+  await expect(block).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(block).toHaveCSS("border-top-style", "dashed");
+  expect(await stored(page)).toBeNull();
+  await button(other).click();
+  await expect(savedLine(page)).toHaveText(`Completaste esta lección. ${lost} Llevás 2 de 35.`);
+  // The next change takes both.
+  await room(page);
+  await page.getByRole("button", { name: "No, gracias" }).click();
+  await expect(savedLine(page)).toHaveText("Completaste esta lección. Guardado en este navegador. Llevás 2 de 35.");
+  await expect(block).toHaveCSS("background-color", navy);
+  expect(Object.keys((await stored(page)).done)).toEqual([first, second]);
+  // From then on, what the browser holds is all there is.
+  await other.evaluate(() => localStorage.clear());
+  await expect(button(page)).toBeVisible();
+});
+
+test("every page says that the progress is nowhere, if the browser keeps nothing", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("It is full.", "QuotaExceededError");
+    };
+  });
+  const lost = "This browser could not keep it: it is lost when you close the page";
+  await complete(page, first, "en");
+  await expect(savedLine(page)).toHaveText(`You completed this lesson. ${lost}. That is 1 of 35.`);
+  // By its links, a page of the site opens without closing the one before.
+  const header = page.getByRole("banner");
+  for (const link of ["Perdura", "Path"]) {
+    await header.getByRole("link", { name: link }).click();
+    await expect(page.getByText(`1 of 35 lessons completed · ${lost}`, { exact: true }), link).toBeVisible();
+  }
+  // This page asks the server first, and the first answer of all takes longer.
+  const answer = page.waitForResponse("**/api/progress");
+  await header.getByRole("link", { name: "Sign in" }).click();
+  await answer;
+  const kept = page.getByRole("region", { name: "Your progress" }).getByText(lost, { exact: true });
+  await expect(kept).toBeVisible();
+  // The tick is for what is saved.
+  await expect(kept.locator("svg")).toHaveCount(1);
+  await expect(kept.locator("svg path")).toHaveCount(0);
+});
+
 test("anything else the browser holds in the place of the progress counts as none", async ({ page }) => {
   await page.goto("/es/path/");
   const done = { [first]: "2026-01-02T03:04:05.000Z" };
@@ -187,7 +239,7 @@ test("the path shows how far the reader is, level by level, and what comes next"
   await page.goto("/es/path/");
   const level = main.getByRole("heading", { name: pathEs.levels[path[0].id].name });
   const { y: place } = (await level.boundingBox())!;
-  for (const unknown of [main.getByText(/lecciones completadas/), main.getByText(/^Sigue/), main.locator("i")])
+  for (const unknown of [main.getByText(/ de \d+ lecciones completadas/), main.getByText(/^Sigue/), main.locator("i")])
     await expect(unknown.filter({ visible: true })).toHaveCount(0);
   await page.unrouteAll();
   await page.goto("/es/path/");
@@ -323,6 +375,53 @@ test("with every lesson done, the home page and the path lead to the diploma", a
   await expect(page.getByText("es la que sigue")).toHaveCount(0);
 });
 
+test("the path ends with the diploma, from the first day to the last, and does not load it ahead", async ({ page }) => {
+  const ahead: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/diploma")) ahead.push(request.url());
+  });
+  // All of it in sight: a link is loaded ahead when it is seen.
+  await page.setViewportSize({ width: 1280, height: 6000 });
+  for (const [lang, title, text, link] of [
+    [
+      "es",
+      "Al final, tu diploma",
+      "Con las 35 lecciones completadas, Worker\u00a0B firma un diploma con tu nombre, para imprimir o guardar como PDF. No tiene validez legal.",
+      "Ver cómo viene",
+    ],
+    [
+      "en",
+      "At the end, your diploma",
+      "With all 35 lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal value.",
+      "See how it is coming along",
+    ],
+  ]) {
+    // Once it has loaded the last lesson, it has loaded all it was going to.
+    const last = page.waitForRequest(`**/${lang}/learn/${slugs.at(-1)}/**`);
+    await page.goto(`/${lang}/path/`);
+    await last;
+    const end = page.getByRole("main").getByRole("region").last();
+    await expect(end).toHaveAccessibleName(title);
+    // One paragraph and a link: it counts nothing.
+    await expect(end.getByRole("paragraph")).toHaveText(text);
+    await expect(end.getByRole("link")).toHaveText(link);
+    await expect(end.getByRole("link")).toHaveAttribute("href", `/${lang}/diploma/`);
+    await expect(end.locator("i")).toHaveCount(0);
+    // The next time, with every lesson done.
+    await alreadyDone(page, slugs);
+  }
+  expect(ahead).toEqual([]);
+});
+
+test("the path fits a phone with the text twice as large", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/path/`);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), lang).toBeLessThanOrEqual(0);
+  }
+});
+
 test("the home page starts with the first lesson for a browser with no progress", async ({ page }) => {
   await withoutScripts(page);
   await page.goto("/en/");
@@ -344,7 +443,9 @@ test("the lesson that completes the path ends the course, whichever lesson it is
   await button(page).click();
   await expect(savedLine(page)).toHaveText("Completaste esta lección. Guardado en este navegador.");
   await expect(savedLine(page)).toBeFocused();
-  await expect(main.getByText("Con esta, las\u00a035. Worker\u00a0B ya firmó tu diploma.", { exact: true })).toBeVisible();
+  await expect(
+    main.getByText("Con esta, las\u00a035. Ya podés tener tu diploma, con tu nombre y la firma de Worker\u00a0B.", { exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(main.getByRole("link", { name: "Ver tu diploma" })).toBeFocused();
   await expect(main.getByRole("link", { name: "Ver tu diploma" })).toHaveAttribute("href", "/es/diploma/");
@@ -364,6 +465,35 @@ test("the lesson that completes the path ends the course, whichever lesson it is
   await expect(main.getByRole("link", { name: "Ver tu diploma" })).toHaveAttribute("href", "/es/diploma/");
   await expect(closing).toHaveCount(0);
   await expect(main.getByText("Esta es la última lección del camino.", { exact: true })).toBeVisible();
+});
+
+test("the last one completed ends the course by a clock that is behind too, and 6.4 leads up to its own section", async ({ page }) => {
+  // The others were completed later than now, by another clock.
+  await page.clock.setFixedTime("2026-01-02T03:04:05Z");
+  await alreadyDone(page, slugs.slice(0, -1));
+  for (const [lang, now, sentence, section] of [
+    ["en", "Now you can", "To go on, review your own design, further up this page.", "Review your own design"],
+    ["es", "Ahora podés", "Para seguir, revisá tu propio diseño, más arriba en esta página.", "Revisá tu propio diseño"],
+  ]) {
+    await complete(page, slugs.at(-1)!, lang);
+    const review = page.getByRole("region", { name: now }).getByRole("paragraph");
+    await expect(review).toHaveText(sentence);
+    await review.getByRole("link", { name: section }).click();
+    await expect(page).toHaveURL(new RegExp(`/${lang}/learn/architecture-review/recap/#apply$`));
+    await expect(page.getByRole("heading", { name: section })).toBeInViewport();
+    await page.evaluate(() => localStorage.clear());
+  }
+});
+
+test("a lesson completed before the last one does not end the course when another tab completes it", async ({ page, context }) => {
+  await alreadyDone(page, slugs.slice(2));
+  await complete(page, first);
+  await expect(savedLine(page)).toContainText("Llevás 34 de 35.");
+  const other = await context.newPage();
+  await complete(other, second);
+  await expect(other.getByRole("region", { name: "Ahora podés" })).toBeVisible();
+  await expect(savedLine(page)).toContainText("Llevás 35 de 35. Ver tu diploma");
+  await expect(page.getByRole("region", { name: "Ahora podés" })).toHaveCount(0);
 });
 
 test("the last lesson of the path says which ones were left behind", async ({ page }) => {
@@ -408,6 +538,7 @@ test.describe("without JavaScript", () => {
     const main = page.getByRole("main");
     await expect(main.getByText("Nivel 1 · 4 lecciones", { exact: true })).toBeVisible();
     await expect(main.getByRole("listitem")).toHaveCount(35);
+    await expect(main.getByRole("link", { name: "Ver cómo viene" })).toBeVisible();
     for (const known of [main.getByText("Sin completar"), main.locator("i"), main.getByText(/^Sigue/)])
       await expect(known.filter({ visible: true })).toHaveCount(0);
   });
@@ -455,6 +586,7 @@ test("after a lesson completed without an account, one invitation to sign in, cl
 
 test("the invitation leads to Google and back to the same recap, with the lesson in the account", async ({
   page,
+  context,
   baseURL,
 }) => {
   const recap = `/en/learn/${first}/recap/`;
@@ -462,6 +594,19 @@ test("the invitation leads to Google and back to the same recap, with the lesson
   // the site's callback would, and sends the browser back to the recap.
   let id = "";
   await page.route("https://accounts.google.com/**", async (route) => {
+    // Another tab asks meanwhile who is signed in, and nobody is yet. It keeps
+    // the progress once more when it has the answer.
+    const other = await context.newPage();
+    await other.addInitScript(() => {
+      const { setItem } = Storage.prototype;
+      Storage.prototype.setItem = function (key, value) {
+        setItem.call(this, key, value);
+        document.documentElement.dataset.kept = "";
+      };
+    });
+    await other.goto("/en/path/");
+    await other.locator("[data-kept]").waitFor();
+    await other.close();
     ({ id } = await signIn(page, baseURL!));
     await route.fulfill({ status: 302, headers: { location: `${baseURL}${recap}` } });
   });

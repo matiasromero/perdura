@@ -42,6 +42,18 @@ export async function rows(request: APIRequestContext, id: string) {
 export const stored = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("perdura.progress") ?? "null"));
 
+// From now on this browser keeps nothing more for this page, as with its
+// storage full, until there is room again. Other tabs are left as they are.
+export const full = (page: Page) =>
+  page.evaluate(() => {
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = () => {
+      throw new DOMException("It is full.", "QuotaExceededError");
+    };
+    addEventListener("room", () => (Storage.prototype.setItem = setItem));
+  });
+export const room = (page: Page) => page.evaluate(() => dispatchEvent(new Event("room")));
+
 // Lessons with the time each one was completed: one an hour, in this order,
 // the last one on March 4, 2026.
 export const dated = (lessons: string[]) =>

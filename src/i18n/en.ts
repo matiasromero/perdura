@@ -112,7 +112,8 @@ export const en: Dictionary = {
     course: {
       title: "One path, from zero to production",
       facts:
-        "Free, with no account, in English and Spanish. The histories you see were recorded on a real Temporal server, and the code of {count} of the {total} lessons was tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
+        "Free, with no account, in English and Spanish. At the end, {diploma}. The histories you see were recorded on a real Temporal server, and the code of {count} of the {total} lessons was tested with the TypeScript SDK {sdk} and Temporal Server {server}.",
+      diploma: "a diploma with your name",
       levels: "{count} levels, in order",
       stages: "{count} stages in each lesson",
       about: {
@@ -131,6 +132,10 @@ export const en: Dictionary = {
   inSentence: { path: "path", reference: "reference" },
   pathTitle: "The path, from zero to production",
   pathCount: "{total} lessons in {levels} levels.",
+  pathEnd: {
+    title: "At the end, your diploma",
+    text: "With all {total} lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal value.",
+  },
   level: "Level {number}",
   levelCount: "{total} lessons",
   version: "Version",
@@ -1422,6 +1427,7 @@ export const en: Dictionary = {
     browser: "Saved in this browser",
     account: "Saved in your account",
     waiting: "Saved in this browser until it can be saved in your account",
+    nowhere: "This browser could not keep it: it is lost when you close the page",
     summary: "{done} of {total} lessons completed",
     continue: "Continue: {title}",
     next: "Next: {lesson}",
@@ -1435,9 +1441,11 @@ export const en: Dictionary = {
     complete: "Mark the lesson as completed",
     completed: "You completed this lesson.",
     tally: "That is {done} of {total}.",
-    finished: "That makes all\u00a0{total}. Worker\u00a0B has signed your diploma.",
+    finished: "That makes all\u00a0{total}. You can now have your diploma, with your name and the signature of Worker\u00a0B.",
     now: "Now you can",
     review: "To go on, review your own design in {lesson}.",
+    reviewHere: "To go on, {section}, further up this page.",
+    reviewSection: "review your own design",
     left: "{left} are left earlier on",
     leftOne: "1 is left earlier on",
     invite: "Do you study on more than one device? Sign in with Google and your progress stays in your account.",
@@ -1465,7 +1473,8 @@ export const en: Dictionary = {
     count: "{done} of {total}",
     next: "Next is lesson {number}, in the level {level}.",
     none: "You have not completed a lesson yet. You mark one at the end of its recap.",
-    finished: "You completed all {total} lessons on {date}. Worker\u00a0B has signed your diploma.",
+    finished:
+      "You completed all {total} lessons on {date}. You can now have your diploma, with your name and the signature of Worker\u00a0B.",
     levels: "By level",
     level: "Level {number}, {name}: {done} of {total} lessons completed",
     lessons: "Completed lessons",
@@ -1528,7 +1537,10 @@ export const en: Dictionary = {
     signs: "Worker\u00a0B signs once all {total} are done",
     signsNamed: "Worker\u00a0B signs once your name is here",
     legal:
-      "No legal or academic standing: it is not a degree or a certification. Perdura is an independent project, not affiliated with or endorsed by Temporal Technologies. This diploma says one thing: that this person marked all {total} lessons as completed.",
+      "{standing}: it is not a degree or a certification. Perdura is an independent project, not affiliated with or endorsed by Temporal Technologies. This diploma says one thing: {says}.",
+    standing: "No legal or academic standing",
+    says: "that this person marked all {total} lessons as completed",
+    saysPart: "how many lessons this person marked as completed",
   },
   privacyLink: "Privacy",
   privacyPage: {
@@ -1565,7 +1577,7 @@ export const en: Dictionary = {
     whereText: "In a Neon Postgres database, connected to the site through Vercel, which publishes it.",
     delete: "How to delete it",
     deleteText:
-      "In {account}, “Delete my account” deletes at once your user, your sessions, your link to Google and your progress. It cannot be undone. When you sign out or delete the account, this browser also deletes its copy of your progress and the name on your diploma. Without an account, you delete them by clearing the site's data in your browser.",
+      "In {account}, “Delete my account” deletes at once your user, your sessions, your link to Google and your progress. It cannot be undone. When you sign out or delete the account, this browser also deletes its copy of your progress and the name on your diploma. Without an account, you delete them by clearing the site's data in your browser. Lessons your account has not received yet when you sign out stay in the browser, so that you do not lose them.",
     accountLink: "your account",
     who: "Who runs it",
     whoText:

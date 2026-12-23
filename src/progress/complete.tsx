@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import type { Level } from "./levels";
@@ -31,20 +31,24 @@ export function Complete({
 }) {
   const state = useProgress();
   const line = useRef<HTMLParagraphElement>(null);
+  // The one that completed the path was completed here, on this page.
+  const [here, setHere] = useState(false);
   const progress = state?.progress;
   const lessons = levels.flatMap((level) => level.lessons);
   const total = lessons.length;
   const saved = latest(lessons, progress?.done ?? {});
   const done = saved.some((lesson) => lesson.id === id);
   const all = saved.length === total;
-  const last = all && saved[0].id === id;
+  // Later, it is the one with the last date. Now, no clock says which it is:
+  // this device's may be behind the one the other lessons were completed on.
+  const last = all && (here || saved[0].id === id);
   const diploma = `/${lang}/diploma/`;
   return (
     <div className={styles.complete}>
       {state &&
         (done ? (
-          // Saved, so dark blue.
-          <div className={styles.saved}>
+          // Saved, so dark blue: unless nothing could keep it.
+          <div className={styles.saved} data-nowhere={where(state) === "nowhere" || undefined}>
             <p ref={line} tabIndex={-1}>
               <Mark done />
               <span>
@@ -70,6 +74,7 @@ export function Complete({
             type="button"
             className={styles.primary}
             onClick={() => {
+              setHere(saved.length === total - 1);
               void complete(id);
               // The button gives way to the line that says the lesson is saved.
               // Stryker disable next-line OptionalChaining: the line is there by the next frame.
