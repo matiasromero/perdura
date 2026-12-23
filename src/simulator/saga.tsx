@@ -91,7 +91,7 @@ const held = ["reserved", "booked"];
 
 // What each system has, whatever the code believes.
 function World({
-  t: { world, fresh: words },
+  t: { world },
   frame,
   before = frame,
 }: {
@@ -114,7 +114,7 @@ function World({
               <span data-fresh={fresh || undefined} data-held={held.includes(state)}>
                 {(world.states[system] as Record<string, string>)[state]}
               </span>
-              {fresh && <strong className={styles.new}>{words.updated}</strong>}
+              {fresh && <strong className={styles.new}>{world.changed}</strong>}
             </li>
           );
         })}

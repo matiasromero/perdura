@@ -1642,6 +1642,8 @@ export const es = {
     world: {
       title: "Afuera de Temporal",
       note: "Sistemas de otros, por la red.",
+      // Beside what a step touched.
+      changed: "Cambió",
       // Each one is also a place where a step changes something.
       systems: { part: "Proveedor", visit: "Técnico", card: "Sistema de pagos" },
       states: {
