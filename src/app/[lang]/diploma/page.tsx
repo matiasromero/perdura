@@ -39,7 +39,7 @@ export default async function DiplomaPage({ params }: PageProps<"/[lang]/diploma
         lang={lang}
         levels={levelsOf(lang)}
         source={`${new URL(siteUrl).host} · ${version}`}
-        t={{ ...texts, start: t.home.start, continue: t.progress.continue }}
+        t={{ ...texts, start: t.home.start, continue: t.progress.continue, nowhere: t.progress.nowhere }}
       />
     </main>
   );

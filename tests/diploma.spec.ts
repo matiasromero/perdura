@@ -308,10 +308,12 @@ test("anything else in the place of the name counts as none, and a browser that 
   await expect(field(page)).toHaveValue("Ada Prueba");
   await field(page).fill("Grace Prueba");
   await expect(field(page)).toHaveValue("Grace Prueba");
+  await expect(field(page)).toHaveAccessibleDescription("Este navegador no lo pudo guardar: se pierde al cerrar la página.");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Grace Prueba");
   await expect(signature(page)).toBeVisible();
   // One that it does keep takes the place of the one it refused.
   await field(page).fill("Zoë");
+  await expect(field(page)).toHaveAccessibleDescription("Queda guardado solo en este navegador.");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Zoë");
 });
 

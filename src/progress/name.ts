@@ -38,5 +38,5 @@ export function useName() {
     }
   }
 
-  return [refused.name ?? kept, write] as const;
+  return [refused.name ?? kept, write, refused.name !== undefined] as const;
 }

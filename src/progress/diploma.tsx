@@ -21,10 +21,10 @@ export function Diploma({
   lang: string;
   levels: Level[];
   source: string;
-  t: SheetTexts & { start: string; continue: string };
+  t: SheetTexts & { start: string; continue: string; nowhere: string };
 }) {
   const state = useProgress(true);
-  const [typed, write] = useName();
+  const [typed, write, lost] = useName();
   const field = useRef<HTMLInputElement>(null);
 
   // The name of an account comes from the server, unless it cannot be reached.
@@ -67,7 +67,7 @@ export function Diploma({
             onChange={(event) => write(event.target.value)}
           />
           <p id="name-help" className={shared.note}>
-            {typed === undefined && account ? t.fromAccount : t.kept}
+            {typed === undefined && account ? t.fromAccount : lost ? `${t.nowhere}.` : t.kept}
           </p>
         </div>
         <div className={shared.actions}>
