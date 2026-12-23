@@ -73,7 +73,7 @@ const specs = [
   ["components/code-block", "code.spec.ts", "lessons.spec.ts"],
   ["components/copy-code", "code.spec.ts"],
   ["components/reveal", "lessons.spec.ts"],
-  ["components/example-code", "code.spec.ts", "lessons.spec.ts"],
+  ["components/example-code", "code.spec.ts", "replay-test.spec.ts", "lessons.spec.ts"],
   ["components/", "lessons.spec.ts"],
   ["content/", "lessons.spec.ts"],
   // A lesson page also holds its way into the reference, what search reads of
