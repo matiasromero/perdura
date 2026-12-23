@@ -37,7 +37,7 @@ Solo el sistema de pagos sabe si ya cobró. Para que reconozca un reintento, cad
 
 <Compare>
   <ExampleCode file="idempotency/activities.ts" only="chargeCard" />
-  <ExampleCode file="idempotency/changes/with-key.ts" only="chargeCard" />
+  <ExampleCode file="idempotency/changes/with-key.ts" only="chargeCard" added={["const key", "headers:"]} />
 </Compare>
 
 La clave se arma con la reparación, que no cambia entre intentos. Si el sistema de pagos ya tiene un cobro con esa clave, responde con ese cobro y no cobra otra vez.
@@ -46,9 +46,9 @@ La clave se arma con la reparación, que no cambia entre intentos. Si el sistema
 
 <Stage name="practice">
 
-<h2 id="simulator">Corta la conexión del cobro</h2>
+<h2 id="simulator">Cortá la conexión del cobro</h2>
 
-Elige qué se pierde en la red y avanza el cobro paso a paso. Responde antes de ver el resultado, y prueba las tres opciones: en cada una, compara el historial con los cobros del sistema de pagos. Las columnas 1 y 2 junto al código marcan lo que ejecutó cada intento.
+Elegí qué se pierde en la red y seguí el cobro paso a paso. Probá los tres casos y, en cada uno, compará lo que guarda el historial con lo que cobró el sistema de pagos.
 
 <LostAnswerSimulator />
 
@@ -58,25 +58,55 @@ Elige qué se pierde en la red y avanza el cobro paso a paso. Responde antes de 
 
 <h2 id="same-history">El historial fue el mismo las tres veces</h2>
 
-En las tres opciones, el historial guardó un `chargeCard` completado en el intento 2. Solo cambió el resultado: `charge-2` sin la clave, `charge-1` en las otras dos. Cuántos cobros hubo solo lo sabe el sistema de pagos.
+Los tres historiales tienen los mismos 11 Events, y en los tres `chargeCard` terminó en el intento 2. Solo cambia el resultado: `charge-2` cuando se perdió la respuesta; `charge-1` cuando se perdió la solicitud, y también con la clave de idempotencia. Cuántos cobros hubo solo lo sabe el sistema de pagos:
 
-Si la respuesta se pierde, o si el Worker muere después de cobrar y antes de informar (<Lesson to="workflows-and-activities" />), el servicio no se entera del cobro.
+<Table>
+  <caption>Qué se repitió en cada caso</caption>
+  <thead>
+    <tr>
+      <th scope="col">Se perdió</th>
+      <th scope="col">Qué se repitió</th>
+      <th scope="col">Por qué</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">La respuesta</th>
+      <td>La Activity y el cobro. Hay dos cobros, 170 USD en total: `charge-1` y `charge-2`</td>
+      <td>El sistema de pagos no tiene cómo saber que es el mismo cobro</td>
+    </tr>
+    <tr>
+      <th scope="row">La solicitud</th>
+      <td>Solo la Activity. Hay un cobro de 85 USD: `charge-1`</td>
+      <td>La solicitud del intento 1 nunca llegó</td>
+    </tr>
+    <tr>
+      <th scope="row">La respuesta, con clave de idempotencia</th>
+      <td>Solo la Activity. Hay un cobro de 85 USD: `charge-1`</td>
+      <td>El sistema de pagos reconoció la clave y respondió con el cobro que ya tenía</td>
+    </tr>
+  </tbody>
+</Table>
+
+El Worker ve siempre el mismo error, así que la Activity se repite; **la clave de idempotencia es lo que evita repetir el cobro.**
+
+Lo mismo pasa si el Worker muere después de cobrar y antes de informar (<Lesson to="workflows-and-activities" />): el servicio tampoco se entera del cobro.
 
 <h2 id="where-key">La clave sale de algo que no cambia entre intentos</h2>
 
 - **Un dato del negocio,** como `repair-17-charge`: un cobro por reparación. Un segundo cobro legítimo necesita otra clave.
-- **El Run Id más el Activity Id** de `activityInfo()` (de `@temporalio/activity`): iguales en cada intento; el Run Id cambia en cada ejecución.
+- **El Run Id más el Activity Id** (el número de esa Activity dentro de la ejecución). Los da `activityInfo()`, de `@temporalio/activity`, y son iguales en cada intento; el Run Id cambia en cada ejecución.
 - **Un valor que el Workflow crea con `uuid4()`** de `@temporalio/workflow` y le pasa a la Activity: el historial lo guarda entre los datos de la Activity, y cada intento recibe el mismo.
 
-La trampa es generarla al azar dentro de la Activity: con `crypto.randomUUID()` ahí, cada intento envía otra clave, y el sistema de pagos cobra dos veces.
+La trampa es crearla al azar dentro de la Activity: con `crypto.randomUUID()` ahí, cada intento envía otra clave, y el sistema de pagos cobra dos veces.
 
-<Note>Un cliente que toca "pagar" dos veces es otro problema: lo tratan la <Lesson to="workflow-id" /> y la <Lesson to="signal-query-update" />.</Note>
+<Note>Un cliente que aprieta “pagar” dos veces es otro problema: lo tratan la <Lesson to="workflow-id" /> y la <Lesson to="signal-query-update" />.</Note>
 
 <h2 id="no-key">Si el otro sistema no acepta claves</h2>
 
-Fijar un valor (`status = 'paid'`) o leer ya toleran repetirse, y borrar por id también, si tratas un "no existe" como éxito. Sumar, enviar y cobrar, no.
+Fijar un valor (`status = 'paid'`) y leer pueden repetirse sin daño. Borrar por id también, si tomás un “no existe” como un éxito. Sumar, enviar y cobrar, no.
 
-Si el efecto es una fila de tu base de datos, guarda la clave con una restricción única, en la misma transacción que el efecto. El segundo intento choca con la restricción y no repite nada: tómalo como un éxito, o la Activity fallará en cada reintento.
+Si el efecto es una fila de tu base de datos, guardá la clave en una columna con una restricción única (`UNIQUE`), en la misma transacción que el efecto. El segundo intento choca con la restricción y no repite nada: tomalo como un éxito, o la Activity va a fallar en cada reintento.
 
 Si el efecto es de otro sistema, preguntar antes de actuar no alcanza. Si el intento 1 queda colgado, el 2 empieza después de que vence Start-To-Close, mientras el 1 sigue (<Lesson to="timeouts" />). Los dos pueden preguntar antes de que alguno cobre:
 
@@ -94,68 +124,78 @@ Si el efecto es de otro sistema, preguntar antes de actuar no alcanza. Si el int
     <Span from={20} to={20}>`charge-2`</Span>
   </Track>
   <Track name="Start-To-Close" saved>
-    <Span from={0} to={10} as="failed">intento 1, se agota el plazo</Span>
+    <Span from={0} to={10} as="failed">intento 1, vence el plazo</Span>
     <Span from={10} to={15} as="wait">espera antes de reintentar</Span>
   </Track>
 </Timeline>
 
-Sin clave, nada de tu lado evita del todo el segundo cobro: preguntar antes lo hace raro, `maximumAttempts: 1` lo cambia por un cobro que puede no ocurrir, y una conciliación con el otro sistema encuentra los duplicados que queden.
+Sin una clave, nada de tu lado evita del todo el segundo cobro. Preguntar antes lo hace raro, y `maximumAttempts: 1` lo cambia por un cobro que puede no ocurrir. Los duplicados que queden los encuentra una conciliación con el otro sistema.
 
 <h2 id="at-most-once">Sin reintentos, el cobro puede no ocurrir</h2>
 
-Con `maximumAttempts: 1` no hay intento 2. Con la respuesta perdida queda un cobro; con la solicitud perdida, ninguno. El Workflow recibe el mismo `ActivityFailure` y no sabe cuál pasó. Es **como mucho una vez**: sirve cuando repetir es peor que no hacerlo, y alguien revisa a mano lo que falló.
+Con `maximumAttempts: 1` no hay intento 2. Con la respuesta perdida queda un cobro; con la solicitud perdida, ninguno. El Workflow recibe el mismo `ActivityFailure` y no sabe cuál de las dos cosas pasó. Es **como mucho una vez**: sirve cuando repetir es peor que no hacerlo, y alguien revisa a mano lo que falló.
 
-<Note>Un Namespace replicado (High Availability en Temporal Cloud, o Multi-Cluster Replication, experimental, en self-hosted) es la excepción: después de un failover, la réplica puede ejecutar otra vez una Activity completada, aun con `maximumAttempts: 1`.</Note>
+<Note>Hay una excepción: un Namespace con réplica. Después de un failover (cuando la réplica pasa a ser la activa), una Activity completada puede ejecutarse otra vez, aun con `maximumAttempts: 1`. Vale para <Term id="high-availability">High Availability</Term>, en Temporal Cloud, y para Multi-Cluster Replication, experimental, en <Term id="self-hosted">self-hosted</Term>.</Note>
 
 <h2 id="production">En producción</h2>
 
-- **Que los reintentos terminen antes de que la clave se olvide.** Muchos sistemas recuerdan una clave solo por un tiempo, y la Retry Policy por defecto no tiene límite: ponle a la Activity un `scheduleToCloseTimeout` más corto que ese tiempo.
-- **Lanza un error si la respuesta es un error,** para que el intento falle y se reintente o no (<Lesson to="retries" />). `chargeCard` no lo hace porque este sistema de pagos nunca responde con uno.
-- **Escribe un test que ejecute la Activity dos veces** con los mismos datos, y comprueba que hay un solo cobro.
+- **Que los reintentos terminen antes de que la clave se olvide.** Muchos sistemas recuerdan una clave solo por un tiempo, y la Retry Policy por defecto no tiene límite: ponele a la Activity un `scheduleToCloseTimeout` más corto que ese tiempo.
+- **Lanzá un error si la respuesta es un error,** para que el intento falle y la Retry Policy decida si se reintenta (<Lesson to="retries" />). `chargeCard` no lo hace porque este sistema de pagos nunca responde con uno.
+- **Escribí un test que ejecute la Activity dos veces** con los mismos datos, y comprobá que hay un solo cobro.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="`orderPart` envía como clave un `crypto.randomUUID()` creado en la Activity. El proveedor registra el pedido, y el Worker muere antes de informarlo. ¿Qué pasa?"
-  options={["El servicio no reintenta: el pedido ya salió.", "El servicio reintenta, y el proveedor devuelve el pedido que ya tenía.", "El servicio reintenta, y el proveedor registra otro pedido."]}
-  right={3}
+  ask="`orderPart` envía como clave de idempotencia un `crypto.randomUUID()` creado en la Activity. El proveedor toma el pedido, y el Worker muere antes de informarlo. ¿Qué pasa?"
+  options={["El servicio reintenta, y el proveedor toma otro pedido.", "El servicio reintenta, y el proveedor responde con el pedido que ya tenía.", "El servicio no reintenta: el pedido ya salió."]}
+  right={1}
+  why={[
+    "El intento 2 ejecuta la Activity desde el principio y crea otra clave. El proveedor no la reconoce, y toma un pedido nuevo.",
+    "Eso pasaría si los dos intentos enviaran la misma clave. Acá cada uno crea la suya, así que el proveedor no reconoce el reintento.",
+    "El pedido salió, pero el Worker murió antes de informarlo. El servicio solo ve que el intento 1 no respondió, y lo reintenta.",
+  ]}
 >
-  El servicio no supo que el pedido salió, y reintenta después de que vence Start-To-Close. El intento 2 crea otra clave, así que el proveedor no reconoce la solicitud y registra otro pedido.
+  El servicio reintenta después de que vence Start-To-Close. Con una clave que sale de la reparación, habría un solo pedido.
 </Question>
 
 <Question
-  ask="La clave de `chargeCard` es el Run Id más el Activity Id. El Workflow `charge-17` termina con un cobro, y alguien ejecuta `node client.ts` otra vez. ¿Cuántos cobros hay?"
-  options={["Uno: la clave no cambia entre intentos.", "Dos: la nueva ejecución tiene otro Run\u00a0Id.", "Uno: Temporal no repite un Workflow\u00a0Id."]}
+  ask="La clave de idempotencia de `chargeCard` es el Run Id más el Activity Id. El Workflow `charge-17` termina con un cobro. Alguien ejecuta otra vez `node client.ts`, que inicia un Workflow con el mismo Id. ¿Cuántos cobros hay?"
+  options={["Uno: la clave no cambia entre intentos.", "Dos: la ejecución nueva tiene otro Run\u00a0Id.", "Uno: Temporal no repite un Workflow\u00a0Id."]}
   right={2}
+  why={[
+    "Entre intentos no cambia, pero esto no es un reintento: es otra ejecución, con otro Run Id. Su clave es otra.",
+    "El Run Id es parte de la clave. Con otro Run Id, el sistema de pagos recibe una clave que no conoce, y cobra otra vez.",
+    "Eso vale mientras la primera ejecución sigue abierta. Acá ya terminó, y el servicio deja iniciar otra con el mismo Workflow Id.",
+  ]}
 >
-  La primera ejecución terminó y, con la Reuse Policy por defecto, el mismo Workflow Id inicia otra, con otro Run Id y otra clave.
+  Con la primera ejecución cerrada, decide la Reuse Policy, que por defecto deja iniciar otra (<Lesson to="workflow-id" />). Para cobrar una sola vez por reparación, la clave tiene que salir de la reparación, como `repair-17-charge`.
 </Question>
 
-<h2 id="run">Cobra dos veces en tu máquina</h2>
+<h2 id="run">Cobrá dos veces en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/idempotency">examples/idempotency</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/idempotency">examples/idempotency</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, inicia el sistema de pagos con `CUT=after node payments.ts`. Escucha en `localhost:4242` y corta la primera conexión después de cobrar.
-3. En una tercera, inicia el Worker con `node worker.ts`.
-4. En una cuarta, ejecuta `node client.ts`. Unos 5 s después muestra `charge-2`. Antes, el Worker muestra el aviso `Activity failed`, con `fetch failed`.
-5. `curl localhost:4242/charges` muestra dos cobros.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, iniciá el sistema de pagos con `CUT=after node payments.ts`. Escucha en `localhost:4242` y corta la primera conexión después de cobrar.
+3. En una tercera, iniciá el Worker con `node worker.ts`.
+4. En una cuarta, ejecutá `node client.ts`. Unos 5 s después muestra `charge-2`. Antes, el Worker muestra el warning `Activity failed`, con `fetch failed`.
+5. Ejecutá `curl localhost:4242/charges`: muestra dos cobros.
 
-<h2 id="extend">Agrega la clave</h2>
+<h2 id="extend">Agregá la clave</h2>
 
-1. Ejecuta `cp changes/with-key.ts activities.ts`.
-2. Reinicia el sistema de pagos y el Worker como en los pasos 2 y 3, y ejecuta otra vez `node client.ts`.
+1. Ejecutá `cp changes/with-key.ts activities.ts`.
+2. Reiniciá el sistema de pagos y el Worker como en los pasos 2 y 3, y ejecutá otra vez `node client.ts`.
 
-Muestra `charge-1`, y `curl localhost:4242/charges` tiene un solo cobro, con la clave `repair-17-charge`.
+El Client muestra `charge-1`, y `curl localhost:4242/charges` muestra un solo cobro, con la clave `repair-17-charge`.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. Temporal guarda un solo resultado de cada Activity, pero su código puede repetirse después de que el efecto ocurrió.
-2. Solo quien recibe la solicitud puede reconocer un reintento: envíale la misma clave en cada intento.
+2. Solo quien recibe la solicitud puede reconocer un reintento: enviale la misma clave de idempotencia en cada intento.
 3. La clave sale de algo que no cambia entre intentos, como la reparación; un UUID creado en la Activity cambia en cada uno.
 
 </Stage>
