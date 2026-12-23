@@ -260,6 +260,21 @@ test("without an account, the page shows this browser's progress under the way i
   await expect(page.getByRole("main").getByRole("button")).toHaveText(["Entrar con Google"]);
   const way = (await page.getByRole("button", { name: "Entrar con Google" }).boundingBox())!;
   expect(way.y).toBeLessThan((await page.getByRole("region", { name: "Tu progreso" }).boundingBox())!.y);
+
+  // On a phone with the text twice as large, all of it fits, and no name of a
+  // single word is broken to do so.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const names = page
+    .getByRole("region", { name: "Por nivel" })
+    .getByRole("link")
+    .or(page.getByRole("heading", { name: "Diploma" }));
+  await expect(names).toHaveCount(8);
+  const lines = await names.evaluateAll((all) =>
+    all.map((name) => Math.round(name.clientHeight / parseFloat(getComputedStyle(name).lineHeight))),
+  );
+  expect(new Set(lines)).toEqual(new Set([1]));
 });
 
 test("a person reads and changes only their own progress, whatever id the browser sends", async ({
