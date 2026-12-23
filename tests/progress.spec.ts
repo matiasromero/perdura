@@ -407,6 +407,15 @@ test("the path ends with the diploma, from the first day to the last, and does n
   expect(ahead).toEqual([]);
 });
 
+test("the path fits a phone with the text twice as large", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const lang of ["es", "en"]) {
+    await page.goto(`/${lang}/path/`);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), lang).toBeLessThanOrEqual(0);
+  }
+});
+
 test("the home page starts with the first lesson for a browser with no progress", async ({ page }) => {
   await withoutScripts(page);
   await page.goto("/en/");
