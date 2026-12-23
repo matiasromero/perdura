@@ -129,7 +129,7 @@ If a compensation fails:
     "The result of `refundCard` is already in the history. That leaves `cancelTechnician`, which is tried again, and `releasePart`.",
   ]}
 >
-  `cancelTechnician` has no result in the history: the service retries it after its Start-To-Close runs out. That is why it has to be safe to repeat.
+  `cancelTechnician` has no result in the history: the service retries it after its Start-To-Close runs out (<Lesson to="timeouts" />). That is why it has to be safe to repeat.
 </Question>
 
 <Question
@@ -185,7 +185,7 @@ The workshop also books the courier who returns the device. `activities.ts` alre
 
    </Reveal>
 
-3. Restart the Worker, start the supplier without `CUT` and run `node client.ts`.
+3. Restart the Worker. Restart the supplier too, this time without `CUT`, and run `node client.ts`.
 
 The next command shows the Activities in the order they were requested. Before you run it, think: which ones does the list end with?
 

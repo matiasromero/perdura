@@ -129,7 +129,7 @@ Si una compensación falla:
     "El resultado de `refundCard` ya está en el historial. Quedan `cancelTechnician`, que se intenta otra vez, y `releasePart`.",
   ]}
 >
-  `cancelTechnician` no tiene resultado en el historial: el servicio la reintenta después de que vence su Start-To-Close. Por eso tiene que poder repetirse sin daño.
+  `cancelTechnician` no tiene resultado en el historial: el servicio la reintenta después de que vence su Start-To-Close (<Lesson to="timeouts" />). Por eso tiene que poder repetirse sin daño.
 </Question>
 
 <Question
@@ -185,7 +185,7 @@ El taller también agenda al cadete que devuelve el equipo. `activities.ts` ya t
 
    </Reveal>
 
-3. Reiniciá el Worker, iniciá el proveedor sin `CUT` y ejecutá `node client.ts`.
+3. Reiniciá el Worker. Reiniciá también el proveedor, esta vez sin `CUT`, y ejecutá `node client.ts`.
 
 El próximo comando muestra las Activities en el orden en que se pidieron. Antes de ejecutarlo, pensá: ¿con cuáles termina la lista?
 
