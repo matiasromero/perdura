@@ -585,7 +585,7 @@ export const terms = [
   {
     id: "temporal-sdk",
     name: "Temporal SDK",
-    taught: "first-workflow",
+    taught: "who-does-what",
     code: ["@temporalio/client"],
     doc: "encyclopedia/architecture/temporal-sdks",
     related: ["client", "worker", "workflow", "activity"],
