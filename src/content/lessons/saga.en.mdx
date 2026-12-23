@@ -20,32 +20,11 @@ Compensations are Activities, like the steps. This pattern is called a **saga**.
 
 <Stage name="practice">
 
-<h2 id="predict">The bank declines, the supplier does not answer</h2>
+<h2 id="predict">Make a step of the repair fail</h2>
 
-Both versions run the same steps. They differ in when they write down each compensation: `repairWorkflow` before the step, `registerAfterWorkflow` after it.
+Choose what goes wrong and follow the repair step by step. Try all three cases and, in each one, compare the `undo` list with what is still reserved, booked or charged outside of Temporal.
 
-<Compare>
-  <ExampleCode file="saga/workflows.ts" only="repairWorkflow" />
-  <ExampleCode file="saga/workflows.ts" only="registerAfterWorkflow" />
-</Compare>
-
-<Question
-  ask="1. In `repairWorkflow`, the bank declines `chargeCard`. Which Activity runs right after it?"
-  options={["`refundCard`.", "`cancelTechnician`.", "`releasePart`."]}
-  right={1}
->
-  `refundCard` went into `undo` before the charge, and the list is walked from the last one in. It finds nothing to refund. Then come `cancelTechnician` and `releasePart`.
-</Question>
-
-Another day, the bank works but the network to the supplier does not. The supplier saves the reservation, and the connection drops before its answer arrives. It happens on every attempt, until the next one no longer fits in the steps' 10-second deadline (`scheduleToCloseTimeout`).
-
-<Question
-  ask="2. This happens to `registerAfterWorkflow`. What does the supplier hold at the end?"
-  options={["Nothing: `reservePart` failed.", "Nothing: the `catch` releases it.", "A reservation: nobody releases it."]}
-  right={3}
->
-  `releasePart` goes into `undo` when `reservePart` succeeds, and it never did. The `catch` finds an empty list. The supplier still holds the reservation.
-</Question>
+<SagaSimulator />
 
 </Stage>
 

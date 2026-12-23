@@ -20,32 +20,11 @@ Las compensaciones son Activities, igual que los pasos. Este patrón se llama **
 
 <Stage name="practice">
 
-<h2 id="predict">El banco rechaza, el proveedor no contesta</h2>
+<h2 id="predict">Hacé fallar un paso de la reparación</h2>
 
-Las dos versiones ejecutan los mismos pasos. Cambia cuándo anotan cada compensación: `repairWorkflow`, antes del paso; `registerAfterWorkflow`, después.
+Elegí qué sale mal y seguí la reparación paso a paso. Probá los tres casos y, en cada uno, compará la lista `undo` con lo que quedó reservado, agendado o cobrado afuera de Temporal.
 
-<Compare>
-  <ExampleCode file="saga/workflows.ts" only="repairWorkflow" />
-  <ExampleCode file="saga/workflows.ts" only="registerAfterWorkflow" />
-</Compare>
-
-<Question
-  ask="1. En `repairWorkflow`, el banco rechaza `chargeCard`. ¿Qué Activity se ejecuta justo después?"
-  options={["`refundCard`.", "`cancelTechnician`.", "`releasePart`."]}
-  right={1}
->
-  `refundCard` entró en `undo` antes del cobro, y la lista se recorre desde lo último que entró. No encuentra nada que devolver. Después vienen `cancelTechnician` y `releasePart`.
-</Question>
-
-Otro día, el banco funciona, pero la red con el proveedor no. El proveedor guarda la reserva y la conexión se corta antes de que llegue su respuesta. Pasa en cada intento, hasta que el siguiente ya no cabe en el plazo de 10 s que tienen los pasos (`scheduleToCloseTimeout`).
-
-<Question
-  ask="2. Esto le pasa a `registerAfterWorkflow`. ¿Qué tiene el proveedor al final?"
-  options={["Nada: `reservePart` falló.", "Nada: el `catch` la libera.", "Una reserva: nadie la libera."]}
-  right={3}
->
-  `releasePart` entra en `undo` cuando `reservePart` termina bien, y nunca terminó bien. El `catch` encuentra la lista vacía. Para el proveedor, en cambio, la reserva existe.
-</Question>
+<SagaSimulator />
 
 </Stage>
 
