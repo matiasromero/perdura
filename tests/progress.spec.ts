@@ -138,7 +138,10 @@ test("every page says that the progress is nowhere, if the browser keeps nothing
     await header.getByRole("link", { name: link }).click();
     await expect(page.getByText(`1 of 35 lessons completed · ${lost}`, { exact: true }), link).toBeVisible();
   }
+  // This page asks the server first, and the first answer of all takes longer.
+  const answer = page.waitForResponse("**/api/progress");
   await header.getByRole("link", { name: "Sign in" }).click();
+  await answer;
   const kept = page.getByRole("region", { name: "Your progress" }).getByText(lost, { exact: true });
   await expect(kept).toBeVisible();
   // The tick is for what is saved.
