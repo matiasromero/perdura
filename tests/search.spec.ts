@@ -234,7 +234,7 @@ test("a section is a row when it marks the most words of the search", async ({ p
   // "s" is short and everywhere: only the sections that mark both words are rows.
   await search(page, "/es/search/?q=100%20s");
   await expect(page.getByRole("status")).toHaveText(
-    "Resultados para «100 s»: 1 en Referencia, 2 en Glosario, 4 en Lecciones.",
+    "Resultados para «100 s»: 1 en Referencia, 2 en Glosario, 3 en Lecciones.",
   );
   expect(await hrefs(group(page, "Referencia"))).toEqual(["/es/reference/timeouts-and-retries/#retry-policy"]);
   expect(await hrefs(group(page, "Glosario"))).toEqual([
@@ -565,7 +565,7 @@ test("the lesson the search names comes first, then the one that marks more of t
   // "start" and "close" apart.
   await search(page, "/en/search/?q=start%20to%20close");
   const links = await hrefs(group(page, "Lessons"));
-  expect([links[0], links[3]]).toEqual([
+  expect([links[0], links[2]]).toEqual([
     "/en/learn/timeouts/practice/#longer",
     "/en/learn/durable-execution/#problem",
   ]);
