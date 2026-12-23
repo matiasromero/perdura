@@ -5,7 +5,7 @@ import { es } from "../src/i18n/es";
 import longerWait from "../src/simulator/histories/longer-wait.json";
 import newStep from "../src/simulator/histories/new-step.json";
 import reorder from "../src/simulator/histories/reorder.json";
-import { said } from "./story";
+import { memory, said } from "./story";
 import { expect, test } from "./test";
 
 const histories = { reorder, "longer-wait": longerWait, "new-step": newStep };
@@ -41,7 +41,7 @@ type Step = {
   memory?: string;
   flight?: "recall";
   press: string;
-  hint: string;
+  hint?: string;
 };
 
 const known = "quote = 'quote-17' del Event 7";
@@ -52,7 +52,7 @@ const ready: Step = {
   marks: ["A ejecutado 5", "A en curso 11"],
   saved: 11,
   memory: known,
-  press: "Publicar el cambio",
+  press: "Desplegar el cambio",
   hint: "El Worker A se detiene y arranca el Worker B, con el código nuevo.",
 };
 const deployed: Step = {
@@ -60,11 +60,10 @@ const deployed: Step = {
   marks: [],
   saved: 11,
   press: "Dejar pasar los 3 días",
-  hint: "Tu predicción: no. El servicio le dará la reparación al Worker B.",
+  hint: "El servicio le dará la reparación al Worker B.",
 };
-const follow = { press: "Dejar que el código siga" };
-const compare = "Pedirá el paso siguiente, y se comparará con el historial.";
-const fresh = "El paso siguiente no está en el historial: es trabajo nuevo.";
+// The name of each press is the line the code gets to.
+const toLine = (line: number) => `Dejar que el código llegue a la línea ${line}`;
 const reread = (worker: string, saved: number): [Step, Step] => [
   {
     status: `Worker ${worker}, en replay`,
@@ -75,8 +74,7 @@ const reread = (worker: string, saved: number): [Step, Step] => [
     reading: 7,
     memory: known,
     flight: "recall",
-    ...follow,
-    hint: compare,
+    press: toLine(2),
   },
   {
     status: `Worker ${worker}, en replay`,
@@ -86,8 +84,7 @@ const reread = (worker: string, saved: number): [Step, Step] => [
     compared: [11, "Coincide"],
     reading: 12,
     memory: known,
-    ...follow,
-    hint: fresh,
+    press: toLine(3),
   },
 ];
 const running = (worker: string, activity: string, saved: number, marks: string[]): Step => ({
@@ -98,7 +95,6 @@ const running = (worker: string, activity: string, saved: number, marks: string[
   pending: [`${activity}, intento 1`, "En curso"],
   memory: known,
   press: `Dejar que ${activity} termine`,
-  hint: "El Worker informará el resultado.",
 });
 const done = (worker: string, saved: number, marks: string[], press: string): Step => ({
   status: "Terminado",
@@ -123,7 +119,6 @@ const scenarios: Record<Change, Step[]> = {
       compared: [11, "No coincide"],
       memory: known,
       press: "Dejar que el Worker B lo informe",
-      hint: "Un paso que no coincide no se puede saltar.",
     },
     {
       status: "Worker B, con error",
@@ -158,11 +153,35 @@ const scenarios: Record<Change, Step[]> = {
   ],
 };
 
+// Every question can be answered the same. What each answer is told, and at
+// which step: where the code meets the changed line or, when it does not
+// match, once the repair is seen to stay open.
+const answers = ["Sigue con el resto", "Queda trabada", "Falla y se cierra"];
+const settled: Record<Change, number> = { reorder: 4, "longer-wait": 3, "new-step": 3 };
+const verdicts: Record<Change, RegExp[]> = {
+  reorder: [
+    /^Predijiste que sigue\. No puede: /,
+    /^Predijiste que queda trabada, y así fue: /,
+    /^Predijiste que falla y se cierra\. Queda abierta: /,
+  ],
+  "longer-wait": [
+    /^Predijiste que sigue, y así fue: los dos piden una espera/,
+    /^Predijiste que queda trabada\. No: los dos piden una espera/,
+    /^Predijiste que falla y se cierra\. No hay error: los dos piden una espera/,
+  ],
+  "new-step": [
+    /^Predijiste que sigue, y así fue: lo guardado coincide/,
+    /^Predijiste que queda trabada\. No: lo guardado coincide/,
+    /^Predijiste que falla y se cierra\. No hay error: lo guardado coincide/,
+  ],
+};
+
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const simulator = (page: Page) => page.getByRole("group", { name: s.label });
 const buttons = (page: Page) => simulator(page).getByRole("button");
 const narration = (page: Page) => page.locator("[aria-live=polite]");
-const moments = (page: Page) => page.getByRole("group", { name: "¿Qué cambio publicas?" });
+const moments = (page: Page) => page.getByRole("group", { name: "¿Qué cambio desplegás?" });
+const position = (page: Page, text: string) => page.getByText(text, { exact: true });
 const lines = (page: Page) => page.locator("pre code > span");
 
 // "B coincide 5": the Worker, what the line did and the Event next to it.
@@ -175,19 +194,31 @@ const marksOf = (page: Page) =>
     }),
   );
 
-// The main Events, as plain rows.
+// The word at the end of each line whose mark changed.
+const wordsOf = (page: Page) =>
+  lines(page).evaluateAll((all) => all.flatMap((line) => line.children[3]?.textContent ?? []));
+
+// The main Events, as plain rows. The last word is what the step did to each.
 const rows = (page: Page) =>
   page.locator("tbody tr").evaluateAll((all) =>
     all.map((row) => {
       const [id, event, state] = row.querySelectorAll("td");
-      const text = id.textContent ? event.querySelector("span") : event;
-      return [id.textContent, text!.textContent, state.textContent];
+      return [
+        id.textContent,
+        id.textContent
+          ? event.querySelector("span")!.textContent
+          : event.textContent.replace("\u00a0", " "),
+        state.querySelector("span")!.textContent,
+        state.querySelector("strong")?.textContent ?? "",
+      ];
     }),
   );
 
 const states = { Started: "Iniciado", Scheduled: "Programado", Completed: "Completado", Fired: "Cumplido", Failed: "Falló" };
 
-function expectedRows(change: Change, { saved, compared, reading, pending }: Step) {
+function expectedRows(change: Change, index: number) {
+  const { saved, compared, reading, pending } = scenarios[change][index];
+  const before = scenarios[change][index - 1];
   const events: { id: number; type: string; activity?: string }[] = histories[change];
   const main = events
     .slice(0, saved)
@@ -196,9 +227,9 @@ function expectedRows(change: Change, { saved, compared, reading, pending }: Ste
       const text = s.events[(activity ? `${type} ${activity}` : type) as keyof typeof s.events];
       const state = Object.entries(states).find(([suffix]) => type.endsWith(suffix))![1];
       const now = id === compared?.[0] ? compared[1] : id === reading ? "Se lee ahora" : state;
-      return [String(id), text, now];
+      return [String(id), text, now, before && id > before.saved ? "Nuevo" : ""];
     });
-  return pending ? [...main, ["", ...pending]] : main;
+  return pending ? [...main, ["", ...pending, "Nuevo"]] : main;
 }
 
 for (const change of changes)
@@ -207,19 +238,28 @@ for (const change of changes)
     expect(s.stories[change]).toHaveLength(steps.length);
     expect(en.change.stories[change]).toHaveLength(steps.length);
 
+    const [answer] = answers;
+    const { verdict } = s.predictions[change].answers[0];
     await page.goto(at(change, 0));
     for (const [index, step] of steps.entries()) {
       if (index === 1) {
-        await expect(buttons(page)).toHaveText(["Sí", "No", s.back]);
-        await button(page, "No").click();
+        await expect(buttons(page)).toHaveText([...answers, s.back]);
+        await button(page, answer).click();
       }
-      await expect(narration(page)).toContainText(said(s.stories[change][index]));
-      await expect(page.getByText(`Paso ${index} de ${steps.length - 1}`)).toBeVisible();
-      await expect(simulator(page).getByText(step.status, { exact: true })).toBeVisible();
+      // The step, whole, is what a screen reader says.
+      const position = `Paso ${index} de ${steps.length - 1}`;
+      const told = said(s.stories[change][index], index === settled[change] ? verdict : undefined);
+      await expect(narration(page)).toHaveText(`${position}. ${told}`);
+      await expect(page.getByText(position, { exact: true })).toBeVisible();
+      const status = simulator(page).getByText(step.status, { exact: true });
+      await expect(status).toBeVisible();
+      // In a box, when the step changed it.
+      const changedStatus = index > 0 && step.status !== steps[index - 1].status;
+      await expect(status.and(page.locator("[data-fresh]"))).toHaveCount(changedStatus ? 1 : 0);
 
       // The code of this Worker, and the lines that changed in it.
       const version = step.old ? current : code[change];
-      await expect(lines(page).locator("> span:last-child")).toHaveText([
+      await expect(lines(page).locator("> :nth-child(3)")).toHaveText([
         "export async function repairWorkflow(id: string) {",
         ...version,
         "}",
@@ -240,13 +280,14 @@ for (const change of changes)
           step.compared ? "read" : "new",
         );
       expect(await marksOf(page)).toEqual(step.marks);
-      expect(await rows(page)).toEqual(expectedRows(change, step));
+      // "B coincide 5": a mark is new when it says something else than before.
+      const fresh = step.marks.filter((mark, at) => index && mark !== steps[index - 1].marks[at]);
+      expect(await wordsOf(page)).toEqual(fresh.map((mark) => mark.slice(2).replace(/ \d+$/, "")));
+      expect(await rows(page)).toEqual(expectedRows(change, index));
       await expect(page.locator("tr[data-same] td:first-child")).toHaveText(
         step.compared ? [String(step.compared[0])] : [],
       );
-      await expect(page.getByText("Memoria:")).toHaveText(
-        `Memoria: ${step.memory ?? "nada todavía"}`,
-      );
+      await expect(memory(page)).toHaveText(`Memoria: ${step.memory ?? "nada todavía"}`);
       await expect(page.locator("[data-kind] > code")).toHaveText(
         step.flight ? ["'quote-17'"] : [],
       );
@@ -255,8 +296,12 @@ for (const change of changes)
       // A saved value would leave from the call that returned it.
       await expect(page.locator("[data-stop=source]")).toHaveText([quote]);
 
+      // What was predicted stays in sight until it is known.
       await expect(buttons(page)).toHaveText(index ? [step.press, s.back] : [step.press]);
-      await expect(button(page, step.press)).toHaveAccessibleDescription(step.hint);
+      const predicted = index > 0 && index < settled[change] ? `Predijiste: “${answer}”.` : "";
+      await expect(button(page, step.press)).toHaveAccessibleDescription(
+        [predicted, step.hint].filter(Boolean).join(" "),
+      );
       if (index < steps.length - 1) await button(page, step.press).click();
     }
   });
@@ -277,12 +322,12 @@ test("each change leaves its result, and after the last one comes the explanatio
     /^Avisar antes de esperar/,
   );
   const untried = "Sin probar";
-  const all = ["Quedó atascada", "Siguió, y esperó 3 días", "Siguió, con el paso nuevo"];
+  const all = ["Quedó trabada", "Siguió, y esperó 3 días", "Siguió, con el paso nuevo"];
   for (const [index, change] of changes.entries()) {
     await expect(page).toHaveURL(index ? new RegExp(`change=${change}&step=0$`) : practice);
     for (const [step, { press }] of scenarios[change].slice(0, -1).entries()) {
       await expect(results.nth(index)).toHaveText(untried);
-      if (step === 1) await button(page, "Sí").click();
+      if (step === 1) await button(page, answers[0]).click();
       await button(page, press).click();
     }
     await expect(results).toHaveText(all.map((text, at) => (at <= index ? text : untried)));
@@ -291,37 +336,31 @@ test("each change leaves its result, and after the last one comes the explanatio
   const explanation = simulator(page).getByRole("link", { name: "Leer la explicación" });
   await expect(explanation).toBeFocused();
   await expect(explanation).toHaveAccessibleDescription(
-    "Compara los tres resultados: solo un cambio dejó atascada la reparación.",
+    "Compará los tres resultados: un solo cambio dejó trabada la reparación.",
   );
   await explanation.click();
   await expect(page).toHaveURL(/\/es\/learn\/replay-and-determinism\/explanation\/$/);
 });
 
-test("the prediction is judged where the code meets the history", async ({ page }) => {
-  const verdict = narration(page).locator("strong");
-  for (const change of changes)
-    for (const answer of ["Sí", "No"]) {
+for (const change of changes)
+  test(`each prediction is told what came of it, when the change is "${change}"`, async ({
+    page,
+  }) => {
+    const last = narration(page).locator("p").last();
+    for (const [index, answer] of answers.entries()) {
       await page.goto(at(change, 1));
       await expect(
-        page.getByRole("group", { name: "Cuando el Worker B retome esta reparación, ¿podrá seguir?" }),
+        page.getByRole("group", { name: "Cuando el Worker B retome esta reparación, ¿qué va a pasar?" }),
       ).toBeVisible();
       await button(page, answer).click();
-      await button(page, deployed.press).click();
-      await expect(verdict).toHaveCount(0);
-      await button(page, follow.press).click();
-      const right = change === "reorder" ? "No" : "Sí";
-      await expect(verdict).toHaveText(answer === right ? "Acertaste." : "No fue así.");
-      await button(page, scenarios[change][3].press).click();
-      await expect(verdict).toHaveCount(0);
+      // Not a word of it until it happens, nor after.
+      for (let step = 1; step <= settled[change] + 1; step++) {
+        const why = s.stories[change][step].why!;
+        await expect(last).toHaveText(step === settled[change] ? verdicts[change][index] : why);
+        await button(page, scenarios[change][step].press).click();
+      }
     }
-
-  // Reading the history again with the previous code does not judge twice.
-  await page.goto(at("reorder", 1));
-  await button(page, "No").click();
-  for (const { press } of scenarios.reorder.slice(1, 6)) await button(page, press).click();
-  await expect(page.getByText("Paso 6 de 8")).toBeVisible();
-  await expect(verdict).toHaveCount(0);
-});
+  });
 
 test("a step that does not match looks different from one that does", async ({ page }) => {
   const compared = page.locator("tr[data-same]");
@@ -329,7 +368,7 @@ test("a step that does not match looks different from one that does", async ({ p
   await page.goto(at("reorder", 2));
   await expect(compared).toHaveAttribute("data-same", "true");
   await expect(icon).toHaveAttribute("data-state", "Scheduled");
-  await button(page, follow.press).click();
+  await button(page, toLine(2)).click();
   await expect(compared).toHaveAttribute("data-same", "false");
   await expect(compared).toHaveCSS("outline-style", "dashed");
   await expect(icon).toHaveAttribute("data-state", "Failed");
@@ -405,7 +444,7 @@ for (const path of [practice, practice.replace("es", "en")])
       await expect(page).toHaveURL(/change=new-step&step=6$/);
     });
 
-// A number stays with what it counts: a no-break space, as wide as a space.
+// A number stays with what it counts, or names: a no-break space, as wide as a space.
 test("keeps a wait with its number, in its choices, its story and its button", async ({ page }) => {
   const nbsp = "\u00a0";
   await page.goto(at("longer-wait", 0));
@@ -413,18 +452,20 @@ test("keeps a wait with its number, in its choices, its story and its button", a
     `Esperar 5${nbsp}días, no 3Sin probar`,
   );
   await page.goto(at("longer-wait", 1));
-  // The step comes from the address once the page runs: it is read after that.
-  await expect(page.getByText("Paso 1 de")).toBeVisible();
-  expect(await narration(page).textContent()).toBe(
-    `El Worker B tiene el código nuevo: espera 5${nbsp}días en lugar de 3. Por ahora no hay ningún error.`,
-  );
-  await button(page, "No").click();
+  await button(page, answers[0]).click();
   expect(await buttons(page).first().textContent()).toBe(`Dejar pasar los 3${nbsp}días`);
+  await button(page, deployed.press).click();
+  expect(await narration(page).locator("p").first().textContent()).toBe(
+    `Pasaron 3${nbsp}días y B retomó la reparación.`,
+  );
+  expect(await narration(page).locator("li").first().textContent()).toBe(
+    `Reloj: terminó la espera. Nuevo Event${nbsp}12.`,
+  );
 });
 
 test("a broken URL starts at step 0", async ({ page }) => {
   for (const search of ["?change=wait&step=2", "?change=reorder&step=9", "?crash=reorder&step=2"]) {
     await page.goto(practice + search);
-    await expect(page.getByText("Paso 0 de 8")).toBeVisible();
+    await expect(position(page, "Paso 0 de 8")).toBeVisible();
   }
 });
