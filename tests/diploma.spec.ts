@@ -290,8 +290,10 @@ test("anything else in the place of the name counts as none, and a browser that 
 });
 
 test("a diploma left open follows the name written in another tab, and signing out there takes it away", async ({ page, context, baseURL }) => {
-  await signIn(page, baseURL!);
+  const person = await signIn(page, baseURL!);
   await page.goto("/es/diploma/");
+  // Written while the account's name arrives, one would go after the other.
+  await expect(field(page)).toHaveValue(person.name);
   await field(page).fill("Grace Prueba");
   const other = await context.newPage();
   await other.goto("/es/diploma/");
