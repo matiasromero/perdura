@@ -450,22 +450,29 @@ test("the database keeps no IP address, no browser and no Google tokens", async 
   // Google gave no photo: none is shown.
   await expect(page.getByRole("main").locator("img")).toHaveCount(0);
   const { user, sessions, accounts, verifications } = await rows(page.request, id);
-  expect(user).toMatchObject({ id, name, email, emailVerified: true, image: null });
-  expect(sessions).toHaveLength(1);
-  expect(sessions[0]).toMatchObject({ userId: id, ipAddress: null, userAgent: null });
-  expect(accounts).toHaveLength(1);
-  expect(accounts[0]).toMatchObject({
-    userId: id,
-    providerId: "google",
-    accountId: `test-${email}`,
-    accessToken: null,
-    refreshToken: null,
-    idToken: null,
-    accessTokenExpiresAt: null,
-    refreshTokenExpiresAt: null,
-    scope: null,
-    password: null,
-  });
+  // Nothing else is kept: what the privacy page says is all there is.
+  const some = expect.any(String);
+  const dates = { createdAt: some, updatedAt: some };
+  expect(user).toEqual({ id, name, email, emailVerified: true, image: null, ...dates });
+  expect(sessions).toEqual([
+    { id: some, token: some, userId: id, expiresAt: some, ipAddress: null, userAgent: null, ...dates },
+  ]);
+  expect(accounts).toEqual([
+    {
+      id: some,
+      userId: id,
+      providerId: "google",
+      accountId: `test-${email}`,
+      accessToken: null,
+      refreshToken: null,
+      idToken: null,
+      accessTokenExpiresAt: null,
+      refreshTokenExpiresAt: null,
+      scope: null,
+      password: null,
+      ...dates,
+    },
+  ]);
   // The state of a sign-in waits in a cookie: this table stays empty.
   expect(verifications).toBe(0);
 
@@ -474,6 +481,8 @@ test("the database keeps no IP address, no browser and no Google tokens", async 
   const again = await rows(page.request, id);
   expect(again.accounts).toHaveLength(1);
   expect(again.accounts[0]).toMatchObject({ accessToken: null, idToken: null, refreshToken: null, scope: null });
+  // When someone last signed in is kept, then.
+  expect(again.accounts[0].updatedAt).not.toBe(accounts[0].updatedAt);
 });
 
 test("signing out clears this browser's copy of the account's progress, and the name on the diploma", async ({ page, baseURL }) => {
@@ -1011,7 +1020,14 @@ test("the privacy page says what is kept, where, and how to delete it, in both l
   ]);
   const main = page.getByRole("main");
   await expect(main).toContainText("openid, email, profile");
-  await expect(main.getByRole("listitem").first()).toHaveText("tu nombre y tu mail, y si Google verificó ese mail");
+  await expect(main.getByRole("list").first().getByRole("listitem")).toHaveText([
+    "tu nombre y tu mail, y si Google verificó ese mail",
+    "la dirección de tu foto en Google",
+    "tu identificador de Google",
+    "cuándo se creó tu cuenta, cuándo cambió y cuándo entraste por última vez",
+    "tus sesiones: un código para cada una, cuándo empezó, cuándo se actualizó por última vez y cuándo vence",
+    "las lecciones que completaste, con su fecha",
+  ]);
   await expect(main).toContainText("tu navegador se la pide directamente a Google");
   await expect(main).toContainText("Revisado el 23 de diciembre de 2026.");
   // What stays in the browser: while the tab is open, and the name on the diploma.
@@ -1022,9 +1038,14 @@ test("the privacy page says what is kept, where, and how to delete it, in both l
   await expect(main).toContainText(
     "Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma.",
   );
-  await expect(main).toContainText("Las lecciones que tu cuenta todavía no recibió al cerrar sesión quedan en el navegador, para que no las pierdas.");
+  await expect(main).toContainText(
+    "Si tu sesión vence, los borra la próxima vez que abrís una página con tu progreso, y anota que venció para avisarte. Esa nota se va cuando entrás o elegís “Seguir sin cuenta”.",
+  );
+  await expect(main).toContainText(
+    "Las lecciones que tu cuenta no llegó a recibir quedan en el navegador, para que no las pierdas. Si borrás la cuenta, esas también se borran.",
+  );
   await expect(main).toContainText("tu dirección IP ni tu navegador");
-  await expect(main).toContainText("Neon");
+  await expect(main).toContainText("En una base de datos Postgres de Neon. El sitio está alojado en Vercel.");
   await expect(main.getByRole("link", { name: "tu cuenta" })).toHaveAttribute("href", "/es/account/");
   await expect(main.getByRole("link", { name: "su repositorio de GitHub" })).toHaveAttribute(
     "href",
@@ -1051,6 +1072,9 @@ test("the privacy page says what is kept, where, and how to delete it, in both l
   );
   await expect(page.getByRole("main")).toContainText(
     "The name you type for your diploma also stays in this browser only, whether you have an account or not.",
+  );
+  await expect(page.getByRole("main")).toContainText(
+    "If your session expires, it deletes them the next time you open a page with your progress, and notes that it expired so that it can tell you.",
   );
   await expect(page.getByRole("main")).toContainText("Reviewed on December 23, 2026.");
   await expect(page.getByRole("main").getByRole("link", { name: "your account" })).toHaveAttribute(

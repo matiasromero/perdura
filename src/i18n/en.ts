@@ -1557,38 +1557,43 @@ export const en: Dictionary = {
   privacyPage: {
     title: "Privacy",
     description: "What Perdura keeps, where and what for, and how to delete it.",
-    lead: "Perdura can be read in full without an account. If you sign in with Google, it keeps only what it needs to remember which lessons you completed.",
+    lead: "Perdura can be read in full without an account. If you sign in with Google, it keeps who you are and which lessons you completed.",
     without: "Without an account",
     withoutText:
       "The lessons you mark as completed are saved in this browser, in its local storage, and never leave your device. The site sets no cookies.",
     tab: "While the tab is open, the browser also remembers what you chose in the questions and what you went through in the simulators. Closing it erases that.",
-    name: "The name you type for your diploma also stays in this browser only, whether you have an account or not. The site never receives it, nor puts it in the address of a page.",
+    name: "The name you type for your diploma also stays in this browser only, whether you have an account or not. The site never receives it and never puts it in a page address.",
     with: "With an account",
     asked: "Google is asked only for the scopes {scopes}: who you are, your email, your name and your photo.",
     stored: "The site keeps:",
     items: [
       "your name and your email, and whether Google verified that email",
       "the address of your photo at Google",
-      "your Google id",
-      "your sessions: a code for each one, when it started and when it expires",
+      "your Google ID",
+      "when your account was created, when it last changed and when you last signed in",
+      "your sessions: a code for each one, when it started, when it was last updated and when it expires",
       "the lessons you completed, with their date",
     ],
     cookies:
       "A cookie keeps you signed in: it expires after 7 days and is renewed while you use the site. While you sign in, another cookie, encrypted, keeps for 10 minutes what is needed to receive Google's answer.",
     photo: "Your account page shows your photo: your browser asks Google for it directly.",
     purpose:
-      "All of it is there so that your progress follows you to another device. Your name is also already written on your diploma.",
+      "All the rest is there so that your progress follows you to another device. Your name is also filled in on your diploma for you.",
     not: "What is not kept",
     notItems: [
       "your IP address or your browser",
-      "Google's tokens: the site never acts at Google on your behalf",
+      "Google's tokens: the site never does anything at Google on your behalf",
       "anything for advertising: the site has no ads and no analytics",
     ],
     where: "Where",
-    whereText: "In a Neon Postgres database, connected to the site through Vercel, which publishes it.",
+    whereText: "In a Neon Postgres database. The site is hosted on Vercel.",
     delete: "How to delete it",
     deleteText:
-      "In {account}, “Delete my account” deletes at once your user, your sessions, your link to Google and your progress. It cannot be undone. When you sign out or delete the account, this browser also deletes its copy of your progress and the name on your diploma. Without an account, you delete them by clearing the site's data in your browser. Lessons your account has not received yet when you sign out stay in the browser, so that you do not lose them.",
+      "In {account}, “Delete my account” immediately deletes your user record, your sessions, your link to Google and your progress. It cannot be undone.",
+    deleteHere:
+      "When you sign out or delete the account, this browser also deletes its copy of your progress and the name on your diploma. If your session expires, it deletes them the next time you open a page with your progress, and notes that it expired so that it can tell you. That note goes away when you sign in or choose “Go on without an account”.",
+    deleteLeft:
+      "Lessons that never reached your account stay in the browser, so that you do not lose them. If you delete the account, they are deleted too. What was saved without an account goes away when you clear the site's data in your browser.",
     accountLink: "your account",
     who: "Who runs it",
     whoText:

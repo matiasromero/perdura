@@ -70,6 +70,8 @@ export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy
       <p>
         {fillNodes(t.deleteText, { account: <a href={`/${lang}/account/`}>{t.accountLink}</a> })}
       </p>
+      <p>{t.deleteHere}</p>
+      <p>{t.deleteLeft}</p>
 
       <h2 id="who">{t.who}</h2>
       <p>{fillNodes(t.whoText, { repository: <a href={`${repositoryUrl}/issues`}>{t.repository}</a> })}</p>
