@@ -104,7 +104,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "high-availability": {
     definition:
-      "Temporal Cloud features that replicate a Namespace to another region or another cloud provider, so it keeps running when a whole region goes down. One replica is active and the other receives the changes; on a failover, Temporal Cloud switches to the other. It is charged separately.",
+      "Temporal Cloud features that add a replica to a Namespace: in the same region, in another region or in another cloud provider. With the replica in another region or cloud, the Namespace keeps running when a whole region goes down. One replica is active and the other receives the changes; on a failover, Temporal Cloud switches to the other. The Namespace's usage costs twice as much.",
   },
   "history-shard": {
     definition:
