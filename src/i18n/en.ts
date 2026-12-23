@@ -1428,6 +1428,9 @@ export const en: Dictionary = {
     account: "Saved in your account",
     waiting: "Saved in this browser until it can be saved in your account",
     nowhere: "This browser could not keep it: it is lost when you close the page",
+    expired: "Your session expired. Your progress is still saved in your account: {signIn} to see it.",
+    signIn: "sign in with Google",
+    enter: "Sign in to your account",
     summary: "{done} of {total} lessons completed",
     continue: "Continue: {title}",
     next: "Next: {lesson}",
@@ -1460,6 +1463,7 @@ export const en: Dictionary = {
     signedOut:
       "Without an account, your progress is saved only in this browser. Sign in with Google to save it in your account and continue on another device.",
     google: "Sign in with Google",
+    goOn: "Go on without an account",
     privacy: "What is kept and how to delete it: {privacy}.",
     privacyLink: "privacy",
     noScript: "Your account needs JavaScript.",

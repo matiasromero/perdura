@@ -13,6 +13,10 @@ export type Progress = {
   pending: string[];
   // Gone to Google to sign in: the way back joins this browser's lessons to the account.
   signingIn?: boolean;
+  // The account's session ended by itself, and its copy went with it. What this
+  // browser holds is not how far the reader is: every page that would count it
+  // says so instead, until someone signs in or goes on without an account.
+  expired?: boolean;
   // The invitation to sign in was closed for good.
   dismissed?: boolean;
 };
@@ -33,7 +37,7 @@ export const key = "perdura.progress";
 // above because it never leaves this browser.
 export const nameKey = "perdura.diploma";
 
-const empty: Progress = { owner: null, done: {}, pending: [], signingIn: false };
+const empty: Progress = { owner: null, done: {}, pending: [], signingIn: false, expired: false };
 
 let state: State | undefined;
 const listeners = new Set<() => void>();
@@ -176,7 +180,8 @@ async function ask(always?: boolean): Promise<void> {
     if (owner && owner !== user?.id) forgetName();
     // Another tab may be at Google now: its mark stays, until a page that always
     // asks, as the one Google sends back to when it says no, finds no account.
-    if (!user) return signedOut(!always && now.signingIn);
+    // Nobody signed out here, or the owner would be gone: the session expired.
+    if (!user) return signedOut(!always && now.signingIn, !!owner || now.expired);
     const saved: Progress["done"] = Object.fromEntries(lessons.map(({ id, completedAt }) => [id, completedAt]));
     // A lesson completed while this was on its way is kept, and saved the next
     // time. One that was sent and not saved is one the site no longer has.
@@ -186,7 +191,7 @@ async function ask(always?: boolean): Promise<void> {
     // what was waiting still waits.
     const waiting = owner ? now.pending : Object.keys(kept);
     update(
-      { owner: user.id, done: kept, pending: waiting.filter((id) => kept[id] && !saved[id]), signingIn: false },
+      { ...empty, owner: user.id, done: kept, pending: waiting.filter((id) => kept[id] && !saved[id]) },
       { account: user },
     );
   } catch {
@@ -210,6 +215,9 @@ export async function complete(id: string) {
 
 export const dismiss = () => update({ dismissed: true });
 
+// Whoever does not want the account whose session expired, or is somebody else.
+export const goOn = () => update({ expired: false });
+
 // Leaves for Google, and comes back to `back`; to `failed`, if it goes wrong.
 // Returns only if Google could not be reached.
 export async function signIn(back: string, failed: string) {
@@ -229,12 +237,15 @@ export async function signIn(back: string, failed: string) {
   }
 }
 
-// Signed out, here or somewhere else. The account's copy goes, but not what the
-// account never got: that is this browser's again.
-function signedOut(signingIn = false) {
+// Signed out here, or nobody is signed in any more. The account's copy goes, but
+// not what the account never got: that is this browser's again.
+function signedOut(signingIn = false, expired = false) {
   const { owner, done, pending } = read();
   const left = owner ? pending : Object.keys(done);
-  update({ ...empty, signingIn, done: Object.fromEntries(left.map((id) => [id, done[id]])) }, { account: null });
+  update(
+    { ...empty, signingIn, expired, done: Object.fromEntries(left.map((id) => [id, done[id]])) },
+    { account: null },
+  );
 }
 
 // The device may be shared: signing out, or deleting the account, also clears
@@ -280,6 +291,11 @@ export const nextLesson = <Lesson extends { id: string }>(lessons: Lesson[], don
   const saved = completed(lessons, done);
   return lessons.find((lesson) => !saved.includes(lesson));
 };
+
+// Someone is signed in, or is just back from Google, and the server has not
+// said who.
+export const asking = ({ progress: { owner, signingIn }, account, offline }: State) =>
+  Boolean((owner || signingIn) && account === undefined && !offline);
 
 // Where the progress shown is kept, as the page says it. What the browser
 // refused is nowhere but in the page, unless the account has it.

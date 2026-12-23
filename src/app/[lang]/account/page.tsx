@@ -41,6 +41,8 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
           start: t.home.start,
           continue: t.progress.continue,
           diplomaOpen: t.progress.diploma,
+          expired: t.progress.expired,
+          signIn: t.progress.signIn,
         }}
       />
     </main>

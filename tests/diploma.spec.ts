@@ -372,11 +372,12 @@ test("a name written before signing in stays, and nobody finds the one of whoeve
   await expect(field(page)).toHaveValue(next.name);
   expect(await kept(page)).toBeNull();
 
-  // The session ends somewhere else: here, by its cookie going away.
+  // The session ends by itself, as its cookie does when its days are over.
   await field(page).fill("Grace Prueba");
   await page.context().clearCookies();
   await page.reload();
-  await expect(field(page)).toHaveValue("");
+  await expect(page.getByText(/^Tu sesión venció\./)).toBeVisible();
+  await expect(field(page)).toHaveCount(0);
   expect(await kept(page)).toBeNull();
 });
 

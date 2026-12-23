@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { lessons, path } from "../src/content/path";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
-import { alreadyDone, full, room, rows, signIn, stored } from "./people";
+import { alreadyDone, expired, full, room, rows, signIn, starts, stored } from "./people";
 import { expect, fits, hrefs, painted, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -346,6 +346,59 @@ test("the home page says where the progress is kept, in the account or still onl
     await page.getByRole("banner").getByRole("link", { name: "Perdura" }).click();
     await expect(page).toHaveURL(/\/es\/$/);
     await expect(far).toBeVisible();
+  }
+});
+
+test("once the account's session expired, the home page and the path say so instead of counting", async ({ page }) => {
+  // One lesson was completed here since: how many there are, the account knows.
+  await starts(page, { ...expired, done: { [first]: "2026-01-02T03:04:05.000Z" } });
+  const main = page.getByRole("main");
+  for (const [lang, notice, link, button] of [
+    [
+      "es",
+      "Tu sesión venció. Tu progreso sigue guardado en tu cuenta: entrá con Google para verlo.",
+      "entrá con Google",
+      "Entrar a tu cuenta",
+    ],
+    [
+      "en",
+      "Your session expired. Your progress is still saved in your account: sign in with Google to see it.",
+      "sign in with Google",
+      "Sign in to your account",
+    ],
+  ]) {
+    const account = `/${lang}/account/`;
+    const says = main.getByText(notice, { exact: true });
+    const counts = main
+      .getByText(/(lecciones completadas|lessons completed) ·|\d (lecciones completadas|lessons completed)$|^(Sigue|Next):|^(Sin completar|Not completed)/)
+      .filter({ visible: true });
+    const inHome = async () => {
+      await expect(says).toBeVisible();
+      await expect(says.getByRole("link", { name: link })).toHaveAttribute("href", account);
+      // Neither of the two ways in says to start, as on a first visit.
+      await expect(start(page)).toHaveCount(0);
+      await expect(main.getByRole("link", { name: button })).toHaveCount(2);
+      expect((await hrefs(main)).filter((href) => href === account)).toHaveLength(3);
+      await expect(counts).toHaveCount(0);
+    };
+    // From the first paint, by the page's own script.
+    await withoutScripts(page);
+    await page.goto(`/${lang}/`);
+    await inHome();
+
+    await page.unroute(chunks);
+    await page.goto(`/${lang}/path/`);
+    await expect(says).toBeVisible();
+    await expect(says.getByRole("link", { name: link })).toHaveAttribute("href", account);
+    await expect(main.getByText(/^(Nivel|Level) 0 · 4 (lecciones|lessons)$/)).toBeVisible();
+    await expect(main.locator("i").filter({ visible: true })).toHaveCount(0);
+    await expect(counts).toHaveCount(0);
+    // Only what was completed here is known.
+    await expect(main.getByText(/^(Completada|Completed)$/)).toHaveCount(1);
+
+    // And by React, coming from another page.
+    await page.getByRole("banner").getByRole("link", { name: "Perdura" }).click();
+    await inHome();
   }
 });
 

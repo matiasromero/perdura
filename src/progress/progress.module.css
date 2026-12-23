@@ -76,6 +76,11 @@
   flex: 1 1 16rem;
 }
 
+/* On a line of its own, as on a phone, its words start where the button does. */
+.actions .quiet {
+  margin-inline: -0.25rem;
+}
+
 /* The marks: an empty circle for not yet, a full one with a tick for done. */
 .mark {
   flex: none;
@@ -296,7 +301,7 @@
 }
 
 /* Known only in the browser: meanwhile, the place is kept. */
-:is(.whole, .level)[data-unknown] {
+:is(.whole, .level, .state)[data-unknown] {
   visibility: hidden;
 }
 

@@ -1,7 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { lessons } from "../src/content/path";
 import { pathEs } from "../src/content/path.es";
-import { dated, full, rows, signIn, someone, stored } from "./people";
+import { dated, expired, full, nothing, rows, signIn, someone, starts, stored } from "./people";
 import { expect, fits, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -10,8 +10,8 @@ const repository = "https://github.com/matiasromero/perdura";
 
 const accountLink = (page: Page) => page.getByRole("banner").getByRole("link", { name: /^(Entrar|Cuenta|Sign in|Account)$/ });
 
-// What this browser keeps once the account's copy is gone.
-const nothing = { owner: null, done: {}, pending: [], signingIn: false };
+// What every page says instead of a count, once the session expired.
+const notice = "Tu sesión venció. Tu progreso sigue guardado en tu cuenta: entrá con Google para verlo.";
 
 // Who is signed in: the email by itself. The page says it once more, beside
 // the button that signs out.
@@ -675,23 +675,108 @@ test("a lesson reaches the account from a browser that never keeps anything", as
   expect((await rows(page.request, id)).progress.map(({ lessonId }) => lessonId)).toEqual([first]);
 });
 
-test("a session that ended elsewhere leaves this browser what it had not saved", async ({ page, baseURL }) => {
-  await signIn(page, baseURL!);
+test("a session that expires leaves this browser what it had not saved, and every page says where the rest is", async ({ page, baseURL }) => {
+  const person = await signIn(page, baseURL!);
+  await page.request.post("/api/progress", { data: { lessons: dated([first]) } });
   await page.goto("/es/account/");
-  await expect(page.getByText("Guardado en tu cuenta")).toBeVisible();
+  await saysDone(page, 1);
   // The database does not answer this once: the lesson waits in the browser.
   await page.route("**/api/progress", (route) => route.fulfill({ status: 503 }), { times: 2 });
-  await page.goto(`/es/learn/${first}/recap/`);
-  await page.getByRole("button", { name: "Marcar la lección como completada" }).click();
+  await page.goto(`/es/learn/${second}/recap/`);
+  await complete(page);
   await expect(
     page.getByText("Completaste esta lección. Guardado en este navegador hasta poder guardarlo en tu cuenta."),
   ).toBeVisible();
-  // Then the session ends, here by its cookie going away.
+  expect((await stored(page)).expired).toBe(false);
+  // Then the session ends by itself, as its cookie does when its days are over.
   await page.context().clearCookies();
+  const main = page.getByRole("main");
+  const says = main.getByText(notice, { exact: true });
+  const google = main.getByRole("button", { name: "Entrar con Google" });
+  const counts = main.getByText(/\d de \d|Te faltan|Llevás|Todavía no/);
   await page.goto("/es/path/");
-  await expect(page.getByText("1 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
-  expect(await stored(page)).toMatchObject({ owner: null, pending: [] });
-  expect(Object.keys((await stored(page)).done)).toEqual([first]);
+  await expect(says).toBeVisible();
+  expect(await stored(page)).toEqual({ ...expired, done: { [second]: expect.any(String) } });
+
+  // The end of a lesson, completed here or not, with nothing to say no to.
+  await page.goto(`/es/learn/${second}/recap/`);
+  await expect(page.getByText("Completaste esta lección. Guardado en este navegador.")).toBeVisible();
+  await expect(says).toBeVisible();
+  await expect(google).toBeVisible();
+  await expect(main.getByRole("button", { name: "No, gracias" })).toHaveCount(0);
+  await expect(counts).toHaveCount(0);
+  await expect(main.locator("i")).toHaveCount(0);
+  // The last lesson of the path does not say what was left behind.
+  await page.goto(`/es/learn/${slugs.at(-1)}/recap/`);
+  await expect(says).toBeVisible();
+  await expect(main.getByText("Esta es la última lección del camino.", { exact: true })).toBeVisible();
+  await expect(counts).toHaveCount(0);
+  // The diploma is not one unsigned, nor is the account one with nothing done.
+  // Neither needs the server any more to say so.
+  await page.goto("/es/diploma/");
+  await expect(says).toBeVisible();
+  await expect(google).toBeVisible();
+  await expect(main.getByRole("article")).toHaveCount(0);
+  await expect(counts).toHaveCount(0);
+  await page.route("**/api/progress", (route) => route.abort(), { times: 1 });
+  await page.goto("/es/account/");
+  await expect(says).toBeVisible();
+  await expect(google).toBeVisible();
+  await expect(main.getByRole("region")).toHaveCount(0);
+  await expect(counts).toHaveCount(0);
+
+  // Signing in again brings it all back, with what was waiting here.
+  await signIn(page, baseURL!, person);
+  await page.reload();
+  await saysDone(page, 2);
+  await lists(page, [second, first]);
+  await expect(says).toHaveCount(0);
+  expect(await stored(page)).toMatchObject({ owner: person.id, pending: [], expired: false });
+});
+
+test("whoever does not want the account whose session expired goes on without it, in every tab", async ({ page, context, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.request.post("/api/progress", { data: { lessons: dated([first]) } });
+  await page.goto("/es/account/");
+  await saysDone(page, 1);
+  const other = await context.newPage();
+  await other.goto("/es/path/");
+  await expect(other.getByText("1 de 35 lecciones completadas · Guardado en tu cuenta", { exact: true })).toBeVisible();
+  await context.clearCookies();
+  await page.reload();
+  for (const tab of [page, other]) await expect(tab.getByText(notice, { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Seguir sin cuenta" }).click();
+  // The focus goes to what there is in the place of the notice.
+  await expect(page.locator(":focus")).toHaveText(/^Sin cuenta, tu progreso se guarda solo en este navegador\./);
+  await saysDone(page, 0, "Guardado en este navegador");
+  await expect(other.getByText("0 de 35 lecciones completadas · Guardado en este navegador", { exact: true })).toBeVisible();
+  for (const tab of [page, other]) await expect(tab.getByText(notice, { exact: true })).toHaveCount(0);
+  expect(await stored(page)).toEqual(nothing);
+});
+
+test("back from Google after a session that expired, nothing says so while the server answers", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.request.post("/api/progress", { data: { lessons: dated([first]) } });
+  for (const [path, meanwhile, ready] of [
+    [`learn/${first}/recap/`, "Marcar la lección como completada", "Completaste esta lección. Guardado en tu cuenta."],
+    ["diploma/", "Buscando tu progreso…", "Te faltan 34 lecciones."],
+  ]) {
+    // As the browser that left for Google.
+    await page.goto("/es/privacy/");
+    await page.evaluate(
+      (progress) => localStorage.setItem("perdura.progress", progress),
+      JSON.stringify({ ...expired, signingIn: true }),
+    );
+    const { answer, arrive } = await late(page);
+    await page.goto(`/es/${path}`);
+    await answer;
+    await expect(page.getByText(meanwhile)).toBeVisible();
+    await expect(page.getByText(notice, { exact: true })).toHaveCount(0);
+    arrive();
+    await expect(page.getByText(ready)).toBeVisible();
+    await expect(page.getByText(notice, { exact: true })).toHaveCount(0);
+  }
 });
 
 test("deleting the account says what goes, and then everything goes", async ({ page, baseURL }) => {
@@ -836,6 +921,15 @@ test("a sign-in that Google refuses ends on the account page, which says so", as
   await page.goto("/es/account/");
   await expect(page.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  // Whoever left because the session had expired still has it expired.
+  await page.evaluate(
+    (progress) => localStorage.setItem("perdura.progress", progress),
+    JSON.stringify({ ...expired, signingIn: true }),
+  );
+  await page.goto("/es/account/?error=access_denied");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("No se pudo entrar con Google. Probá de nuevo.");
+  await expect(page.getByText(notice, { exact: true })).toBeVisible();
+  expect(await stored(page)).toEqual(expired);
 });
 
 test("the privacy page says what is kept, where, and how to delete it, in both languages", async ({ page }) => {
@@ -925,6 +1019,13 @@ for (const path of ["/es/privacy/", "/en/privacy/", "/es/account/", "/en/account
     );
     await page.setViewportSize({ width: 1280, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+for (const lang of ["es", "en"])
+  test(`with the session expired, every page in /${lang}/ is accessible and fits`, async ({ page }) => {
+    await starts(page, expired);
+    for (const path of ["", "path/", `learn/${first}/recap/`, "diploma/", "account/"])
+      await fits(page, `/${lang}/${path}`, (page) => page.getByText(/^(Tu sesión venció|Your session expired)\./).waitFor());
   });
 
 test("the account page signed in is accessible and fits", async ({ page, baseURL }) => {

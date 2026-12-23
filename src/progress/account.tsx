@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import type { Level } from "./levels";
 import { Overview } from "./overview";
-import { SignIn } from "./sign-in";
-import { completed, deleteAccount, signOut, sync, where } from "./store";
+import { Expired, SignIn } from "./sign-in";
+import { completed, deleteAccount, goOn, signOut, sync, where } from "./store";
 import { useProgress } from "./use-progress";
 import styles from "./account.module.css";
 import shared from "./progress.module.css";
@@ -20,6 +20,8 @@ export type AccountTexts = Omit<
   start: string;
   continue: string;
   diplomaOpen: string;
+  expired: string;
+  signIn: string;
 };
 
 // What is asked takes the focus as it appears. One function for every render:
@@ -42,6 +44,7 @@ export function AccountPanel({
   // Whose account is about to be deleted: someone else may sign in, in another tab.
   const [confirming, setConfirming] = useState<string>();
   const [deleted, setDeleted] = useState(false);
+  const line = useRef<HTMLParagraphElement>(null);
 
   if (deleted) return <p role="status">{t.deleted}</p>;
   // Until the server answers, or says it cannot.
@@ -55,7 +58,30 @@ export function AccountPanel({
   const { account, progress, offline } = state;
   // Google sends the person back here with ?error= when the sign-in failed.
   // Read only now, in the browser: the server's HTML says "loading".
-  const refused = new URLSearchParams(location.search).has("error");
+  const refused = new URLSearchParams(location.search).has("error") && <p role="alert">{t.failed}</p>;
+
+  if (progress.expired)
+    return (
+      <div className={styles.panel}>
+        <div className={styles.way}>
+          {refused}
+          <Expired lang={lang} className={shared.primary} t={t}>
+            <button
+              type="button"
+              className={shared.quiet}
+              onClick={() => {
+                goOn();
+                // This button goes away: the focus goes to what there is instead.
+                requestAnimationFrame(() => line.current?.focus());
+              }}
+            >
+              {t.goOn}
+            </button>
+          </Expired>
+        </div>
+      </div>
+    );
+
   const lessons = levels.flatMap((level) => level.lessons);
   const total = lessons.length;
   const left = total - completed(lessons, progress.done).length;
@@ -81,7 +107,7 @@ export function AccountPanel({
         </p>
       ) : (
         <div className={styles.way}>
-          {refused && <p role="alert">{t.failed}</p>}
+          {refused}
           {offline ? (
             <div role="alert">
               <p>{t.unavailable}</p>
@@ -93,7 +119,9 @@ export function AccountPanel({
             </div>
           ) : (
             <>
-              <p>{t.signedOut}</p>
+              <p ref={line} tabIndex={-1}>
+                {t.signedOut}
+              </p>
               <div className={shared.actions}>
                 <SignIn lang={lang} className={shared.primary} t={t} />
               </div>

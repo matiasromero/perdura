@@ -1487,6 +1487,12 @@ export const es = {
     waiting: "Guardado en este navegador hasta poder guardarlo en tu cuenta",
     // The browser refused it: its storage is full, or off.
     nowhere: "Este navegador no lo pudo guardar: se pierde al cerrar la página",
+    // Instead of any count, once the account's session expired by itself.
+    // {signIn} is the text below it: a link, where there is no button beside.
+    expired: "Tu sesión venció. Tu progreso sigue guardado en tu cuenta: {signIn} para verlo.",
+    signIn: "entrá con Google",
+    // Meanwhile, the home page's way into the path.
+    enter: "Entrar a tu cuenta",
     summary: "{done} de {total} lecciones completadas",
     continue: "Continuar: {title}",
     // The path: of the whole, of a level and of a lesson.
@@ -1529,6 +1535,8 @@ export const es = {
     signedOut:
       "Sin cuenta, tu progreso se guarda solo en este navegador. Entrá con Google para guardarlo en tu cuenta y seguir en otro dispositivo.",
     google: "Entrar con Google",
+    // Once the session expired, for whoever does not want that account.
+    goOn: "Seguir sin cuenta",
     privacy: "Qué se guarda y cómo borrarlo: {privacy}.",
     privacyLink: "privacidad",
     noScript: "Tu cuenta necesita JavaScript.",

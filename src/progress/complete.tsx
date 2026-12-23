@@ -6,8 +6,8 @@ import { fill, fillNodes } from "@/i18n/fill";
 import type { Level } from "./levels";
 import { ProgressLine } from "./line";
 import { Mark } from "./mark";
-import { SignIn } from "./sign-in";
-import { complete, completed, dismiss, latest, where } from "./store";
+import { Expired, SignIn } from "./sign-in";
+import { asking, complete, completed, dismiss, latest, where } from "./store";
 import { useProgress } from "./use-progress";
 import styles from "./progress.module.css";
 
@@ -34,6 +34,8 @@ export function Complete({
   // The one that completed the path was completed here, on this page.
   const [here, setHere] = useState(false);
   const progress = state?.progress;
+  // How far the reader is, only the account knows: nothing is counted here.
+  const expired = progress?.expired;
   const lessons = levels.flatMap((level) => level.lessons);
   const total = lessons.length;
   const saved = latest(lessons, progress?.done ?? {});
@@ -53,13 +55,13 @@ export function Complete({
               <Mark done />
               <span>
                 {t.completed} {t[where(state)]}.{" "}
-                {!last && (
+                {!last && !expired && (
                   <span className={styles.tally}>{fill(t.tally, { done: saved.length, total })}</span>
                 )}{" "}
                 {all && !last && <a href={diploma}>{t.diploma}</a>}
               </span>
             </p>
-            <ProgressLine levels={levels} done={state.progress.done} />
+            {!expired && <ProgressLine levels={levels} done={state.progress.done} />}
             {last && (
               <>
                 <p className={styles.finished}>{fill(t.finished, { total })}</p>
@@ -85,8 +87,13 @@ export function Complete({
           </button>
         ))}
       {last && closing}
+      {expired && !asking(state!) && (
+        <div className={styles.invite}>
+          <Expired lang={lang} className={styles.secondary} t={t} />
+        </div>
+      )}
       {/* Once, after a lesson completed without an account, until it is closed. */}
-      {done && !progress!.owner && !progress!.dismissed && (
+      {done && !expired && !progress!.owner && !progress!.dismissed && (
         <div className={styles.invite}>
           <p>{t.invite}</p>
           <div className={styles.actions}>
@@ -124,7 +131,7 @@ export function LastLesson({
   const lessons = levels.flatMap((level) => level.lessons);
   const saved = completed(lessons, progress?.done ?? {});
   const left = lessons.filter((lesson) => lesson.id !== id && !saved.includes(lesson));
-  if (!saved.length || !left.length) return <p>{children}</p>;
+  if (progress?.expired || !saved.length || !left.length) return <p>{children}</p>;
   const few = left.length <= 10;
   return (
     <div className={styles.behind}>

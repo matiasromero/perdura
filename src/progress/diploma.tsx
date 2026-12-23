@@ -5,7 +5,8 @@ import { fill } from "@/i18n/fill";
 import type { Level } from "./levels";
 import { longest, useName } from "./name";
 import { Sheet, type SheetTexts } from "./sheet";
-import { completed, nextLesson } from "./store";
+import { Expired } from "./sign-in";
+import { asking, completed, nextLesson } from "./store";
 import { useProgress } from "./use-progress";
 import styles from "./diploma.module.css";
 import shared from "./progress.module.css";
@@ -21,14 +22,15 @@ export function Diploma({
   lang: string;
   levels: Level[];
   source: string;
-  t: SheetTexts & { start: string; continue: string; nowhere: string };
+  t: SheetTexts &
+    Record<"start" | "continue" | "nowhere" | "expired" | "signIn" | "google" | "unreachable", string>;
 }) {
   const state = useProgress(true);
   const [typed, write, lost] = useName();
   const field = useRef<HTMLInputElement>(null);
 
   // The name of an account comes from the server, unless it cannot be reached.
-  if (!state || (state.progress.owner && state.account === undefined && !state.offline))
+  if (!state || asking(state))
     return (
       <p role="status" className={shared.loading}>
         {t.loading}
@@ -36,6 +38,13 @@ export function Diploma({
     );
 
   const { account, progress } = state;
+  if (progress.expired)
+    return (
+      <div className={`${styles.controls} ${styles.lead}`}>
+        <Expired lang={lang} className={shared.primary} t={t} />
+      </div>
+    );
+
   const lessons = levels.flatMap((level) => level.lessons);
   const total = lessons.length;
   const saved = completed(lessons, progress.done);
