@@ -282,7 +282,7 @@ const question = (page: Page, failure: Failure) =>
   });
 
 // What the first two columns say of each line, the word at its end and whether
-// it is marked as one in another place: only of the lines that have something.
+// it is marked as moved: only of the lines that have something.
 const marksOf = (page: Page) =>
   lines(page).evaluateAll((all) =>
     all.map((line) => {
@@ -291,7 +291,7 @@ const marksOf = (page: Page) =>
         mark: mark.getAttribute("aria-label"),
         event: event.textContent,
         word: line.querySelector<HTMLElement>("[data-word]:not([data-soon])")?.dataset.word,
-        moved: line.querySelector('[aria-label="cambió de lugar"]') !== null,
+        moved: line.querySelector('[aria-label="línea movida"]') !== null,
       };
     }),
   );
@@ -570,7 +570,7 @@ for (const failure of failures)
     }
   });
 
-test("before the first step, the code shows where the chosen failure will be, and what is in another place", async ({
+test("before the first step, the code shows where the chosen failure will be, and which lines moved", async ({
   page,
 }) => {
   await page.goto(practice);
@@ -581,7 +581,7 @@ test("before the first step, the code shows where the chosen failure will be, an
     await expect(lines(page).filter({ has: soon }).locator("> :nth-child(3)")).toHaveText([
       failure === "card-declined" ? "    await chargeCard(id);" : "    await reservePart(id);",
     ]);
-    const bars = page.getByRole("img", { name: "cambió de lugar", exact: true });
+    const bars = page.getByRole("img", { name: "línea movida", exact: true });
     await expect(bars).toHaveCount(failure === "lost-answer-after" ? 3 : 0);
     // The marks it has, what "…" leaves out and, if there are any, those lines.
     const legend = page.locator("[data-empty] > p[aria-hidden]").nth(1);
@@ -589,7 +589,7 @@ test("before the first step, the code shows where the chosen failure will be, an
       "ejecutado",
       "falló",
       "…: si falla, lo escribe en el log y sigue",
-      ...(failure === "lost-answer-after" ? ["cambió de lugar"] : []),
+      ...(failure === "lost-answer-after" ? ["línea movida"] : []),
     ]);
   }
   await button(page, "Iniciar la reparación").click();
@@ -748,7 +748,7 @@ test("speaks English, and keeps the step when the language changes", async ({ pa
   );
   await expect(shows(page, 6)).toBeVisible();
   await expect(memory(page)).toHaveText(
-    "Memory: undo turned aroundrefundCard donecancelTechnician in progressreleasePart written down",
+    "Memory: undo reversedrefundCard donecancelTechnician in progressreleasePart written down",
   );
   const other = page.getByRole("group", { name: "Outside of Temporal" });
   await expect(other.getByRole("listitem")).toHaveText([

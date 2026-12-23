@@ -1538,7 +1538,7 @@ export const es = {
     marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "falló" },
     // The Event a line of the code left, for whoever hears its mark.
     column: "Event {id}",
-    changed: "cambió de lugar",
+    changed: "línea movida",
     // The lines of the code that are drawn as one.
     joined: "…: si falla, lo escribe en el log y sigue",
     // The list the Workflow keeps: its name in the code is `undo`.
@@ -1827,7 +1827,7 @@ export const es = {
             "Memoria: `undo` está vacía.",
             "Historial: nuevos Events 1 y 5, “Se pidió la reserva”.",
           ],
-          why: "`releasePart` se anota recién si `reservePart` termina bien.",
+          why: "`releasePart` se anota recién cuando `reservePart` termina bien.",
         },
         {
           did: "Cortaste la conexión después de la reserva.",
@@ -1861,7 +1861,6 @@ export const es = {
           changed: [
             "Código: `throw err` lanza el mismo error, `other side closed`.",
             "Historial: nuevo Event 11, “Falló la reparación”.",
-            "Proveedor: igual, el repuesto sigue reservado.",
           ],
           why: "Para el historial, la reserva falló. Nadie sabe que hay que liberarla.",
         },

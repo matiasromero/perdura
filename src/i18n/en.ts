@@ -1420,7 +1420,7 @@ export const en: Dictionary = {
   saga: {
     choose: "What goes wrong?",
     compare:
-      "In the first two, each step writes down how to undo it before it runs; in the third, after. They are compared at the end.",
+      "In the first two, each step writes down how to undo itself before it runs; in the third, afterwards. They are compared at the end.",
     chooseHint: "If you switch, another repair starts.",
     moments: {
       "card-declined": "Card declined",
@@ -1473,23 +1473,23 @@ export const en: Dictionary = {
       },
       explain: {
         label: "Read the explanation",
-        hint: "A step that failed may have happened anyway. So how to undo it is written down before it runs, and steps are undone from the last to the first.",
+        hint: "A step that failed may have happened anyway. So write down how to undo it before you run it, and undo the steps from the last to the first.",
       },
     },
     marks: { now: "in progress", ran: "ran", read: "read from the history", died: "failed" },
     column: "Event {id}",
-    changed: "in another place",
+    changed: "moved line",
     joined: "…: if it fails, it writes that to the log and goes on",
     list: {
       empty: "empty",
-      reversed: "turned around",
+      reversed: "reversed",
       noted: "written down",
       now: "in progress",
       ran: "done",
     },
     predictions: {
       "card-declined": {
-        ask: "The payment system declined the card. Which Activity runs right after?",
+        ask: "The payment system declined the card. Which Activity runs next?",
         answers: [
           {
             say: "`refundCard`",
@@ -1504,7 +1504,7 @@ export const en: Dictionary = {
           {
             say: "`releasePart`",
             verdict:
-              "You said `releasePart`. It was the first one in: the list is walked from the last one, so it goes at the end.",
+              "You said `releasePart`. It was the first one in, and the `catch` starts with the last one: it runs at the end.",
           },
         ],
       },
@@ -1543,7 +1543,7 @@ export const en: Dictionary = {
           {
             say: "Reserved, then released",
             verdict:
-              "You said “reserved, then released”. `releasePart` is written down when `reservePart` goes well, and it never did.",
+              "You said “reserved, then released”. `releasePart` is written down when `reservePart` succeeds, and it never did.",
           },
         ],
       },
@@ -1591,7 +1591,7 @@ export const en: Dictionary = {
         {
           did: "Repair 17 is about to start.",
           changed: [
-            "Code: before asking for each step, it writes in `undo` how to undo it.",
+            "Code: before each step, it writes down in `undo` how to undo it.",
             "Outside of Temporal: nothing is reserved, booked or charged.",
             "History: empty.",
           ],
@@ -1604,7 +1604,7 @@ export const en: Dictionary = {
             "Code: only then does it ask for `reservePart`.",
             "History: new Events 1 and 5, “Reservation requested”.",
           ],
-          why: "It is written down before anyone knows if the reservation goes well.",
+          why: "It is written down before anyone knows if the reservation will succeed.",
         },
         {
           did: "`reservePart` finished.",
@@ -1634,7 +1634,7 @@ export const en: Dictionary = {
           why: "The part is still reserved, and the visit is still booked.",
         },
         {
-          did: "The `catch` turned the list around.",
+          did: "The `catch` reversed the list.",
           changed: [
             "Memory: `undo` now starts with `refundCard`, the last one in.",
             "Code: it asks for `refundCard`.",
@@ -1682,7 +1682,7 @@ export const en: Dictionary = {
         {
           did: "Repair 17 is about to start.",
           changed: [
-            "Code: before asking for each step, it writes in `undo` how to undo it.",
+            "Code: before each step, it writes down in `undo` how to undo it.",
             "Outside of Temporal: nothing is reserved, booked or charged.",
             "History: empty.",
           ],
@@ -1695,7 +1695,7 @@ export const en: Dictionary = {
             "Code: only then does it ask for `reservePart`.",
             "History: new Events 1 and 5, “Reservation requested”.",
           ],
-          why: "It is written down before anyone knows if the reservation goes well.",
+          why: "It is written down before anyone knows if the reservation will succeed.",
         },
         {
           did: "You cut the connection after the reservation.",
@@ -1746,7 +1746,7 @@ export const en: Dictionary = {
         {
           did: "Repair 17 is about to start.",
           changed: [
-            "Code: it writes how to undo each step only once it went well.",
+            "Code: it writes down how to undo each step only after it succeeds.",
             "Outside of Temporal: nothing is reserved, booked or charged.",
             "History: empty.",
           ],
@@ -1759,7 +1759,7 @@ export const en: Dictionary = {
             "Memory: `undo` is empty.",
             "History: new Events 1 and 5, “Reservation requested”.",
           ],
-          why: "`releasePart` is written down only if `reservePart` goes well.",
+          why: "`releasePart` is written down only after `reservePart` succeeds.",
         },
         {
           did: "You cut the connection after the reservation.",
@@ -1782,7 +1782,7 @@ export const en: Dictionary = {
         {
           did: "The `catch` found the list empty.",
           changed: [
-            "Memory: `undo` is still empty: `reservePart` never went well.",
+            "Memory: `undo` is still empty: `reservePart` never succeeded.",
             "Code: it has no Activity to ask for.",
             "Supplier: no change, the part is still reserved.",
           ],
@@ -1793,9 +1793,8 @@ export const en: Dictionary = {
           changed: [
             "Code: `throw err` throws the same error, `other side closed`.",
             "History: new Event 11, “The repair failed”.",
-            "Supplier: no change, the part is still reserved.",
           ],
-          why: "To the history, the reservation failed. Nobody knows it has to be released.",
+          why: "According to the history, the reservation failed. Nobody knows it has to be released.",
         },
       ],
     },
