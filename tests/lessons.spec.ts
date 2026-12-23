@@ -1673,13 +1673,16 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
     "/reservations",
   ]);
   await page.goto("/es/learn/schedules/");
-  expect(await partsOf(code("nightly-report-2026-12-18T05:00:00Z"))).toEqual([
+  expect(await partsOf(code("nightly-report-2026-12-18T09:00:00Z"))).toEqual([
     "nightly",
     "-report",
     "-2026",
     "-12",
-    "-18T05:00:00Z",
+    "-18T09:00:00Z",
   ]);
+  // That time, in UTC, is 6:00 in the time zone of the code above it.
+  const zone = (await main.locator("pre").textContent())!.match(/timezone: '(.+)'/)![1];
+  expect(new Date("2026-12-18T09:00:00Z").toLocaleTimeString("en-GB", { timeZone: zone })).toBe("06:00:00");
   // A slash starts a part before a capital too.
   await page.goto("/es/learn/schedules/explanation/");
   expect(await partsOf(code("Europe/Madrid"))).toEqual(["Europe", "/Madrid"]);
