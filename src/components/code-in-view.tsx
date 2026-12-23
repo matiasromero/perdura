@@ -1,4 +1,4 @@
-import { Children, isValidElement, type CSSProperties, type ReactNode } from "react";
+import { Children, type CSSProperties, type ReactNode } from "react";
 import styles from "./code-in-view.module.css";
 
 // The code of a practice and the questions about it, two or more. With room,
@@ -9,7 +9,7 @@ export const CodeInView = ({ children }: { children: ReactNode }) => (
   <div
     className={styles.view}
     // What there is between the listings and the last question: a row each.
-    style={{ "--rows": Children.toArray(children).filter(isValidElement).length - 2 } as CSSProperties}
+    style={{ "--rows": Children.count(children) - 2 } as CSSProperties}
   >
     {children}
   </div>
