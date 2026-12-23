@@ -149,6 +149,32 @@ test("the stages lead through a lesson, to the next one and back", async ({ page
   await expect(page.getByRole("heading", { name: "Resistir" })).toBeInViewport();
 });
 
+test("with forced colours only the stage that is open has a line of its own", async ({ page }) => {
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await page.goto("/es/learn/heartbeat/practice/");
+    const list = page.getByRole("navigation", { name: "Etapas de la lección" }).getByRole("list");
+    // In the middle of each stage: above the line of the list, and on it.
+    const { y, height } = (await list.boundingBox())!;
+    const bottom = Math.round(y + height) - Math.floor(y);
+    const middles = await list.evaluate((list) =>
+      [...list.querySelectorAll("a")].map((stage) => {
+        const { left, width } = stage.getBoundingClientRect();
+        return left + width / 2 - list.getBoundingClientRect().left;
+      }),
+    );
+    const colors = await painted(
+      list,
+      [bottom - 2, bottom - 1].flatMap((y) => middles.map((x) => ({ x, y }))),
+    );
+    const blank = colors[0];
+    expect(colors.map((color) => color !== blank), colorScheme).toEqual([
+      ...[false, true, false, false],
+      ...[true, true, true, true],
+    ]);
+  }
+});
+
 test("a lesson page names its stage for search, and leads to the versions and the labels", async ({ page }) => {
   const main = page.getByRole("main");
   await page.goto("/es/learn/heartbeat/practice/");
