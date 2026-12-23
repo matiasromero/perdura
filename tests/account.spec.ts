@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { lessons } from "../src/content/path";
 import { pathEs } from "../src/content/path.es";
 import { dated, expired, full, nothing, rows, signIn, someone, starts, stored } from "./people";
@@ -129,6 +129,26 @@ test("the header leads to signing in, and to the account once signed in", async 
   await page.route(/\/_next\/static\/chunks\/[^?]*\.js(\?|$)/, (route) => route.abort());
   await page.goto("/en/path/");
   await expect(accountLink(page)).toHaveAccessibleName("Account");
+});
+
+test("the languages stay on the row of the wordmark, however narrow the window", async ({ page }) => {
+  const middle = async (part: Locator) => {
+    const { y, height } = (await part.boundingBox())!;
+    return y + height / 2;
+  };
+  for (const [lang, name] of [
+    ["es", "Idioma"],
+    ["en", "Language"],
+  ]) {
+    await page.goto(`/${lang}/privacy/`);
+    const header = page.getByRole("banner");
+    for (const width of [500, 545, 560, 592, 640]) {
+      await page.setViewportSize({ width, height: 800 });
+      const apart =
+        (await middle(header.getByRole("navigation", { name }))) - (await middle(header.getByRole("link", { name: "Perdura" })));
+      expect(Math.abs(apart), `${lang} at ${width}px`).toBeLessThan(4);
+    }
+  }
 });
 
 test("the first sign-in adds this browser's lessons to the account's", async ({ page, browser, baseURL }) => {
