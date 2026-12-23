@@ -175,7 +175,7 @@ Total: 3
 Started batch for job ID: 49c7d104-…
 ```
 
-With `--query`, a **batch job** resets them all to the same point: it is a job of the service that goes through many executions.
+With `--query`, a **batch job** resets them all to the same point: a job the service runs over many executions.
 
 Back on 1.0, the ones that had gone past the change on 2.0 get stuck too. In a test, repair 20 had already been charged 8,500 USD. When the part arrived, the Worker's turn failed with a `Nondeterminism error`. The Reset gets it out; the 8,500 are refunded separately, and approving it orders the part again.
 

@@ -65,7 +65,7 @@ Repairs 17 and 18 started with 1.0 as the Current Version. Then you deployed 2.0
   why={[
     "That would happen with Pinned. With Auto-Upgrade, its next task goes to the Current Version, which is now 2.0.",
     "It reaches Worker 2.0, but not the charge. The replay starts at the first line and gets stuck earlier, at the inspection.",
-    "Repair 18 moves to 2.0 on its next task, and it had already gone past the place of the change: it is repaired.",
+    "Repair 18 moves to 2.0 on its next task, and it was already past the place where the code changed: it is repaired.",
   ]}
 >
   Worker 2.0 replays it with the new code, which asks for `inspectSafety` where the history of 18 has `repairDevice` (<Lesson to="replay-and-determinism" />). With Auto-Upgrade, a change like this needs a patch.
@@ -281,8 +281,8 @@ Going back means choosing another Current Version. How to move Pinned executions
   options={["Yes: with Auto-Upgrade, every change needs one.", "No: Auto-Upgrade does not replay.", "No: its history has not reached that place yet."]}
   right={3}
   why={[
-    "Auto-Upgrade means a replay, not a patch in every change. The history of 19 ends before the charge, and the new step comes later.",
-    "Auto-Upgrade replays: on the next task of 19, the 3.0 code goes over its history. It does not break because the new step comes later.",
+    "Auto-Upgrade means a replay, not a patch for every change. The history of 19 ends before the charge, and the new step comes later.",
+    "Auto-Upgrade replays: on repair 19's next task, the 3.0 code goes over its history. It does not break because the new step comes later.",
     "Its history ends before `chargeCard`. Up to there, 2.0 and 3.0 ask for the same steps, and `textCustomer` comes later.",
   ]}
 >
