@@ -58,6 +58,11 @@
     padding-inline: 0.75rem;
   }
 
+  /* The longest name of a file fits beside the button at 320 px. */
+  .figure figcaption {
+    padding-right: 0.5rem;
+  }
+
   .figure > button {
     margin-right: 0.75rem;
   }
