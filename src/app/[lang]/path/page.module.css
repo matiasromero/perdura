@@ -101,6 +101,8 @@
 .level li a {
   font-weight: 700;
   line-height: 1.4;
+  /* With very large text, a word can be wider than its column. */
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 52rem) {

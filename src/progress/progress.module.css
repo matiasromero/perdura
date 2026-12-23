@@ -104,6 +104,8 @@
   border-radius: 4px;
   background: var(--saved);
   color: var(--saved-text);
+  /* With very large text, a long word breaks too. */
+  overflow-wrap: anywhere;
   --mark: var(--saved-completed);
   --cut: var(--saved);
   /* The line's colours here (line.module.css). */
@@ -130,10 +132,12 @@
   outline-offset: 3px;
 }
 
-/* Neither the count nor the link is split between two lines. */
+/* A count or a short link goes whole to the next line. It is split only if it
+   is wider than one, as with very large text. */
 .saved a,
-.tally {
-  white-space: nowrap;
+.tally,
+.together {
+  display: inline-block;
 }
 
 .saved a {

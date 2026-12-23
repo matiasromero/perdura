@@ -14,8 +14,10 @@
   }
 }
 
-/* On a phone, no word is left alone on the last line. */
+/* On a phone, no word is left alone on the last line. And a word wider than
+   its line, as an email or with very large text, breaks. */
 .panel {
+  overflow-wrap: break-word;
   text-wrap: pretty;
 }
 
@@ -204,6 +206,7 @@
   justify-self: start;
   color: var(--saved-text);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .lessons a:focus-visible {
@@ -215,8 +218,6 @@
   margin-top: 3rem;
   font-size: 1rem;
   line-height: 1.5;
-  /* An email can be longer than the screen. */
-  overflow-wrap: anywhere;
 }
 
 .panel .side h2 {
@@ -239,9 +240,10 @@
   padding-inline: 0;
 }
 
+/* With very large text, the drawing gives way, not the words. */
 .diploma {
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 5.5rem) minmax(min-content, 1fr);
   gap: 0 1rem;
   align-items: start;
   justify-items: start;
@@ -290,14 +292,30 @@
 
 @media (max-width: 30rem) {
   /* On a phone, a level's line goes under its name, and a lesson's date under
-     its title. */
+     its title. With very large text, a level's count goes under its name too. */
   .panel .levels li {
-    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    --indent: calc(1.25rem + 0.875rem);
+    display: flex;
+    flex-wrap: wrap;
     row-gap: 0.375rem;
   }
 
+  .levels .number {
+    flex: 0 0 1.25rem;
+  }
+
+  .levels a {
+    max-width: calc(100% - var(--indent));
+  }
+
+  .levels .count {
+    margin-left: auto;
+  }
+
   .levels li > div {
-    grid-area: 2 / 2 / auto / 4;
+    order: 1;
+    flex: 0 0 calc(100% - var(--indent));
+    margin-left: auto;
   }
 
   .panel .lessons li {

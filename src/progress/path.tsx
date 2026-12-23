@@ -39,7 +39,10 @@ export function PathSummary({ lang, levels, t }: { lang: string; levels: Level[]
           fillNodes(t.next, { lesson: <a href={next.href}>{`${next.number} ${next.title}`}</a> })
         ) : (
           <>
-            {fill(t.all, { total })} <a href={`/${lang}/diploma/`}>{t.diploma}</a>
+            {fill(t.all, { total })}{" "}
+            <a className={styles.together} href={`/${lang}/diploma/`}>
+              {t.diploma}
+            </a>
           </>
         )}
       </p>
