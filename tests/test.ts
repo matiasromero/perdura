@@ -31,6 +31,42 @@ export const test = base.extend({
         }${dropped[0]}`,
       );
   },
+  // Until its script runs, a simulator shows the first step of its first run, as
+  // the server sends it, and a press is lost or falls there. On a busy machine it
+  // still does for a while after the page has loaded. Once it listens for changes
+  // of its position, it shows the one of the address, and it answers.
+  page: async ({ page, javaScriptEnabled }, provide) => {
+    if (javaScriptEnabled !== false) {
+      await page.addInitScript(() => {
+        const settle = () => Object.assign(window, { settled: true });
+        const listen = window.addEventListener;
+        window.addEventListener = (...all: Parameters<typeof listen>) => {
+          if (all[0] === "simulator-position") settle();
+          listen.apply(window, all);
+        };
+        // A test can keep a page without its scripts: what the server sent is all there is.
+        listen("error", ({ target }) => target instanceof HTMLScriptElement && settle(), true);
+      });
+      const settled = () =>
+        page.waitForFunction(
+          () => "settled" in window || !document.querySelector("[data-scenario]"),
+          undefined,
+          { timeout: 5_000 },
+        );
+      const { goto, reload } = page;
+      page.goto = async (...all) => {
+        const response = await goto.apply(page, all);
+        await settled();
+        return response;
+      };
+      page.reload = async (...all) => {
+        const response = await reload.apply(page, all);
+        await settled();
+        return response;
+      };
+    }
+    await provide(page);
+  },
 });
 
 // What was chosen in a page is chosen in the other language too, for as long as
