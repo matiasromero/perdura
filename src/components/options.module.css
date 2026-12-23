@@ -20,6 +20,7 @@
 .closed {
   color: var(--text-secondary);
   font-size: 1rem;
+  text-wrap: pretty;
 }
 
 /* Side by side, each as wide as its name and its eye, with one gap between any

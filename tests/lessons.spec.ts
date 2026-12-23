@@ -3053,9 +3053,9 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
 test("a question leaves no word alone on its last line, and a history stands apart from its answer", async ({
   page,
 }) => {
-  // The line of each of the last two words of a legend.
-  const lines = (legend: Locator) =>
-    legend.evaluate((element) => {
+  // The line of each of the last two words of a text.
+  const lines = (text: Locator) =>
+    text.evaluate((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       let last = walker.currentNode;
       while (walker.nextNode()) last = walker.currentNode;
@@ -3079,6 +3079,11 @@ test("a question leaves no word alone on its last line, and a history stands apa
     page.locator("legend").filter({ hasText: "Which Overlap Policy does the Schedule have?" }),
   );
   expect(have).toBe(schedule);
+  // On a small phone, the line that counts its cases left "compare." alone.
+  await page.setViewportSize({ width: 320, height: 900 });
+  const [and, compare] = await lines(page.getByText("Open them all and compare."));
+  expect(compare).toBe(and);
+  await page.setViewportSize({ width: 390, height: 900 });
 
   // As in the lesson, 1.25rem between a paragraph and the figure under it.
   await page.goto("/es/learn/continue-as-new/practice/");
