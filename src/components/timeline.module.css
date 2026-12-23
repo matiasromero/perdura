@@ -2,12 +2,20 @@
    in a process. Below it, on dark blue, what the service counts or keeps. */
 .timeline {
   --surface: var(--page);
+  print-color-adjust: exact;
   margin: 0;
   container-type: inline-size;
 }
 
 :global([data-stage="practice"]) .timeline {
   --surface: var(--tint);
+}
+
+/* Paper is white in every stage. */
+@media print {
+  .timeline.timeline {
+    --surface: var(--process);
+  }
 }
 
 .timeline figcaption {

@@ -73,7 +73,10 @@ export function Report({ lang, title, path }: { lang: Locale; title: string; pat
   const { report, reportAccount } = dictionaries[lang].lesson;
   return (
     <>
-      <a href={issueUrl(title, path)}>{report}</a> {reportAccount}
+      <a className={styles.report} href={issueUrl(title, path)}>
+        {report}
+      </a>{" "}
+      {reportAccount}
     </>
   );
 }

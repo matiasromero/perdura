@@ -1,6 +1,7 @@
 /* Dark blue: this is what the service saved. */
 .history {
   --surface: var(--page);
+  print-color-adjust: exact;
   margin: 0;
   padding-bottom: 0.5rem;
   border-radius: 4px;

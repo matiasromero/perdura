@@ -374,6 +374,29 @@ test("the line on a recap's review moves its date and its link to the next line 
       }
 });
 
+test("the link to report a mistake is at least 24 px high", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const [path, name] of [
+    ["/es/learn/timeouts/", recap.es.report],
+    ["/en/learn/timeouts/recap/", recap.en.report],
+    ["/es/reference/glossary/", recap.es.report],
+  ]) {
+    await page.goto(path);
+    const link = page.getByRole("link", { name });
+    expect((await link.boundingBox())!.height, path).toBeGreaterThanOrEqual(24);
+  }
+});
+
+test("a history and a timeline keep the dark blue of what is saved on paper", async ({ page }) => {
+  // A browser prints no backgrounds unless a page asks for them: without them
+  // the light text is left on white, and the bars of a timeline are gone.
+  for (const path of ["/es/learn/patching/practice/", "/es/learn/timeouts/"]) {
+    await page.goto(path);
+    const drawing = page.locator("main figure:visible:not(:has(pre))").first();
+    await expect(drawing).toHaveCSS("print-color-adjust", "exact");
+  }
+});
+
 const durable = {
   es: {
     title: "Durable Execution en una pantalla",
