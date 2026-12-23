@@ -124,7 +124,7 @@ const scenarios: Record<Change, Step[]> = {
       status: "Worker B, con error",
       marks: ["B coincide 5", "B no coincide 11"],
       saved: 15,
-      pending: ["Workflow Task, intento 2", "Volverá a fallar"],
+      pending: ["Workflow Task, intento 2", "Va a fallar igual"],
       memory: "quote = 'quote-17' se perdió",
       press: "Volver al código anterior",
       hint: "Arranca el Worker C, con el código que esta reparación conoce.",
@@ -229,7 +229,9 @@ function expectedRows(change: Change, index: number) {
       const now = id === compared?.[0] ? compared[1] : id === reading ? "Se lee ahora" : state;
       return [String(id), text, now, before && id > before.saved ? "Nuevo" : ""];
     });
-  return pending ? [...main, ["", ...pending, "Nuevo"]] : main;
+  if (!pending) return main;
+  const [attempt, state] = pending;
+  return [...main, ["", `Sin Event todavía: ${attempt}`, state, ""]];
 }
 
 for (const change of changes)

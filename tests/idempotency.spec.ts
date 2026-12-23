@@ -229,9 +229,8 @@ function expectedRows(loss: Loss, index: number) {
       return [String(id), text, kept, state, before && id > before.saved ? "Nuevo" : ""];
     });
   if (!pending) return main;
-  // Another attempt, or the same one in another state.
-  const same = pending[0] === before?.pending?.[0];
-  return [...main, [...pending, same ? "Cambió" : "Nuevo"]];
+  const [attempt, state] = pending;
+  return [...main, [`Sin Event todavía: ${attempt}`, state, ""]];
 }
 
 // The charges there are by then, and which of them the step brought.

@@ -791,7 +791,7 @@ export const en: Dictionary = {
       different: "Event {id} does not match",
       none: "No new Events",
     },
-    fresh: { new: "New", updated: "Changed" },
+    fresh: "New",
     columns: { id: "ID", event: "What happened", state: "State" },
     states: { Started: "Started", Scheduled: "Scheduled", Completed: "Completed", Fired: "Fired", Failed: "Failed" },
     events: {
@@ -816,7 +816,7 @@ export const en: Dictionary = {
     reading: "Being read",
     compared: { same: "Matches", different: "Does not match" },
     nothing: "nothing yet",
-    attempt: "{activity}, attempt {attempt}",
+    attempt: "No Event yet: {activity}, attempt {attempt}",
     pending: { running: "In progress", lost: "No answer", waiting: "Waiting for a Worker", failing: "Will fail again" },
     emptyHistory: "Empty. Every step the service saves will appear here.",
     shown: "Showing {shown} of {total} Events.",

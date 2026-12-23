@@ -1,7 +1,7 @@
 import { Fragment, useState, type Ref } from "react";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/i18n/fill";
-import { changes, inSight, retry } from "./changes";
+import { arrived, rowsOf } from "./changes";
 import type { Frame, RecordedEvent } from "./scenario";
 import styles from "./simulator.module.css";
 import { together, WithCode, type Texts } from "./story";
@@ -52,6 +52,22 @@ function StateIcon({ state }: { state: EventState | "Pending" }) {
 // The Event that keeps what createQuote returned.
 export const quoteOf = (history: RecordedEvent[]) => history.find((event) => event.result)!;
 
+// What a step did to the history, in a few words, if it did anything.
+export const newsOf = ({ news }: Texts, brought: number[] | undefined, frame: Frame) =>
+  brought &&
+  [
+    brought.length &&
+      fill(news.saved[Math.min(brought.length, 3) - 1], {
+        first: brought[0],
+        last: brought.at(-1)!,
+      }),
+    frame.compared
+      ? fill(news[frame.compared.same ? "same" : "different"], { id: frame.compared.id })
+      : frame.reading && fill(news.reading, { id: frame.reading }),
+  ]
+    .filter(Boolean)
+    .join(". ");
+
 export function History({
   t,
   history,
@@ -73,31 +89,21 @@ export function History({
   news: Ref<HTMLSpanElement>;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const saved = history.slice(0, frame.saved);
-  const rows = saved.filter((event) => showAll || inSight(event));
-  const { pending, compared, reading } = frame;
-  const changed = changes(rows, before, frame);
+  const rows = rowsOf(history, frame, showAll);
+  const { saved, pending, compared, reading } = frame;
+  const brought = arrived(rows, before);
   // Where there is no room for all the rows, those the step says nothing about
   // go together in one, except the last two when it speaks of none. Opened, they
   // stay so until another run.
   const [open, setOpen] = useState<RecordedEvent[]>();
   const unfolded = open === history;
   const spoken = rows.filter(
-    ({ id }) => changed?.saved.includes(id) || id === reading || id === compared?.id,
+    ({ id }) => brought?.includes(id) || id === reading || id === compared?.id,
   );
   const old = rows.filter((row) => !(spoken.length ? spoken : rows.slice(-2)).includes(row));
   const folded = showAll ? [] : old.map(({ id }) => id);
-  // What the step did to the history, for whoever looks down at it.
-  const told = changed && [
-    changed.saved.length &&
-      fill(t.news.saved[Math.min(changed.saved.length, 3) - 1], {
-        first: changed.saved[0],
-        last: changed.saved.at(-1)!,
-      }),
-    compared
-      ? fill(t.news[compared.same ? "same" : "different"], { id: compared.id })
-      : reading && fill(t.news.reading, { id: reading }),
-  ].filter(Boolean);
+  // What the step did, for whoever looks down at it.
+  const told = newsOf(t, brought, frame);
   const toggle = () => {
     settle();
     setShowAll(!showAll);
@@ -119,7 +125,7 @@ export function History({
                   same. On a phone it has a line of its own, that is there when
                   it says nothing: the rows below stay where they are. */}
               <span className={styles.news} ref={news} aria-hidden="true">
-                {told ? together(told.join(". ") || t.news.none) : "\u00a0"}
+                {brought ? together(told || t.news.none) : "\u00a0"}
               </span>
             </div>
           </caption>
@@ -148,7 +154,7 @@ export function History({
               const { id, type } = event;
               const same = id === compared?.id ? compared.same : undefined;
               const state = type.split(/(?=[A-Z])/).at(-1) as EventState;
-              const fresh = changed?.saved.includes(id);
+              const fresh = brought?.includes(id);
               const arrives = id > quoteOf(history).id ? "next" : "saved";
               return (
                 <tr
@@ -175,15 +181,19 @@ export function History({
                           </code>
                         </span>
                       )}
-                      {retry(event) && (
+                      {event.attempt! > 1 && (
                         <span>
-                          {together(fill(t.retried, { attempt: event.attempt! }))}{" "}
-                          <span className={styles.failure}>
-                            {t.failed} <code>{event.failure}</code>
-                          </span>
+                          {together(fill(t.retried, { attempt: event.attempt! }))}
+                          {event.failure && (
+                            <span className={styles.failure}>
+                              {" "}
+                              {t.failed} <code>{event.failure}</code>
+                            </span>
+                          )}
                         </span>
                       )}
-                      {event.failure && !retry(event) && (
+                      {/* A Workflow Task that failed is not another attempt. */}
+                      {event.failure && !event.attempt && (
                         <details>
                           <summary>{t.error}</summary>
                           <code>{event.failure}</code>
@@ -200,7 +210,7 @@ export function History({
                           ? t.reading
                           : t.states[state]}
                     </span>
-                    {fresh && <strong className={styles.new}>{t.fresh.new}</strong>}
+                    {fresh && <strong className={styles.new}>{t.fresh}</strong>}
                   </td>
                 </tr>
               );
@@ -220,19 +230,16 @@ export function History({
                     <StateIcon state="Pending" />
                     {t.pending[pending.state]}
                   </span>
-                  {changed && (
-                    <strong className={styles.new}>{t.fresh[changed.pending]}</strong>
-                  )}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-        {saved.length === 0 ? (
+        {saved === 0 ? (
           <p>{t.emptyHistory}</p>
         ) : (
           <p>
-            {fill(t.shown, { shown: rows.length, total: saved.length })}{" "}
+            {fill(t.shown, { shown: rows.length, total: saved })}{" "}
             <button type="button" className={styles.toggle} onClick={toggle}>
               {showAll ? t.showMain : t.showAll}
             </button>

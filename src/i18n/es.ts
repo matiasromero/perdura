@@ -837,8 +837,8 @@ export const es = {
       different: "No coincide el Event {id}",
       none: "Sin Events nuevos",
     },
-    // In what the step brought, or touched.
-    fresh: { new: "Nuevo", updated: "Cambió" },
+    // In what the step brought.
+    fresh: "Nuevo",
     columns: { id: "ID", event: "Qué pasó", state: "Estado" },
     states: {
       Started: "Iniciado",
@@ -869,8 +869,9 @@ export const es = {
     reading: "Se lee ahora",
     compared: { same: "Coincide", different: "No coincide" },
     nothing: "nada todavía",
-    attempt: "{activity}, intento {attempt}",
-    pending: { running: "En curso", lost: "Sin respuesta", waiting: "Espera un Worker", failing: "Volverá a fallar" },
+    // The service knows about it, and writes its Event when it ends.
+    attempt: "Sin Event todavía: {activity}, intento {attempt}",
+    pending: { running: "En curso", lost: "Sin respuesta", waiting: "Espera un Worker", failing: "Va a fallar igual" },
     emptyHistory: "Vacío. Acá va a aparecer cada paso que el servicio guarde.",
     shown: "Se muestran {shown} de {total} Events.",
     // The rows the step says nothing about, where they do not all fit.

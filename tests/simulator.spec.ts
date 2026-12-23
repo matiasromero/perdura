@@ -313,9 +313,8 @@ function expectedRows(crash: Crash, index: number) {
     ];
   });
   if (!step.pending) return saved;
-  // Another attempt, or the same one in another state.
-  const same = step.pending[0] === before.pending?.[0];
-  return [...saved, [...step.pending, same ? "Cambió" : "Nuevo"]];
+  const [attempt, state] = step.pending;
+  return [...saved, [`Sin Event todavía: ${attempt}`, state, ""]];
 }
 
 // The phrase beside the title of the history, with all its Events in sight.
@@ -984,6 +983,15 @@ test("hides internal Events until asked", async ({ page }) => {
 
   await button(page, s.showMain).click();
   expect(await ids()).toHaveLength(8);
+
+  // After a crash, the attempt that a Worker took says which one it is, though its
+  // Event keeps no error. A first one says nothing.
+  await page.goto(at("quote", 9));
+  await button(page, s.showAll).click();
+  await expect(events(page).filter({ hasText: "ActivityTaskStarted" })).toHaveText([
+    "6Un Worker tomó el presupuestoActivityTaskStartedIntento 2.Iniciado",
+    "17Un Worker tomó el avisoActivityTaskStartedIniciadoNuevo",
+  ]);
 });
 
 test("the second quote leads to the lesson that says how to avoid it", async ({ page }) => {
@@ -1039,7 +1047,7 @@ test("speaks English too", async ({ page }) => {
     `Step 6 of 11. ${said(en.simulator.stories.reminder[6])}`,
   );
   await expect(page.getByText("Worker B, retrying")).toBeVisible();
-  await expect(events(page).last()).toHaveText("remindCustomer, attempt 2In progressChanged");
+  await expect(events(page).last()).toHaveText("No Event yet: remindCustomer, attempt 2In progress");
   await expect(shows(page, 6)).toBeVisible();
   for (const crash of crashes)
     expect(en.simulator.stories[crash]).toHaveLength(scenarios[crash].length);
