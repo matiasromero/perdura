@@ -77,7 +77,7 @@ await db.save(repair, {
   right={3}
   why={[
     "Se perdería si el cron buscara solo los presupuestos que cumplen tres días hoy. Pero `quotedBefore` busca todos los que ya pasaron ese plazo, y este lleva cuatro días.",
-    "Empezaría de nuevo si la cuenta la llevara el cron. Sale de comparar la fecha de hoy con `quotedAt`, que está en la base y nadie cambió.",
+    "Empezaría de nuevo si los días los contara el cron. No los cuenta nadie: salen de comparar la fecha de hoy con `quotedAt`, que está en la base y nadie cambió.",
     "`quotedBefore: daysAgo(3)` encuentra todos los presupuestos que ya pasaron los tres días. Este lleva cuatro y sigue en `'quoted'`.",
   ]}
 >
@@ -163,7 +163,7 @@ Pensá en un flujo de tu trabajo que tenga tres pasos o más: un alta, un pago, 
 2. ¿Qué pasa si el proceso muere entre hacer un paso y anotarlo?
 3. ¿Cómo te enterás de que un caso quedó a medias?
 
-Si alguna respuesta es “no lo sé”, ese es el problema que resuelve el resto del camino.
+Si alguna respuesta es “no sé”, ese es el problema que resuelve el resto del camino.
 
 <h2 id="takeaway">Lo que te llevás</h2>
 
