@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { lessons, path } from "../src/content/path";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
-import { alreadyDone, dated, rows, signIn } from "./people";
+import { alreadyDone, dated, full, rows, signIn } from "./people";
 import { expect, fits, hrefs, painted, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -336,6 +336,10 @@ test("a diploma left open follows the name written in another tab, and signing o
   await expect(field(other)).toHaveValue("Grace Prueba");
   await field(other).fill("Zoë");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Zoë");
+  // Nor does one stay that this browser could not keep.
+  await full(page);
+  await field(page).fill("Ada Prueba");
+  await expect(sheet(page)).toHaveAccessibleName("Diploma: Ada Prueba");
   await other.goto("/es/account/");
   await other.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(other.getByRole("button", { name: "Entrar con Google" })).toBeVisible();

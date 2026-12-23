@@ -26,7 +26,7 @@ export function Diploma({
     Record<"start" | "continue" | "nowhere" | "expired" | "signIn" | "google" | "unreachable", string>;
 }) {
   const state = useProgress(true);
-  const [typed, write, lost] = useName();
+  const [typed, write, lost] = useName(state?.progress.owner);
   const field = useRef<HTMLInputElement>(null);
 
   // The name of an account comes from the server, unless it cannot be reached.
