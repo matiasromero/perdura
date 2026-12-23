@@ -1578,7 +1578,7 @@ export const en: Dictionary = {
     },
     world: {
       title: "Outside of Temporal",
-      note: "Other people's systems, over the network.",
+      note: "Other systems, over a network.",
       systems: { part: "Supplier", visit: "Technician", card: "Payment system" },
       states: {
         part: { none: "Nothing reserved", reserved: "Part reserved", released: "Part released" },
