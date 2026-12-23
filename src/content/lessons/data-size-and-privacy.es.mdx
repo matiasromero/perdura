@@ -11,7 +11,7 @@ input[0].unlockCode: 4321
 workflowId: repair-16
 ```
 
-No lo filtró el Worker: lo mandó el Client al iniciar la ejecución, y el servicio lo guardó. **Todo lo que un Workflow recibe, devuelve o le pasa a una Activity queda en el historial**: ocupa lugar, sigue ahí cuando la reparación ya está cerrada, y lo lee cualquiera con acceso al Namespace.
+No fue el Worker: lo mandó el Client al iniciar la ejecución, y el servicio lo guardó. **Todo lo que un Workflow recibe, devuelve o le pasa a una Activity queda en el historial**: ocupa lugar, sigue ahí cuando la reparación ya está cerrada, y lo lee cualquiera con acceso al Namespace.
 
 <h2 id="encrypt">Cifrado antes de salir de tu proceso</h2>
 
