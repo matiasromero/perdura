@@ -522,7 +522,9 @@ test("a block copies and reads as the code it shows", async ({ page }) => {
     );
   expect(empty).toEqual(["0", "0"]);
 
-  // A simulator, as before: each line on its own, and nothing added.
+  // A simulator, as before: each line on its own, and nothing added. A phone has
+  // no room for the lines that do nothing.
+  await page.setViewportSize({ width: 840, height: 800 });
   await page.goto("/es/learn/durable-execution/practice/?crash=quote&step=6");
   const code = page.getByRole("group", { name: /^Simula/ }).locator("pre");
   const lines = [
