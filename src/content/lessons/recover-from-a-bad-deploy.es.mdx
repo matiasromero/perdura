@@ -2,7 +2,7 @@
 
 <h2 id="two-damages">Un despliegue, dos daños</h2>
 
-Viernes, 17:00. El taller despliega la versión 2.0 de `repairWorkflow`: cobra antes de pedir el repuesto, y `findPrice` consulta un catálogo nuevo. A las 17:40 hay 12 reparaciones trabadas y 40 presupuestos de 8.500 USD por una pantalla de 85.
+Viernes, 17:00. El taller despliega la versión 2.0 de `repairWorkflow`: cobra antes de pedir el repuesto, y `findPrice` consulta un catálogo nuevo, que da los precios en centavos. A las 17:40 hay 12 reparaciones trabadas y 40 presupuestos de 8.500 USD por una pantalla de 85.
 
 La primera idea es cerrarlas todas a la fuerza (Terminate) y empezar de nuevo. Eso repite cada paso que salió bien: otro mensaje, otra aprobación, otro repuesto.
 
@@ -102,7 +102,7 @@ La reparación 18 empezó con la 2.0 y espera la aprobación:
   right={3}
   why={[
     "Se copia solo lo anterior al punto. `textCustomer` está en los Events 11 a 13, después del 4.",
-    "Un Reset cambia el historial, no lo que ya pasó afuera. Y los Events de `textCustomer`, del 11 al 13, vienen después del punto: no se copian.",
+    "Un Reset abre otra ejecución, con otro historial; no deshace lo que ya pasó afuera. Y los Events de `textCustomer`, del 11 al 13, vienen después del punto: no se copian.",
     "Sus Events, del 11 al 13, vienen después del punto y no se copian. La ejecución nueva pide `findPrice` y `textCustomer` otra vez.",
   ]}
 >

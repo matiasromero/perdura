@@ -2,7 +2,7 @@
 
 <h2 id="two-damages">One deploy, two kinds of damage</h2>
 
-Friday, 5:00 p.m. The shop deploys version 2.0 of `repairWorkflow`: it charges before ordering the part, and `findPrice` reads a new catalog. By 5:40 there are 12 stuck repairs and 40 quotes of 8,500 USD for an 85 USD screen.
+Friday, 5:00 p.m. The shop deploys version 2.0 of `repairWorkflow`: it charges before ordering the part, and `findPrice` reads a new catalog, which gives prices in cents. By 5:40 there are 12 stuck repairs and 40 quotes of 8,500 USD for an 85 USD screen.
 
 The first impulse is to terminate them all and start over. That repeats every step that went well: another text, approval and part.
 
@@ -102,7 +102,7 @@ Repair 18 started on 2.0 and is waiting for approval:
   right={3}
   why={[
     "Only what comes before the point is copied. `textCustomer` is in Events 11 to 13, after Event 4.",
-    "A Reset changes the history, not what already happened outside. And the Events of `textCustomer`, 11 to 13, come after the point: they are not copied.",
+    "A Reset opens another execution, with another history; it does not undo what already happened outside. And the Events of `textCustomer`, 11 to 13, come after the point: they are not copied.",
     "Its Events, 11 to 13, come after the point and are not copied. The new execution asks for `findPrice` and `textCustomer` again.",
   ]}
 >
