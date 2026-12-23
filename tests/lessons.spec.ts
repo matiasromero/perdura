@@ -454,15 +454,12 @@ const overprinted = (page: Page) =>
   );
 
 test("on paper nothing is printed over what follows it, wherever a page ends", async ({ page }) => {
-  // A long history and a timeline, and one with a note on A3 on its side.
-  for (const [path, width] of [
-    ["patching/practice/", 741],
-    ["production-workers/", 741],
-    ["child-workflows/", 1513],
-  ] as const) {
-    await onPaper(page, `/es/learn/${path}`, width);
-    expect(await overprinted(page), path).toEqual([]);
-  }
+  // A long history, a timeline and the steps of a process, on Letter and on A3 on its side.
+  for (const path of ["patching/practice/", "production-workers/", "half-finished-process/"])
+    for (const width of [741, 1513]) {
+      await onPaper(page, `/es/learn/${path}`, width);
+      expect(await overprinted(page), `${path} at ${width}px`).toEqual([]);
+    }
 });
 
 test("on paper the text takes the sheet, and what goes with it is as wide, whatever the window is", async ({
