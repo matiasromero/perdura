@@ -411,11 +411,11 @@ test("a drawing, a history and a timeline keep the dark blue of what is saved on
 });
 
 // Chrome cuts columns as it cuts the pages it prints, and what falls in a
-// column can be measured. These are as wide as Letter between its margins.
+// column can be measured. A window as wide as Letter between its margins.
 const sheets = (height: number) =>
-  `height: ${height}px; columns: 741px; column-gap: 0; column-fill: auto`;
-const onPaper = async (page: Page, path: string) => {
-  await page.setViewportSize({ width: 741, height: 900 });
+  `height: ${height}px; columns: 100vw; column-gap: 0; column-fill: auto`;
+const onPaper = async (page: Page, path: string, width = 741) => {
+  await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ media: "print" });
   await page.goto(path);
 };
@@ -459,18 +459,43 @@ const overprinted = (page: Page) =>
   );
 
 test("on paper nothing is printed over what follows it, wherever a page ends", async ({ page }) => {
-  // A long history and a timeline.
-  for (const path of ["patching/practice/", "production-workers/"]) {
-    await onPaper(page, `/es/learn/${path}`);
+  // A long history and a timeline, and one with a note on A3 on its side.
+  for (const [path, width] of [
+    ["patching/practice/", 741],
+    ["production-workers/", 741],
+    ["child-workflows/", 1513],
+  ] as const) {
+    await onPaper(page, `/es/learn/${path}`, width);
     expect(await overprinted(page), path).toEqual([]);
   }
-  // Two listings to compare, which are still as wide as the text at least.
-  await onPaper(page, "/es/learn/workflow-id/");
-  const [listing, text] = await Promise.all(
-    ["main figure", "main > p"].map((part) => page.locator(part).first().boundingBox()),
-  );
-  expect(listing!.width).toBeGreaterThanOrEqual(text!.width);
-  expect(await overprinted(page)).toEqual([]);
+});
+
+test("on paper the text takes the sheet, and what goes with it is as wide, whatever the window is", async ({
+  page,
+}) => {
+  // For Safari, vw and the width of a media query are those of the window.
+  for (const width of [1000, 1440])
+    for (const path of [
+      "learn/workflow-id/",
+      "learn/patching/practice/",
+      "learn/first-workflow/recap/",
+      "reference/glossary/",
+    ]) {
+      await onPaper(page, `/es/${path}`, width);
+      const places = await page.evaluate(() => {
+        document.documentElement.style.width = "741px";
+        return [
+          ...document.querySelectorAll("main > :is(p, nav), main :is(figure, details, div:has(> pre))"),
+        ]
+          .filter((part) => part.checkVisibility())
+          .map((part) => part.getBoundingClientRect())
+          .map(({ left, right }) => `${Math.round(left)} to ${Math.round(right)}`);
+      });
+      const gutter = Math.round(Math.min(0.04 * width, 48));
+      expect([...new Set(places)], `${path} from ${width}px`).toEqual([
+        `${gutter} to ${741 - gutter}`,
+      ]);
+    }
 });
 
 test("on paper the drawing of the pieces is whole, or cut at its line if it is taller than a page", async ({
