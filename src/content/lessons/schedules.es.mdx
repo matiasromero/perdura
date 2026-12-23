@@ -43,7 +43,7 @@ El código toma tres decisiones:
 
 Otro Schedule inicia el reporte cada 10 minutos, cuatro veces: en los minutos 0, 10, 20 y 30. Cada reporte tarda 3 minutos, menos el primero, que tarda 25.
 
-Como no tiene la línea `overlap`, usa la **Overlap Policy** por defecto, `'SKIP'`: descarta un inicio si el reporte anterior sigue abierto.
+Como no tiene la línea `overlap`, usa la **Overlap Policy** por defecto, `'SKIP'`: descarta un inicio si todavía hay un reporte abierto.
 
 <Question
   ask="1. ¿Qué reportes se inician?"

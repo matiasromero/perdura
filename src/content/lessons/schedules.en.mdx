@@ -43,7 +43,7 @@ The code makes three decisions:
 
 Another Schedule starts the report every 10 minutes, four times: at minutes 0, 10, 20 and 30. Each report takes 3 minutes, except the first one, which takes 25.
 
-With no `overlap` line, it uses the default **Overlap Policy**, `'SKIP'`: it drops a start if the previous report is still open.
+With no `overlap` line, it uses the default **Overlap Policy**, `'SKIP'`: it drops a start if a report is still open.
 
 <Question
   ask="1. Which reports start?"
