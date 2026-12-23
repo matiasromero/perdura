@@ -11,6 +11,11 @@
   --surface: var(--tint);
 }
 
+/* The box of an answer is white in every stage. */
+:global(fieldset:has([data-right])) .timeline {
+  --surface: var(--process);
+}
+
 /* Paper is white in every stage. The line of a moment, which nothing clips on
    the next page, would cross the text there: its diamond says when it is. */
 @media print {
