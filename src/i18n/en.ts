@@ -1452,7 +1452,7 @@ export const en: Dictionary = {
     actions: {
       begin: {
         label: "Start the repair",
-        hint: "It reserves the part, books the visit and charges the card, in that order.",
+        hint: "It reserves the part, books the visit, then charges the card.",
       },
       finish: { label: "Let {activity} finish" },
       decline: { label: "Decline the card", hint: "The payment system will charge nothing." },
@@ -1794,7 +1794,7 @@ export const en: Dictionary = {
             "Code: `throw err` throws the same error, `other side closed`.",
             "History: new Event 11, “The repair failed”.",
           ],
-          why: "According to the history, the reservation failed. Nobody knows it has to be released.",
+          why: "The history says the reservation failed. Nobody knows to release it.",
         },
       ],
     },
