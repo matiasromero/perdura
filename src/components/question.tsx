@@ -17,7 +17,7 @@ export const withCode = (text: string) =>
 
 // Choosing an option shows the answer. Plain radio buttons and CSS: it works
 // before, or without, JavaScript. <Answers> remembers the choice by `data-ask`
-// and the value.
+// and the value, and by `data-right` keeps the arrow keys from answering.
 export function Question({
   t,
   ask,

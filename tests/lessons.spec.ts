@@ -3438,6 +3438,47 @@ test("a page that was answered does not move when it is loaded again", async ({ 
   }
 });
 
+test("the arrows go through the options of a question, and only Space or Enter answers it", async ({
+  page,
+}) => {
+  await answerable(page, "/es/learn/timeouts/practice/");
+  const question = page.locator("fieldset").first();
+  const chosen = question.getByRole("radio", { checked: true });
+  const verdict = question.locator("strong:visible");
+  await option(page, 0, 0).focus();
+  // After the last one comes the first, both ways, as the browser does it.
+  for (const [key, index] of [
+    ["ArrowDown", 1],
+    ["ArrowRight", 2],
+    ["ArrowDown", 0],
+    ["ArrowUp", 2],
+    ["ArrowLeft", 1],
+    // With one of these an arrow is the browser's: Alt and left go back a page.
+    ["Alt+ArrowDown", 1],
+    ["Control+ArrowDown", 1],
+    ["Meta+ArrowDown", 1],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(option(page, 0, index), key).toBeFocused();
+  }
+  await expect(chosen).toHaveCount(0);
+  await expect(verdict).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect(option(page, 0, 1)).toBeChecked();
+  await expect(verdict).toHaveText("No es así.");
+  await page.keyboard.press("ArrowDown");
+  await expect(option(page, 0, 2)).toBeFocused();
+  await expect(option(page, 0, 1)).toBeChecked();
+  await page.keyboard.press("Enter");
+  await expect(option(page, 0, 2)).toBeChecked();
+  await expect(verdict).toHaveText("Así es.");
+  // Tab leaves it. In a group of cases, to choose is to look: an arrow does.
+  await page.keyboard.press("Tab");
+  await expect(option(page, 1, 0)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(option(page, 1, 1)).toBeChecked();
+});
+
 test("a question that changed starts again, and one works with anything saved, or with nothing", async ({
   page,
 }) => {

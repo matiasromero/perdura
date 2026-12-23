@@ -42,6 +42,8 @@ const last=saved[group.dataset.ask]?.at(-1);
 for(const input of group.querySelectorAll("input"))if(input.value===last)input.checked=true;
 }}catch{}`;
 
+const arrows: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
 // What was chosen in the questions and the groups of options of a page, for as
 // long as the tab is open: going to another stage, or loading the page again,
 // does not lose it. They work without this.
@@ -70,8 +72,22 @@ export function Answers({ page }: { page: string }) {
         last.checked = true;
         setTimeout(() => (region.ariaLive = "polite"), 1000);
       }
-      // It goes away with the group, when the page does.
+      // These go away with the group, when the page does.
       group.addEventListener("change", ({ target }) => keep(page, group, target as HTMLInputElement));
+      inputs.forEach((input, index) => {
+        // To choose a case is to look at it, but to choose an option is to
+        // answer: there the arrows only move, and Space or Enter choose.
+        if (!input.dataset.right) return;
+        input.addEventListener("keydown", (event) => {
+          // With one of these, an arrow is the browser's: Alt and left go back.
+          if (event.ctrlKey || event.altKey || event.metaKey) return;
+          if (event.key === "Enter") input.click();
+          const by = arrows[event.key];
+          if (!by) return;
+          event.preventDefault();
+          inputs.at((index + by) % inputs.length)!.focus();
+        });
+      });
     }
   }, [page]);
   return (
