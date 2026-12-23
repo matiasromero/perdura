@@ -147,7 +147,7 @@ Un patrón del <a href="https://docs.temporal.io/design-patterns">catálogo</a> 
   </tbody>
 </Table>
 
-En la propuesta, “¿Puede ocurrir dos veces?” encuentra D; “¿Cuánto crece su historial?”, A; “¿Qué límite encuentra primero?”, E; “¿Quién se entera de que se detuvo?”, C y G; “¿Qué datos quedan escritos?”, F.
+En la propuesta, A no dice cuánto crece su historial; C y G, quién se entera si se detienen; y D, qué pasa si falla a la mitad. E no dice qué límite encuentra primero, y F, qué datos quedan escritos.
 
 <h2 id="estimate">La cuenta se hace antes de construir</h2>
 
@@ -211,7 +211,7 @@ Las ocho preguntas no reemplazan haber operado un sistema real.
 
 Otra propuesta, para las garantías:
 
-- **H.** Al entregar el aparato, `repairWorkflow` inicia `warrantyWorkflow` con `startChild` y la Parent Close Policy por defecto, `TERMINATE`. Después termina.
+- **H.** Al entregar el aparato, `repairWorkflow` inicia `warrantyWorkflow` con `startChild` y termina. Usa la opción por defecto para un hijo, `TERMINATE`.
 - **I.** `warrantyWorkflow` espera con `sleep('365 days')` y le escribe al cliente con `textCustomer`.
 - **J.** `textCustomer` usa como clave de idempotencia un `crypto.randomUUID()` creado dentro de la Activity.
 - **K.** Hay dos Workers, en dos máquinas, y una alerta si la cola se queda sin ninguno.

@@ -147,7 +147,7 @@ A pattern in the <a href="https://docs.temporal.io/design-patterns">catalog</a> 
   </tbody>
 </Table>
 
-In the proposal, “Can it happen twice?” finds D; “How much does its history grow?”, A; “Which limit does it reach first?”, E; “Who finds out that it stopped?”, C and G; “Which data stays written?”, F.
+In the proposal, A does not say how much its history grows; C and G, who finds out if they stop; and D, what happens if it fails halfway. E does not say which limit it reaches first, nor F which data stays written.
 
 <h2 id="estimate">The numbers come before the build</h2>
 
@@ -211,7 +211,7 @@ The eight questions do not replace having operated a real system.
 
 Another proposal, for the warranties:
 
-- **H.** When the device is handed back, `repairWorkflow` starts `warrantyWorkflow` with `startChild` and the default Parent Close Policy, `TERMINATE`. Then it ends.
+- **H.** When the device is handed back, `repairWorkflow` starts `warrantyWorkflow` with `startChild` and ends. It uses the default option for a child, `TERMINATE`.
 - **I.** `warrantyWorkflow` waits with `sleep('365 days')` and writes to the customer with `textCustomer`.
 - **J.** `textCustomer` uses as its idempotency key a `crypto.randomUUID()` created inside the Activity.
 - **K.** There are two Workers, on two machines, and an alert if the queue is left with none.
