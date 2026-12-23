@@ -87,17 +87,23 @@ test("a change starts from what the browser holds, even if this page did not hea
   expect([Object.keys(done), dismissed]).toEqual([[second, first, third], true]);
 });
 
-test("a browser that holds something else, or keeps nothing, still shows the progress of the visit", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("perdura.progress", '{"owner":null,"done":null,"pending":"none"}');
-    // As when the storage is full.
-    Storage.prototype.setItem = () => {
-      throw new Error("QuotaExceededError");
-    };
-  });
-  await page.goto(`/es/learn/${first}/recap/`);
-  await button(page).click();
-  await expect(page.getByText("Completaste esta lección. Guardado en este navegador.")).toBeVisible();
+test("anything else the browser holds in the place of the progress counts as none", async ({ page }) => {
+  await page.goto("/es/path/");
+  const done = { [first]: "2026-01-02T03:04:05.000Z" };
+  for (const other of [
+    "not JSON",
+    "7",
+    JSON.stringify({ owner: {}, done, pending: [] }),
+    JSON.stringify({ owner: "someone", done: null, pending: [] }),
+    JSON.stringify({ owner: "someone", done, pending: 7 }),
+  ]) {
+    await page.evaluate((other) => localStorage.setItem("perdura.progress", other), other);
+    await page.reload();
+    await expect(
+      page.getByText("0 de 35 lecciones completadas · Guardado en este navegador", { exact: true }),
+      other,
+    ).toBeVisible();
+  }
 });
 
 test("the path shows the state of each lesson and where progress is kept", async ({ page }) => {

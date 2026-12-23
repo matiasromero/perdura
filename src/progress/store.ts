@@ -44,7 +44,9 @@ let refused = false;
 function read(): Progress {
   try {
     const progress = { ...empty, ...JSON.parse(localStorage.getItem(key)!) };
-    if (!refused && progress.done instanceof Object && Array.isArray(progress.pending)) return progress;
+    const { owner, done, pending } = progress;
+    const ours = (owner === null || typeof owner === "string") && done instanceof Object && Array.isArray(pending);
+    if (ours && !refused) return progress;
   } catch {}
   return state?.progress ?? empty;
 }
