@@ -134,9 +134,9 @@ Decide each case with these two rules:
 
 A queue lives inside its Namespace: the `billing` queue in `workshop-prd` and the one in `workshop-billing-prd` are two queues. That is why the charge waited.
 
-Permissions go by Namespace. In Temporal Cloud, whoever can write to one can cancel any of its Workflows. On self-hosted, the Authorizer decides: the part of the server that says who can do what. If you do not configure one, everything is allowed.
+Permissions go by Namespace. In Temporal Cloud, whoever can write to one can cancel any of its Workflows. On a self-hosted service, the Authorizer decides: the part of the server that says who can do what. If you do not configure one, everything is allowed.
 
-A Namespace does not separate machines. On self-hosted, all of them share servers and a database, though heavy traffic in one does not slow the others.
+A Namespace does not separate machines. On a self-hosted service, all of them share servers and a database, though heavy traffic in one does not slow the others.
 
 <h2 id="cost">Every Namespace has a cost</h2>
 

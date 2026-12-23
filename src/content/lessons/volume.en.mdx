@@ -191,7 +191,7 @@ With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 an
 </Table>
 
 - **Priority** goes from 1 to 5: 1 leaves first, and a task without `priorityKey` gets 3. It is strict: with a steady flow of urgent work, the rest may never leave.
-- **Fairness** alternates between the keys according to their weight, `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On self-hosted you turn it on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Temporal Cloud you turn it on and pay for it separately.
+- **Fairness** alternates between the keys according to their weight, `fairnessWeight` (<a href="https://docs.temporal.io/demos/priority-fairness-walkthrough">interactive walkthrough</a>). On a self-hosted service you turn it on with the dynamic config `matching.enableFairness`: without it, the server ignores the keys and gives no error. In Temporal Cloud you turn it on and pay for it separately.
 
 `orderPart` inherits the priority and the key of its Workflow.
 

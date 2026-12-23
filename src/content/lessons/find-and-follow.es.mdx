@@ -129,7 +129,7 @@ Cada cambio de un Search Attribute es un Event del historial. Lo último que esc
 
 El índice no interpreta los valores: guarda los últimos de cada ejecución, también después del cierre. Para encontrar solo las que esperan ahora, agregá `AND ExecutionStatus = 'Running'`, un atributo que el servicio completa por su cuenta.
 
-Para encontrar las que llevan demasiado tiempo, compará también la fecha: `AND StageSince < '2026-12-20T00:00:00Z'`. Desde el servidor 1.33 podés escribir `StageSince < NOW() - '3d'`. Un conteo no es una métrica: para una alerta, algo tiene que ejecutar `temporal workflow count` cada tanto y publicar el número.
+Para encontrar las que llevan demasiado tiempo, compará también la fecha: `AND StageSince < '2026-12-20T00:00:00Z'`. Desde el servidor 1.33 podés escribir `StageSince < NOW() - '3d'`. Un conteo no es una métrica: para una alerta, algo tiene que ejecutar `temporal workflow count` cada tanto y exponer el número como métrica.
 
 <h2 id="create">Un atributo se crea antes de usarlo</h2>
 
