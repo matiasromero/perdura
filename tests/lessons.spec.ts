@@ -1515,15 +1515,20 @@ test("a unit of time written as a word stays with its number, and what a number 
     `wait 30${nbsp}seconds and start`,
   );
 
-  // In a note.
+  // In a note, and in what a step had to show, which waits closed.
+  const result = main.locator("details p");
   await page.goto("/es/learn/durable-timers/recap/");
   expect(await page.getByRole("note").filter({ hasText: "WorkflowTaskTimedOut" }).textContent()).toContain(
     `reservó la tarea 10${nbsp}segundos, el plazo`,
   );
+  await expect(result).toBeHidden();
+  expect(await result.textContent()).toContain(`expireQuote 60${nbsp}segundos después.`);
   await page.goto("/en/learn/durable-timers/recap/");
   expect(await page.getByRole("note").filter({ hasText: "WorkflowTaskTimedOut" }).textContent()).toContain(
     `for 10${nbsp}seconds, the SDK's default`,
   );
+  await expect(result).toBeHidden();
+  expect(await result.textContent()).toContain(`expireQuote 60${nbsp}seconds later.`);
 
   // In what a question asks, its options and its answer.
   const question = {
@@ -1979,14 +1984,16 @@ test("the histories of a group of options keep their columns where the others ha
   const starts: Record<string, number[]> = {};
   let first = 0;
   for (const [path, ask] of [
-    ["/es/learn/signal-query-update/practice/", "¿Qué envías a la reparación 17?"],
-    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
+    ["/es/learn/signal-query-update/practice/", "¿Qué le enviás a la reparación 17?"],
+    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo detenés la reparación 17?"],
     ["/es/learn/patching/practice/", "¿Qué reparación atiende el Worker nuevo?"],
     ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué hacés con la 18?"],
     ["/es/learn/saga/explanation/", "¿Cuándo se anota releasePart?"],
   ]) {
     await page.goto(path);
     const group = page.getByRole("group", { name: ask });
+    // A group can start with none open.
+    await group.getByRole("radio").first().check();
     first ||= await firstTable(page, group.locator("figure:visible"));
     for (const width of [390, first, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -2178,7 +2185,7 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
   page,
 }) => {
   await page.goto("/es/learn/signal-query-update/practice/");
-  const group = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const group = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   const radios = await group.getByRole("radio").all();
   const history = group.locator("figure:visible");
   // How each row is laid out, and the lines of what each Event says.
@@ -2214,6 +2221,8 @@ test("a history narrower than 40rem is laid out as on a phone, on a wider screen
         }),
       };
     });
+  // None starts open.
+  await radios[0].check();
   const first = await firstTable(page, history);
   const phone = [];
   await page.setViewportSize({ width: 640, height: 900 });
@@ -2372,7 +2381,7 @@ test("in a table, the name of each Event of a group of options is on one line, a
 }) => {
   // The first has the longest name of the site, WorkflowExecutionCancelRequested.
   for (const [path, ask] of [
-    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
+    ["/es/learn/cancel-or-terminate/practice/", "¿Cómo detenés la reparación 17?"],
     ["/es/learn/patching/practice/", "¿Qué reparación atiende el Worker nuevo?"],
   ]) {
     await page.goto(path);
@@ -2497,7 +2506,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   // A longer one with no comma still breaks where it must, inside the history.
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto("/es/learn/signal-query-update/practice/");
-  await page.getByRole("group", { name: "¿Qué envías a la reparación 17?" }).getByRole("radio").last().check();
+  await page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" }).getByRole("radio").last().check();
   const tracking = main.locator("figure:visible code", { hasText: '{"tracking":"TRK-17"}' }).first();
   expect((await linesOf(tracking)).length).toBeGreaterThan(1);
   const overflow = (code: Element) => {
@@ -2512,7 +2521,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   // cell is narrowed until "ejecución:" ends a line.
   await page.setViewportSize({ width: 641, height: 900 });
   await page.goto("/es/learn/signal-query-update/practice/");
-  const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const messages = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   const narrow = (cell: HTMLElement) => {
     const range = document.createRange();
     range.setStart(cell.firstChild!, 0);
@@ -2573,8 +2582,8 @@ test("the caption of a history, or a sentence with no value, does not end in a l
   // leave the sentence less room.
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [lang, ask, option, last] of [
-    ["es", "¿Cómo se detiene la reparación 17?", "Terminar", "afuera"],
-    ["en", "How is repair 17 stopped?", "Terminate", "outside"],
+    ["es", "¿Cómo detenés la reparación 17?", "Cerrar a la fuerza", "afuera"],
+    ["en", "How do you stop repair 17?", "Terminate", "outside"],
   ]) {
     await page.goto(`/${lang}/learn/cancel-or-terminate/practice/`);
     const group = page.getByRole("group", { name: ask });
@@ -2808,7 +2817,7 @@ test("in code, a number stays with its unit, and other words break at their spac
 
   // Each unit, as the lessons write it.
   await page.goto("/es/learn/durable-timers/practice/");
-  expect(await runsOf(code("1 day"))).toEqual(["1 day"]);
+  expect(await runsOf(main.locator("li code", { hasText: "1 day" }).first())).toEqual(["1 day"]);
   await page.goto("/es/learn/cancel-or-terminate/explanation/");
   expect(await runsOf(code("CancellationScope.withTimeout"))).toEqual([
     "CancellationScope.withTimeout('1 hour',",
@@ -3446,7 +3455,7 @@ test("code in the words of an answer or of a panel sits on a chip, and in a lege
   // A panel lies on the page: its chip is the one of the paragraphs around it.
   await page.goto("/es/learn/signal-query-update/practice/");
   const [paragraph] = await chip(page.getByRole("main").locator("p > code").first());
-  const panel = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+  const panel = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
   expect(await chip(panel.locator("[aria-live=polite] p code").first())).toEqual([
     paragraph,
     "0.10",

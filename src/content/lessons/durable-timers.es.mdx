@@ -2,21 +2,21 @@
 
 <h2 id="deadline">Tres días para responder</h2>
 
-El taller envía el presupuesto de la reparación 17. Hasta ahora se lo recordaba al cliente a los tres días. Desde hoy, como el precio de los repuestos cambia, el cliente tiene tres días para aprobarlo: al cumplirse el primero recibe un recordatorio, y al cumplirse el tercero el presupuesto vence.
+El taller envía el presupuesto de la reparación 17. Hasta ahora, a los tres días le enviaba un recordatorio al cliente, y nada más. Pero el precio de los repuestos cambia, así que desde hoy el presupuesto vale tres días. Cuando se cumple el primero, el cliente recibe un recordatorio. Cuando se cumple el tercero, el presupuesto vence.
 
-Sin Temporal, eso suele ser un cron cada 10 minutos y una tabla con la fecha de envío y una columna por paso. Con Temporal, es una función con dos esperas:
+Sin Temporal, eso suele ser un cron cada 10 minutos, más una tabla con la fecha de envío y una columna por paso. Con Temporal, es una función con dos esperas:
 
 <Compare>
   <ExampleCode file="durable-timers/cron.ts" only="everyTenMinutes" />
   <ExampleCode file="durable-timers/workflows.ts" only="quoteWorkflow" />
 </Compare>
 
-Las dos cumplen. Lo que cambia es **dónde vive el "hasta cuándo"**:
+Las dos cumplen. Lo que cambia es **quién lleva la cuenta del tiempo**:
 
-- **En el cron, vive en tu tabla.** Cada 10 minutos, tu código vuelve a calcular qué presupuestos llegaron a su plazo y anota lo que hizo.
-- **En el Workflow, vive en el Temporal Service.** `sleep(remindAfter)` le pide un **Timer**. El servicio guarda cuándo se dispara y, a esa hora, despierta al Workflow con el Worker que esté encendido. Mientras tanto, ningún proceso tuyo espera.
+- **En el cron, tu código.** Cada 10 minutos vuelve a calcular qué presupuestos ya cumplieron su plazo, y anota en la tabla lo que hizo.
+- **En el Workflow, el Temporal Service.** `sleep(remindAfter)` le pide un **Timer**, una espera que guarda el servicio. Cuando el Timer se dispara, el Workflow sigue en el Worker que esté corriendo. Mientras tanto, ningún proceso tuyo espera.
 
-<Note>Ninguna de las dos versiones mira todavía si el cliente respondió. Esperar "la respuesta o tres días, lo que llegue primero" es `condition` con un plazo, en la <Lesson to="signal-query-update" />.</Note>
+<Note>Ninguna de las dos versiones mira todavía si el cliente respondió. Para esperar “la respuesta o tres días, lo que llegue primero” está `condition` con un plazo, en la <Lesson to="signal-query-update" />.</Note>
 
 </Stage>
 
@@ -24,16 +24,20 @@ Las dos cumplen. Lo que cambia es **dónde vive el "hasta cuándo"**:
 
 <h2 id="predict">Cuando el Timer se dispara, no hay ningún Worker</h2>
 
-La reparación 17, ahora con el Workflow. El Worker A crea el presupuesto y a las 12 horas se apaga. El Worker B arranca a la hora 36.
+La reparación 17 usa ahora este Workflow:
 
-<Timeline title="`quoteWorkflow`, sin Workers entre las 12 y las 36 horas" end={96} ticks={["0 h", "24 h", "48 h", "72 h", "96 h"]} unit="h">
+<ExampleCode file="durable-timers/workflows.ts" only="quoteWorkflow" />
+
+El Worker A crea el presupuesto y se detiene a las 12 h. El Worker B arranca recién a las 36 h. En el medio no hay ninguno.
+
+<Timeline title="`quoteWorkflow`, sin Workers entre las 12 y las 36 h" end={96} ticks={["0 h", "24 h", "48 h", "72 h", "96 h"]} unit="h">
   <Track name="Worker A">
     <Span from={0} to={0} as="done">`createQuote`</Span>
-    <Span from={0} to={12} as="wait">encendido, sin trabajo</Span>
+    <Span from={0} to={12} as="wait">corriendo, sin nada que hacer</Span>
   </Track>
-  <Moment at={12}>se apaga el Worker A</Moment>
+  <Moment at={12}>se detiene el Worker A</Moment>
   <Track name="Worker B">
-    <Span from={36} to={96}>encendido</Span>
+    <Span from={36} to={96}>corriendo</Span>
   </Track>
   <Track name="Timer" saved>
     <Span from={0} to={24} as="wait">`1 day`</Span>
@@ -44,24 +48,71 @@ La reparación 17, ahora con el Workflow. El Worker A crea el presupuesto y a la
   ask="1. ¿Cuándo sale el recordatorio?"
   options={["A las 24 h.", "A las 36 h.", "A las 60 h.", "Nunca."]}
   right={2}
+  why={[
+    "A las 24 h se disparó el Timer. Pero el recordatorio es código tuyo: el servicio no lo tiene, y a esa hora no había ningún Worker para ejecutarlo.",
+    "El Timer se disparó a las 24 h y dejó una tarea en la Task Queue. El Worker B la tomó cuando arrancó, a las 36 h, y ejecutó `remindCustomer`.",
+    "60 es 36 + 24, como si la espera empezara de nuevo con el Worker B. Pero la espera corre en el servicio, con Workers o sin ellos: terminó a las 24 h.",
+    "Un Timer que se dispara sin Workers no se pierde: deja una tarea en la Task Queue, y la tarea espera ahí hasta que un Worker la toma.",
+  ]}
 >
-  El Timer se disparó a las 24 h, sin Workers. Pero el recordatorio es código tuyo, y el servicio no lo tiene: salió cuando el Worker B tomó la tarea.
+  <Timeline title="La tarea esperó al Worker B" end={96} ticks={["0 h", "24 h", "48 h", "72 h", "96 h"]} unit="h">
+    <Track name="Worker B">
+      <Span from={36} to={36} as="done">`remindCustomer`</Span>
+    </Track>
+    <Track name="Timer" saved>
+      <Span from={0} to={24} as="wait">`1 day`</Span>
+    </Track>
+    <Track name="Task Queue" saved>
+      <Span from={24} to={36} as="wait">la tarea espera un Worker</Span>
+    </Track>
+  </Timeline>
 </Question>
 
 <Question
   ask="2. La segunda espera es de `2 days`. ¿Cuándo vence el presupuesto?"
-  options={["A las 72 h.", "A las 84 h."]}
+  options={["A las 72 h.", "A las 84 h.", "A las 96 h."]}
   right={2}
+  why={[
+    "72 son los tres días contados desde el presupuesto. Pero el segundo `sleep` empieza a contar cuando el código llega a esa línea, y llegó a las 36 h, después del recordatorio.",
+    "`sleep(expireAfter)` pidió su Timer cuando el código llegó a esa línea, a las 36 h. Y 36 + 48 son 84.",
+    "96 son los tres días más las 24 h sin Worker. Pero 12 de esas 24 pasaron mientras el primer Timer todavía corría: solo las otras 12 atrasaron algo.",
+  ]}
 >
-  `sleep(expireAfter)` pidió su Timer cuando el código llegó a esa línea, a las 36 h. El retraso del primer Timer se sumó al segundo.
+  El recordatorio salió 12 h tarde, y el presupuesto vence 12 h tarde:
+
+  <Timeline title="El segundo Timer cuenta desde las 36 h" end={96} ticks={["0 h", "24 h", "48 h", "72 h", "96 h"]} unit="h">
+    <Track name="Worker B">
+      <Span from={36} to={36} as="done">`remindCustomer`</Span>
+      <Span from={84} to={84} as="done">`expireQuote`</Span>
+    </Track>
+    <Track name="Timers" saved>
+      <Span from={0} to={24} as="wait">`1 day`</Span>
+      <Span from={36} to={84} as="wait">`2 days`</Span>
+    </Track>
+  </Timeline>
 </Question>
 
 <Question
-  ask="3. A la hora 40 publicas una versión que espera `4 days` en lugar de `2 days`. ¿Cuándo vence el presupuesto 17?"
+  ask="3. A las 40 h desplegás una versión que espera `4 days` en lugar de `2 days`. ¿Cuándo vence el presupuesto 17?"
   options={["A las 84 h.", "A las 132 h.", "Nunca."]}
   right={1}
+  why={[
+    "Ese Timer se pidió a las 36 h, con `2 days`. El servicio lo dispara a las 84 h, diga lo que diga el código nuevo.",
+    "132 es 36 + 96, como si el código nuevo volviera a pedir el Timer. Pero ese pedido ya está en el historial, con `2 days`, y el replay lo toma como está.",
+    "Eso pasaría si el código nuevo ya no coincidiera con el historial: la reparación quedaría trabada. Coincide, porque cambiaste cuánto dura una espera y no los pasos.",
+  ]}
 >
-  El Timer fijó las 84 h al empezar, y el replay no compara duraciones (<Lesson to="replay-and-determinism" />). Solo las esperas nuevas usan 4 días.
+  El replay no compara duraciones (<Lesson to="replay-and-determinism" />). Los 4 días valen solo para las esperas nuevas.
+
+  <Timeline title="El despliegue de las 40 h no mueve el Timer" end={96} ticks={["0 h", "24 h", "48 h", "72 h", "96 h"]} unit="h">
+    <Moment at={40}>desplegás la versión nueva</Moment>
+    <Track name="Worker con la versión nueva">
+      <Span from={84} to={84} as="done">`expireQuote`</Span>
+    </Track>
+    <Track name="Timer" saved>
+      <Span from={36} to={84} as="wait">`2 days`</Span>
+    </Track>
+  </Timeline>
 </Question>
 
 </Stage>
@@ -76,7 +127,7 @@ Esto pasó en una ejecución real, con 30 segundos por cada día:
   <Track name="Worker A">
     <Span from={0} to={0} as="done">`createQuote`</Span>
   </Track>
-  <Moment at={12}>se apaga el Worker A</Moment>
+  <Moment at={12}>se detiene el Worker A</Moment>
   <Track name="Worker B">
     <Span from={36} to={36} as="done">`remindCustomer`</Span>
     <Span from={84} to={84} as="done">`expireQuote`</Span>
@@ -94,29 +145,29 @@ Esto pasó en una ejecución real, con 30 segundos por cada día:
 
 De ahí salen tres reglas:
 
-- **La duración es un mínimo.** Se le suma el tiempo que la tarea esperó un Worker.
-- **Cada `sleep` cuenta desde que el código llega a él.** El retraso de una espera pasa a la siguiente.
-- **Un Timer en marcha no cambia.** En el cron, cambiar `-3 days` afecta a todos los presupuestos pendientes. En el Workflow, solo a las esperas nuevas. Para mover un plazo en curso, el Workflow tiene que escuchar un mensaje (<Lesson to="signal-query-update" />).
+- **La duración es un mínimo.** Se le suma lo que la tarea tarde en encontrar un Worker.
+- **Cada `sleep` cuenta desde que el código llega a él.** El atraso de una espera pasa a la siguiente.
+- **Un Timer en curso no cambia.** En el cron, cambiar `-3 days` afecta a todos los presupuestos pendientes. En el Workflow, solo a las esperas nuevas. Para mover un plazo en curso, el Workflow tiene que recibir un mensaje (<Lesson to="signal-query-update" />).
 
-Tampoco es un reloj de precisión: la documentación pide no contar con una precisión por debajo del segundo.
+Un Timer tampoco es un reloj de precisión: la documentación avisa que no hay que contar con fracciones de segundo.
 
 <h2 id="which">Cada espera tiene su herramienta</h2>
 
 <Table>
-  <caption>Qué usar según lo que esperas</caption>
+  <caption>Qué usar en cada espera</caption>
   <thead>
     <tr>
-      <th scope="col">Necesitas</th>
-      <th scope="col">Usa</th>
+      <th scope="col">Necesitás</th>
+      <th scope="col">Usá</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Esperar en medio de un proceso</th>
+      <th scope="row">Esperar en medio de un Workflow</th>
       <td>`sleep`</td>
     </tr>
     <tr>
-      <th scope="row">Que el proceso empiece más tarde, una vez</th>
+      <th scope="row">Que el Workflow empiece más tarde, una vez</th>
       <td>`startDelay` al iniciarlo</td>
     </tr>
     <tr>
@@ -124,67 +175,86 @@ Tampoco es un reloj de precisión: la documentación pide no contar con una prec
       <td>Un Schedule (<Lesson to="schedules" />)</td>
     </tr>
     <tr>
-      <th scope="row">Preguntar a otro sistema, cada varios minutos, hasta que responda</th>
+      <th scope="row">Preguntarle a otro sistema, cada varios minutos, hasta que responda</th>
       <td>Los reintentos de una Activity, a intervalo fijo</td>
     </tr>
   </tbody>
 </Table>
 
-Un bucle que pregunta y duerme suma Events en cada vuelta, cinco solo por el `sleep`: `TimerStarted`, `TimerFired` y tres del turno del Worker que despierta. El historial tiene un límite (<Lesson to="read-an-event-history" />); los intentos fallidos de una Activity no quedan en él.
+Un bucle (loop) que pregunta y duerme suma Events en cada vuelta. El `sleep`, por sí solo, suma cinco: `TimerStarted`, `TimerFired` y los tres del siguiente turno del Worker. El historial tiene un límite (<Lesson to="read-an-event-history" />), y los intentos fallidos de una Activity no quedan en él.
 
 <h2 id="production">En producción</h2>
 
-- **Si el plazo es una fecha, espera hasta esa fecha.** Para que venza a las 72 h del presupuesto aunque el recordatorio salga tarde, espera lo que falta: `sleep(expiresAt - Date.now())`. En un Workflow, `Date.now()` da la hora del turno del Worker, la misma en cada replay.
-- **Calcula las fechas del negocio en el Client.** "Mañana a las 9 en la sucursal" depende de su zona horaria y del horario de verano. Pasa el instante en la entrada del Workflow.
-- **Reparte los Timers en el tiempo.** Mil presupuestos enviados a las 9:00 con `sleep('1 day')` despiertan juntos al día siguiente, y sus recordatorios salen juntos. Suma a cada uno un desfase distinto.
+- **Si el plazo es una fecha, esperá hasta esa fecha.** Para que venza a las 72 h del presupuesto aunque el recordatorio salga tarde, esperá lo que falta: `sleep(expiresAt - Date.now())`. En un Workflow, `Date.now()` da la hora del turno del Worker, la misma en cada replay.
+- **Calculá las fechas del negocio en el Client.** “Mañana a las 9 en la sucursal” depende de su zona horaria y del horario de verano. Pasale al Workflow el instante, como argumento.
+- **Repartí los Timers en el tiempo.** Mil presupuestos enviados a las 9:00 con `sleep('1 day')` se despiertan juntos al día siguiente, y sus recordatorios salen juntos. Sumale a cada espera un tiempo distinto.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
   ask="Un despliegue deja la Task Queue sin Workers de 9:00 a 9:20. Había 300 recordatorios para las 9:10. ¿Qué pasa con ellos?"
-  options={["Se pierden.", "Salen hacia las 9:20.", "Salen a las 9:10 del día siguiente."]}
-  right={2}
+  options={["Se pierden.", "Salen a las 9:10 del día siguiente.", "Salen alrededor de las 9:20."]}
+  right={3}
+  why={[
+    "El Timer está en el servicio, no en tus Workers. Se dispara a las 9:10 aunque no haya ninguno, y deja una tarea en la Task Queue.",
+    "Así se porta un cron diario que no pudo correr a las 9:10: espera a mañana. Un Timer se dispara una sola vez, y desde ahí la tarea espera un Worker.",
+    "Los Timers se disparan a las 9:10 y sus tareas esperan en la Task Queue. A las 9:20 vuelven los Workers y las toman.",
+  ]}
 >
-  Los Timers se disparan a las 9:10 y sus tareas esperan en la Task Queue. Salen cuando vuelven los Workers, todos juntos.
+  Los 300 salen juntos, apenas vuelven los Workers.
 </Question>
 
 <Question
   ask="Un Workflow espera 30 días antes de renovar una garantía. ¿Qué necesita de tus Workers durante esos días?"
-  options={["Que uno siga encendido.", "Nada, hasta que el Timer se dispare.", "Que revisen el Timer de vez en cuando."]}
-  right={2}
+  options={["Nada, hasta que el Timer se dispare.", "Que uno siga corriendo.", "Que revisen el Timer de vez en cuando."]}
+  right={1}
+  why={[
+    "La espera está guardada en el servicio, no en un proceso tuyo.",
+    "Eso haría falta si la espera estuviera en la memoria de un proceso. Está en el servicio, que la cuenta con Workers o sin ellos.",
+    "Eso hace un cron: mira cada tanto. Con un Timer no hace falta: cuando llega la hora, el servicio deja una tarea en la Task Queue.",
+  ]}
 >
-  Puedes reiniciarlos o reemplazarlos durante la espera. Cuando el Timer se dispare, cualquier Worker de la Task Queue sigue.
+  Podés reiniciar o reemplazar tus Workers durante la espera. Cuando el Timer se dispare, sigue cualquier Worker de la Task Queue.
 </Question>
 
 <Question
-  ask="Hoy, un cron diario envía una encuesta siete días después de entregar el equipo. ¿Cómo lo haces en `repairWorkflow`?"
-  options={["Un Schedule diario que busque entregas.", "Una Activity que espere los siete días.", "Un `sleep('7 days')` y luego la encuesta."]}
+  ask="Hoy, un cron diario envía una encuesta siete días después de entregar el equipo. ¿Cómo lo hacés en `repairWorkflow`?"
+  options={["Con un Schedule diario que busque entregas.", "Con una Activity que espere los siete días.", "Con un `sleep('7 days')` y después la encuesta."]}
   right={3}
->
-  La espera es un paso del Workflow, con su Timer en el servicio. El Schedule repite el cron; la Activity ocupa un Worker siete días.
-</Question>
+  why={[
+    "Es el mismo cron con otro nombre: vuelve a buscar todos los días. Cada reparación ya tiene su Workflow, y ese sabe cuándo entregó el equipo.",
+    "Una Activity se ejecuta en un Worker, y lo tendría ocupado los siete días. Un `sleep` no ocupa a ninguno.",
+    "La espera es un paso más del Workflow, con su Timer en el servicio.",
+  ]}
+/>
 
-<h2 id="run">Apaga el Worker durante la espera</h2>
+<h2 id="run">Detené el Worker durante la espera</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/durable-timers">examples/durable-timers</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/durable-timers">examples/durable-timers</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, inicia el Worker con `node worker.ts`.
-3. En una tercera, ejecuta `node client.ts 30s 60s`: 30 segundos en lugar de un día, y 60 en lugar de dos. El Worker muestra la hora y `createQuote 17`.
-4. Detén el Worker con `Ctrl+C` enseguida. Un minuto después del paso 3, vuelve a iniciarlo.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, iniciá el Worker con `node worker.ts`.
+3. En una tercera, ejecutá `node client.ts 30s 60s`: 30 segundos en lugar de un día, y 60 en lugar de dos. El Worker muestra la hora y `createQuote 17`.
+4. Detené el Worker con `Ctrl+C` enseguida. Cuando haya pasado un minuto desde el paso 3, volvé a iniciarlo. Antes de hacerlo, anotá: ¿qué va a mostrar primero, y cuándo va a vencer el presupuesto?
 
-El Worker muestra `remindCustomer` en cuanto arranca, y `expireQuote` 60 segundos después. Ejecuta `temporal workflow show -w quote-17`: el primer `TimerFired` tiene la hora de `createQuote` más 30 segundos, antes de que volviera el Worker. Las horas están en UTC, como las del Worker.
+   <Reveal title="Ver el resultado">
 
-<Note>Puede aparecer un `WorkflowTaskTimedOut`: el servicio reservó la tarea 10 segundos, el plazo por defecto del SDK, para el Worker que apagaste.</Note>
+   Muestra `remindCustomer` en cuanto arranca, y `expireQuote` 60 segundos después.
 
-<h2 id="takeaway">Para llevar</h2>
+   </Reveal>
+
+Ejecutá `temporal workflow show -w quote-17` y buscá el primer `TimerFired`: tiene la hora de `createQuote` más 30 segundos, antes de que volviera el Worker. Las horas están en UTC, como las del Worker.
+
+<Note>Si aparece un `WorkflowTaskTimedOut`, viene del Worker que detuviste: el servicio le reservó la tarea 10 segundos, el plazo por defecto del SDK.</Note>
+
+<h2 id="takeaway">Lo que te llevás</h2>
 
 1. `sleep` le pide un Timer al servicio, que guarda cuándo se dispara. Ningún proceso tuyo espera.
 2. El Timer se dispara a su hora, y tu código sigue cuando hay un Worker: la duración es un mínimo.
-3. Cada espera cuenta desde que el código llega a ella, y un Timer en marcha no cambia.
+3. Cada espera cuenta desde que el código llega a ella, y un Timer en curso no cambia.
 
 </Stage>

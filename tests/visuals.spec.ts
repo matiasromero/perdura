@@ -179,6 +179,48 @@ test("a timeline tells a screen reader what happens in each track, and when", as
   );
 });
 
+test("in 3.1 each answer draws what happened, whatever was chosen, and nothing before it", async ({
+  page,
+}) => {
+  await page.goto("/es/learn/durable-timers/practice/");
+  const wait = "Espera: no se ejecuta nada";
+  for (const [option, title, rows] of [
+    [
+      "Nunca.",
+      "La tarea esperó al Worker B",
+      [
+        "Terminó: remindCustomer 36",
+        `${wait}: 1 day 0–24`,
+        `${wait}: la tarea espera un Worker 24–36`,
+      ],
+    ],
+    [
+      "A las 84 h.",
+      "El segundo Timer cuenta desde las 36 h",
+      [
+        "Terminó: remindCustomer 36",
+        "Terminó: expireQuote 84",
+        `${wait}: 1 day 0–24`,
+        `${wait}: 2 days 36–84`,
+      ],
+    ],
+    [
+      "A las 132 h.",
+      "El despliegue de las 40 h no mueve el Timer",
+      ["Terminó: expireQuote 84", `${wait}: 2 days 36–84`],
+    ],
+  ] as const) {
+    const drawing = page.getByRole("figure", { name: title });
+    // It would give the answer away.
+    await expect(drawing).toBeHidden();
+    const question = page
+      .getByRole("group")
+      .filter({ has: page.locator("figure", { hasText: title }) });
+    await question.getByRole("radio", { name: option, exact: true }).check();
+    await expect(drawing.getByRole("listitem")).toHaveText([...rows]);
+  }
+});
+
 test("a start that never began is drawn as skipped, not as a failure", async ({ page }) => {
   const paths = (icons: Locator) =>
     icons.evaluateAll((elements) =>
@@ -1340,16 +1382,17 @@ test.describe(() => {
 
     // Each of the five options shows its own code, and from the radios Tab goes
     // past it: its lines fit, so it is no Tab stop. The next one is the link to
-    // report a mistake, at the end of the stage. Query, chosen at first, goes
-    // last so that it is clicked too.
+    // report a mistake, at the end of the stage. None starts open: they answer
+    // the questions above them.
     await page.goto("/es/learn/signal-query-update/practice/");
-    const messages = page.getByRole("group", { name: "¿Qué envías a la reparación 17?" });
+    const messages = page.getByRole("group", { name: "¿Qué le enviás a la reparación 17?" });
+    await expect(messages.getByRole("radio", { checked: true })).toHaveCount(0);
     for (const [name, code] of [
-      ["Update", /^approved\s*$/],
-      ["Update repetido", /^WorkflowUpdateFailedError/],
-      ["Signal", /^signal sent\s*$/],
-      ["Sin Worker", /^ServiceError/],
-      ["Query", /^waiting for an answer\s*$/],
+      ["Una Query", /^waiting for an answer\s*$/],
+      ["Un Update", /^approved\s*$/],
+      ["El mismo Update, otra vez", /^WorkflowUpdateFailedError/],
+      ["Una Signal", /^signal sent\s*$/],
+      ["Los tres, con el Worker detenido", /^ServiceError/],
     ] as const) {
       await messages.getByRole("radio", { name, exact: true }).check();
       await expect(messages.locator("pre:visible")).toHaveText(code);
@@ -1406,13 +1449,13 @@ test.describe(() => {
     for (const [lang, ask, count, hint] of [
       [
         "es",
-        "¿Cómo se detiene la reparación 17?",
+        "¿Cómo detenés la reparación 17?",
         "Hay 3 casos. Abrilos todos y compará.",
         "Elegí un caso para ver qué pasó.",
       ],
       [
         "en",
-        "How is repair 17 stopped?",
+        "How do you stop repair 17?",
         "There are 3 cases. Open them all and compare.",
         "Choose a case to see what happened.",
       ],
