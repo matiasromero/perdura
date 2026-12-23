@@ -34,7 +34,7 @@ const words = {
     wait: "Let the code reach the wait",
     reminder: "Let the code reach remindCustomer",
     more: "See the whole simulator",
-    right: "You said no, and so it was: the result was already saved, outside the process.",
+    right: "You said no, and you were right: the result was already saved, outside the process.",
     wrong: "You said yes. No new one is created: it was already saved, outside the process.",
     position: "Step {} of 4",
     steps: ["Worker A, waiting", "No Worker", "Worker B, replaying", "Worker B, running"],
@@ -160,6 +160,25 @@ test("on a phone, answering brings the story, the code and the buttons together"
   await expect(story(page)).toBeInViewport({ ratio: 1 });
   await expect(code(page)).toBeInViewport({ ratio: 1 });
   await expect(button(page, words.es.kill)).toBeInViewport({ ratio: 1 });
+});
+
+test("on a phone, the question waits below its story, and once that is seen it stays at hand", async ({
+  page,
+}) => {
+  const asked = page.getByRole("group", { name: words.es.question });
+  for (const [width, height] of [[390, 664], [360, 740], [320, 640]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/es/");
+    const told = (await story(page).boundingBox())!;
+    const end = told.y + told.height;
+    expect((await asked.boundingBox())!.y, `${width}`).toBeGreaterThanOrEqual(end);
+    // Both in the window, and a good part of the code after them.
+    for (const top of [end - height / 2, end]) {
+      await page.evaluate((top) => scrollTo(0, top), top);
+      await expect(asked).toBeInViewport({ ratio: 1 });
+    }
+    expect((await asked.boundingBox())!.y, `${width}`).toBeGreaterThan(height / 2);
+  }
 });
 
 test("on the home page too, a step already seen can be shown again", async ({ page }) => {

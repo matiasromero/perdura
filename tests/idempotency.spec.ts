@@ -167,7 +167,7 @@ const question = (page: Page) =>
   page.getByRole("group", {
     name: "Temporal va a reintentar chargeCard. Al terminar, ¿cuántos cobros va a tener el cliente?",
   });
-const payments = (page: Page) => page.getByRole("list", { name: "Cobros registrados" });
+const payments = (page: Page) => page.getByRole("list", { name: "Cobros que hizo el sistema de pagos" });
 const world = (page: Page) => page.getByRole("group", { name: "Sistema de pagos" });
 const total = (page: Page) => page.getByText(/^Cobrado a la tarjeta:/);
 // In its own place: the story says it too.
@@ -551,7 +551,7 @@ test("when the charge is saved, the charges are seen together with what the step
 }) => {
   // In either language.
   const charges = [
-    page.getByRole("list", { name: /^(Cobros registrados|Registered charges)$/ }),
+    page.getByRole("list", { name: /^(Cobros que hizo el sistema de pagos|Charges the payment system made)$/ }),
     page.getByText(/^(Cobrado a la tarjeta|Charged to the card):/),
   ];
   const saved = events(page).filter({ hasText: "ActivityTaskCompleted" });
@@ -638,7 +638,7 @@ test("speaks English, and keeps the step when the language changes", async ({ pa
   );
   await expect(shows(page, 4)).toBeVisible();
   await expect(memory(page)).toHaveText("Got: charge-1");
-  await expect(page.getByRole("list", { name: "Registered charges" }).getByRole("listitem")).toHaveText([
+  await expect(page.getByRole("list", { name: "Charges the payment system made" }).getByRole("listitem")).toHaveText([
     "charge-1 85 USDidempotency key repair-17-charge",
   ]);
   await expect(page.getByText("Attempt 2. The one before failed: fetch failed")).toBeVisible();

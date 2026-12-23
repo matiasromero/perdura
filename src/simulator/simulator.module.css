@@ -770,6 +770,13 @@
   color: var(--text);
 }
 
+/* Forced colours leave a drawing in the colour it had, over a page that may be black. */
+@media (forced-colors: active) {
+  .simulator svg[data-mark] {
+    color: CanvasText;
+  }
+}
+
 .panel[data-empty="true"] pre :is(span, b, i) {
   color: var(--text-secondary);
 }

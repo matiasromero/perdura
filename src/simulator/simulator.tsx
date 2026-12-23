@@ -632,7 +632,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                   <span key={head}>{head}</span>
                 ))}
               </p>
-              <pre aria-label={scenario.file} ref={listing}>
+              <pre role="group" aria-label={scenario.file} ref={listing}>
                 <code>
                   {scenario.code(frame).map((content, index) => {
                     const soon = step === 0 && scenario.preview?.[choice].includes(index);

@@ -972,7 +972,7 @@ test("lesson 1.3 leaves out the Worker's turns and says what is still open", asy
     [
       "en",
       "What it says",
-      ["The execution started: tablet", "A Worker took it, attempt 1", "orderPart was requested"],
+      ["The execution started: tablet", "A Worker picked it up, attempt 1", "orderPart was requested"],
       "Still open: the execution, orderPart",
       "WorkflowTask Events left out: 6",
     ],
@@ -2691,7 +2691,7 @@ test("in a history a short value is never cut, and a number stays with the word 
   await page.setViewportSize({ width: 320, height: 900 });
   for (const [path, id, says] of [
     ["/es/learn/workflow-id/explanation/", 6, `Un Worker la tomó, intento${nbsp}1`],
-    ["/en/learn/workflow-id/explanation/", 6, `A Worker took it, attempt${nbsp}1`],
+    ["/en/learn/workflow-id/explanation/", 6, `A Worker picked it up, attempt${nbsp}1`],
   ] as const) {
     await page.goto(path);
     const row = main.locator("figure:visible tbody tr", { hasText: /\s1$/ }).first();

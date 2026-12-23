@@ -69,11 +69,14 @@ const runningReminder: Step = {
   quote: "known",
   press: "Dejar que remindCustomer termine",
 };
-const kill = { press: "Matar el Worker A", hint: "Deja de ejecutar el código y pierde su memoria." };
+const kill = {
+  press: "Matar el Worker A",
+  hint: "El Worker A deja de ejecutar el código y pierde su memoria.",
+};
 const down = { status: "Sin Worker" };
 const start = {
   press: "Iniciar el Worker B",
-  hint: "Le pide al servicio el trabajo pendiente.",
+  hint: "El Worker B le pide al servicio el trabajo pendiente.",
 };
 // The name of each press is where the code gets to.
 const toWait = "Dejar que el código llegue a la espera";
@@ -383,6 +386,7 @@ for (const crash of crashes) {
       expect(await rows(page)).toEqual(expectedRows(crash, index));
       if (index)
         await expect(page.locator("caption span").last()).toHaveText(expectedNews(crash, index));
+      await expect(page.getByRole("table", { name: s.historyTitle, exact: true })).toBeVisible();
       await expect(page.locator("tr[data-reading=true] td:first-child")).toHaveText(
         step.reading ? [String(step.reading)] : [],
       );
@@ -842,6 +846,18 @@ for (const crash of crashes)
     await page.goto(at(crash, asked + 2));
     await expect(last).toHaveText(why(asked + 2));
   });
+
+test("with forced colours, the marks of the lines are in the colour of the text", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await page.goto(at("reminder", 8));
+  const colors = await page.locator("svg[data-mark]").evaluateAll((marks) => {
+    const text = document.body.appendChild(document.createElement("p"));
+    text.style.cssText = "forced-color-adjust: none; color: CanvasText";
+    return [text, ...marks].map((element) => getComputedStyle(element).color);
+  });
+  expect(colors.length).toBeGreaterThan(3);
+  expect(new Set(colors).size).toBe(1);
+});
 
 test("the keyboard alone goes through a crash", async ({ page }) => {
   await page.goto(at("wait", 2));

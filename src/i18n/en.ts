@@ -26,16 +26,19 @@ export const en: Dictionary = {
             {
               say: "No",
               verdict:
-                "You said no, and so it was: the result was already saved, outside the process.",
+                "You said no, and you were right: the result was already saved, outside the process.",
             },
           ],
         },
       },
       actions: {
-        kill: { label: "Kill the process", hint: "It will stop running the code and lose its memory." },
+        kill: {
+          label: "Kill the process",
+          hint: "The process stops running the code and loses its memory.",
+        },
         start: {
           label: "Start another process, 3\u00a0days later",
-          hint: "It will ask Temporal for the pending work.",
+          hint: "The new process asks Temporal for the pending work.",
         },
         explain: {
           label: "See the whole simulator",
@@ -45,7 +48,7 @@ export const en: Dictionary = {
       stories: {
         home: [
           {
-            did: "A workshop created a quote and now waits.",
+            did: "A repair workshop created a quote and now waits.",
             changed: [
               "Code: it creates the quote, waits 3 days and reminds the customer.",
               "Worker: process A is on line 2, the wait.",
@@ -56,7 +59,7 @@ export const en: Dictionary = {
             did: "You killed the process.",
             changed: [
               "Worker: A died on line 2, the wait.",
-              "Memory: lost quote = 'quote-17'.",
+              "Memory: quote = 'quote-17' is lost.",
               "History: no change.",
             ],
             why: "The history is in Temporal, not in the process.",
@@ -327,12 +330,12 @@ export const en: Dictionary = {
       WorkflowExecutionPaused: "The execution was paused",
       WorkflowExecutionUnpaused: "The execution went on after the pause",
       WorkflowTaskScheduled: "The service asked for a Worker",
-      WorkflowTaskStarted: "A Worker took the Workflow",
+      WorkflowTaskStarted: "A Worker picked up the Workflow",
       WorkflowTaskCompleted: "The Worker said what comes next",
       WorkflowTaskFailed: "The Workflow code failed[: {failure}]",
       WorkflowTaskTimedOut: "The Worker did not answer in time[: {timeout}]",
       ActivityTaskScheduled: "{name} was requested",
-      ActivityTaskStarted: "A Worker took it, attempt\u00a0{attempt}",
+      ActivityTaskStarted: "A Worker picked it up, attempt\u00a0{attempt}",
       ActivityTaskCompleted: "{name} finished[ and returned\u00a0{value}]",
       ActivityTaskFailed: "{name} failed and will not be retried[: {failure}]",
       ActivityTaskTimedOut: "{name} ran out of time[: {timeout}][, after {failure}]",
@@ -388,8 +391,8 @@ export const en: Dictionary = {
   simulator: {
     label: "Simulator",
     choose: "When does the Worker die?",
-    compare: "The code is the same in all three. They are compared at the end.",
-    chooseHint: "If you change it, another repair starts.",
+    compare: "The code is the same in all three crashes. They are compared at the end.",
+    chooseHint: "If you choose another crash, another repair starts.",
     moments: {
       wait: "During the wait",
       quote: "During createQuote",
@@ -424,15 +427,21 @@ export const en: Dictionary = {
       done: "Finished",
     },
     actions: {
-      begin: { label: "Start the repair", hint: "The service will hand the work to Worker A." },
-      kill: { label: "Kill Worker A", hint: "It will stop running the code and lose its memory." },
+      begin: { label: "Start the repair", hint: "The service hands the work to Worker A." },
+      kill: {
+        label: "Kill Worker A",
+        hint: "Worker A stops running the code and loses its memory.",
+      },
       finish: { label: "Let {activity} finish" },
       timer: { label: "Let the 3\u00a0days pass" },
       timeout: {
         label: "Let the 10\u00a0seconds pass",
         hint: "{activity} has 10 seconds to answer. That limit is its timeout.",
       },
-      start: { label: "Start Worker B", hint: "It will ask the service for pending work." },
+      start: {
+        label: "Start Worker B",
+        hint: "Worker B asks the service for the pending work.",
+      },
       follow: {
         resume: "Let Worker B pick up the Workflow",
         wait: "Let the code reach the wait",
@@ -446,7 +455,7 @@ export const en: Dictionary = {
       },
       explain: {
         label: "Read the explanation",
-        hint: "What was never saved runs again; what was saved is read.",
+        hint: "What was not saved runs again; what was saved is read.",
       },
     },
     back: "See the previous step",
@@ -462,7 +471,7 @@ export const en: Dictionary = {
           {
             say: "Nothing",
             verdict:
-              "You said “nothing”, and so it was: createQuote already had its result, and the service counts the wait.",
+              "You said “nothing”, and you were right: createQuote already had its result, and the service keeps the timer.",
           },
           {
             say: "createQuote",
@@ -486,10 +495,10 @@ export const en: Dictionary = {
           },
           {
             say: "createQuote",
-            verdict: "You said createQuote, and so it was: attempt 1 left no result.",
+            verdict: "You said createQuote, and you were right: attempt 1 left no result.",
           },
           {
-            say: "Nothing: it ends in error",
+            say: "Nothing: it ends with an error",
             verdict:
               "You said an error. The Worker died, not the repair: the service scheduled another attempt.",
           },
@@ -511,7 +520,7 @@ export const en: Dictionary = {
           {
             say: "remindCustomer",
             verdict:
-              "You said remindCustomer, and so it was: it was the only one with no saved result.",
+              "You said remindCustomer, and you were right: it was the only one with no saved result.",
           },
         ],
       },
@@ -523,7 +532,7 @@ export const en: Dictionary = {
         {
           did: "Nothing has run yet.",
           changed: [
-            "Code: on line 2, the wait, you will kill Worker A.",
+            "Code: you will kill Worker A on line 2, the wait.",
             "Worker: A, waiting.",
             "History: empty.",
           ],
@@ -549,7 +558,7 @@ export const en: Dictionary = {
           did: "You killed Worker A.",
           changed: [
             "Worker: A died on line 2, the wait.",
-            "Memory: lost quote = 'quote-17'.",
+            "Memory: quote = 'quote-17' is lost.",
             "History: no change.",
           ],
           why: "The history lives in the service, not in the Worker.",
@@ -561,7 +570,7 @@ export const en: Dictionary = {
             "Code: nobody is running it.",
             "History: new Event 12, “The 3 days went by”.",
           ],
-          why: "It is the service that counts the wait, not a Worker.",
+          why: "The service keeps the timer, not a Worker.",
         },
         {
           did: "Worker B started.",
@@ -594,14 +603,14 @@ export const en: Dictionary = {
             "History: new Events 18 and 22, “The repair finished”.",
             "Code: line 3, remindCustomer, the last one, is done.",
           ],
-          why: "Each step was done only once.",
+          why: "Each step ran only once.",
         },
       ],
       quote: [
         {
           did: "Nothing has run yet.",
           changed: [
-            "Code: on line 1, createQuote, you will kill Worker A.",
+            "Code: you will kill Worker A on line 1, createQuote.",
             "Worker: A, waiting.",
             "History: empty.",
           ],
@@ -629,7 +638,7 @@ export const en: Dictionary = {
             "Service: it scheduled attempt 2.",
             "History: no change.",
           ],
-          why: "An attempt is written in the history when it ends.",
+          why: "An attempt that will be retried leaves no Event: the history gets one only when the Activity completes or runs out of retries.",
         },
         {
           did: "Worker B started.",
@@ -686,7 +695,7 @@ export const en: Dictionary = {
         {
           did: "Nothing has run yet.",
           changed: [
-            "Code: on line 3, remindCustomer, you will kill Worker A.",
+            "Code: you will kill Worker A on line 3, remindCustomer.",
             "Worker: A, waiting.",
             "History: empty.",
           ],
@@ -720,7 +729,7 @@ export const en: Dictionary = {
           did: "You killed Worker A.",
           changed: [
             "Worker: A died on line 3, halfway through remindCustomer.",
-            "Memory: lost quote = 'quote-17'.",
+            "Memory: quote = 'quote-17' is lost.",
             "History: no change. Attempt 1 got no answer.",
           ],
           why: "The service does not know whether the reminder went out.",
@@ -732,7 +741,7 @@ export const en: Dictionary = {
             "Service: it scheduled attempt 2.",
             "History: no change.",
           ],
-          why: "An attempt is written in the history when it ends.",
+          why: "An attempt that will be retried leaves no Event: the history gets one only when the Activity completes or runs out of retries.",
         },
         {
           did: "Worker B started.",
@@ -808,20 +817,20 @@ export const en: Dictionary = {
     events: {
       WorkflowExecutionStarted: "The repair started",
       WorkflowTaskScheduled: "The service asked for a Worker",
-      WorkflowTaskStarted: "A Worker took the code",
+      WorkflowTaskStarted: "A Worker picked up the code",
       WorkflowTaskCompleted: "The Worker said what comes next",
       "ActivityTaskScheduled createQuote": "A quote was requested",
-      "ActivityTaskStarted createQuote": "A Worker took the quote",
+      "ActivityTaskStarted createQuote": "A Worker picked up the quote",
       "ActivityTaskCompleted createQuote": "The quote was ready",
       TimerStarted: "The 3-day wait started",
       TimerFired: "The 3\u00a0days went by",
       "ActivityTaskScheduled remindCustomer": "A reminder was requested",
-      "ActivityTaskStarted remindCustomer": "A Worker took the reminder",
+      "ActivityTaskStarted remindCustomer": "A Worker picked up the reminder",
       "ActivityTaskCompleted remindCustomer": "The customer was reminded",
       WorkflowExecutionCompleted: "The repair finished",
       WorkflowTaskFailed: "The code did not match",
-      "ActivityTaskScheduled notifyShop": "Asked to tell the workshop",
-      "ActivityTaskStarted notifyShop": "A Worker took the note to the workshop",
+      "ActivityTaskScheduled notifyShop": "A note to the workshop was requested",
+      "ActivityTaskStarted notifyShop": "A Worker picked up the note to the workshop",
       "ActivityTaskCompleted notifyShop": "The workshop got the note",
     },
     reading: "Being read",
@@ -842,7 +851,7 @@ export const en: Dictionary = {
   change: {
     choose: "Which change do you deploy?",
     compare: "All three start from the same history. They are compared at the end.",
-    chooseHint: "If you switch, another repair starts.",
+    chooseHint: "If you choose another change, another repair starts.",
     moments: {
       reorder: "Remind before waiting",
       "longer-wait": "Wait 5 days, not 3",
@@ -854,7 +863,7 @@ export const en: Dictionary = {
       "new-step": "It ran, with the new step",
     },
     preview: {
-      reorder: "Changes place",
+      reorder: "Swapped",
       "longer-wait": "Becomes 5\u00a0days",
       "new-step": "A step is added",
     },
@@ -877,17 +886,17 @@ export const en: Dictionary = {
       },
       deployed: {
         label: "Let the 3\u00a0days pass",
-        hint: "The service will give the repair to Worker B.",
+        hint: "The service hands the repair to Worker B.",
       },
       follow: { wait: "Let the code reach the wait", reminder: "Let the code reach remindCustomer" },
-      mismatch: { label: "Let Worker B report it" },
+      mismatch: { label: "Let Worker B report the mismatch" },
       failed: {
-        label: "Go back to the previous code",
+        label: "Roll back to the previous code",
         hint: "Worker C starts, with the code this repair knows.",
       },
       finish: { label: "Let {activity} finish" },
       again: {
-        reorder: "Try the change of order",
+        reorder: "Try swapping the lines",
         "longer-wait": "Try a longer wait",
         "new-step": "Try a new step at the end",
       },
@@ -912,7 +921,7 @@ export const en: Dictionary = {
           {
             say: "It gets stuck",
             verdict:
-              "You said it gets stuck, and so it was: it is still open, and every attempt will fail the same way.",
+              "You said it gets stuck, and you were right: it is still open, and every attempt will fail the same way.",
           },
           {
             say: "It fails and closes",
@@ -927,7 +936,7 @@ export const en: Dictionary = {
           {
             say: "It goes on with the rest",
             verdict:
-              "You said it goes on, and so it was: the history has a wait too. Its length is not compared.",
+              "You said it goes on, and you were right: the history has a wait too. Its length is not compared.",
           },
           {
             say: "It gets stuck",
@@ -947,7 +956,7 @@ export const en: Dictionary = {
           {
             say: "It goes on with the rest",
             verdict:
-              "You said it goes on, and so it was: what is saved matches, and the new step comes after it.",
+              "You said it goes on, and you were right: what is saved matches, and the new step comes after it.",
           },
           {
             say: "It gets stuck",
@@ -1003,13 +1012,13 @@ export const en: Dictionary = {
           did: "Worker B reported that it does not match.",
           changed: [
             "History: new Event 15, “The code did not match”.",
-            "Memory: lost quote = 'quote-17'.",
+            "Memory: quote = 'quote-17' is lost.",
             "Service: it scheduled another attempt, which will fail too.",
           ],
           why: "The repair does not fail: it stays open, and stuck.",
         },
         {
-          did: "You went back to the previous code.",
+          did: "You rolled back to the previous code.",
           changed: [
             "Worker: C started, with the code from before.",
             "Code: line 1, createQuote, matches Event 5.",
@@ -1136,7 +1145,7 @@ export const en: Dictionary = {
         {
           did: "remindCustomer finished.",
           changed: [
-            "History: new Events 18 and 22, “Asked to tell the workshop”.",
+            "History: new Events 18 and 22, “A note to the workshop was requested”.",
             "Code: Worker B runs line 4, notifyShop.",
           ],
           why: "The history had not got that far: there is nothing to compare with.",
@@ -1154,8 +1163,8 @@ export const en: Dictionary = {
   },
   lostAnswer: {
     choose: "What does the network lose?",
-    compare: "The charge is the same in all three. They are compared at the end.",
-    chooseHint: "If you switch, another charge starts.",
+    compare: "The charge is the same in all three failures. They are compared at the end.",
+    chooseHint: "If you choose another failure, another charge starts.",
     moments: {
       "lost-answer": "The answer",
       "lost-request": "The request",
@@ -1182,7 +1191,7 @@ export const en: Dictionary = {
       done: "Finished",
     },
     actions: {
-      ready: { label: "Start the charge", hint: "The service will hand chargeCard to Worker A." },
+      ready: { label: "Start the charge", hint: "The service hands chargeCard to Worker A." },
       running: {
         label: "Cut the connection",
         after: "It will be cut after the payment system charges the card.",
@@ -1190,7 +1199,7 @@ export const en: Dictionary = {
       },
       cut: {
         label: "Let the 5\u00a0seconds pass",
-        hint: "This Retry Policy waits 5 seconds before attempt 2. The service counts that time.",
+        hint: "This Retry Policy waits 5 seconds before attempt 2. The service keeps that timer.",
       },
       retry: { label: "Let chargeCard finish", hint: "This time the connection holds." },
       answered: { label: "Let the Workflow finish" },
@@ -1225,7 +1234,7 @@ export const en: Dictionary = {
           {
             say: "2 charges",
             verdict:
-              "You said 2, and so it was: charge-1 was already made, and the retry asked for another.",
+              "You said 2, and you were right: charge-1 was already made, and the retry asked for another.",
           },
         ],
       },
@@ -1239,7 +1248,7 @@ export const en: Dictionary = {
           {
             say: "1 charge",
             verdict:
-              "You said 1, and so it was: attempt 1 never arrived, so this one is the first.",
+              "You said 1, and you were right: attempt 1 never arrived, so this one is the first.",
           },
           {
             say: "2 charges",
@@ -1259,7 +1268,7 @@ export const en: Dictionary = {
           {
             say: "1 charge",
             verdict:
-              "You said 1, and so it was: the payment system recognized the idempotency key and returned charge-1.",
+              "You said 1, and you were right: the payment system recognized the idempotency key and returned charge-1.",
           },
           {
             say: "2 charges",
@@ -1274,17 +1283,17 @@ export const en: Dictionary = {
     events: {
       WorkflowExecutionStarted: "Charge started",
       WorkflowTaskScheduled: "The service asked for a Worker",
-      WorkflowTaskStarted: "A Worker took the code",
+      WorkflowTaskStarted: "A Worker picked up the code",
       WorkflowTaskCompleted: "The Worker said what comes next",
       "ActivityTaskScheduled chargeCard": "Card charge requested",
-      "ActivityTaskStarted chargeCard": "A Worker took the charge",
+      "ActivityTaskStarted chargeCard": "A Worker picked up the charge",
       "ActivityTaskCompleted chargeCard": "The charge went through",
       WorkflowExecutionCompleted: "Charge finished",
     },
     world: {
       title: "Payment system",
-      note: "Another company's, over the network. Not saved by Temporal.",
-      charges: "Registered charges",
+      note: "Another company's, over the network. Temporal does not save what happens here.",
+      charges: "Charges the payment system made",
       empty: "No charges yet.",
       key: "idempotency key",
       total: "Charged to the card: {total}\u00a0USD",
@@ -1292,7 +1301,7 @@ export const en: Dictionary = {
     stories: {
       "lost-answer": [
         {
-          did: "Repair 17 still has to be charged.",
+          did: "The customer still has to be charged for repair 17.",
           changed: [
             "Code: it sends the request; the answer will get lost.",
             "Payment system: no charges, 0 USD.",
@@ -1345,7 +1354,7 @@ export const en: Dictionary = {
       ],
       "lost-request": [
         {
-          did: "Repair 17 still has to be charged.",
+          did: "The customer still has to be charged for repair 17.",
           changed: [
             "Code: it sends the request, which will get lost on the way.",
             "Payment system: no charges, 0 USD.",
@@ -1397,7 +1406,7 @@ export const en: Dictionary = {
       ],
       "with-key": [
         {
-          did: "Repair 17 still has to be charged.",
+          did: "The customer still has to be charged for repair 17.",
           changed: [
             "Code: it sends an idempotency key; the answer will get lost.",
             "Payment system: no charges, 0 USD.",
@@ -1487,10 +1496,10 @@ export const en: Dictionary = {
         hint: "It reserves the part, books the visit, then charges the card.",
       },
       finish: { label: "Let {activity} finish" },
-      decline: { label: "Decline the card", hint: "The payment system will charge nothing." },
+      decline: { label: "Decline the card", hint: "The payment system charges nothing." },
       cut: {
         label: "Cut the connection",
-        hint: "It will be cut after the supplier reserves the part.",
+        hint: "It is cut after the supplier reserves the part.",
       },
       retry: {
         label: "Let the retries go by",

@@ -118,10 +118,10 @@ const scenarios: Record<Change, Step[]> = {
       saved: 14,
       compared: [11, "No coincide"],
       memory: known,
-      press: "Dejar que el Worker B lo informe",
+      press: "Dejar que el Worker B informe que no coincide",
     },
     {
-      status: "Worker B, con error",
+      status: "Worker B, con un error",
       marks: ["B coincide 5", "B no coincide 11"],
       saved: 15,
       pending: ["Workflow Task, intento 2", "Va a fallar igual"],

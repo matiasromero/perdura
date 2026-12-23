@@ -34,10 +34,13 @@ export const es = {
         },
       },
       actions: {
-        kill: { label: "Matar el proceso", hint: "Deja de ejecutar el código y pierde su memoria." },
+        kill: {
+          label: "Matar el proceso",
+          hint: "El proceso deja de ejecutar el código y pierde su memoria.",
+        },
         start: {
           label: "Iniciar otro proceso, 3\u00a0días después",
-          hint: "Le pide a Temporal el trabajo pendiente.",
+          hint: "El proceso nuevo le pide a Temporal el trabajo pendiente.",
         },
         explain: {
           label: "Ver el simulador completo",
@@ -413,8 +416,8 @@ export const es = {
     label: "Simulador",
     choose: "¿Cuándo muere el Worker?",
     // Over the choices: before the first step, and once one is under way.
-    compare: "Es el mismo código en las tres. Al final se comparan.",
-    chooseHint: "Si lo cambiás, empieza otra reparación.",
+    compare: "Es el mismo código en las tres caídas. Al final se comparan.",
+    chooseHint: "Si elegís otra caída, empieza otra reparación.",
     moments: {
       wait: "Durante la espera",
       quote: "Durante createQuote",
@@ -457,14 +460,20 @@ export const es = {
     // the label cannot, if anything.
     actions: {
       begin: { label: "Iniciar la reparación", hint: "El servicio le da el trabajo al Worker A." },
-      kill: { label: "Matar el Worker A", hint: "Deja de ejecutar el código y pierde su memoria." },
+      kill: {
+        label: "Matar el Worker A",
+        hint: "El Worker A deja de ejecutar el código y pierde su memoria.",
+      },
       finish: { label: "Dejar que {activity} termine" },
       timer: { label: "Dejar pasar los 3\u00a0días" },
       timeout: {
         label: "Dejar pasar los 10\u00a0segundos",
         hint: "{activity} tiene 10 segundos para responder. Ese plazo es su timeout.",
       },
-      start: { label: "Iniciar el Worker B", hint: "Le pide al servicio el trabajo pendiente." },
+      start: {
+        label: "Iniciar el Worker B",
+        hint: "El Worker B le pide al servicio el trabajo pendiente.",
+      },
       // Where the code gets to.
       follow: {
         resume: "Dejar que el Worker B retome el Workflow",
@@ -667,7 +676,7 @@ export const es = {
             "Servicio: programó el intento 2.",
             "Historial: igual.",
           ],
-          why: "Un intento se anota en el historial cuando termina.",
+          why: "Un intento que se va a repetir no deja ningún Event: el historial lo anota recién cuando la Activity termina o agota sus reintentos.",
         },
         {
           did: "Arrancó el Worker B.",
@@ -770,7 +779,7 @@ export const es = {
             "Servicio: programó el intento 2.",
             "Historial: igual.",
           ],
-          why: "Un intento se anota en el historial cuando termina.",
+          why: "Un intento que se va a repetir no deja ningún Event: el historial lo anota recién cuando la Activity termina o agota sus reintentos.",
         },
         {
           did: "Arrancó el Worker B.",
@@ -894,7 +903,7 @@ export const es = {
   change: {
     choose: "¿Qué cambio desplegás?",
     compare: "Los tres parten del mismo historial. Al final se comparan.",
-    chooseHint: "Si lo cambiás, empieza otra reparación.",
+    chooseHint: "Si elegís otro cambio, empieza otra reparación.",
     moments: {
       reorder: "Avisar antes de esperar",
       "longer-wait": "Esperar 5 días, no 3",
@@ -918,7 +927,7 @@ export const es = {
       deployed: "Worker {worker}, código nuevo",
       replay: "Worker {worker}, en replay",
       mismatch: "Worker {worker}, en replay",
-      failed: "Worker {worker}, con error",
+      failed: "Worker {worker}, con un error",
       running: "Worker {worker}, ejecutando",
       done: "Terminado",
     },
@@ -935,7 +944,7 @@ export const es = {
         wait: "Dejar que el código llegue a la espera",
         reminder: "Dejar que el código llegue a remindCustomer",
       },
-      mismatch: { label: "Dejar que el Worker B lo informe" },
+      mismatch: { label: "Dejar que el Worker B informe que no coincide" },
       failed: {
         label: "Volver al código anterior",
         hint: "Arranca el Worker C, con el código que esta reparación conoce.",
@@ -1217,8 +1226,8 @@ export const es = {
   // What the third simulator says in its own words: the rest is the same.
   lostAnswer: {
     choose: "¿Qué se pierde en la red?",
-    compare: "Es el mismo cobro en las tres. Al final se comparan.",
-    chooseHint: "Si lo cambiás, empieza otro cobro.",
+    compare: "Es el mismo cobro en las tres fallas. Al final se comparan.",
+    chooseHint: "Si elegís otra falla, empieza otro cobro.",
     moments: {
       "lost-answer": "La respuesta",
       "lost-request": "La solicitud",
@@ -1345,8 +1354,8 @@ export const es = {
     },
     world: {
       title: "Sistema de pagos",
-      note: "De otra empresa, por la red. Temporal no lo guarda.",
-      charges: "Cobros registrados",
+      note: "De otra empresa, por la red. Temporal no guarda lo que pasa acá.",
+      charges: "Cobros que hizo el sistema de pagos",
       empty: "Ningún cobro todavía.",
       key: "clave de idempotencia",
       total: "Cobrado a la tarjeta: {total}\u00a0USD",

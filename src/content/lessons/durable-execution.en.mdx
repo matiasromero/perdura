@@ -8,7 +8,7 @@ In <Lesson to="half-finished-process" />, three steps ended up split between two
 
 <ExampleCode file="typescript/src/workflows.ts" />
 
-<Note>`createQuote` and `remindCustomer` are ordinary functions that talk to the outside world. The time limit of each attempt is `startToCloseTimeout` (Start-To-Close): if the function does not answer within 10 seconds, Temporal tries again. The wait, `sleep`, is a **Timer**: Temporal counts the three days, not your process.</Note>
+<Note>`createQuote` and `remindCustomer` are ordinary functions that talk to the outside world. The time limit of each attempt is `startToCloseTimeout` (Start-To-Close): if the function does not answer within 10 seconds, Temporal tries again. The wait, `sleep`, is a **Timer**: Temporal keeps it, not your process.</Note>
 
 <h2 id="pieces">The pieces</h2>
 
@@ -23,7 +23,7 @@ That code needs something to run it and something to remember how far it got. Te
     </Program>
   </Programs>
   <Service>
-    <Piece name="Temporal Service">Hands out the work, counts the waits and saves every step. It does not run your code.</Piece>
+    <Piece name="Temporal Service">Hands out the work, keeps the timers and saves every step. It does not run your code.</Piece>
     <Piece name="Event History">The list of what already happened. Each line is an **Event**, with its number. If a Worker dies, another one uses it to continue.</Piece>
   </Service>
 </Diagram>
