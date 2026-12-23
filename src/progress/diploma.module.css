@@ -450,6 +450,9 @@
   .facts {
     gap: 1.25rem;
     margin-top: 1.5rem;
+    /* A column of a grid is never narrower than its longest word, unless the
+       word can break. */
+    overflow-wrap: anywhere;
   }
 
   .status {

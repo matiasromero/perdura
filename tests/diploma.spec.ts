@@ -401,6 +401,16 @@ test("a long name fits at any width, in words, in one or in another alphabet", a
   }
 });
 
+test("with the text twice as large, on the narrowest screen, the sheet cuts nothing", async ({ page }) => {
+  await alreadyDone(page, slugs);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/es/diploma/");
+  await field(page).fill("Ada Prueba");
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  // The sheet hides what does not fit in it, so the page would be no wider.
+  expect(await sheet(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test("with forced colours, the signature and the line of what was saved are still seen", async ({ page }) => {
   await alreadyDone(page, slugs.slice(0, 1));
   await page.emulateMedia({ forcedColors: "active" });
