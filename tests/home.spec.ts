@@ -2,45 +2,60 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { lessons, path } from "../src/content/path";
 import { tested } from "../src/content/versions";
+import { en } from "../src/i18n/en";
+import { es } from "../src/i18n/es";
+import { memory, moved, places, said, story } from "./story";
 import { expect, hrefs, test } from "./test";
 
 const words = {
   es: {
-    question: "Si matas el proceso ahora, ¿se vuelve a crear el presupuesto?",
+    question: "Si matás el proceso ahora, ¿se crea otro presupuesto?",
+    yes: "Sí",
     kill: "Matar el proceso",
-    start: "Levantar otro proceso",
-    follow: "Dejar que el código siga",
+    start: "Iniciar otro proceso, 3 días después",
+    wait: "Dejar que el código llegue a la espera",
+    reminder: "Dejar que el código llegue a remindCustomer",
     more: "Ver el simulador completo",
-    right: "Acertaste.",
-    wrong: "No fue así.",
+    right:
+      "Predijiste que no, y así fue: el resultado ya estaba guardado, fuera del proceso.",
+    wrong:
+      "Predijiste que sí. No se crea otro: el resultado ya estaba guardado, fuera del proceso.",
+    position: "Paso {} de 4",
     steps: ["Worker A, ejecutando", "Sin Worker", "Worker B, en replay", "Worker B, ejecutando"],
-    saved: "Tomará del historial lo que ya está guardado.",
-    fresh: "El paso siguiente no está en el historial: es trabajo nuevo.",
     lost: "Memoria: quote = 'quote-17' se perdió",
     runs: "Worker B: en curso",
-    resumes: /^El Worker B ejecuta remindCustomer por primera vez/,
+    stories: es.home.simulator.stories.home,
     facts: `el código de ${lessons.filter((lesson) => lesson.tested).length} de las ${lessons.length} lecciones se probó con el SDK de TypeScript ${tested.sdk} y Temporal Server ${tested.server}.`,
   },
   en: {
-    question: "If you kill the process now, will the quote be created again?",
+    question: "If you kill the process now, will another quote be created?",
+    yes: "Yes",
     kill: "Kill the process",
-    start: "Start another process",
-    follow: "Let the code continue",
+    start: "Start another process, 3 days later",
+    wait: "Let the code reach the wait",
+    reminder: "Let the code reach remindCustomer",
     more: "See the whole simulator",
-    right: "You got it.",
-    wrong: "Not this time.",
+    right: "You said no, and so it was: the result was already saved, outside the process.",
+    wrong:
+      "You said yes. Another one is not created: the result was already saved, outside the process.",
+    position: "Step {} of 4",
     steps: ["Worker A, running", "No Worker", "Worker B, replaying", "Worker B, running"],
-    saved: "It will take from the history whatever is already saved.",
-    fresh: "The next step is not in the history: it is new work.",
     lost: "Memory: quote = 'quote-17' lost",
     runs: "Worker B: in progress",
-    resumes: /^Worker B runs remindCustomer for the first time/,
+    stories: en.home.simulator.stories.home,
     facts: `the code of ${lessons.filter((lesson) => lesson.tested).length} of the ${lessons.length} lessons was tested with the TypeScript SDK ${tested.sdk} and Temporal Server ${tested.server}.`,
   },
 };
 
+type Words = (typeof words)["es"] | (typeof words)["en"];
+
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const story = (page: Page) => page.locator("[aria-live=polite]");
+// Where the simulator is, and its story, whole, with what the answer is told.
+async function reads(page: Page, w: Words, step: number, verdict?: string) {
+  const position = w.position.replace("{}", String(step));
+  await expect(page.getByText(position, { exact: true })).toBeVisible();
+  await expect(story(page)).toHaveText(`${position}. ${said(w.stories[step], verdict)}`);
+}
 // The simulator's code, not the one further down that compares it.
 const code = (page: Page) => page.getByRole("group", { name: /^Simula/ }).locator("pre");
 // The history as plain rows, to see that it does not change.
@@ -64,26 +79,26 @@ for (const [lang, w] of Object.entries(words)) {
     await expect(simulator.getByRole("radio")).toHaveCount(0);
     // The page shows the first step until the reader presses something.
     await expect(button(page, w.kill)).toHaveCount(0);
+    await reads(page, w, 0);
 
     await button(page, "No").click();
     await button(page, w.kill).click();
     await expect(simulator.getByText(w.steps[1], { exact: true })).toBeVisible();
-    await expect(page.getByText(w.lost)).toBeVisible();
+    await expect(memory(page)).toHaveText(w.lost);
     // The process died; what Temporal saved did not move.
     expect(await history(page)).toEqual(saved);
+    await reads(page, w, 1);
 
     await button(page, w.start).click();
     await expect(simulator.getByText(w.steps[2], { exact: true })).toBeVisible();
-    await expect(story(page)).toContainText(w.right);
-    // Worker B reads the quote from the history, and then the wait.
-    await expect(page.getByText(w.saved)).toBeVisible();
+    await reads(page, w, 2, w.right);
 
-    await button(page, w.follow).click();
-    // The reminder is not in the history yet.
-    await expect(page.getByText(w.fresh)).toBeVisible();
-    await button(page, w.follow).click();
+    // Worker B goes through what was saved, and only then runs something.
+    await button(page, w.wait).click();
+    await reads(page, w, 3);
+    await button(page, w.reminder).click();
     await expect(simulator.getByText(w.steps[3], { exact: true })).toBeVisible();
-    await expect(story(page)).toHaveText(w.resumes);
+    await reads(page, w, 4);
     await expect(code(page).locator(`code > span:nth-child(4) [aria-label="${w.runs}"]`)).toBeVisible();
     await expect(page.getByRole("link", { name: w.more })).toHaveAttribute(
       "href",
@@ -93,16 +108,19 @@ for (const [lang, w] of Object.entries(words)) {
   });
 }
 
-test("the other answer is told it was not so, and the address names no step of the home page", async ({
-  page,
-}) => {
-  await page.goto("/es/?crash=wait&step=3");
-  await expect(page.getByText("Paso 0 de 4")).toBeVisible();
-  await button(page, "Sí").click();
-  await button(page, words.es.kill).click();
-  await button(page, words.es.start).click();
-  await expect(story(page)).toContainText(words.es.wrong);
-});
+for (const [lang, w] of Object.entries(words))
+  test(`${lang}: the other answer is told why not, and the address names no step of the home page`, async ({
+    page,
+  }) => {
+    await page.goto(`/${lang}/?crash=wait&step=3`);
+    await reads(page, w, 0);
+    await button(page, w.yes).click();
+    await button(page, w.kill).click();
+    // It stays in sight until it is known.
+    await expect(button(page, w.start)).toHaveAccessibleDescription(new RegExp(`“${w.yes}”`));
+    await button(page, w.start).click();
+    await reads(page, w, 2, w.wrong);
+  });
 
 test("the page stays where it is while the process dies and comes back", async ({ page }) => {
   // A scroll would then be instant, and seen at once.
@@ -111,11 +129,28 @@ test("the page stays where it is while the process dies and comes back", async (
   await page.goto("/es/");
   const top = () => page.locator("table").evaluate((table) => table.getBoundingClientRect().top);
   const start = await top();
-  for (const press of ["No", words.es.kill, words.es.start, words.es.follow]) {
+  for (const press of ["No", words.es.kill, words.es.start, words.es.wait]) {
     await button(page, press).click();
     expect(await top(), press).toBe(start);
   }
 });
+
+for (const lang of ["es", "en"])
+  test(`${lang}: the history keeps its place at every step of the home page, at every width`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [index, width] of [320, 360, 375, 768, 1024, 1280].entries()) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${lang}/`);
+      // Only the script puts the answers there.
+      await expect(button(page, "No")).toBeVisible();
+      const seen = await places(page, index);
+      // The question, its answer and the four steps.
+      expect(seen).toHaveLength(6);
+      expect(moved(seen), `${width}px`).toEqual([]);
+    }
+  });
 
 test("on a phone, answering brings the story, the code and the buttons together", async ({
   page,
@@ -149,11 +184,11 @@ test("with reduced motion, nothing moves by itself and each step is simply there
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en/");
   await page.waitForTimeout(500);
-  await expect(page.getByText("Step 0 of 4")).toBeVisible();
+  await expect(page.getByText("Step 0 of 4", { exact: true })).toBeVisible();
   for (const press of ["No", words.en.kill, words.en.start]) await button(page, press).click();
   const moving = await page.evaluate(() => document.getAnimations().length);
   expect(moving).toBe(0);
-  await expect(page.getByText("Step 2 of 4")).toBeVisible();
+  await expect(page.getByText("Step 2 of 4", { exact: true })).toBeVisible();
 });
 
 test.describe(() => {
@@ -163,7 +198,9 @@ test.describe(() => {
       page,
     }) => {
       await page.goto(`/${lang}/`);
-      await expect(page.getByText(w.question, { exact: true })).toBeVisible();
+      await expect(
+        page.getByText(w.question, { exact: true }).filter({ visible: true }),
+      ).toHaveCount(1);
       await expect(button(page, "No")).toHaveCount(0);
       expect(await history(page)).toHaveLength(4);
       await expect(code(page)).toContainText("await sleep('3 days');");

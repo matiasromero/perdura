@@ -16,11 +16,20 @@ const port = mutation
 // Each part of src/, and the specs that know it best. The first match wins. A
 // wrong entry costs time, never a detection: every test still runs.
 const specs = [
+  // What each step marks, in every simulator.
+  ["simulator/changes", "story.spec.ts"],
   ["simulator/change", "change.spec.ts"],
   ["simulator/lost-answer", "idempotency.spec.ts"],
   // The home page's simulator and the other two are built on these files. The
-  // home page's tests are the quickest.
-  ["simulator/", "home.spec.ts", "simulator.spec.ts", "change.spec.ts", "idempotency.spec.ts"],
+  // home page's tests are the quickest, and then those that go through every step.
+  [
+    "simulator/",
+    "home.spec.ts",
+    "story.spec.ts",
+    "simulator.spec.ts",
+    "change.spec.ts",
+    "idempotency.spec.ts",
+  ],
   ["components/timeline", "visuals.spec.ts"],
   ["components/pieces", "visuals.spec.ts"],
   ["components/options", "visuals.spec.ts"],
@@ -71,6 +80,7 @@ const rest = [
   "share.spec.ts",
   "reference.spec.ts",
   "search.spec.ts",
+  "story.spec.ts",
   "simulator.spec.ts",
   "change.spec.ts",
   "idempotency.spec.ts",
