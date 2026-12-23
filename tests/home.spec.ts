@@ -139,7 +139,7 @@ for (const lang of ["es", "en"])
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const [index, width] of [320, 360, 375, 768, 1024, 1280].entries()) {
+    for (const [index, width] of [320, 360, 375, 641, 768, 1024, 1280].entries()) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}/`);
       // Only the script puts the answers there.
