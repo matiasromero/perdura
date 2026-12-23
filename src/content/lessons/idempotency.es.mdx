@@ -48,7 +48,7 @@ La clave se arma con la reparación, que no cambia entre intentos. Si el sistema
 
 <h2 id="simulator">Cortá la conexión del cobro</h2>
 
-Elegí qué se pierde en la red y seguí el cobro paso a paso. Probá los tres cortes y, en cada uno, compará lo que guarda el historial con lo que cobró el sistema de pagos.
+Elegí qué se pierde en la red y seguí el cobro paso a paso. Probá los tres casos y, en cada uno, compará lo que guarda el historial con lo que cobró el sistema de pagos.
 
 <LostAnswerSimulator />
 
@@ -61,7 +61,7 @@ Elegí qué se pierde en la red y seguí el cobro paso a paso. Probá los tres c
 Los tres historiales tienen los mismos 11 Events, y en los tres `chargeCard` terminó en el intento 2. Solo cambia el resultado: `charge-2` cuando se perdió la respuesta; `charge-1` cuando se perdió la solicitud, y también con la clave de idempotencia. Cuántos cobros hubo solo lo sabe el sistema de pagos:
 
 <Table>
-  <caption>Qué se repitió en cada corte</caption>
+  <caption>Qué se repitió en cada caso</caption>
   <thead>
     <tr>
       <th scope="col">Se perdió</th>
@@ -90,7 +90,7 @@ Los tres historiales tienen los mismos 11 Events, y en los tres `chargeCard` ter
 
 El Worker ve siempre el mismo error, así que la Activity se repite; **la clave de idempotencia es lo que evita repetir el cobro.**
 
-Si la respuesta se pierde, o si el Worker muere después de cobrar y antes de informar (<Lesson to="workflows-and-activities" />), el servicio no se entera del cobro.
+Lo mismo pasa si el Worker muere después de cobrar y antes de informar (<Lesson to="workflows-and-activities" />): el servicio tampoco se entera del cobro.
 
 <h2 id="where-key">La clave sale de algo que no cambia entre intentos</h2>
 
@@ -140,7 +140,7 @@ Con `maximumAttempts: 1` no hay intento 2. Con la respuesta perdida queda un cob
 <h2 id="production">En producción</h2>
 
 - **Que los reintentos terminen antes de que la clave se olvide.** Muchos sistemas recuerdan una clave solo por un tiempo, y la Retry Policy por defecto no tiene límite: ponele a la Activity un `scheduleToCloseTimeout` más corto que ese tiempo.
-- **Lanzá un error si la respuesta es un error,** para que el intento falle y se reintente o no (<Lesson to="retries" />). `chargeCard` no lo hace porque este sistema de pagos nunca responde con uno.
+- **Lanzá un error si la respuesta es un error,** para que el intento falle y la Retry Policy decida si se reintenta (<Lesson to="retries" />). `chargeCard` no lo hace porque este sistema de pagos nunca responde con uno.
 - **Escribí un test que ejecute la Activity dos veces** con los mismos datos, y comprobá que hay un solo cobro.
 
 </Stage>
@@ -169,10 +169,10 @@ Con `maximumAttempts: 1` no hay intento 2. Con la respuesta perdida queda un cob
   why={[
     "Entre intentos no cambia, pero esto no es un reintento: es otra ejecución, con otro Run Id. Su clave es otra.",
     "El Run Id es parte de la clave. Con otro Run Id, el sistema de pagos recibe una clave que no conoce, y cobra otra vez.",
-    "Eso vale mientras la primera ejecución sigue abierta. Acá ya terminó, y la Reuse Policy por defecto deja iniciar otra con el mismo Workflow Id.",
+    "Eso vale mientras la primera ejecución sigue abierta. Acá ya terminó, y el servicio deja iniciar otra con el mismo Workflow Id.",
   ]}
 >
-  Para cobrar una sola vez por reparación, la clave tiene que salir de la reparación, como `repair-17-charge`.
+  Con la primera ejecución cerrada, decide la Reuse Policy, que por defecto deja iniciar otra (<Lesson to="workflow-id" />). Para cobrar una sola vez por reparación, la clave tiene que salir de la reparación, como `repair-17-charge`.
 </Question>
 
 <h2 id="run">Cobrá dos veces en tu máquina</h2>

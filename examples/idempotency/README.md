@@ -24,4 +24,4 @@ node client.ts
 
 En `changes/with-key.ts` está `chargeCard` con una clave de idempotencia. Copiá ese archivo sobre `activities.ts`, reiniciá el Worker y el sistema de pagos, y volvé a probar.
 
-`record.ts` graba lo que muestra el simulador: los historiales de los tres cortes y los cobros de cada uno. Se ejecuta con `node record.ts` y tarda alrededor de 20 segundos. Inicia y detiene su propio sistema de pagos; `PAYMENTS_PORT` cambia su puerto.
+`record.ts` graba lo que muestra el simulador: los historiales de los tres casos y los cobros de cada uno. Se ejecuta con `node record.ts` y tarda alrededor de 20 segundos. Inicia y detiene su propio sistema de pagos; `PAYMENTS_PORT` cambia su puerto.

@@ -78,7 +78,7 @@ The three histories have the same 11 Events, and in all of them `chargeCard` fin
     <tr>
       <th scope="row">The request</th>
       <td>Only the Activity. There is one charge of 85 USD: `charge-1`</td>
-      <td>The request of attempt 1 never arrived</td>
+      <td>Attempt 1's request never arrived</td>
     </tr>
     <tr>
       <th scope="row">The answer, with an idempotency key</th>
@@ -90,7 +90,7 @@ The three histories have the same 11 Events, and in all of them `chargeCard` fin
 
 The Worker always sees the same error, so the Activity is repeated; **the idempotency key is what keeps the charge from being repeated.**
 
-If the answer gets lost, or if the Worker dies after charging and before reporting (<Lesson to="workflows-and-activities" />), the service never learns about the charge.
+The same happens if the Worker dies after charging and before reporting (<Lesson to="workflows-and-activities" />): the service never learns about the charge either.
 
 <h2 id="where-key">The key comes from something that does not change between attempts</h2>
 
@@ -140,7 +140,7 @@ With `maximumAttempts: 1` there is no attempt 2. With the answer lost, there is 
 <h2 id="production">In production</h2>
 
 - **Make retries end before the key is forgotten.** Many systems remember a key only for a while, and the default Retry Policy has no limit: give the Activity a `scheduleToCloseTimeout` shorter than that.
-- **Throw when the answer is an error,** so that the attempt fails and is retried or not (<Lesson to="retries" />). `chargeCard` does not, because this payment system never answers with one.
+- **Throw when the answer is an error,** so that the attempt fails and the Retry Policy decides whether to retry it (<Lesson to="retries" />). `chargeCard` does not, because this payment system never answers with one.
 - **Write a test that runs the Activity twice** with the same input, and check that there is a single charge.
 
 </Stage>
@@ -169,10 +169,10 @@ With `maximumAttempts: 1` there is no attempt 2. With the answer lost, there is 
   why={[
     "It does not change between attempts, but this is not a retry: it is another execution, with another Run Id. Its key is different.",
     "The Run Id is part of the key. With another Run Id, the payment system gets a key it does not know, and charges again.",
-    "That holds while the first execution is open. This one already ended, and the default Reuse Policy lets another one start with the same Workflow Id.",
+    "That holds while the first execution is open. This one already ended, and the service lets another one start with the same Workflow Id.",
   ]}
 >
-  To charge only once per repair, the key has to come from the repair, such as `repair-17-charge`.
+  With the first execution closed, the Reuse Policy decides, and by default it lets another one start (<Lesson to="workflow-id" />). To charge only once per repair, the key has to come from the repair, such as `repair-17-charge`.
 </Question>
 
 <h2 id="run">Charge twice on your machine</h2>

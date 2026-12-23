@@ -1112,7 +1112,7 @@ test("lesson 2.1 shows the open repair's code and the error that names its Event
   }
 });
 
-test("lesson 2.4 says what was repeated in each cut, as the runs recorded it", async ({ page }) => {
+test("lesson 2.4 says what was repeated in each case, as the runs recorded it", async ({ page }) => {
   const recorded = (name: string) =>
     JSON.parse(readFileSync(`src/simulator/histories/${name}.json`, "utf8"));
   // In the order of the table: the answer lost, the request, and the answer with a key.
