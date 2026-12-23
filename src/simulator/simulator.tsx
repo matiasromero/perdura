@@ -621,7 +621,8 @@ export function Simulator<Choice extends string, F extends Frame>({
                     <>
                       <s>
                         <code>
-                          {variable} = {value}
+                          {`${variable} = `}
+                          {value}
                         </code>
                       </s>{" "}
                       <span>{t.lost}</span>
@@ -630,7 +631,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                   {quote === "known" && (
                     <>
                       <code>
-                        {variable} ={" "}
+                        {`${variable} =`}{" "}
                         <span data-stop="memory" data-fresh={recalled || undefined}>
                           {value}
                         </span>

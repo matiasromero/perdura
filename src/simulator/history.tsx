@@ -182,7 +182,11 @@ export function History({
                             data-stop="stored"
                             data-fresh={fresh || id === reading || undefined}
                           >
-                            {literal(event.result)}
+                            {typeof event.result === "string" ? (
+                              <>&apos;{event.result}&apos;</>
+                            ) : (
+                              event.result
+                            )}
                           </code>
                         </span>
                       )}
