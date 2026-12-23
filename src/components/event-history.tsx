@@ -193,7 +193,7 @@ export function EventHistory({
           </tr>
         </thead>
         <tbody>
-          {last < 0 && deployment}
+          {deployedAfter === 0 && deployment}
           {events.map((event, index) => {
             const says = textOf(t, event.type);
             return (

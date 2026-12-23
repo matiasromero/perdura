@@ -576,6 +576,8 @@ test("a button copies the exact code of its block, and says so for two seconds",
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
   await page.goto("/es/learn/first-workflow/practice/");
   const status = page.getByRole("main").getByRole("status");
   const [commands, worker] = [
@@ -590,8 +592,10 @@ test("a button copies the exact code of its block, and says so for two seconds",
   ];
   expect(copy.x).toBeGreaterThanOrEqual(code.x + code.width);
   expect(copy.y).toBeLessThan(code.y + 4);
-  // Commands written in the lesson: each on its line, and none run on pasting.
+  // The rest of the page copies nothing.
+  await page.getByRole("heading", { level: 1 }).click();
   await expect(status).toHaveText("");
+  // Commands written in the lesson: each on its line, and none run on pasting.
   await commands.getByRole("button", { name: "Copiar", exact: true }).click();
   await expect(commands.getByRole("button", { name: "Copiado", exact: true })).toBeVisible();
   await expect(status).toHaveText("Copiado");
@@ -618,6 +622,7 @@ test("a button copies the exact code of its block, and says so for two seconds",
     await expect(button).toHaveAttribute("data-pagefind-ignore");
     await expect(button).toHaveAttribute("aria-live", "off");
   }
+  expect(errors).toEqual([]);
 });
 
 test("the reference has the button too, and what a program printed has none", async ({
