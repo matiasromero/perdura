@@ -391,7 +391,7 @@ test("the link to report a mistake is at least 24 px high", async ({ page }) => 
 test("a history and a timeline keep the dark blue of what is saved on paper", async ({ page }) => {
   // A browser prints no backgrounds unless a page asks for them: without them
   // the light text is left on white, and the bars of a timeline are gone.
-  for (const path of ["/es/learn/patching/practice/", "/es/learn/timeouts/"]) {
+  for (const path of ["/es/learn/read-an-event-history/", "/es/learn/timeouts/"]) {
     await page.goto(path);
     const drawing = page.locator("main figure:visible:not(:has(pre))").first();
     await expect(drawing).toHaveCSS("print-color-adjust", "exact");
@@ -1701,6 +1701,7 @@ test("a name in code longer than its line breaks before a slash or a hyphen afte
   // A value that fits moves to the next line whole, where a hyphen used to cut it.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/es/learn/patching/practice/");
+  await main.getByRole("radio", { name: "repair-19" }).check();
   const value = code('["safety-inspection"]').filter({ visible: true });
   expect(await linesOf(value)).toEqual(['["safety-inspection"]']);
   // A number reads as it did.
@@ -1782,15 +1783,17 @@ test("the histories of a group of options keep their columns where the others ha
 }) => {
   const main = page.getByRole("main");
   // Where the names and what they say start in each option of a group. Its
-  // options are radio buttons and CSS: checking one shows its history.
+  // options are radio buttons and CSS: checking one shows its history. One can
+  // show what a program printed instead.
   const options = (group: Locator) =>
     group.evaluate((fieldset) =>
-      [...fieldset.querySelectorAll("input")].map((radio) => {
+      [...fieldset.querySelectorAll("input")].flatMap((radio) => {
         radio.checked = true;
-        const figure = [...fieldset.querySelectorAll("figure")].find((each) => each.getClientRects().length)!;
+        const figure = [...fieldset.querySelectorAll("figure")].find((each) => each.getClientRects().length);
+        if (!figure) return [];
         const { left } = figure.getBoundingClientRect();
         const { cells } = figure.querySelector("tbody tr[data-turn]") as HTMLTableRowElement;
-        return [cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left];
+        return [[cells[1].getBoundingClientRect().left - left, cells[2].getBoundingClientRect().left - left]];
       }),
     );
   // Every group of options with a history, on a phone and from the first screen
@@ -1800,7 +1803,7 @@ test("the histories of a group of options keep their columns where the others ha
   for (const [path, ask] of [
     ["/es/learn/signal-query-update/practice/", "¿Qué envías a la reparación 17?"],
     ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
-    ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
+    ["/es/learn/patching/practice/", "¿Qué reparación atiende el Worker nuevo?"],
     ["/es/learn/recover-from-a-bad-deploy/practice/", "¿Qué historial de la 18 quieres ver?"],
     ["/es/learn/saga/explanation/", "¿Cuándo se anota releasePart?"],
   ]) {
@@ -2110,13 +2113,38 @@ const paddings = (first: number) => [
 ];
 
 test("a history says where the new code was deployed, in a row that is no Event", async ({ page }) => {
-  for (const [lang, ask, said] of [
-    ["es", "¿Qué reparación quieres ver?", "Acá se desplegó el código nuevo"],
-    ["en", "Which repair do you want to see?", "The new code was deployed here"],
+  for (const [lang, ask, said, hint, deleted] of [
+    [
+      "es",
+      "¿Qué reparación atiende el Worker nuevo?",
+      "Acá se desplegó el código nuevo",
+      "Elegí un caso para ver qué pasó.",
+      "Las tres, con el if borrado",
+    ],
+    [
+      "en",
+      "Which repair does the new Worker take?",
+      "The new code was deployed here",
+      "Choose a case to see what happened.",
+      "All three, with the if deleted",
+    ],
   ] as const) {
     await page.goto(`/${lang}/learn/patching/practice/`);
     const group = page.getByRole("group", { name: ask });
     const history = group.locator("figure:visible");
+    // Any case would answer a question above it: none is open until one is chosen.
+    await expect(group.getByText(hint)).toBeVisible();
+    await expect(group.getByRole("radio", { checked: true })).toHaveCount(0);
+    await expect(group.locator("[data-name]:visible")).toHaveCount(0);
+    // With the old path deleted, there is no history to see: replay fails for the three.
+    await group.getByRole("radio", { name: deleted }).check();
+    await expect(group.getByText(hint)).toBeHidden();
+    await expect(history).toHaveCount(0);
+    expect((await group.locator("pre:visible").innerText()).match(/^FAIL .+$/gm)).toEqual([
+      "FAIL repair-18",
+      "FAIL repair-19",
+      "FAIL repair-17",
+    ]);
     // The Events before and after it. Repair 19 started after the deployment.
     for (const [repair, before, after] of [
       ["repair-19", undefined, "1"],
@@ -2167,11 +2195,16 @@ test("in a table, the name of each Event of a group of options is on one line, a
   // The first has the longest name of the site, WorkflowExecutionCancelRequested.
   for (const [path, ask] of [
     ["/es/learn/cancel-or-terminate/practice/", "¿Cómo se detiene la reparación 17?"],
-    ["/es/learn/patching/practice/", "¿Qué reparación quieres ver?"],
+    ["/es/learn/patching/practice/", "¿Qué reparación atiende el Worker nuevo?"],
   ]) {
     await page.goto(path);
     const group = page.getByRole("group", { name: ask });
-    const radios = await group.getByRole("radio").all();
+    // Those that open a history: one can show what a program printed instead.
+    const opens = await group
+      .locator("[data-name]")
+      .evaluateAll((all) => all.map((each) => each.querySelector("figure") !== null));
+    const radios = (await group.getByRole("radio").all()).filter((_, index) => opens[index]);
+    expect(radios.length, path).toBeGreaterThan(2);
     const history = group.locator("figure:visible");
     // A group can start with none open.
     await radios[0].check();
@@ -3305,7 +3338,7 @@ test("a sentence that leads into a question sits with it, and a figure has room 
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [path, text] of [
-      ["/es/learn/patching/practice/", "Responde antes de mirar. Esto quedó en cada historial:"],
+      ["/es/learn/patching/practice/", "Primero respondé. Después abrí cada caso y comprobá."],
       ["/en/learn/bottlenecks/practice/", "Answer before you open each case:"],
       ["/es/learn/replay-in-ci/practice/", "Esto mostraron los dos tests con cada cambio:"],
     ]) {
