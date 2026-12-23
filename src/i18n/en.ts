@@ -754,6 +754,8 @@ export const en: Dictionary = {
     without: "Without an account",
     withoutText:
       "The lessons you mark as completed are saved in this browser, in its local storage, and never leave your device. The site sets no cookies.",
+    tab: "While the tab is open, the browser also remembers what you chose in the questions and what you went through in the simulators. Closing it erases that.",
+    name: "The name you type for your diploma also stays in this browser only, whether you have an account or not. The site never receives it, nor puts it in the address of a page.",
     with: "With an account",
     asked: "Google is asked only for the scopes {scopes}: who you are, your email, your name and your photo.",
     stored: "The site keeps:",
@@ -767,7 +769,8 @@ export const en: Dictionary = {
     cookies:
       "A cookie keeps you signed in: it expires after 7 days and is renewed while you use the site. While you sign in, another cookie, encrypted, keeps for 10 minutes what is needed to receive Google's answer.",
     photo: "Your account page shows your photo: your browser asks Google for it directly.",
-    purpose: "All of it serves one purpose: your progress follows you to another device.",
+    purpose:
+      "All of it is there so that your progress follows you to another device. Your name is also already written on your diploma.",
     not: "What is not kept",
     notItems: [
       "your IP address or your browser",
@@ -778,7 +781,7 @@ export const en: Dictionary = {
     whereText: "In a Neon Postgres database, connected to the site through Vercel, which publishes it.",
     delete: "How to delete it",
     deleteText:
-      "In {account}, “Delete my account” deletes at once your user, your sessions, your link to Google and your progress. It cannot be undone. Signing out deletes the copy of your progress in this browser. Without an account, you delete it by clearing the site's data in your browser.",
+      "In {account}, “Delete my account” deletes at once your user, your sessions, your link to Google and your progress. It cannot be undone. When you sign out or delete the account, this browser also deletes its copy of your progress and the name on your diploma. Without an account, you delete them by clearing the site's data in your browser.",
     accountLink: "your account",
     who: "Who runs it",
     whoText:

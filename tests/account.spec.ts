@@ -656,9 +656,17 @@ test("the privacy page says what is kept, where, and how to delete it, in both l
   ]);
   const main = page.getByRole("main");
   await expect(main).toContainText("openid, email, profile");
-  await expect(main.getByRole("listitem").first()).toHaveText("tu nombre y tu correo, y si Google verificó ese correo");
-  await expect(main).toContainText("tu navegador la pide directamente a Google");
-  await expect(main).toContainText("Revisado el 21 de diciembre de 2026.");
+  await expect(main.getByRole("listitem").first()).toHaveText("tu nombre y tu mail, y si Google verificó ese mail");
+  await expect(main).toContainText("tu navegador se la pide directamente a Google");
+  await expect(main).toContainText("Revisado el 23 de diciembre de 2026.");
+  // What stays in the browser: while the tab is open, and the name on the diploma.
+  await expect(main).toContainText(
+    "Mientras la pestaña está abierta, el navegador recuerda también lo que elegiste en las preguntas y lo que recorriste en los simuladores. Al cerrarla, se borra.",
+  );
+  await expect(main).toContainText("El nombre que escribís para tu diploma también queda solo en este navegador, tengas cuenta o no.");
+  await expect(main).toContainText(
+    "Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma.",
+  );
   await expect(main).toContainText("tu dirección IP ni tu navegador");
   await expect(main).toContainText("Neon");
   await expect(main.getByRole("link", { name: "tu cuenta" })).toHaveAttribute("href", "/es/account/");
@@ -682,6 +690,13 @@ test("the privacy page says what is kept, where, and how to delete it, in both l
     "Who runs it",
   ]);
   await expect(page.getByRole("main")).toContainText("your IP address or your browser");
+  await expect(page.getByRole("main")).toContainText(
+    "While the tab is open, the browser also remembers what you chose in the questions and what you went through in the simulators. Closing it erases that.",
+  );
+  await expect(page.getByRole("main")).toContainText(
+    "The name you type for your diploma also stays in this browser only, whether you have an account or not.",
+  );
+  await expect(page.getByRole("main")).toContainText("Reviewed on December 23, 2026.");
   await expect(page.getByRole("main").getByRole("link", { name: "your account" })).toHaveAttribute(
     "href",
     "/en/account/",

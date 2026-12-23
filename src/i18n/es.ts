@@ -799,24 +799,27 @@ export const es = {
   privacyPage: {
     title: "Privacidad",
     description: "Qué guarda Perdura, dónde y para qué, y cómo borrarlo.",
-    lead: "Perdura se lee entero sin cuenta. Si entras con Google, guarda solo lo necesario para recordar qué lecciones completaste.",
+    lead: "Perdura se lee entero sin cuenta. Si entrás con Google, guarda solo lo necesario para recordar qué lecciones completaste.",
     without: "Sin cuenta",
     withoutText:
-      "Las lecciones que marcas como completadas se guardan en este navegador, en su almacenamiento local, y no salen de tu dispositivo. El sitio no te deja cookies.",
+      "Las lecciones que marcás como completadas se guardan en este navegador, en su almacenamiento local, y no salen de tu dispositivo. El sitio no te deja cookies.",
+    tab: "Mientras la pestaña está abierta, el navegador recuerda también lo que elegiste en las preguntas y lo que recorriste en los simuladores. Al cerrarla, se borra.",
+    name: "El nombre que escribís para tu diploma también queda solo en este navegador, tengas cuenta o no. El sitio no lo recibe, ni lo pone en la dirección de una página.",
     with: "Con cuenta",
-    asked: "A Google se le piden solo los permisos {scopes}: saber quién eres, tu correo, tu nombre y tu foto.",
+    asked: "A Google se le piden solo los permisos {scopes}: saber quién sos, tu mail, tu nombre y tu foto.",
     stored: "El sitio guarda:",
     items: [
-      "tu nombre y tu correo, y si Google verificó ese correo",
+      "tu nombre y tu mail, y si Google verificó ese mail",
       "la dirección de tu foto en Google",
       "tu identificador de Google",
       "tus sesiones: un código para cada una, cuándo empezó y cuándo vence",
       "las lecciones que completaste, con su fecha",
     ],
     cookies:
-      "Una cookie mantiene tu sesión abierta: vence a los 7 días y se renueva mientras usas el sitio. Mientras entras, otra cookie, cifrada, guarda por 10 minutos lo que hace falta para recibir la respuesta de Google.",
-    photo: "La página de tu cuenta muestra tu foto: tu navegador la pide directamente a Google.",
-    purpose: "Todo sirve para una sola cosa: que tu progreso te siga a otro dispositivo.",
+      "Una cookie mantiene tu sesión abierta: vence a los 7 días y se renueva mientras usás el sitio. Mientras entrás, otra cookie, cifrada, guarda por 10 minutos lo que hace falta para recibir la respuesta de Google.",
+    photo: "La página de tu cuenta muestra tu foto: tu navegador se la pide directamente a Google.",
+    purpose:
+      "Todo sirve para que tu progreso te siga a otro dispositivo. Tu nombre, además, aparece ya escrito en tu diploma.",
     not: "Lo que no se guarda",
     notItems: [
       "tu dirección IP ni tu navegador",
@@ -827,11 +830,11 @@ export const es = {
     whereText: "En una base de datos Postgres de Neon, conectada al sitio desde Vercel, que lo publica.",
     delete: "Cómo borrarlo",
     deleteText:
-      "En {account}, «Borrar mi cuenta» borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer. Al cerrar sesión, se borra la copia de tu progreso en este navegador. Sin cuenta, lo borras al borrar los datos del sitio en tu navegador.",
+      "En {account}, “Borrar mi cuenta” borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer. Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma. Sin cuenta, los borrás al borrar los datos del sitio en tu navegador.",
     accountLink: "tu cuenta",
     who: "Quién lo hace",
     whoText:
-      "Perdura es un proyecto independiente y de código abierto: no es una empresa y no está afiliado a Temporal Technologies. Para cualquier pregunta sobre tus datos, abre un issue en {repository}.",
+      "Perdura es un proyecto independiente y de código abierto: no es una empresa y no está afiliado a Temporal Technologies. Para cualquier pregunta sobre tus datos, abrí un issue en {repository}.",
     repository: "su repositorio de GitHub",
     reviewed: "Revisado el {date}.",
   },
