@@ -30,7 +30,7 @@ const shapes: Record<Mark, ReactNode> = {
 
 // What is fresh stays marked until the next step. What is new also arrives, when
 // a press led here.
-function MarkIcon({
+export function MarkIcon({
   mark,
   label,
   fresh,
@@ -254,12 +254,13 @@ export function Simulator<Choice extends string, F extends Frame>({
   // result of the step: the motion, all in CSS, tells how it came to be.
   const [moving, setMoving] = useState(false);
   const stored = quoteOf(history);
-  const value = `'${stored.result}'`;
+  const value = stored && `'${stored.result}'`;
   const source = scenario.source?.(frame) ?? 1;
   // The value goes down when it is saved, and up when a Worker gets it.
   const recalled = before && before.quote !== "known" && quote === "known";
   const flight =
     moving &&
+    stored &&
     [before!.saved < stored.id && frame.saved >= stored.id && "save", recalled && "recall"]
       .filter(Boolean)
       .join(" ");
@@ -620,7 +621,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                           {value}
                         </span>
                       </code>{" "}
-                      <small>{fill(t.from, { id: stored.id })}</small>
+                      <small>{fill(t.from, { id: stored!.id })}</small>
                     </>
                   )}
                 </>

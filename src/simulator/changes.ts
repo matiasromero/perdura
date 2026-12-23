@@ -5,7 +5,8 @@ const internal = /WorkflowTask(?!Failed)|ActivityTaskStarted/;
 
 // An attempt after one that failed. A failure alone, like a Workflow Task that
 // failed, is not a retry.
-export const retry = (event: RecordedEvent) => Boolean(event.attempt && event.failure);
+export const retry = (event: RecordedEvent) =>
+  Boolean(event.attempt && (event.failure || event.retried));
 
 // What the history shows until all of it is asked for. A later attempt is the
 // only trace of a retry: it stays in sight.

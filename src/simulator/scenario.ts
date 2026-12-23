@@ -12,6 +12,8 @@ export type RecordedEvent = {
   // first, how the one before it ended.
   attempt?: number;
   failure?: string;
+  // A later attempt whose recording does not have how the one before it ended.
+  retried?: true;
 };
 
 // What the simulator shows at each step, whatever the scenario.
