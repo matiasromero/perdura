@@ -7,7 +7,7 @@ import { levels } from "../src/content/lessons";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
 import { sampled } from "./sample";
-import { expect, fits, hrefs, outOfSearch, painted, test } from "./test";
+import { expect, fits, forget, hrefs, outOfSearch, painted, test } from "./test";
 
 const repository = "https://github.com/matiasromero/perdura";
 // The address the pages give themselves: the deployment's, or the one of a build on this machine.
@@ -2482,8 +2482,7 @@ test("a history says where the new code was deployed, in a row that is no Event"
       expect([rows[at - 1]?.[0], rows[at + 1][0]], repair).toEqual([before, after]);
       expect(rows.filter((cells) => cells.includes(said)), repair).toHaveLength(1);
     }
-    // The tab remembers the case, in the other language too.
-    if (lang === "es") await page.evaluate(() => sessionStorage.clear());
+    await forget(page);
   }
 
   // The page shows through, from one side to the other, between two rows on the

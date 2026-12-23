@@ -35,6 +35,10 @@ export const test = base.extend({
   },
 });
 
+// What was chosen in a page is chosen in the other language too, for as long as
+// the tab is open: a test that goes through both starts each one with nothing.
+export const forget = (page: Page) => page.evaluate(() => sessionStorage.clear());
+
 // On a phone, each line of the code that does not fit goes on below, further
 // in than its first letter, beside its marks and inside the panel: the rows of
 // each line, the marks left of its code, its text drawn between where its code

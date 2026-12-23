@@ -111,8 +111,8 @@ export function History({
   );
   const old = rows.filter((row) => !(spoken.length ? spoken : rows.slice(-2)).includes(row));
   const folded = showAll ? [] : old.map(({ id }) => id);
-  // A history that was whole from the start goes on after them: those stay below.
-  const last = spoken.at(-1)?.id ?? Infinity;
+  // A history that is compared was whole from the start: what comes later stays below.
+  const last = compared?.id ?? Infinity;
   // What the step did, for whoever looks down at it.
   const told = newsOf(t, brought, frame);
   const toggle = () => {

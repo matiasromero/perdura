@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, painted, test } from "./test";
+import { expect, forget, painted, test } from "./test";
 
 const explanation = (lang: string) => `/${lang}/learn/durable-execution/explanation/`;
 
@@ -124,6 +124,7 @@ test("a timeline tells a screen reader what happens in each track, and when", as
           - text: 12 s
   `);
 
+  await forget(page);
   await page.goto(explanation("en"));
   const figure = timeline(page);
   await expect(figure.locator("figcaption code")).toHaveText("createQuote");
@@ -339,6 +340,7 @@ test("in 5.2 no drawing gives an answer away, and each case draws the orders and
       await expect(row(drawing, order)).toHaveCount(orders);
       await expect(row(drawing, finished)).toHaveText(new RegExp(`–${end}$`));
     }
+    await forget(page);
   }
   // Nor does the step to try it: what it has to show waits closed.
   await page.goto("/es/learn/production-workers/recap/");
@@ -1519,6 +1521,7 @@ test("a case that was opened shows an eye while another is open, which moves not
     await first.check();
     expect(await eyes()).toEqual(["hidden", "visible", "visible"]);
     await expect(first).toHaveAccessibleName(name);
+    await forget(page);
   }
 });
 
@@ -1543,6 +1546,7 @@ test("the cases of 4.4 start closed, and each one proves an answer to the questi
       await group.getByRole("radio", { name: names[index], exact: true }).check();
       await expect(output).toHaveText(proof);
     }
+    await forget(page);
   }
 });
 
