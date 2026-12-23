@@ -16,7 +16,7 @@ Backend developers who do not know Temporal yet but already work with APIs, queu
 
 ## Product Purpose
 
-Perdura teaches Temporal.io from zero to production through short lessons, a simulator and runnable TypeScript examples. It succeeds when a reader can explain where state lives after a crash, what runs again, and why Activities must be idempotent.
+Perdura teaches Temporal.io from zero to production through short lessons, simulators and runnable TypeScript examples. It succeeds when a reader can explain where state lives after a crash, what runs again, and why Activities must be idempotent.
 
 ## Positioning
 
@@ -60,4 +60,4 @@ The reader chooses when the Worker dies, predicts what happens and checks it aga
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA in both languages. The simulator works with a keyboard and a screen reader, has a text version, and respects reduced motion. State is never shown by colour alone.
+WCAG 2.2 AA in both languages. The simulators work with a keyboard and a screen reader, have a text version, and respect reduced motion. State is never shown by colour alone.

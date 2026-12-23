@@ -65,7 +65,7 @@ El CI corre en una [PC propia](.github/runner/README.md). Un test que falla porq
 | Lecciones | `src/content/lessons/`, un archivo MDX por idioma |
 | Referencia: glosario, hoja de timeouts y reintentos, versiones | `src/content/glossary*.ts`, `src/content/reference*.ts`, `src/content/versions.ts` y `src/content/reference/`, un archivo MDX por idioma |
 | Búsqueda | `src/components/search.tsx` y `scripts/search-index.mjs`, que arma el índice |
-| Simulador | `src/simulator/` |
+| Simuladores | `src/simulator/` |
 | Palabras y tono del español | `docs/estilo.md`; `tests/style.spec.ts` lo controla |
 | Progreso, cuentas y diploma | `src/progress/` en el navegador; `src/app/api/`, `src/auth/` y `src/db/` en el servidor |
 | Código que muestran las lecciones | `examples/<slug>/`, una carpeta con su propio README por cada lección que tiene código. La de las lecciones 0.2 y 0.3 es [`examples/typescript/`](examples/typescript/README.md); la 0.1, la 0.4 y la 6.4 no tienen código |
