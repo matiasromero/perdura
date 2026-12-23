@@ -1353,7 +1353,7 @@ test("a unit of time written as a word stays with its number, and what a number 
   // In what a question asks, its options and its answer.
   const question = {
     es: {
-      ask: `La createQuote falsa de expired.test.ts ahora tarda 4${nbsp}segundos en responder. ¿Cuánto dura la prueba?`,
+      ask: `En expired.test.ts, el presupuesto vence a las 72${nbsp}horas. Ahora la createQuote falsa tarda 4${nbsp}segundos en responder. ¿Cuánto dura el test?`,
       options: [
         `Unos 4${nbsp}segundos más: durante la Activity, el tiempo es real.`,
         `Lo mismo: el reloj salta también esos 4${nbsp}segundos.`,
@@ -1362,7 +1362,7 @@ test("a unit of time written as a word stays with its number, and what a number 
       answer: `Esos 4${nbsp}segundos no se saltan`,
     },
     en: {
-      ask: `The fake createQuote in expired.test.ts now takes 4${nbsp}seconds to answer. How long does the test take?`,
+      ask: `In expired.test.ts, the quote expires after 72${nbsp}hours. Now the fake createQuote takes 4${nbsp}seconds to answer. How long does the test take?`,
       options: [
         `About 4${nbsp}seconds longer: while the Activity runs, time is real.`,
         `The same: the clock skips those 4${nbsp}seconds too.`,
