@@ -878,17 +878,17 @@ export const es = {
           {
             say: "Sigue con el resto",
             verdict:
-              "Predijiste que sigue, y así fue: los dos piden una espera. Cuánto dura no se compara.",
+              "Predijiste que sigue, y así fue: el historial también tiene una espera. Cuánto dura no se compara.",
           },
           {
             say: "Queda trabada",
             verdict:
-              "Predijiste que queda trabada. No: los dos piden una espera, y cuánto dura no se compara.",
+              "Predijiste que queda trabada. No: el historial también tiene una espera, y cuánto dura no se compara.",
           },
           {
             say: "Falla y se cierra",
             verdict:
-              "Predijiste que falla y se cierra. No hay error: los dos piden una espera, y cuánto dura no se compara.",
+              "Predijiste que falla y se cierra. No hay error: el historial también tiene una espera, y cuánto dura no se compara.",
           },
         ],
       },

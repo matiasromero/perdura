@@ -165,9 +165,9 @@ const verdicts: Record<Change, RegExp[]> = {
     /^Predijiste que falla y se cierra\. Queda abierta: /,
   ],
   "longer-wait": [
-    /^Predijiste que sigue, y así fue: los dos piden una espera/,
-    /^Predijiste que queda trabada\. No: los dos piden una espera/,
-    /^Predijiste que falla y se cierra\. No hay error: los dos piden una espera/,
+    /^Predijiste que sigue, y así fue: el historial también tiene una espera/,
+    /^Predijiste que queda trabada\. No: el historial también tiene una espera/,
+    /^Predijiste que falla y se cierra\. No hay error: el historial también tiene una espera/,
   ],
   "new-step": [
     /^Predijiste que sigue, y así fue: lo guardado coincide/,

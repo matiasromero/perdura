@@ -68,12 +68,12 @@ export const en: Dictionary = {
               "History: new Event 12. Event 7 is being read.",
               "Memory: quote = 'quote-17', again.",
             ],
-            why: "Another quote is not created: the result was already saved.",
+            why: "No new quote is created: the result was already saved.",
           },
           {
             did: "The code reached the wait.",
             changed: ["Code: line 2, read from the history.", "History: Event 12 is being read."],
-            why: "The wait is already over: another one does not start.",
+            why: "The wait is already over: no new one starts.",
           },
           {
             did: "The code reached remindCustomer.",
@@ -490,7 +490,7 @@ export const en: Dictionary = {
             "Code: Worker A runs line 1, createQuote.",
             "History: new Events 1 and 5, “A quote was requested”.",
           ],
-          why: "The request was saved; the result was not, yet.",
+          why: "The request was saved; there is no result yet.",
         },
         {
           did: "createQuote finished.",
@@ -517,7 +517,7 @@ export const en: Dictionary = {
             "Code: nobody is running it.",
             "History: new Event 12, “The 3 days went by”.",
           ],
-          why: "The service counts the wait, not a Worker.",
+          why: "It is the service that counts the wait, not a Worker.",
         },
         {
           did: "Worker B started.",
@@ -531,7 +531,7 @@ export const en: Dictionary = {
         {
           did: "The code reached the wait.",
           changed: ["Code: line 2, read from the history.", "History: Event 12 is being read."],
-          why: "The wait is already over: another one does not start.",
+          why: "The wait is already over: no new one starts.",
         },
         {
           did: "The code reached remindCustomer.",
@@ -561,7 +561,7 @@ export const en: Dictionary = {
             "Code: Worker A runs line 1, createQuote.",
             "History: new Events 1 and 5, “A quote was requested”.",
           ],
-          why: "The request was saved; the result was not, yet.",
+          why: "The request was saved; there is no result yet.",
         },
         {
           did: "You killed Worker A.",
@@ -584,7 +584,7 @@ export const en: Dictionary = {
           did: "Worker B started.",
           changed: [
             "Worker: B runs createQuote, attempt 2.",
-            "Code: the Activity runs alone; the Workflow does not, yet.",
+            "Code: the Activity runs alone; the Workflow is not running yet.",
             "History: no change.",
           ],
           why: "Attempt 1 left no result: there is nothing to read.",
@@ -639,7 +639,7 @@ export const en: Dictionary = {
             "Code: Worker A runs line 1, createQuote.",
             "History: new Events 1 and 5, “A quote was requested”.",
           ],
-          why: "The request was saved; the result was not, yet.",
+          why: "The request was saved; there is no result yet.",
         },
         {
           did: "createQuote finished.",
@@ -680,7 +680,7 @@ export const en: Dictionary = {
           did: "Worker B started.",
           changed: [
             "Worker: B runs remindCustomer, attempt 2.",
-            "Code: the Activity runs alone; the Workflow does not, yet.",
+            "Code: the Activity runs alone; the Workflow is not running yet.",
             "History: no change.",
           ],
           why: "Attempt 1 left no result: there is nothing to read.",
@@ -840,17 +840,17 @@ export const en: Dictionary = {
           {
             say: "It goes on with the rest",
             verdict:
-              "You said it goes on, and so it was: both ask for a wait. Its length is not compared.",
+              "You said it goes on, and so it was: the history has a wait too. Its length is not compared.",
           },
           {
             say: "It gets stuck",
             verdict:
-              "You said it gets stuck. No: both ask for a wait, and its length is not compared.",
+              "You said it gets stuck. No: the history has a wait too, and its length is not compared.",
           },
           {
             say: "It fails and closes",
             verdict:
-              "You said it fails and closes. There is no error: both ask for a wait, and its length is not compared.",
+              "You said it fails and closes. There is no error: the history has a wait too, and its length is not compared.",
           },
         ],
       },
@@ -901,7 +901,7 @@ export const en: Dictionary = {
             "Code: line 1 matches Event 5.",
             "Memory: quote = 'quote-17'. Event 7 is being read.",
           ],
-          why: "The code asks for what is already saved.",
+          why: "The code asks for the same step that is already saved.",
         },
         {
           did: "The code reached line 2.",
@@ -932,7 +932,7 @@ export const en: Dictionary = {
         {
           did: "The code reached line 2.",
           changed: ["Code: line 2 matches Event 11.", "History: Event 12 is being read."],
-          why: "The wait is already over: another one does not start.",
+          why: "The wait is already over: no new one starts.",
         },
         {
           did: "The code reached line 3.",
@@ -976,7 +976,7 @@ export const en: Dictionary = {
             "Code: line 1 matches Event 5.",
             "Memory: quote = 'quote-17'. Event 7 is being read.",
           ],
-          why: "The code asks for what is already saved.",
+          why: "The code asks for the same step that is already saved.",
         },
         {
           did: "The code reached line 2.",
@@ -984,7 +984,7 @@ export const en: Dictionary = {
             "Code: line 2 asks for a wait, and matches Event 11.",
             "History: Event 12 is being read.",
           ],
-          why: "What is compared is which step it is, not how long it takes.",
+          why: "What is compared is the step, not its length.",
         },
         {
           did: "The code reached line 3.",
@@ -1028,12 +1028,12 @@ export const en: Dictionary = {
             "Code: line 1 matches Event 5.",
             "Memory: quote = 'quote-17'. Event 7 is being read.",
           ],
-          why: "The code asks for what is already saved.",
+          why: "The code asks for the same step that is already saved.",
         },
         {
           did: "The code reached line 2.",
           changed: ["Code: line 2 matches Event 11.", "History: Event 12 is being read."],
-          why: "The wait is already over: another one does not start.",
+          why: "The wait is already over: no new one starts.",
         },
         {
           did: "The code reached line 3.",
