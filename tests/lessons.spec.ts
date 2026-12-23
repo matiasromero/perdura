@@ -385,13 +385,18 @@ test("the link to report a mistake is at least 24 px high", async ({ page }) => 
   }
 });
 
-test("a history and a timeline keep the dark blue of what is saved on paper", async ({ page }) => {
+test("a drawing, a history and a timeline keep the dark blue of what is saved on paper", async ({
+  page,
+}) => {
   // A browser prints no backgrounds unless a page asks for them: without them
   // the light text is left on white, and the bars of a timeline are gone.
-  for (const path of ["/es/learn/patching/practice/", "/es/learn/timeouts/"]) {
+  for (const [path, drawing] of [
+    ["/es/learn/who-does-what/", "main > div[data-wide]"],
+    ["/es/learn/patching/practice/", "main figure:visible:not(:has(pre))"],
+    ["/es/learn/timeouts/", "main figure:visible:not(:has(pre))"],
+  ]) {
     await page.goto(path);
-    const drawing = page.locator("main figure:visible:not(:has(pre))").first();
-    await expect(drawing).toHaveCSS("print-color-adjust", "exact");
+    await expect(page.locator(drawing).first()).toHaveCSS("print-color-adjust", "exact");
   }
   // The line of a moment goes on far above and below its timeline, which cuts
   // it on a screen. Paper has none: it would cross the text of the next page.

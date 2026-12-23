@@ -1,6 +1,8 @@
-/* Whole on paper: cut by the end of a page, its rows are printed over each other. */
+/* On paper, whole and with its dark blue: cut by the end of a page, its rows
+   are printed over each other, and on white its light text is lost. */
 .pieces {
   break-inside: avoid;
+  print-color-adjust: exact;
 }
 
 .pieces dt {
