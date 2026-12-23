@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  Fragment,
   useEffect,
   useId,
   useLayoutEffect,
@@ -14,7 +15,7 @@ import {
 } from "react";
 import { fill } from "@/i18n/fill";
 import { History, quoteOf } from "./history";
-import type { Action, Frame, Mark, Scenario, Told } from "./scenario";
+import type { Action, Frame, Mark, Scenario } from "./scenario";
 import styles from "./simulator.module.css";
 import { keep, useRuns } from "./runs";
 import { Question, Story, WithCode, type Texts } from "./story";
@@ -55,29 +56,17 @@ function MarkIcon({
   );
 }
 
-// Which of the choices is being tried, and the way back to all of them.
-function Run({
-  t,
-  choices,
-  choice,
-  reopen,
-}: {
-  t: Texts;
-  choices: string[];
-  choice: string;
-  // Not before the first step: they are right above, and it only keeps its place.
-  reopen?: () => void;
-}) {
-  const name = t.moments[choice];
+// In the middle of a sentence.
+const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
+
+// Which of the choices this is.
+function Run({ t, choices, choice }: { t: Texts; choices: string[]; choice: string }) {
   return (
     <>
       {fill(t.run, { number: choices.indexOf(choice) + 1, total: choices.length })}{" "}
       <strong>
-        <WithCode text={name[0].toLowerCase() + name.slice(1)} />
-      </strong>{" "}
-      <button type="button" className={reopen ? undefined : styles.room} onClick={reopen}>
-        {t.another}
-      </button>
+        <WithCode text={lower(t.moments[choice])} />
+      </strong>
     </>
   );
 }
@@ -146,42 +135,46 @@ function roomsOf<Choice extends string, F extends Frame>(
 ) {
   const choices = Object.keys(histories) as Choice[];
   const { again, explain } = t.actions;
+  // At the end, another choice or, once there is none left, the explanation.
+  const ends: Action[] = [explain];
+  if (choices.length > 1) ends.push({ label: longest(Object.values(again)) });
   return choices.flatMap((choice) => {
     const frames = simulate(choice);
     const last = frames.length - 1;
     const { ask, answers } = t.predictions[choice];
     const answer = longest(answers.map(({ say }) => say));
     return t.stories[choice].flatMap((told, step) => {
-      const action =
-        step < last
-          ? actionFor(frames, step)
-          : { label: longest([explain.label, ...Object.values(again)]), hint: explain.hint };
-      const hint = hintOf(t, frames, step, action, answer);
-      const next = (
-        <>
-          {step === last && choices.length > 1 && (
-            <Results t={t} choices={choices} tried={choices} />
-          )}
-          {hint && (
-            <p>
-              <WithCode text={hint} />
-            </p>
-          )}
-          <button type="button">{action.label}</button>
-        </>
-      );
+      const next = (step < last ? [actionFor(frames, step)] : ends).map((action) => {
+        const hint = hintOf(t, frames, step, action, answer);
+        return (
+          <>
+            {step === last && choices.length > 1 && (
+              <Results t={t} choices={choices} tried={choices} />
+            )}
+            {hint && (
+              <p>
+                <WithCode text={hint} />
+              </p>
+            )}
+            <button type="button">{action.label}</button>
+          </>
+        );
+      });
       const { asks, resolves } = frames[step];
-      const whys = resolves ? answers.map(({ verdict }) => verdict) : [];
-      const room = (index: number, why: Told["why"], below: ReactNode) => (
-        <div key={`${choice} ${step} ${index}`} className={styles.room} aria-hidden="true">
-          <Story {...told} why={why} />
-          <div className={styles.action}>{below}</div>
-        </div>
+      if (asks) next.push(<Question ask={ask} answers={answers} />);
+      const whys = [told.why, ...(resolves ? answers.map(({ verdict }) => verdict) : [])];
+      return whys.flatMap((why, which) =>
+        next.map((below, index) => (
+          <div
+            key={`${choice} ${step} ${which} ${index}`}
+            className={styles.room}
+            aria-hidden="true"
+          >
+            <Story {...told} why={why} />
+            <div className={styles.action}>{below}</div>
+          </div>
+        )),
       );
-      return [
-        ...[told.why, ...whys].map((why, index) => room(index, why, next)),
-        asks && room(-1, told.why, <Question ask={ask} answers={answers} />),
-      ];
     });
   });
 }
@@ -392,16 +385,20 @@ export function Simulator<Choice extends string, F extends Frame>({
               <div className={styles.run} ref={run}>
                 {choices.map((other) => (
                   <p key={other} className={styles.room} aria-hidden="true">
-                    <Run t={t} choices={choices} choice={other} />
+                    <Run t={t} choices={choices} choice={other} />{" "}
+                    <button type="button">{t.another}</button>
                   </p>
                 ))}
                 <p>
-                  <Run
-                    t={t}
-                    choices={choices}
-                    choice={choice}
-                    reopen={step > 0 ? reopen : undefined}
-                  />
+                  <Run t={t} choices={choices} choice={choice} />{" "}
+                  {/* Before the first step they are right above: it only keeps its place. */}
+                  <button
+                    type="button"
+                    className={step > 0 ? undefined : styles.room}
+                    onClick={reopen}
+                  >
+                    {t.another}
+                  </button>
                 </p>
               </div>
             )}
@@ -417,6 +414,11 @@ export function Simulator<Choice extends string, F extends Frame>({
                 )}
               </div>
             </div>
+            {choices.length > 1 && (
+              <noscript>
+                <p>{t.noScript}</p>
+              </noscript>
+            )}
             <div className={styles.controls} ref={controls}>
               <div className={styles.action}>
                 {step === last && choices.length > 1 && (
@@ -513,6 +515,8 @@ export function Simulator<Choice extends string, F extends Frame>({
               </div>
             </div>
           </div>
+
+          {scenario.world?.(frame, before, moving)}
 
           <div className={styles.panel} data-empty={worker === null}>
             <div className={styles.bar}>
@@ -617,8 +621,6 @@ export function Simulator<Choice extends string, F extends Frame>({
               )}
             </p>
           </div>
-
-          {scenario.world?.(frame, before, moving)}
         </div>
       </div>
 
@@ -640,13 +642,27 @@ export function Simulator<Choice extends string, F extends Frame>({
 
       <details className={styles.transcript}>
         <summary>{t.transcript}</summary>
-        <ol start={0}>
-          {t.stories[choice].map((told, index) => (
-            <li key={index}>
-              <Story {...told} />
-            </li>
-          ))}
-        </ol>
+        {choices.map((other) => (
+          <Fragment key={other}>
+            {choices.length > 1 && (
+              <p>
+                <Run t={t} choices={choices} choice={other} />
+              </p>
+            )}
+            <ol start={0}>
+              {t.stories[other].map((told, index) => (
+                <li key={index}>
+                  <Story {...told} />
+                </li>
+              ))}
+            </ol>
+            {choices.length > 1 && (
+              <p>
+                <strong>{t.result}</strong> <WithCode text={lower(t.results[other])} />
+              </p>
+            )}
+          </Fragment>
+        ))}
       </details>
     </div>
   );

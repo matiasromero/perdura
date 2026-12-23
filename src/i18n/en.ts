@@ -87,6 +87,7 @@ export const en: Dictionary = {
       },
       historyTitle: "History: the steps Temporal saved",
       note: "Temporal keeps this history outside your process, which it calls a Worker. It was recorded on a real server, with time compressed.",
+      transcript: "Read the simulation as text, with its ending",
     },
     compare: {
       title: "Your queue and a cron job, or three lines",
@@ -425,6 +426,7 @@ export const en: Dictionary = {
     from: "from Event {id}",
     marks: { now: "in progress", ran: "ran", read: "read from the history", died: "died" },
     read: "read",
+    workers: "A and B: Workers",
     predictions: {
       wait: {
         ask: "When Worker B starts, what will run again?",
@@ -741,6 +743,7 @@ export const en: Dictionary = {
     result: "Result:",
     retried: "Attempt {attempt}.",
     failed: "The one before failed:",
+    error: "See the recorded error",
     historyTitle: "History saved by the service",
     historyShort: "Saved history",
     news: {
@@ -783,7 +786,9 @@ export const en: Dictionary = {
     showAll: "Show all",
     showMain: "Show the main ones",
     note: "Guided simulation with compressed time. The history was recorded on a real server.",
-    transcript: "Read the simulation as text",
+    transcript: "Read the three runs as text, with their results",
+    noScript:
+      "Without JavaScript you cannot step through it. The three runs are below, told step by step.",
   },
   change: {
     choose: "Which change do you deploy?",
@@ -845,6 +850,7 @@ export const en: Dictionary = {
     marks: { now: "running", ran: "ran", read: "matches", died: "does not match" },
     read: "matches",
     changed: "changed line",
+    was: "before: '3 days'",
     predictions: {
       reorder: {
         ask: "When Worker B picks up this repair, what will happen?",
@@ -997,7 +1003,7 @@ export const en: Dictionary = {
         {
           did: "You deployed the change.",
           changed: [
-            "Code: line 2 now says '5 days'.",
+            "Code: line 2 now says '5 days'; before, '3 days'.",
             "Worker: A stopped and B started, with no memory.",
             "History: no change.",
           ],

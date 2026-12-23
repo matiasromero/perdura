@@ -90,6 +90,7 @@ export const es = {
       historyTitle: "Historial: los pasos que Temporal guardó",
       // The one place that names the Worker for what it is.
       note: "Temporal guarda este historial fuera de tu proceso, al que llama Worker. Se grabó en un servidor real, con el tiempo comprimido.",
+      transcript: "Leer la simulación como texto, con su final",
     },
     // Lessons 0.1 and 0.4, side by side.
     compare: {
@@ -451,6 +452,8 @@ export const es = {
     marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "murió" },
     // The same mark, on its line: short.
     read: "leído",
+    // The two columns of marks.
+    workers: "A y B: Workers",
     // Asked before it happens, and what each answer is told when it does.
     predictions: {
       wait: {
@@ -772,6 +775,8 @@ export const es = {
     result: "Resultado:",
     retried: "Intento {attempt}.",
     failed: "El anterior falló:",
+    // Folded: the message to look for in a log.
+    error: "Ver el error grabado",
     historyTitle: "Historial guardado por el servicio",
     historyShort: "Historial guardado",
     // Beside its title, what the step did to it: one Event, two, or all of a row.
@@ -827,7 +832,9 @@ export const es = {
     showAll: "Mostrar todos",
     showMain: "Mostrar los principales",
     note: "Simulación guiada, con el tiempo comprimido. El historial se grabó en un servidor real.",
-    transcript: "Leer la simulación como texto",
+    transcript: "Leer las tres ejecuciones como texto, con su resultado",
+    noScript:
+      "Sin JavaScript no se puede avanzar. Abajo están las tres ejecuciones, contadas paso a paso.",
   },
   // What the second simulator says in its own words: the rest is the same.
   change: {
@@ -890,6 +897,8 @@ export const es = {
     marks: { now: "en curso", ran: "ejecutado", read: "coincide", died: "no coincide" },
     read: "coincide",
     changed: "línea cambiada",
+    // Beside the longer wait, what it said.
+    was: "antes: '3 days'",
     predictions: {
       reorder: {
         ask: "Cuando el Worker B retome esta reparación, ¿qué va a pasar?",
@@ -1042,7 +1051,7 @@ export const es = {
         {
           did: "Desplegaste el cambio.",
           changed: [
-            "Código: la línea 2 ahora dice '5 days'.",
+            "Código: la línea 2 ahora dice '5 days'; antes, '3 days'.",
             "Worker: se detuvo A y arrancó B, sin memoria.",
             "Historial: igual.",
           ],

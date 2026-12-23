@@ -183,6 +183,12 @@ export function History({
                           </span>
                         </span>
                       )}
+                      {event.failure && !retry(event) && (
+                        <details>
+                          <summary>{t.error}</summary>
+                          <code>{event.failure}</code>
+                        </details>
+                      )}
                     </div>
                   </td>
                   <td>

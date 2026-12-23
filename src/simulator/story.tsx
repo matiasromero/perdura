@@ -90,7 +90,13 @@ export function Question({
         <WithCode text={ask} />
       </legend>
       {answers.map(({ say }, index) => (
-        <button key={say} type="button" onClick={() => predict?.(index)}>
+        // The answers come up where the last button was: pressing it twice, by
+        // habit, answers nothing.
+        <button
+          key={say}
+          type="button"
+          onClick={({ detail }) => detail < 2 && predict?.(index)}
+        >
           <WithCode text={say} />
         </button>
       ))}

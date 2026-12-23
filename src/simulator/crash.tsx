@@ -64,6 +64,7 @@ export function CrashSimulator({
         code: () => code,
         heads: ["A", "B"],
         gutter: (frames, step, line) => notes(t, marksAt(frames, step), line),
+        legend: <span>{t.workers}</span>,
       }}
     />
   );
@@ -106,6 +107,7 @@ export function HomeSimulator({
         heads: ["A", "B"],
         // The marks of the whole run, so that line 1 shows what Worker A did before.
         gutter: (_, step, line) => notes(t, marksAt(during, shown[step]), line),
+        legend: <span>{t.workers}</span>,
       }}
     />
   );

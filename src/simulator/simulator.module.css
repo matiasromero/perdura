@@ -309,7 +309,7 @@
   margin: 0;
 }
 
-.action > .results + p + a {
+.action > .results + p + :is(a, button) {
   grid-area: 2 / 1;
 }
 
@@ -489,6 +489,7 @@
 .workers span {
   width: 1rem;
   text-align: center;
+  white-space: nowrap;
 }
 
 .panel pre {
@@ -604,12 +605,31 @@
   font-weight: 400;
 }
 
-.tag::after {
+/* What a changed line said before, after what it says. */
+.line > span:has(> .was) {
+  display: flex;
+  gap: 1rem;
+}
+
+.was {
+  flex: none;
+  color: var(--text-secondary);
+  font-family: var(--font-body), sans-serif;
+  font-size: 0.875rem;
+}
+
+:is(.tag, .was)::after {
   content: attr(data-word) / "";
 }
 
 @container (width < 33rem) {
   .tag {
+    display: none;
+  }
+}
+
+@container (width < 27rem) {
+  .was {
     display: none;
   }
 }
@@ -709,7 +729,7 @@
 /* Scenario D. Next to the Worker, another company's system that it reaches
    through the network: not saved by the service, so never below the line. */
 .simulator[data-scenario="cut"] .panel {
-  grid-row: span 2;
+  grid-area: 1 / 2 / span 2;
 }
 
 /* The charges and the history fit on a laptop's screen, together. For that, how
@@ -725,6 +745,7 @@
 
 .world {
   position: relative;
+  grid-area: 2 / 1;
   align-self: end;
   margin-bottom: 0.75rem;
   border: 1px solid var(--control-border);
@@ -984,6 +1005,20 @@
   white-space: nowrap;
 }
 
+/* The message to look for in a log. */
+.event summary {
+  width: fit-content;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.event details code {
+  color: var(--saved-text);
+  overflow-wrap: anywhere;
+}
+
 .state {
   display: inline-flex;
   align-items: baseline;
@@ -1054,8 +1089,16 @@
   cursor: pointer;
 }
 
-.transcript ol {
+.transcript > :is(p, ol) {
   max-width: 68ch;
+}
+
+.transcript > p {
+  margin-top: 1rem;
+}
+
+.transcript > ol + p {
+  margin-top: 0.5rem;
 }
 
 .transcript ol > li + li {
@@ -1303,19 +1346,25 @@
     line-height: 1.45;
   }
 
-  /* The payment system goes between the Worker and the line, next to the history. */
+  /* The payment system goes right under the story: no button covers what was
+     charged. Without the key, no room for its lines. */
   .simulator[data-scenario="cut"] .panel {
-    border-bottom: 1px solid var(--control-border);
-    border-radius: 4px;
+    margin-top: 0.75rem;
+  }
+
+  .line:has(> span > .room),
+  .panel:not(:has(pre .changed)) .legend [data-changed] {
+    display: none;
   }
 
   .world {
-    margin: 0.75rem var(--gutter) 1rem;
+    align-self: stretch;
+    margin: 0.5rem var(--gutter) 0;
     font-size: 0.9375rem;
   }
 
   .world::after {
-    top: -0.875rem;
+    top: 100%;
     left: 1.5rem;
     width: 0;
     height: 0.75rem;
@@ -1421,7 +1470,6 @@
     }
 
     .world {
-      margin-bottom: 0.5rem;
       line-height: 1.35;
     }
 
@@ -1595,6 +1643,39 @@
 
 .simulator[data-scenario="home"] table:not([data-open]) tr[data-old] {
   display: none;
+}
+
+/* Without a script none of this would answer. The lessons tell their runs in the
+   text below, and the home page leads to where its question can be answered. With
+   no other step to make room for, each thing goes under the one before. */
+@media (scripting: none) {
+  .simulator:not([data-scenario="home"]) :is(.moments, .run, .controls),
+  .simulator[data-scenario] :is(.position, .toggle, .fold),
+  .story > .room {
+    display: none;
+  }
+
+  .simulator[data-scenario] .inner table tr[data-old] {
+    display: table-row;
+  }
+
+  .controls {
+    position: static;
+  }
+
+  .guide :is(noscript, .action) {
+    grid-row: 3;
+  }
+
+  .guide noscript {
+    margin-block: 0.75rem;
+  }
+
+  @media (max-width: 52rem) {
+    .guide noscript {
+      margin-inline: var(--gutter);
+    }
+  }
 }
 
 /* One gesture: the value crosses the line. Down when it is saved, up when a

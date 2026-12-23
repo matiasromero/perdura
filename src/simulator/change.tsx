@@ -54,14 +54,24 @@ export function ChangeSimulator({
         file: "workflows.ts",
         // Always as tall: the line below must not move.
         code: (frame) =>
-          Array.from({ length: longest }, (_, index) => (
-            <>
-              {frame.code !== "current" && changedLines[frame.code].includes(index) && (
-                <span className={styles.changed} role="img" aria-label={t.changed} />
-              )}
-              {code[frame.code][index]}
-            </>
-          )),
+          Array.from({ length: longest }, (_, index) => {
+            const changed = frame.code !== "current" && changedLines[frame.code].includes(index);
+            // The one change that takes the place of what was there.
+            const was = changed && frame.code === "longer-wait";
+            return (
+              <>
+                {changed && (
+                  <span
+                    className={styles.changed}
+                    role="img"
+                    aria-label={was ? `${t.changed}, ${t.was}` : t.changed}
+                  />
+                )}
+                {code[frame.code][index]}
+                {was && <span className={styles.was} data-word={t.was} />}
+              </>
+            );
+          }),
         heads: ["", "Event"],
         gutter: (frames, step, line) => {
           const { worker, marks } = frames[step];
