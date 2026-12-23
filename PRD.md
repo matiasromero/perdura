@@ -184,12 +184,12 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 ### Cuentas y progreso
 
-1. Sin cuenta, el progreso queda en el navegador y la interfaz lo dice: "Guardado en este navegador".
+1. Sin cuenta, el progreso queda en el navegador y la interfaz lo dice: "Guardado en este navegador". Si el navegador no lo puede guardar, también lo dice.
 2. Al entrar con Google, las lecciones completadas del navegador se suman a las de la cuenta. La primera vez no se pierde ninguna de las dos partes.
 3. Con sesión iniciada, la cuenta es la fuente de verdad y la interfaz dice "Guardado en tu cuenta".
 4. El progreso se guarda por id de lección, no por idioma ni por URL.
 5. Si la base de datos no responde, las lecciones se leen igual y el cambio se conserva en el navegador hasta poder guardarlo.
-6. Al cerrar sesión se borra la copia local de esa cuenta, porque el dispositivo puede ser compartido.
+6. Al cerrar sesión se borra la copia local de esa cuenta, porque el dispositivo puede ser compartido. Queda solo lo que la cuenta no llegó a recibir, para no perderlo.
 7. Las respuestas a las preguntas y los pasos vistos en los simuladores se recuerdan solo mientras la pestaña está abierta. No son progreso y no salen del navegador.
 
 **Privacidad**
@@ -202,7 +202,7 @@ Un solo componente con cuatro zonas: código, Worker, Event History y mundo exte
 
 ### Diploma
 
-1. Aparece al completar las 35 lecciones, en cualquier orden. Antes, la misma página muestra la hoja sin firmar, con lo que falta.
+1. Aparece al completar las 35 lecciones, en cualquier orden. Antes, la misma página muestra la hoja sin firmar, con lo que falta. La portada y el final del camino lo anuncian desde el primer día.
 2. Dice que la persona completó la capacitación, con su nombre, la fecha y la línea de 35 segmentos. Nunca dice certificado ni que aprobó algo.
 3. Una línea siempre visible, también impresa, aclara que no tiene validez legal ni académica y que Perdura no está afiliado a Temporal Technologies.
 4. La firma es un trazo generado a partir del nombre: el mismo nombre da siempre la misma. Firma "Worker B", el que sigue desde el último paso guardado. No imita a una persona ni a una institución.
