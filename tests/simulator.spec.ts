@@ -650,6 +650,8 @@ const clicks = (page: Page, row: [count: number, later: number][]) =>
 
 test("with a finger too, on a phone where every tap says it is the first one", async ({ page }) => {
   await page.goto(at("wait", 1));
+  // Until then the page shows the first step, as the server sends it.
+  await expect(shows(page, 1)).toBeVisible();
   expect(await clicks(page, [[1, 0], [1, 100]])).toEqual([false, true]);
   await expect(shows(page, 2)).toBeVisible();
   // Apart, each one is a press. The question comes up under the second, and then
@@ -667,6 +669,7 @@ test("with a finger too, on a phone where every tap says it is the first one", a
 
   // A key counts as no click, even one pressed before the last step was drawn.
   await page.goto(at("wait", 1));
+  await expect(shows(page, 1)).toBeVisible();
   expect(await clicks(page, [[1, 0], [0, -200]])).toEqual([false, false]);
   await expect(shows(page, 3)).toBeVisible();
 
@@ -850,6 +853,7 @@ for (const crash of crashes)
 test("with forced colours, the marks of the lines are in the colour of the text", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
   await page.goto(at("reminder", 8));
+  await expect(shows(page, 8)).toBeVisible();
   const colors = await page.locator("svg[data-mark]").evaluateAll((marks) => {
     const text = document.body.appendChild(document.createElement("p"));
     text.style.cssText = "forced-color-adjust: none; color: CanvasText";
