@@ -249,7 +249,7 @@ export const en: Dictionary = {
       WorkflowExecutionTimedOut: "The execution ran out of time",
       WorkflowExecutionCancelRequested: "A request to cancel the execution arrived",
       WorkflowExecutionCanceled: "The execution was canceled",
-      WorkflowExecutionTerminated: "The execution was ended by force, from outside",
+      WorkflowExecutionTerminated: "The execution was closed by force, from outside",
       WorkflowExecutionContinuedAsNew: "The execution went on as a new one[, with {value}]",
       WorkflowExecutionSignaled: "The Signal {name} arrived[: {value}]",
       WorkflowExecutionUpdateAdmitted: "An Update[, {name},] was written down before being accepted",
@@ -284,7 +284,7 @@ export const en: Dictionary = {
       ChildWorkflowExecutionFailed: "The Child Workflow {name} failed[: {failure}]",
       ChildWorkflowExecutionCanceled: "The Child Workflow {name} was canceled",
       ChildWorkflowExecutionTimedOut: "The Child Workflow {name} ran out of time",
-      ChildWorkflowExecutionTerminated: "The Child Workflow {name} was ended by force",
+      ChildWorkflowExecutionTerminated: "The Child Workflow {name} was closed by force",
       SignalExternalWorkflowExecutionInitiated:
         "The Workflow asked to send the Signal {name}[: {value}]",
       SignalExternalWorkflowExecutionFailed: "The Signal {name} could not be sent",

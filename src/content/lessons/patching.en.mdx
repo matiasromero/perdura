@@ -101,8 +101,6 @@ Two rules are enough to answer:
   ]}
 />
 
-Answer first. Then open each case and check.
-
 <Options closed ask="Which repair does the new Worker take?">
   <Option name="repair-17, not approved">
 
@@ -208,7 +206,7 @@ Total: 1
 
 The filter also includes the ones that have not reached the `if` yet: the count can be too high, never too low. When it is 0, deploy the second stage. For the third, count the ones that have the marker and started before the last stage 1 Worker stopped.
 
-Closed ones matter too if you query them or reset them (<Lesson to="recover-from-a-bad-deploy" />). With the final code, a Query to repair 18, already closed, failed with the same error as its replay.
+Closed ones matter too if you query them or reset them (<Lesson to="recover-from-a-bad-deploy" />). With the final code, a <Term id="query">Query</Term> to repair 18, already closed, failed with the same error as its replay.
 
 <h2 id="production">In production</h2>
 
@@ -258,7 +256,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 3. In a third one, run `node client.ts 17` and `node client.ts 18`. Approve repair 18 with `temporal workflow signal --workflow-id repair-18 --name approve`. The Worker shows `repairDevice 18`.
 4. Stop the Worker with Ctrl+C and start it again with the new code: `node worker.ts`.
 5. Approve repair 17 the same way. Then run `node client.ts 19` and approve repair 19. The Worker shows `inspectSafety 17` and `inspectSafety 19`.
-6. Run `temporal workflow list --query "TemporalChangeVersion != 'safety-inspection'"`. Only `repair-18` appears.
+6. Run `temporal workflow list --query "TemporalChangeVersion IS NULL OR TemporalChangeVersion != 'safety-inspection'"`. Only `repair-18` appears.
 7. Run `node replay.ts versions/deprecated.ts`. Among the SDK's lines, only `repair-18` shows `FAIL`. With `versions/final.ts`, all three fail.
 
 <h2 id="takeaway">Takeaways</h2>

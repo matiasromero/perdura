@@ -13,7 +13,7 @@ export const pathEn: PathText = {
   lessons: {
     "half-finished-process": {
       title: "The flow that stops halfway",
-      summary: "Coordinating several steps means saving how far each one got.",
+      summary: "Coordinating several steps means saving how far each case got.",
       outcome: "recognize what is lost when a multi-step flow is cut short.",
     },
     "durable-execution": {
@@ -168,7 +168,7 @@ export const pathEn: PathText = {
     },
     "namespaces-and-task-queues": {
       title: "Namespaces, Task Queues and owners",
-      summary: "Technical boundaries should follow isolation and ownership.",
+      summary: "A Namespace separates who sees and touches executions; a Task Queue, which Workers run them.",
       outcome: "divide Namespaces and Task Queues between teams.",
     },
     nexus: {
@@ -178,12 +178,12 @@ export const pathEn: PathText = {
     },
     volume: {
       title: "Volume without overwhelming anyone",
-      summary: "Protect the supplier and each customer, as well as the Worker.",
+      summary: "A limit protects the supplier, Fairness each customer and Priority what is urgent.",
       outcome: "share capacity when demand exceeds what is available.",
     },
     "architecture-review": {
       title: "Review an architecture",
-      summary: "Decisions are defended with failures, costs and owners.",
+      summary: "You defend a design by saying what fails, what it costs and who answers for it.",
       outcome: "review a design that uses Temporal and find its weak points.",
     },
   },

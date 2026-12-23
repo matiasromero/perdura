@@ -51,7 +51,7 @@ Los `id` no se tocan nunca: son los enlaces.
 | Paquetes, versiones, contratos | publicar | |
 | Un Worker | alguien lo inicia y lo detiene; arranca, está corriendo, se cae, muere | encender, apagar |
 | Lo que falla | falla, fallas | fallo |
-| Reconoce un reintento | clave de idempotencia | clave, sola |
+| Reconoce un reintento | clave de idempotencia; en la 2.4, una vez presentada, “la clave” | clave, sola, en las otras lecciones |
 | Cifra datos | clave de cifrado | clave, sola |
 | Para entrar a un sistema | credenciales | claves |
 | Una Activity que puede correr dos veces | puede repetirse sin daño | soporta o tolera repetirse |

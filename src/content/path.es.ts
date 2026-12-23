@@ -13,7 +13,7 @@ export const pathEs: PathText = {
   lessons: {
     "half-finished-process": {
       title: "El flujo que queda a la mitad",
-      summary: "Coordinar varios pasos obliga a guardar en qué punto quedó cada uno.",
+      summary: "Coordinar varios pasos obliga a guardar en qué punto quedó cada caso.",
       outcome: "reconocer qué se pierde cuando un flujo de varios pasos se corta.",
     },
     "durable-execution": {
@@ -168,7 +168,7 @@ export const pathEs: PathText = {
     },
     "namespaces-and-task-queues": {
       title: "Namespaces, Task Queues y responsables",
-      summary: "Los límites técnicos deben seguir el aislamiento y quién responde por cada parte.",
+      summary: "El Namespace separa quién ve y toca las ejecuciones; la Task Queue, qué Workers las ejecutan.",
       outcome: "repartir Namespaces y Task Queues entre equipos.",
     },
     nexus: {
@@ -178,12 +178,12 @@ export const pathEs: PathText = {
     },
     volume: {
       title: "Volumen sin saturar a nadie",
-      summary: "Se protege al proveedor y a cada cliente, además del Worker.",
+      summary: "Un límite protege al proveedor, Fairness a cada cliente y Priority a lo urgente.",
       outcome: "repartir la capacidad cuando la demanda supera lo disponible.",
     },
     "architecture-review": {
       title: "Revisar una arquitectura",
-      summary: "Una decisión se defiende diciendo qué falla, cuánto cuesta y quién responde.",
+      summary: "Un diseño se defiende diciendo qué falla, cuánto cuesta y quién responde.",
       outcome: "revisar un diseño con Temporal y encontrar sus puntos débiles.",
     },
   },

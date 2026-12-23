@@ -249,7 +249,7 @@ No. El servicio da por fallido el intento y puede empezar otro, pero el intento 
 
 Casi nunca. Para un plazo del negocio, como “si no paga en tres días, cancelar”, usá un Timer: tu código decide qué hacer. Un timeout del Workflow lo cierra sin que tu código se entere.
 
-- Si vence Execution o Run, la ejecución queda en Timed Out.
+- Si vence Execution o Run, la ejecución queda en TimedOut.
 - Si vence Task, la Workflow Task se reintenta, en otro Worker si hace falta.
 - El servidor recorta cada timeout de una Activity al Run Timeout (lo hace el código del servidor; la documentación no lo dice).
 

@@ -69,7 +69,7 @@ With no `overlap` line, it uses the default **Overlap Policy**, `'SKIP'`: it dro
   ]}
 />
 
-Answer first. Then open each case and check. These are real runs, in which a minute lasted a second:
+These are real runs, in which a minute lasted a second:
 
 <Options ask="Which Overlap Policy does the Schedule have?">
   <Option name="`'ALLOW_ALL'`, like cron">
@@ -184,7 +184,7 @@ Answer first. Then open each case and check. These are real runs, in which a min
   </tbody>
 </Table>
 
-The last two close the previous Workflow, but its Activity only finds out if it sends Heartbeats (<Lesson to="heartbeat" />). In another test it sent none: the first report's Activity kept writing until minute 25, while the next two ran.
+The last two close the previous Workflow, but its Activity only finds out if it sends Heartbeats (<Lesson to="heartbeat" />). In another test, the first report's Activity sent none: it kept writing until minute 25, while the next two ran.
 
 <h2 id="catchup">What was missed is caught up within the window</h2>
 

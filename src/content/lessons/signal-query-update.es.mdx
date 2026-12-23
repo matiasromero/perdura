@@ -42,7 +42,7 @@ Con `setHandler`, el Workflow declara un **handler** para cada mensaje: la funci
 A la mañana, el cliente aprueba el presupuesto por teléfono y el taller pide el repuesto. A la tarde, el cliente lo piensa mejor y lo rechaza en la web, que le dice “Listo”. ¿El taller recibió la respuesta, o la aceptó? Depende del mensaje que usa la web:
 
 - **Con una Signal, solo la recibió.** La web dice “Listo” antes de que tu código vea la respuesta.
-- **Con un Update, la web sabe qué pasó.** El **validador** rechaza la segunda respuesta antes de que el handler la vea, y la web recibe `Quote already approved`.
+- **Con un Update, la web sabe qué pasó.** El **validador**, una función que se ejecuta antes que el handler, rechaza la segunda respuesta, y la web recibe `Quote already approved`.
 
 La regla es una sola: **elegí por lo que necesitás. Enviar un dato sin esperar respuesta es una Signal, leer es una Query, y cambiar algo y saber cómo salió es un Update.**
 
@@ -74,7 +74,7 @@ Los handlers son código de tu Workflow: los ejecuta un Worker.
   La Query espera un Worker y se rinde. El Update sigue esperando hasta que vuelva uno.
 </Question>
 
-El Update tiene algo más: un **validador**, que se ejecuta antes que el handler. El de esta reparación lanza un error si el presupuesto ya tiene respuesta.
+El validador del Update se ejecuta antes que el handler. El de esta reparación lanza un error si el presupuesto ya tiene respuesta.
 
 <Question
   ask="2. La reparación 17 ya está aprobada, y el cliente vuelve a aprobar. ¿Qué cambia en el historial?"
@@ -88,8 +88,6 @@ El Update tiene algo más: un **validador**, que se ejecuta antes que el handler
 >
   Quien lo envió recibe `Quote already approved`. Si necesitás que quede algo del intento, guardalo vos.
 </Question>
-
-Primero respondé. Después abrí cada caso y comprobá.
 
 <Options closed ask="¿Qué le enviás a la reparación 17?">
   <Option name="Una Query">

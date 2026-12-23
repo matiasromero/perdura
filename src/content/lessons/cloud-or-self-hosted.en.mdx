@@ -191,7 +191,7 @@ Each repair lives in the service's database: its history, its Timers, its tasks.
 
 - **With the service down, nothing moves:** no tasks, no starts, no Timers.
 - **If it comes back with the same database, nothing is lost.** The Timer fired 15 s late and the repair finished.
-- **Without the database, everything is lost,** as when a server in memory restarts.
+- **Without the database, everything is lost,** as when an in-memory server restarts.
 
 If you self-host, preventing this is your team's job. On Cloud, each change is stored in three availability zones before it is acknowledged. To survive the loss of a whole region, a Namespace with High Availability is replicated to another region or cloud, and its usage is billed double.
 
@@ -208,7 +208,7 @@ You operate the server and a PostgreSQL, MySQL or Cassandra database. SQLite, th
 
 An Action is a billable operation, such as starting a Workflow or a Timer, scheduling or retrying an Activity, sending a Signal or answering a Query. In the run, `repair-17` left more than 20 Events, but only 4 Actions: the start, `createQuote`, the Timer and `remindCustomer`.
 
-A thousand repairs a day is 4 × 1,000 × 30 = 120,000 Actions a month. At the December 2026 list price, 50 USD per million, they are worth about 6 USD; higher plans already include them. Limits are per Namespace: 500 Actions per second at minimum, rising with use.
+A thousand repairs a day is 4 × 1,000 × 30 = 120,000 Actions a month. At the December 2026 list price, 50 USD per million, they cost about 6 USD; higher plans already include them. Limits are per Namespace: 500 Actions per second at minimum, rising with use.
 
 <h2 id="same-code">The code stays the same; the profile changes</h2>
 
@@ -222,8 +222,8 @@ With `TEMPORAL_CONFIG_FILE=temporal.toml` and `TEMPORAL_PROFILE=cloud`, the same
 
 <h2 id="decide">How to decide</h2>
 
-- **Is there data that cannot leave your network, not even encrypted?** Then, self-hosted.
-- **Who operates the database at night?** If nobody on your team can, Cloud. At low volume, those hours cost more than the Actions.
+- **Is there data that cannot leave your network, not even encrypted?** Then self-host.
+- **Who operates the database at night?** If nobody on your team can, choose Cloud. At low volume, those hours cost more than the Actions.
 
 <h2 id="production">In production</h2>
 
@@ -271,7 +271,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 2. In another terminal, run `node worker.ts`. In a third one, `node client.ts`: `repair-17` asks for the quote and waits one minute.
 3. Before the minute is up, stop the server with Ctrl+C: the Worker shows `retried` warnings. Run `node client.ts 18`. It fails after about 10 s, the default deadline to connect, with `Failed to connect before the deadline`.
 4. Once the minute has passed, start the server with the same command. The Worker shows `remindCustomer 17 quote-17`.
-5. Stop the server and start it without `--db-filename`. Run `node client.ts 18` and restart the server the same way. Now `temporal workflow describe -w repair-18` answers `workflow not found`.
+5. Stop the server and start it without `--db-filename`. Run `node client.ts 18` and restart the server, again without `--db-filename`. Now `temporal workflow describe -w repair-18` answers `workflow not found`.
 
 <h2 id="extend">Add an environment without touching the code</h2>
 

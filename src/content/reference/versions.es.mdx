@@ -24,7 +24,7 @@
 <SheetHeading id="what-changed" />
 
 - **CLI 1.11.0.** `temporal worker deployment describe-version` sigue funcionando, pero ya no se recomienda: `--help` lo indica y cada ejecución imprime un warning. El reemplazo es `temporal worker deployment version describe` <Label id="experimental" />. La lección&nbsp;[4.4](/es/learn/worker-versioning/) usa el comando viejo.
-- **Server 1.33.0.** Antes de actualizar, actualizá el esquema de Visibility (v1.15 en MySQL y PostgreSQL). El versionado anterior, con conjuntos de Build ID, sigue disponible con su opción; está previsto quitarlo en 1.34.
+- **Server 1.33.0.** Antes de actualizar, actualizá el esquema de Visibility (v1.15 en MySQL y PostgreSQL). El versionado anterior, con Build ID sets, sigue disponible con su opción; está previsto quitarlo en 1.34.
 - **Server 1.34, anunciado.** El CLI de la imagen `temporalio/admin-tools` vendrá sin el servidor de desarrollo: ahí `temporal server start-dev` dejará de funcionar.
 - **Web UI 2.61.0.** Con `temporal server start-dev`, la UI responde 403 si el header `Host` no es `localhost`, un nombre `*.localhost` o una IP. Para entrar con otro nombre: `TEMPORAL_UI_ALLOWED_HOSTS=host.docker.internal temporal server start-dev`.
 
@@ -104,7 +104,7 @@
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Versionar con conjuntos de Build ID</th>
+      <th scope="row">Versionar con Build ID sets</th>
       <td>Worker Deployments. El versionado anterior sigue en 1.33 con su opción; está previsto quitarlo en 1.34</td>
       <td>[Server 1.31.0](https://github.com/temporalio/temporal/releases/tag/v1.31.0)</td>
     </tr>

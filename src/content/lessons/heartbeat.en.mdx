@@ -71,7 +71,7 @@ The copy has 60 blocks of one second each. Without Heartbeat, someone lowers `st
 
 <h2 id="three-runs">Three variants, the same crash</h2>
 
-`startToCloseTimeout` goes back to 90 s, and we try the copy in three ways: without Heartbeat, with `heartbeat()` and with `heartbeat(block)`. In all three, Worker A dies after block 48.
+`startToCloseTimeout` goes back to 90 s, and the copy runs in three ways: without Heartbeat, with `heartbeat()` and with `heartbeat(block)`. In all three, Worker A dies after block 48.
 
 When there is a Heartbeat, `heartbeatTimeout` is 6 s, and the last Heartbeat arrives at second 44. Before attempt 2, the service waits 1 s.
 
@@ -172,7 +172,7 @@ If a separate `setInterval` sends the Heartbeats, they keep arriving even when t
 <h2 id="production">In production</h2>
 
 - **Choose a `heartbeatTimeout` several times longer than the time between two calls to `heartbeat`.** In a test, an 8 s block with a 6 s timeout made a healthy attempt fail. Each Heartbeat that reaches the service is an <Term id="action">Action</Term>, the unit Temporal Cloud charges for (<Lesson to="cloud-or-self-hosted" />): with a short timeout, more of them arrive.
-- **Keep `startToCloseTimeout`.** It closes the attempt of a copy that sends Heartbeats but never ends. The hung code stays on the Worker and takes up a slot (a place for one task in progress), so the operation that hangs needs its own timeout.
+- **Keep `startToCloseTimeout`.** It closes the attempt of a copy that sends Heartbeats but never ends. The hung code stays on the Worker and takes up a slot, so the operation that hangs needs its own timeout.
 - **Save a position, not the data.** What you pass to `heartbeat` travels to the service on every send.
 - **Let cancellation stop the work.** It arrives in the answer to a Heartbeat, and your code sees it through `cancellationSignal()` or `sleep`, not through `heartbeat` (<Lesson to="cancel-or-terminate" />). Without Heartbeat, a copy canceled at 10 s went on to block 60.
 - **If the parts are few, use one Activity per part.** Each one is retried on its own. For thousands of blocks, a single one with Heartbeat keeps the history small.

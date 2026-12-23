@@ -136,7 +136,7 @@ Los límites por defecto:
 - **4 MB por Workflow Task:** cuenta toda su respuesta, como los Payloads de varias Activities pedidas a la vez. Al pasarlo, el servicio cerró la ejecución a la fuerza (Terminate).
 - **50 MB o 51.200 Events por historial** (<Lesson to="read-an-event-history" />). Al pasarlo, el servicio cierra la ejecución a la fuerza.
 
-Una foto del teléfono, tomada al recibirlo, va a tu almacenamiento de objetos, y el Workflow lleva su dirección. External Storage (Public Preview) lo hace por vos, pero no borra esos objetos.
+Una foto del teléfono, tomada al recibirlo, va a tu almacenamiento de objetos, y el Workflow lleva su dirección. External Storage (<Label id="public-preview" />) lo hace por vos, pero no borra esos objetos.
 
 <h2 id="retention">Cuánto dura y cómo se borra</h2>
 
@@ -149,7 +149,7 @@ Un historial dura lo que dure abierta la ejecución, más el Retention Period de
 - **Cifrá desde el primer día.** Si activás el codec después, los historiales viejos siguen sin cifrar hasta que se borran.
 - **Comprimí antes de cifrar.** Lo cifrado ya no se puede comprimir: en `payloadCodecs`, la compresión va primero.
 - **Probá el replay con el codec.** Sin él, el replay de una reparación cifrada falló (<Lesson to="replay-in-ci" />).
-- **Sin tocar el código,** Temporal Proxy (Public Preview) cifra entre tus procesos y el servicio.
+- **Sin tocar el código,** Temporal Proxy (<Label id="public-preview" />) cifra entre tus procesos y el servicio.
 
 </Stage>
 
@@ -209,7 +209,7 @@ Reiniciá el Worker y repetí el paso 5. El Event 6 dice ahora `lastFailure.mess
 
 <h2 id="takeaway">Lo que te llevás</h2>
 
-1. Lo que un Workflow recibe, devuelve o le pasa a una Activity queda en el historial: pesa, dura y lo lee quien tenga acceso.
+1. Lo que un Workflow recibe, devuelve o le pasa a una Activity queda en el historial: ocupa lugar, dura y lo lee quien tenga acceso.
 2. Un Payload Codec lo cifra en tu Client y en tu Worker. Los ids, los nombres, los Search Attributes y, por defecto, los errores quedan legibles.
 3. Lo más seguro es no guardarlo: pasá un id, y que la Activity busque el dato.
 

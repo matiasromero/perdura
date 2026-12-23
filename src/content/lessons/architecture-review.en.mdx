@@ -34,9 +34,9 @@ All three are in Temporal's pattern catalog, so nobody asks anything. But each s
   </tbody>
 </Table>
 
-<h2 id="defend">A design is defended with failures, numbers and owners</h2>
+<h2 id="defend">You defend a design by saying what fails, what it costs and who answers for it</h2>
 
-**The name of a pattern does not defend a design. What defends it is saying, for each piece, what happens when it fails, how much it grows, what it costs and who answers for it.**
+**You do not defend a design with the name of a pattern. You defend it by saying, for each piece, what happens when it fails, how much it grows, what it costs and who answers for it.**
 
 </Stage>
 
@@ -98,7 +98,7 @@ Three facts for the review:
 >
   The photo goes to your storage, and the Workflow gets its address (<Lesson to="data-size-and-privacy" />).
 
-  F and G give no error, but they are not ready for production either. In one run with a Payload Codec, the arguments were encoded and F's phone number stayed readable. And if G's computer shuts down, the repairs wait on the queue.
+  F and G give no error, but they are not ready for production either. In one run with a Payload Codec, the arguments were encrypted and F's phone number stayed readable. And if G's computer shuts down, the repairs wait on the queue.
 </Question>
 
 </Stage>
@@ -143,7 +143,7 @@ A pattern in the <a href="https://docs.temporal.io/design-patterns">catalog</a> 
       <td><Lesson to="first-five-alerts">Alerts</Lesson></td>
     </tr>
     <tr>
-      <th scope="row">Which data stays written?</th>
+      <th scope="row">Which data is kept?</th>
       <td><Lesson to="data-size-and-privacy">Data and privacy</Lesson></td>
     </tr>
     <tr>
@@ -153,7 +153,7 @@ A pattern in the <a href="https://docs.temporal.io/design-patterns">catalog</a> 
   </tbody>
 </Table>
 
-In the proposal, piece A does not say how much its history grows. C and G do not say who finds out if they stop. D does not say what happens if it fails halfway, E does not say which limit it reaches first, and F does not say which data stays written.
+In the proposal, piece A does not say how much its history grows. C and G do not say who finds out if they stop. D does not say what happens if it fails halfway, E does not say which limit it reaches first, and F does not say which data is kept.
 
 <h2 id="estimate">The numbers come before the build</h2>
 
@@ -164,7 +164,7 @@ In the proposal, piece A does not say how much its history grows. C and G do not
 - **Each run of a Schedule:** 3 Actions.
 - **Each retry and each Heartbeat** reaching the service: one more.
 
-In one run, `repair-17` left 22 Events and 3,132 bytes: if a repair weighs its history, 10,000 open ones are 0.0313 GB. Open executions cost 0.042 USD per GB per hour: 0.0313 × 744 hours × 0.042 ≈ 0.98 USD a month. Closed ones cost 40 times less: before sleeping for weeks, a Workflow with a large history can Continue-As-New and move it to the closed rate. Prices of December 17, 2026.
+In one run, `repair-17` left 22 Events and 3,132 bytes: if each repair takes up as much as its history, 10,000 open ones are 0.0313 GB. Open executions cost 0.042 USD per GB per hour: 0.0313 × 744 hours × 0.042 ≈ 0.98 USD a month. Closed ones cost 40 times less: before sleeping for weeks, a Workflow with a large history can Continue-As-New and move it to the closed rate. Prices as of December 17, 2026.
 
 <h2 id="test">Failures are tested on purpose</h2>
 
@@ -172,7 +172,7 @@ The official testing guide asks you to cause the failures:
 
 - Stop every Worker.
 - Restart some of them every few minutes, for example 20 to 30%.
-- Load work until the supplier gives up.
+- Add load until the supplier gives up.
 - Deploy a change that breaks replay (<Lesson to="recover-from-a-bad-deploy" />).
 
 The eight questions do not replace having operated a real system.
@@ -218,11 +218,11 @@ The eight questions do not replace having operated a real system.
 Another proposal, for the warranties:
 
 - **H.** When the device is handed back, `repairWorkflow` starts `warrantyWorkflow` with `startChild` and ends. It uses the default option, `TERMINATE`: a child closes along with its parent.
-- **I.** `warrantyWorkflow` waits with `sleep('365 days')` and writes to the customer with `textCustomer`.
+- **I.** `warrantyWorkflow` waits with `sleep('365 days')` and texts the customer with `textCustomer`.
 - **J.** `textCustomer` uses as its idempotency key a `crypto.randomUUID()` created inside the Activity.
 - **K.** There are two Workers, on two machines, and an alert if the queue is left with none.
 
-Ask each piece the eight questions: What happens if it fails halfway? Can it happen twice? How much does its history grow? Which limit does it reach first? How does the code change with executions open? Who finds out that it stopped? Which data stays written? Who is the owner?
+Ask each piece the eight questions: What happens if it fails halfway? Can it happen twice? How much does its history grow? Which limit does it reach first? How does the code change with executions open? Who finds out that it stopped? Which data is kept? Who is the owner?
 
 <Question
   ask="In the proposal for the warranties, which piece fails on the first day, with no error at all?"
@@ -247,7 +247,7 @@ Place each piece of your system: above, what can die; below, what the service ke
     <Program name="Client">
       Your application.
       <Call>“Start `repair-17`.”</Call>
-      <Piece name="Payload Codec">Encodes the data before it leaves your process (<Lesson to="data-size-and-privacy" />).</Piece>
+      <Piece name="Payload Codec">Encrypts the data before it leaves your process (<Lesson to="data-size-and-privacy" />).</Piece>
       <Piece name="Signals, Queries and&nbsp;Updates">Talk to an open execution (<Lesson to="signal-query-update" />).</Piece>
     </Program>
     <Program name="Worker">
@@ -278,7 +278,7 @@ To go on: the <a href="https://docs.temporal.io/">documentation</a>, the <a href
 <h2 id="takeaway">Takeaways</h2>
 
 1. Temporal keeps where each execution stopped; your Workers move it forward, and your Activities must be safe to repeat.
-2. A pattern answers one question; a design is defended with failures, numbers and owners.
+2. A pattern answers one question; you defend a design by saying what fails, what it costs and who answers for it.
 3. Do the numbers before you build, and cause the failures before production.
 
 </Stage>

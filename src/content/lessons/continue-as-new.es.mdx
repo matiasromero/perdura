@@ -154,13 +154,13 @@ $ temporal workflow list
   ContinuedAsNew  device-17   deviceFileWorkflow
 ```
 
-Cada ejecución cerrada guarda su historial durante el Retention Period. La nueva empieza sin historial para hacer replay, así que puede pasar a código nuevo aunque cambien los pasos. Si <Term id="worker-versioning">Worker Versioning</Term> la fija a una versión, solo pasa si lo pedís (Public Preview, <Lesson to="worker-versioning" />).
+Cada ejecución cerrada guarda su historial durante el <Term id="retention-period">Retention Period</Term>. La nueva empieza sin historial para hacer replay, así que puede pasar a código nuevo aunque cambien los pasos. Si <Term id="worker-versioning">Worker Versioning</Term> la fija a una versión, solo pasa si lo pedís (Public Preview, <Lesson to="worker-versioning" />).
 
 <h2 id="production">En producción</h2>
 
 - **Si el Workflow tiene final y pocos Events, dejá que termine.** Una reparación de dos semanas no necesita Continue-As-New.
 - **La ficha no es una base de datos.** Pasá contadores y referencias. La lista de visitas va en tu base de datos, con una Activity.
-- **Llamá a `continueAsNew` fuera de un `try`, o relanzá su error.** Funciona lanzando un error especial. Un `catch` que no lo relanza, o un `finally` con `return`, anula el Continue-As-New sin avisar: no hay ejecución nueva.
+- **Llamá a `continueAsNew` fuera de un `try`, o volvé a lanzar su error.** Funciona lanzando un error especial. Un `catch` que no lo vuelve a lanzar, o un `finally` con `return`, anula el Continue-As-New sin avisar: no hay ejecución nueva.
 
 </Stage>
 

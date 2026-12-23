@@ -3620,8 +3620,11 @@ test("a sentence that leads into a question sits with it, and a figure has room 
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [path, text] of [
-      ["/es/learn/patching/practice/", "Primero respondé. Después abrí cada caso y comprobá."],
-      ["/en/learn/bottlenecks/practice/", "Answer first. Then open each case and check."],
+      ["/es/learn/schedules/practice/", "Son ejecuciones reales, en las que un minuto duró un segundo:"],
+      [
+        "/en/learn/cancel-or-terminate/practice/",
+        "These are runs recorded on a real server: see how each one closes and whether it releases the part.",
+      ],
       ["/es/learn/replay-in-ci/practice/", "Esto mostraron los dos tests con cada cambio:"],
     ]) {
       await page.goto(path);

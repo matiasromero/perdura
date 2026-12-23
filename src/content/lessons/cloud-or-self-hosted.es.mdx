@@ -271,7 +271,7 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 2. En otra terminal, ejecutá `node worker.ts`. En una tercera, `node client.ts`: `repair-17` pide el presupuesto y espera un minuto.
 3. Antes de que pase el minuto, detené el servidor con Ctrl+C: el Worker muestra warnings `retried`. Ejecutá `node client.ts 18`. Falla en unos 10 s, el plazo por defecto para conectarse, con `Failed to connect before the deadline`.
 4. Cuando haya pasado el minuto, iniciá el servidor con el mismo comando. El Worker muestra `remindCustomer 17 quote-17`.
-5. Detené el servidor e inicialo sin `--db-filename`. Ejecutá `node client.ts 18` y reiniciá el servidor igual. Ahora `temporal workflow describe -w repair-18` responde `workflow not found`.
+5. Detené el servidor e inicialo sin `--db-filename`. Ejecutá `node client.ts 18` y reiniciá el servidor, otra vez sin `--db-filename`. Ahora `temporal workflow describe -w repair-18` responde `workflow not found`.
 
 <h2 id="extend">Agregá un ambiente sin tocar el código</h2>
 

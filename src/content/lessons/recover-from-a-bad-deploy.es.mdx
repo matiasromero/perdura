@@ -73,7 +73,7 @@ activity command 'chargeCard'
   why={[
     "Los pasos guardados están bien y coinciden con la 1.0. `partArrived` ya está en el Event 27: el reintento la encuentra ahí.",
     "La 2.0 no pudo con su turno, pero la Signal ya está guardada en el Event 27. Enviarla otra vez dejaría dos.",
-    "Quedó anotado que un turno falló, no un dato incorrecto. Los pasos guardados siguen iguales, y el servicio reintenta el turno.",
+    "Quedó anotado que un turno falló (el Event 30, un `WorkflowTaskFailed` que esta tabla omite), no un dato incorrecto. Los pasos guardados siguen iguales, y el servicio reintenta el turno.",
   ]}
 >
   En una prueba, la 1.0 retomó ese turno y cobró 85 USD.
@@ -81,7 +81,7 @@ activity command 'chargeCard'
 
 La reparación 18 empezó con la 2.0 y espera la aprobación:
 
-<EventHistory of="recover-from-a-bad-deploy/cents" brief caption="La reparación 18, a la espera de la aprobación" />
+<EventHistory of="recover-from-a-bad-deploy/cents" brief deployedAfter={0} caption="La reparación 18, a la espera de la aprobación" />
 
 <Question
   ask="2. Ya volviste a la 1.0. El cliente aprueba la 18 y llega el repuesto. ¿Cuánto cobra `chargeCard`?"
@@ -109,8 +109,6 @@ La reparación 18 empezó con la 2.0 y espera la aprobación:
   La ejecución nueva copia los Events 1 a 3; en el 4 escribe un `WorkflowTaskFailed`, y lo demás se ejecuta otra vez. El primer mensaje ya salió y el Reset no lo deshace: el cliente queda con dos, uno de 8.500 USD y otro de 85.
 </Question>
 
-Primero respondé. Después abrí cada caso y comprobá.
-
 <Options ask="¿Qué hacés con la 18?">
   <Option name="La dejás como está">
 
@@ -123,7 +121,7 @@ Primero respondé. Después abrí cada caso y comprobá.
 
     Este es el historial entero, con los turnos del Worker. El 8500 sigue ahí, en el Event 7; un Reset iría al Event 4:
 
-    <EventHistory of="recover-from-a-bad-deploy/cents" caption="La reparación 18, empezada con la 2.0" />
+    <EventHistory of="recover-from-a-bad-deploy/cents" deployedAfter={0} caption="La reparación 18, empezada con la 2.0" />
 
   </Option>
   <Option name="La reseteás al Event 4">
@@ -150,7 +148,7 @@ Primero respondé. Después abrí cada caso y comprobá.
 
 - **El punto es un turno del Worker:** el último `WorkflowTaskCompleted` antes del primer Event incorrecto. `--type FirstWorkflowTask` elige el primero; `--event-id`, cualquier otro.
 - **No deshace nada afuera.** Si el punto queda antes de `chargeCard`, hay un segundo cobro. Lo evita una clave de idempotencia hecha con un dato del negocio (<Lesson to="idempotency" />). El Run Id no sirve, ni un `uuid4()` creado después del punto: cambian con la ejecución nueva.
-- **Las Signals posteriores se copian,** por defecto justo después del punto. En una prueba, la aprobación de los 8.500 USD quedó antes del presupuesto de 85, y se pidió el repuesto sin una aprobación nueva. `--reapply-exclude Signal` lo evita.
+- **Las <Term id="signal">Signals</Term> posteriores se copian,** por defecto justo después del punto. En una prueba, la aprobación de los 8.500 USD quedó antes del presupuesto de 85, y se pidió el repuesto sin una aprobación nueva. `--reapply-exclude Signal` lo evita.
 
 <h2 id="many">Con 40, contalas primero</h2>
 

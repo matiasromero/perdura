@@ -42,7 +42,7 @@ With `setHandler`, the Workflow declares a **handler** for each message: the fun
 In the morning, the customer approves the quote by phone and the workshop orders the part. In the afternoon the customer changes their mind and rejects it on the website, which says “Done”. Did the workshop get the answer, or did it accept it? It depends on the message the website uses:
 
 - **With a Signal, the workshop only got the answer.** The website says “Done” before your code sees it.
-- **With an Update, the website knows what happened.** The **validator** rejects the second answer before the handler sees it, and the website gets `Quote already approved`.
+- **With an Update, the website knows what happened.** The **validator**, a function that runs before the handler, rejects the second answer, and the website gets `Quote already approved`.
 
 There is one rule: **choose by what you need. Sending data with no answer needed is a Signal, reading is a Query, and changing something and knowing how it went is an Update.**
 
@@ -74,7 +74,7 @@ The handlers are part of your Workflow code: a Worker runs them.
   The Query waits for a Worker and gives up. The Update keeps waiting until one comes back.
 </Question>
 
-The Update has one more thing: a **validator**, which runs before the handler. The one in this repair throws an error if the quote already has an answer.
+The Update's validator runs before the handler. The one in this repair throws an error if the quote already has an answer.
 
 <Question
   ask="2. Repair 17 is already approved, and the customer approves again. What changes in the history?"
@@ -88,8 +88,6 @@ The Update has one more thing: a **validator**, which runs before the handler. T
 >
   Whoever sent it gets `Quote already approved`. If you need a record of the attempt, save it yourself.
 </Question>
-
-Answer first. Then open each case and check.
 
 <Options closed ask="What do you send to repair 17?">
   <Option name="A Query">

@@ -2,7 +2,7 @@
 
 <h2 id="friday">Todo en verde, y nada avanza</h2>
 
-Viernes, 23:00. Los dashboards del taller están en verde: los Workers usan 3 % de CPU, la memoria no se mueve y el servicio responde. Desde las 21:00, ninguna reparación avanzó. Ningún Worker pide trabajo. Nada falló, así que nada avisó.
+Viernes, 23:00. Los dashboards del taller están en verde: los Workers usan 3 % de CPU, la memoria no se mueve y el servicio responde. Desde las 21:00, ninguna reparación avanzó. Ningún Worker pide tareas. Nada falló, así que nada avisó.
 
 La CPU dice cuánto trabaja un Worker, no si las reparaciones avanzan. Una reparación detenida no gasta nada: espera.
 
@@ -144,7 +144,7 @@ El Worker del ejemplo tiene 2 slots de Activity y expone sus métricas en `local
 Prometheus es el sistema que junta tus métricas y evalúa las reglas de alerta. Una regla como `temporal_num_pollers == 0` compara una serie: los valores de una línea a lo largo del tiempo. Si el Worker muere, Prometheus no recibe nada. No hay qué comparar, y la regla nunca se cumple. Hay dos salidas:
 
 - **Alertá también por la ausencia:** que la serie falte o que el endpoint no responda.
-- **Preguntale al servicio.** No ve tus slots, pero sabe quién pidió trabajo y cuánto hace que esperan las tareas. Así respondió `temporal task-queue describe --task-queue repairs` cuatro minutos después de detener el único Worker (recortado):
+- **Preguntale al servicio.** No ve tus slots, pero sabe quién pidió tareas y cuánto hace que esperan. Así respondió `temporal task-queue describe --task-queue repairs` cuatro minutos después de detener el único Worker (recortado):
 
 ```text
 TaskQueueType  ApproximateBacklogAge
@@ -155,7 +155,7 @@ workflow       4 minutes ago
 activity       4 minutes ago
 ```
 
-Cinco minutos después de la última vez que pidió trabajo, el Worker sale de la lista, y la espera sigue creciendo. Para una alerta, el servicio expone lo mismo como métrica: en el endpoint de OpenMetrics de Cloud, `temporal_cloud_v1_approximate_backlog_age` por Task Queue.
+Cinco minutos después de la última vez que pidió tareas, el Worker sale de la lista, y la espera sigue creciendo. Para una alerta, el servicio expone lo mismo como métrica: en el endpoint de OpenMetrics de Cloud, `temporal_cloud_v1_approximate_backlog_age` por Task Queue.
 
 <h2 id="rule">La primera alerta, completa</h2>
 
@@ -196,7 +196,7 @@ Si agregás `globalTags: { team: 'repairs' }` junto a `prometheus`, cada línea 
 
 - **Despertá a alguien por lo que detiene ejecuciones,** y mandá a un canal lo que solo degrada. Escribí el primer paso de cada alerta.
 - **Dale a cada alerta una espera más larga que tu despliegue:** es el `for` de la regla. Cuando un Worker se reinicia, sus series desaparecen y vuelven. Una alerta que suena en cada despliegue deja de leerse.
-- **Provocá cada falla una vez y buscá su línea.** En esta prueba, el límite del Namespace rechazó 48 inicios y ninguna métrica del SDK contó esos rechazos: solo los vio, como `ServiceError`, el código que pidió los inicios. Contá ahí cada rechazo, y en Temporal Cloud alertá también si `temporal_cloud_v1_total_action_throttled_count` o `temporal_cloud_v1_service_request_throttled_count` pasan de 0.
+- **Provocá cada falla una vez y buscá su línea.** En una prueba, el límite del Namespace rechazó 48 inicios y ninguna métrica del SDK contó esos rechazos: solo los vio, como `ServiceError`, el código que pidió los inicios. Contá ahí cada rechazo, y en Temporal Cloud alertá también si `temporal_cloud_v1_total_action_throttled_count` o `temporal_cloud_v1_service_request_throttled_count` pasan de 0.
 - **Sumá una alerta del negocio:** reparaciones abiertas hace más de 7 días. Es un conteo con un filtro (<Lesson to="find-and-follow" />).
 
 </Stage>

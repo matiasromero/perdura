@@ -66,7 +66,7 @@ Cada nivel va a cerrar con un ejercicio y una prueba de salida, que se muestran 
 
 | # | Lección | Idea única | Qué muestra |
 |---|---|---|---|
-| 0.1 | El flujo que queda a la mitad | Coordinar varios pasos obliga a guardar en qué punto quedó cada uno. | Pasos |
+| 0.1 | El flujo que queda a la mitad | Coordinar varios pasos obliga a guardar en qué punto quedó cada caso. | Pasos |
 | 0.2 | Durable Execution en una pantalla | El código continúa porque su progreso quedó guardado fuera del proceso. | Simulador A, Línea de tiempo, Diagrama |
 | 0.3 | Quién hace qué | El Client pide, el Temporal Service anota y reparte, el Worker ejecuta. | Diagrama, Código |
 | 0.4 | Cuándo no usar Temporal | La herramienta depende de los pasos, la espera y el costo de perder el estado. | Texto |
@@ -97,10 +97,10 @@ Cada nivel va a cerrar con un ejercicio y una prueba de salida, que se muestran 
 | 5.4 | Encontrar y seguir una ejecución | Search Attributes, logs y trazas responden preguntas distintas. | Línea de tiempo, Historial grabado, Código |
 | 5.5 | Dónde está el cuello de botella | Pollers, slots, máquina o proveedor: la demora está en el eslabón más angosto. | Diagrama, Opciones, Código |
 | 5.6 | Datos: tamaño y privacidad | Lo que entra en el historial se guarda, pesa y puede leerse. | Diagrama, Código |
-| 6.1 | Namespaces, Task Queues y responsables | Los límites técnicos deben seguir el aislamiento y quién responde por cada parte. | Diagrama, Código |
+| 6.1 | Namespaces, Task Queues y responsables | El Namespace separa quién ve y toca las ejecuciones; la Task Queue, qué Workers las ejecutan. | Diagrama, Código |
 | 6.2 | Nexus: contratos entre equipos | Un equipo ofrece operaciones sin exponer sus Workflows. | Diagrama, Historial grabado, Código |
-| 6.3 | Volumen sin saturar a nadie | Se protege al proveedor y a cada cliente, además del Worker. | Línea de tiempo, Opciones, Código |
-| 6.4 | Revisar una arquitectura | Una decisión se defiende diciendo qué falla, cuánto cuesta y quién responde. | Diagrama |
+| 6.3 | Volumen sin saturar a nadie | Un límite protege al proveedor, Fairness a cada cliente y Priority a lo urgente. | Línea de tiempo, Opciones, Código |
+| 6.4 | Revisar una arquitectura | Un diseño se defiende diciendo qué falla, cuánto cuesta y quién responde. | Diagrama |
 
 Se siguen en orden: ninguna depende de una lección posterior. "Qué muestra" nombra los recursos principales de cada una. Los simuladores A, C y D son los tres escenarios de la sección 5. La 6.4 cierra el camino con la revisión de una arquitectura y el mapa de todo lo aprendido.
 

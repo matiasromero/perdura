@@ -2,7 +2,7 @@
 
 <h2 id="two-scans">Two scans of the same label</h2>
 
-At the workshop counter, every device carries a label with a number. Scanning it makes the counter program start the repair. Two employees scan label&nbsp;17 almost at once, or one double-clicks.
+At the workshop's front desk, every device carries a label with a number. Scanning it makes the front-desk program start the repair. Two employees scan label&nbsp;17 almost at once, or one double-clicks.
 
 Every repair is a case, and the `workflowId` is its name. It is the only thing that changes between these two versions of the program:
 
@@ -44,7 +44,7 @@ Build it from data that already exists before the first attempt, like the label.
 `client.ts` starts the repair with `workflowId: 'repair-17'`. If one with that Id is already open, the program gets an error.
 
 <Question
-  ask="1. No `repair-17` is open. Eight counter programs run `client.ts` at the same instant. How many repairs does the service open?"
+  ask="1. No `repair-17` is open. Eight front-desk programs run `client.ts` at the same instant. How many repairs does the service open?"
   options={["One; the other seven get the error.", "Between one and eight, depending on arrival order.", "Eight: the rejection needs an execution that is already open."]}
   right={1}
   why={[
@@ -90,8 +90,6 @@ You have not seen what each value does yet: predict it from the name.
 >
   The new execution starts with an empty history: it runs `repairWorkflow` from the first line, `createQuote` included.
 </Question>
-
-Answer first. Then open each case and check.
 
 <Options ask="Which Conflict Policy do you give the second start?">
   <Option name="`'FAIL'`, the default">
@@ -179,7 +177,7 @@ By default, `repair-17` can start over as soon as it finishes: the service preve
 
 <h2 id="retention">The service compares with what it still keeps</h2>
 
-A closed execution is kept for the **Retention Period** of its Namespace, the space your executions live in (<Lesson to="namespaces-and-task-queues" />): 24 hours on the development server. Then it is deleted, after a random delay of minutes. From then on, `REJECT_DUPLICATE` has nothing to compare with. Record in your database what must never happen twice.
+A closed execution is kept for the Retention Period of its Namespace, the space your executions live in (<Lesson to="namespaces-and-task-queues" />): 24 hours on the development server. Then it is deleted, after a random delay of minutes. From then on, `REJECT_DUPLICATE` has nothing to compare with. Record in your database what must never happen twice.
 
 <h2 id="run-id">The Workflow Id names the case, the Run Id one execution</h2>
 

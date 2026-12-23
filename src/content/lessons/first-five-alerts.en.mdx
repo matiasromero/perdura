@@ -196,7 +196,7 @@ If you add `globalTags: { team: 'repairs' }` next to `prometheus`, every line sa
 
 - **Page someone for what stops executions,** and send what only degrades to a channel. Write down the first step of every alert.
 - **Give every alert a wait longer than your deploy:** it is the `for` of the rule. When a Worker restarts, its series disappear and come back. An alert that goes off on every deploy stops being read.
-- **Cause each failure once and look for its line.** In this run, the Namespace limit rejected 48 starts and no SDK metric counted those rejections: only the code that asked for the starts saw them, as a `ServiceError`. Count every rejection there, and on Temporal Cloud also alert when `temporal_cloud_v1_total_action_throttled_count` or `temporal_cloud_v1_service_request_throttled_count` goes above 0.
+- **Cause each failure once and look for its line.** In one run, the Namespace limit rejected 48 starts and no SDK metric counted those rejections: only the code that asked for the starts saw them, as a `ServiceError`. Count every rejection there, and on Temporal Cloud also alert when `temporal_cloud_v1_total_action_throttled_count` or `temporal_cloud_v1_service_request_throttled_count` goes above 0.
 - **Add a business alert:** repairs open for more than 7 days. It is a count with a filter (<Lesson to="find-and-follow" />).
 
 </Stage>

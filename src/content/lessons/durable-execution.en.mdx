@@ -80,7 +80,7 @@ That is why what runs again depends on when the Worker died:
 
 **What was not saved runs again; what was saved is read.** All three histories have the same 22 Events. The only difference is the attempt number of the Activity that was cut off.
 
-<Note>If another Worker answers within seconds of the crash, the history can gain a `WorkflowTaskTimedOut`. Each <Term id="workflow-task">Workflow Task</Term> is one turn of the code, and the service had reserved the next one for the Worker that died.</Note>
+<Note>If another Worker answers within seconds of the crash, the history can gain a `WorkflowTaskTimedOut`. Each <Term id="workflow-task">Workflow Task</Term> is one turn of a Worker, and the service had reserved the next one for the Worker that died.</Note>
 
 With an Activity, it all depends on whether the Worker got to report the result:
 

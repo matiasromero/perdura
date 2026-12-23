@@ -76,12 +76,12 @@ For each kind of work, ask yourself the three questions: how many steps have to 
 </Question>
 
 <Question
-  ask="2. Every night at 23:00, the workshop adds up the day's charges and saves the total. If it runs again, it gives the same total. What do you use?"
+  ask="2. Every night at 11 p.m., the workshop adds up the day's charges and saves the total. If it runs again, it gives the same total. What do you use?"
   options={["A Workflow that waits 24 hours.", "A job in a queue.", "A cron job."]}
   right={3}
   why={[
     "The wait is long, but every night starts from zero: from one day to the next, there is nothing to save.",
-    "Someone has to add the job to the queue. That is exactly what is missing here: something that starts on its own at 23:00.",
+    "Someone has to add the job to the queue. That is exactly what is missing here: something that starts on its own at 11 p.m.",
     "It is a single step, at a fixed time, and it is safe to repeat: it gives the same total.",
   ]}
 >
@@ -89,12 +89,12 @@ For each kind of work, ask yourself the three questions: how many steps have to 
 </Question>
 
 <Question
-  ask="3. When a part is used, the workshop takes it off the stock and records it on the repair. Both tables are in one database. What do you use?"
+  ask="3. When a part is used, the workshop takes it out of stock and records it on the repair. Both tables are in one database. What do you use?"
   options={["A database transaction.", "A two-step Workflow.", "Two jobs in a queue."]}
   right={1}
   why={[
-    "Both writes go to the same database, with no wait in between: the transaction makes both or neither.",
-    "Both steps would finish, but not at the same time. In between, another program can see the part already off the stock and not yet on the repair.",
+    "Both writes go to the same database, with no wait in between: the transaction does both or neither.",
+    "Both steps would finish, but not at the same time. In between, another program can see the part already out of stock and not yet on the repair.",
     "Each job writes on its own. If the second one fails, the stock has already changed and the repair does not say so.",
   ]}
 >
@@ -113,7 +113,7 @@ For each kind of work, ask yourself the three questions: how many steps have to 
 >
   Losing the point where it was is costly: a step runs again, and it can be the charge (<Lesson to="half-finished-process" />).
 
-  **It changes if** it is a ten-minute fix paid at the counter: there is no wait and nothing to resume, and a function in your application is enough.
+  **It changes if** it is a ten-minute fix paid at the front desk: there is no wait and nothing to resume, and a function in your application is enough.
 </Question>
 
 </Stage>

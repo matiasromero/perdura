@@ -73,7 +73,7 @@ activity command 'chargeCard'
   why={[
     "The saved steps are fine and match 1.0. `partArrived` is already in Event 27: the retry finds it there.",
     "2.0 could not finish its turn, but the Signal is already saved in Event 27. Sending it again would leave two.",
-    "What got written is that a turn failed, not wrong data. The saved steps are the same as before, and the service retries the turn.",
+    "What got written is that a turn failed (Event 30, a `WorkflowTaskFailed` that this table leaves out), not wrong data. The saved steps are the same as before, and the service retries the turn.",
   ]}
 >
   In a test, 1.0 took that turn and charged 85 USD.
@@ -81,7 +81,7 @@ activity command 'chargeCard'
 
 Repair 18 started on 2.0 and is waiting for approval:
 
-<EventHistory of="recover-from-a-bad-deploy/cents" brief caption="Repair 18, waiting for approval" />
+<EventHistory of="recover-from-a-bad-deploy/cents" brief deployedAfter={0} caption="Repair 18, waiting for approval" />
 
 <Question
   ask="2. You are back on 1.0. The customer approves repair 18 and the part arrives. How much does `chargeCard` charge?"
@@ -109,8 +109,6 @@ Repair 18 started on 2.0 and is waiting for approval:
   The new execution copies Events 1 to 3; as Event 4 it writes a `WorkflowTaskFailed`, and the rest runs again. The first text is already out and the Reset does not undo it: the customer ends up with two, one for 8,500 USD and one for 85.
 </Question>
 
-Answer first. Then open each case and check.
-
 <Options ask="What do you do with repair 18?">
   <Option name="Leave it as it is">
 
@@ -123,7 +121,7 @@ Answer first. Then open each case and check.
 
     This is the whole history, with the Worker's turns. The 8500 is still there, in Event 7; a Reset would go to Event 4:
 
-    <EventHistory of="recover-from-a-bad-deploy/cents" caption="Repair 18, started on 2.0" />
+    <EventHistory of="recover-from-a-bad-deploy/cents" deployedAfter={0} caption="Repair 18, started on 2.0" />
 
   </Option>
   <Option name="Reset it to Event 4">
@@ -150,7 +148,7 @@ Answer first. Then open each case and check.
 
 - **The point is a turn of the Worker:** the last `WorkflowTaskCompleted` before the first wrong Event. `--type FirstWorkflowTask` picks the first; `--event-id`, any other.
 - **It undoes nothing outside.** If the point is before `chargeCard`, there is a second charge. An idempotency key made from business data prevents it (<Lesson to="idempotency" />). The Run Id does not work, and neither does a `uuid4()` made after the point: they change with the new execution.
-- **Later Signals are copied,** by default right after the point. In a test, the approval of the 8,500 USD quote landed before the 85 one, and the part was ordered with no new approval. `--reapply-exclude Signal` prevents it.
+- **Later <Term id="signal">Signals</Term> are copied,** by default right after the point. In a test, the approval of the 8,500 USD quote landed before the 85 one, and the part was ordered with no new approval. `--reapply-exclude Signal` prevents it.
 
 <h2 id="many">With 40 of them, count first</h2>
 

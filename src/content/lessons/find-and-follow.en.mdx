@@ -2,7 +2,7 @@
 
 <h2 id="three-questions">Three questions, three places</h2>
 
-Monday, at the counter of the Centro branch. A customer calls about her laptop. She does not have the repair number, only her customer number. Soon after, the manager wants to know how many Centro repairs are waiting for a part.
+Monday, at the front desk of the Centro branch. A customer calls about her laptop. She does not have the repair number, only her customer number. Soon after, the manager wants to know how many Centro repairs are waiting for a part.
 
 The Worker's logs answer neither question. Each line says what one process did at one moment, not which stage each repair is in today.
 
@@ -38,7 +38,7 @@ A **Search Attribute** is a field with a name and a type that the service indexe
 
 <ExampleCode file="find-and-follow/workflows.ts" only="moveTo" />
 
-`stage` and `stageSince` come from `search-attributes.ts`, which declares each attribute with its name and its type. With that, the counter finds the customer. What goes in `--query` is a **filter** (a List Filter, in the documentation):
+`stage` and `stageSince` come from `search-attributes.ts`, which declares each attribute with its name and its type. With that, the front desk finds the customer. What goes in `--query` is a **filter** (a List Filter, in the documentation):
 
 ```text
 $ temporal workflow list \
@@ -52,7 +52,7 @@ $ temporal workflow list \
 
 <Stage name="practice">
 
-<h2 id="desk">Three cases at the counter</h2>
+<h2 id="desk">Three cases at the front desk</h2>
 
 `client.ts` started these twelve repairs. Each line has the number, the device, the branch and the customer:
 
@@ -250,6 +250,6 @@ temporal workflow count \
 
 1. To find executions, search the index with a filter. Decide its attributes when you design the Workflow.
 2. The index keeps the last value written, even after closing, and can lag behind: do not decide with it.
-3. For one execution, its history and its logs. For the time across processes, a trace.
+3. For one execution, read its history and its logs. For the time across processes, use a trace.
 
 </Stage>

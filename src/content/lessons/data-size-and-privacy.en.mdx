@@ -136,7 +136,7 @@ The default limits:
 - **4 MB per Workflow Task:** its whole response counts, such as the Payloads of several Activities scheduled at once. Past that, the service terminated the execution.
 - **50 MB or 51,200 Events per history** (<Lesson to="read-an-event-history" />). Past that, the service terminates the execution.
 
-A photo of the phone, taken at intake, goes to your object store, and the Workflow carries its address. External Storage (Public Preview) does that for you, but does not delete those objects.
+A photo of the phone, taken at intake, goes to your object store, and the Workflow carries its address. External Storage (<Label id="public-preview" />) does that for you, but does not delete those objects.
 
 <h2 id="retention">How long it lasts, and how it is deleted</h2>
 
@@ -149,7 +149,7 @@ A history lasts while the execution is open, plus the Namespace's Retention Peri
 - **Encrypt from the first day.** If you turn the codec on later, the old histories stay unencrypted until they are deleted.
 - **Compress before you encrypt.** Encrypted bytes do not compress: in `payloadCodecs`, compression goes first.
 - **Test replay with the codec.** Without it, the replay of an encrypted repair failed (<Lesson to="replay-in-ci" />).
-- **Without touching the code,** Temporal Proxy (Public Preview) encrypts between your processes and the service.
+- **Without touching the code,** Temporal Proxy (<Label id="public-preview" />) encrypts between your processes and the service.
 
 </Stage>
 
@@ -209,7 +209,7 @@ Restart the Worker and repeat step 5. Event 6 now says `lastFailure.message: Enc
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. What a Workflow receives, returns or passes to an Activity stays in the history: it weighs, it lasts, and whoever has access can read it.
+1. What a Workflow receives, returns or passes to an Activity stays in the history: it takes up space, it lasts, and whoever has access can read it.
 2. A Payload Codec encrypts it in your Client and in your Worker. Ids, names, Search Attributes and, by default, errors stay readable.
 3. The safest choice is not to save it: pass an id, and let the Activity fetch the data.
 

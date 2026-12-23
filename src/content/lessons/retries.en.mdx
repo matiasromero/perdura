@@ -193,7 +193,7 @@ When the service stops retrying, the Workflow gets an `ActivityFailure`, with th
 
 <ExampleCode file="retries/workflows.ts" only="repairWorkflow" />
 
-With `x2000`, the repair goes back to the counter; any other failure is thrown again.
+With `x2000`, the repair goes back to the front desk; any other failure is thrown again.
 
 <Note>A Workflow has no Retry Policy by default. If it throws an `ApplicationFailure`, or the `ActivityFailure` it got, the execution fails. An ordinary `Error` is a bug: the Workflow Task is retried until you fix it.</Note>
 
@@ -212,7 +212,7 @@ With `x2000`, the repair goes back to the counter; any other failure is thrown a
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="`chargeCard` gets “card declined” from the bank. What should the Activity throw?"
+  ask="`chargeCard` gets “card declined” from the payment system. What should the Activity throw?"
   options={["A `nonRetryable` failure, with its type.", "An ordinary `Error`, so it is retried.", "An ordinary `Error`, after three tries of its own."]}
   right={1}
   why={[

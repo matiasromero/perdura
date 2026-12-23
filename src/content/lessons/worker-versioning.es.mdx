@@ -97,8 +97,6 @@ La 17 y la 18 empezaron con la 1.0 como Current Version. Después desplegaste la
   Que la 1.0 ya no reciba reparaciones nuevas no alcanza para detenerla: todavía tiene reparaciones abiertas.
 </Question>
 
-Primero respondé. Después abrí cada caso y comprobá.
-
 <Options closed ask="¿Cómo desplegás la 2.0?">
   <Option name="Con Pinned">
 
@@ -206,7 +204,7 @@ La **Current Version** recibe las ejecuciones nuevas y las Auto-Upgrade. Si no e
     </tr>
     <tr>
       <th scope="row">Drained</th>
-      <td>Sin Pinned abiertas. Una Query a una cerrada todavía necesita sus Workers</td>
+      <td>Sin Pinned abiertas. Una <Term id="query">Query</Term> a una cerrada todavía necesita sus Workers</td>
     </tr>
   </tbody>
 </Table>
@@ -312,6 +310,7 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 4. En una cuarta, ejecutá `node worker.ts 2.0`. Hacela Current Version con el mismo comando y `--build-id 2.0`.
 5. Ejecutá `node client.ts 19` y aprobá la 17 y la 19. El Worker 1.0 muestra `repairDevice 17`; el 2.0, `inspectSafety 19`.
 6. Detené el Worker 1.0 con Ctrl+C y retirá la 18: el comando del paso 3 con `--name pickUp`. No pasa nada hasta que lo volvés a iniciar: entonces muestra `chargeCard 18 120 USD`.
+7. Para ver el caso con Auto-Upgrade, detené todo, volvé a iniciar el servidor y repetí los pasos 2 a 5 con `node worker.ts 1.0 auto` y `node worker.ts 2.0 auto`. Después retirá la 18: el Worker 2.0 muestra `Nondeterminism error`.
 
 ```bash
 temporal worker deployment \

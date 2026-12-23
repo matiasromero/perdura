@@ -206,7 +206,7 @@ Only when no attempt is left. An Activity that fails never fails the Workflow by
       <td>`ActivityFailure` with `retryState` `TIMEOUT`</td>
     </tr>
     <tr>
-      <th scope="row">You cancelled the Activity</th>
+      <th scope="row">You canceled the Activity</th>
       <td>`ActivityFailure`; `cause`: `CancelledFailure`</td>
     </tr>
   </tbody>
@@ -249,7 +249,7 @@ No. The service counts the attempt as failed and may start another, but the time
 
 Almost never. For a business deadline, such as "if they do not pay in three days, cancel", use a Timer: your code decides what to do. A Workflow timeout closes it without your code knowing.
 
-- If Execution or Run fires, the execution ends as Timed Out.
+- If Execution or Run fires, the execution ends as TimedOut.
 - If Task fires, the Workflow Task is retried, on another Worker if needed.
 - The server cuts every Activity timeout down to the Run Timeout (the server code does this; the documentation does not say so).
 
@@ -329,7 +329,7 @@ Yes, from the CLI, the Web UI or the gRPC API, on an Activity that is already ru
   </tbody>
 </Table>
 
-<VersionNote>For the Activities of a Workflow, pause, unpause and reset need Server 1.28.0 or later; to use them from the Web UI on your own server, Web UI 2.47.0 or later.</VersionNote>
+<VersionNote>For the Activities of a Workflow, pause, unpause and reset need Server 1.28.0 or later; to use them from the Web UI on self-hosted, Web UI 2.47.0 or later.</VersionNote>
 
 <Source
   section="activity-operations"

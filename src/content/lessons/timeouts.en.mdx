@@ -226,7 +226,7 @@ Attempt 1 kept going and ordered the part again. The service discarded its resul
 - **Always set `startToCloseTimeout`,** somewhat above the slowest normal attempt.
 - **Give your HTTP client a shorter timeout,** so that the attempt ends with a clear error and does not overlap with the next one in your Worker.
 - **Set `scheduleToCloseTimeout` if the business has a limit.** Without it, the retries to a supplier that is down never end.
-- **`scheduleToStartTimeout`, almost never.** It is better to watch the wait in the queue with a metric (<Lesson to="first-five-alerts" />). The exception is a queue that a single Worker polls, because the work uses the files on its machine. If that Worker dies, this timeout lets the Workflow start the work again on another machine.
+- **Almost never set `scheduleToStartTimeout`.** It is better to watch the wait in the queue with a metric (<Lesson to="first-five-alerts" />). The exception is a queue that a single Worker polls, because the work uses the files on its machine. If that Worker dies, this timeout lets the Workflow start the work again on another machine.
 - **For a business deadline, use a Timer** (<Lesson to="durable-timers" />). A `workflowExecutionTimeout` closes the execution without letting your code tell the customer.
 
 </Stage>

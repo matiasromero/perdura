@@ -125,7 +125,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "heartbeat-timeout": {
     spanish: ["plazo del Heartbeat"],
     definition:
-      "Lo máximo que el Temporal Service espera entre dos Heartbeats de una Activity. Cada Heartbeat que llega reinicia la cuenta; si se agota, el intento falla y la Retry Policy decide. Si falta, está desactivado, y un Worker muerto solo se nota al vencer Start-To-Close.",
+      "Lo máximo que el Temporal Service espera entre dos Heartbeats de una Activity. Cada Heartbeat que llega reinicia el plazo; si vence, el intento falla y la Retry Policy decide. Si falta, está desactivado, y un Worker muerto solo se nota al vencer Start-To-Close.",
   },
   "high-availability": {
     spanish: ["alta disponibilidad"],
@@ -315,7 +315,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "slot": {
     spanish: [],
     definition:
-      "Una unidad de capacidad de un Worker: cada Task que ejecuta ocupa un slot hasta terminar, y el Worker pide trabajo solo si tiene uno libre. El SDK de TypeScript 1.28 trae por defecto 40 slots para Workflow Tasks y 100 para Activities.",
+      "Una unidad de capacidad de un Worker: cada tarea que ejecuta ocupa un slot hasta terminar, y el Worker pide tareas solo si tiene uno libre. El SDK de TypeScript 1.28 trae por defecto 40 slots para Workflow Tasks y 100 para Activities.",
   },
   "standalone-activity": {
     spanish: ["actividad independiente"],
@@ -415,7 +415,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "workflow-execution-timeout": {
     spanish: ["timeout de la ejecución", "plazo de la ejecución"],
     definition:
-      "Un límite a cuánto puede seguir abierta una ejecución de Workflow, contando reintentos y Continue-As-New. Por defecto no hay ninguno. Al vencer, el servicio cierra la ejecución como Timed Out sin ejecutar más código tuyo; para un plazo del negocio, usá un Timer.",
+      "Un límite a cuánto puede seguir abierta una ejecución de Workflow, contando reintentos y Continue-As-New. Por defecto no hay ninguno. Al vencer, el servicio cierra la ejecución como TimedOut sin ejecutar más código tuyo; para un plazo del negocio, usá un Timer.",
   },
   "workflow-id": {
     spanish: ["identificador del Workflow"],

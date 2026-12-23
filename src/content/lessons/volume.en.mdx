@@ -1,12 +1,12 @@
 <Stage name="idea">
 
-<h2 id="recall">Norte loads 5,000 tablets and everyone else waits</h2>
+<h2 id="recall">Norte submits 5,000 tablets and everyone else waits</h2>
 
-A manufacturer recalls a tablet model, and the Norte branch loads 5,000. Each repair orders its part with `orderPart`, and the supplier handles 5 orders at a time, 2 s each (<Lesson to="bottlenecks" />): 5,000 orders take 33 minutes.
+A manufacturer recalls a tablet model, and the Norte branch submits 5,000. Each repair orders its part with `orderPart`, and the supplier handles 5 orders at a time, 2 s each (<Lesson to="bottlenecks" />): 5,000 orders take 33 minutes.
 
-A minute later, the other 199 branches load three repairs each into the same Task Queue:
+A minute later, the other 199 branches submit three repairs each to the same Task Queue:
 
-<Timeline title="The `repairs` queue after Norte's load" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
+<Timeline title="The `repairs` queue after Norte's batch" end={40} ticks={["0", "10", "20", "30", "40 min"]} unit="min">
   <Track name="Norte, 5,000 tablets">
     <Span from={0} to={33.3}>5 orders at a time</Span>
   </Track>
@@ -32,7 +32,7 @@ When there is more work than capacity, someone waits. **If you do not decide, wh
 
 <h2 id="experiment">Sixty from Norte, three from Sur, three from Centro</h2>
 
-Norte loads 60 repairs and, one second later, Sur and Centro load 3 each. A Worker with a single slot runs `orderPart`, which takes 0.2 s. `control` is the argument of `node client.ts`:
+Norte submits 60 repairs and, one second later, Sur and Centro submit 3 each. A Worker with a single slot runs `orderPart`, which takes 0.2 s. `control` is the argument of `node client.ts`:
 
 <ExampleCode file="volume/client.ts" only="startRepair" />
 
@@ -71,9 +71,7 @@ With no controls, Norte finished at 12.3 s, and Sur and Centro after it: 13.0 an
   ]}
 />
 
-Answer first. Then open each case and check.
-
-<Options ask="Which control do you load the 66 repairs with?">
+<Options ask="Which control do you submit the 66 repairs with?">
   <Option name="None">
 
     Sur and Centro wait behind Norte. Sur finishes at 13 s.
@@ -238,7 +236,7 @@ By default, the service splits each queue into 4 internal lines, its partitions.
 </Question>
 
 <Question
-  ask="A retail chain, a customer of the workshop, loads 2,000 repairs at once. The other customers must not wait for it, but the chain must keep moving. What do you use?"
+  ask="A retail chain, a customer of the workshop, submits 2,000 repairs at once. The other customers must not wait for it, but the chain must keep moving. What do you use?"
   options={["A per-second limit on the queue.", "Priority 1 for the other customers.", "Fairness, with the customer as the key."]}
   right={3}
   why={[
@@ -248,7 +246,7 @@ By default, the service splits each queue into 4 internal lines, its partitions.
   ]}
 />
 
-<h2 id="run">Load the 66 repairs with each control</h2>
+<h2 id="run">Submit the 66 repairs with each control</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/volume">examples/volume</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>. This server turns Fairness on and uses one partition per queue:
 

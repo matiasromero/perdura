@@ -101,8 +101,6 @@ Para responder alcanzan dos reglas:
   ]}
 />
 
-Primero respondé. Después abrí cada caso y comprobá.
-
 <Options closed ask="¿Qué reparación atiende el Worker nuevo?">
   <Option name="repair-17, sin aprobar">
 
@@ -208,7 +206,7 @@ Total: 1
 
 El filtro también incluye las que todavía no llegaron al `if`: el conteo puede dar de más, nunca de menos. Cuando dé 0, desplegá la segunda etapa. Para la tercera, contá las que tienen la marca y empezaron antes de que se detuviera el último Worker de la etapa 1.
 
-Las cerradas también importan si les hacés una Query o un Reset (<Lesson to="recover-from-a-bad-deploy" />). Con el código final, una Query a la 18, ya cerrada, falló con el mismo error que su replay.
+Las cerradas también importan si les hacés una <Term id="query">Query</Term> o un Reset (<Lesson to="recover-from-a-bad-deploy" />). Con el código final, una Query a la 18, ya cerrada, falló con el mismo error que su replay.
 
 <h2 id="production">En producción</h2>
 
@@ -258,7 +256,7 @@ Es opcional, y más cómodo en una computadora. El proyecto es <Repository path=
 3. En una tercera, ejecutá `node client.ts 17` y `node client.ts 18`. Aprobá la 18 con `temporal workflow signal --workflow-id repair-18 --name approve`. El Worker muestra `repairDevice 18`.
 4. Detené el Worker con Ctrl+C y volvé a iniciarlo con el código nuevo: `node worker.ts`.
 5. Aprobá la 17 de la misma forma. Después ejecutá `node client.ts 19` y aprobá la 19. El Worker muestra `inspectSafety 17` e `inspectSafety 19`.
-6. Ejecutá `temporal workflow list --query "TemporalChangeVersion != 'safety-inspection'"`. Solo aparece `repair-18`.
+6. Ejecutá `temporal workflow list --query "TemporalChangeVersion IS NULL OR TemporalChangeVersion != 'safety-inspection'"`. Solo aparece `repair-18`.
 7. Ejecutá `node replay.ts versions/deprecated.ts`. Entre las líneas del SDK, solo `repair-18` muestra `FAIL`. Con `versions/final.ts`, fallan las tres.
 
 <h2 id="takeaway">Lo que te llevás</h2>

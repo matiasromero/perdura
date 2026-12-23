@@ -332,7 +332,7 @@ export const glossaryEn: Record<TermId, { definition: string }> = {
   },
   "workflow-execution-timeout": {
     definition:
-      "A limit on how long a Workflow Execution may stay open, counting retries and Continue-As-New. By default there is none. When it expires, the service closes the execution as Timed Out without running more of your code; for business deadlines, use a Timer.",
+      "A limit on how long a Workflow Execution may stay open, counting retries and Continue-As-New. By default there is none. When it expires, the service closes the execution as TimedOut without running more of your code; for business deadlines, use a Timer.",
   },
   "workflow-id": {
     definition:

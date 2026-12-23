@@ -9,7 +9,7 @@ Una empresa deja 12 notebooks para diagnosticar. La primera versión del Workflo
   <ExampleCode file="child-workflows/workflows.ts" only="allAtOnce" />
 </Compare>
 
-En el bucle, cada `await` espera un diagnóstico antes de pedir el siguiente. Con `Promise.all`, el Workflow pide los 12 en el mismo turno y recién después espera los resultados. Cada diagnóstico tarda 2 segundos:
+En el bucle, cada `await` espera un diagnóstico antes de pedir el siguiente. Con `Promise.all`, el Workflow pide los 12 en el mismo turno del Worker (<Lesson to="read-an-event-history" />) y recién después espera los resultados. Cada diagnóstico tarda 2 segundos:
 
 <Timeline title="Doce diagnósticos de 2 segundos" end={30} ticks={["0 s", "10 s", "20 s", "30 s"]} unit="s">
   <Track name="oneByOne">
@@ -62,7 +62,7 @@ Cada forma se ejecutó dos veces. La primera, hasta el final. En la segunda, el 
 </Question>
 
 <Question
-  ask="2. Esto todavía no lo vimos: cerrás a la fuerza el padre en el segundo&nbsp;1. ¿Qué creés que pasa con los 12 hijos?"
+  ask="2. Esto todavía no lo viste: cerrás a la fuerza el padre en el segundo&nbsp;1. ¿Qué creés que pasa con los 12 hijos?"
   options={["Siguen y completan su diagnóstico.", "Reciben un pedido de cancelación y pueden limpiar.", "El servicio los cierra a la fuerza también."]}
   right={3}
   why={[
@@ -73,8 +73,6 @@ Cada forma se ejecutó dos veces. La primera, hasta el final. En la segunda, el 
 >
   Tener su propio historial no los hace independientes del padre.
 </Question>
-
-Primero respondé. Después abrí cada caso y comprobá.
 
 <Options ask="¿Cómo diagnosticás las doce?">
   <Option name="Una por una">

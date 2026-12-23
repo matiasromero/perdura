@@ -71,7 +71,7 @@ La copia tiene 60 bloques de un segundo cada uno. Sin Heartbeat, alguien baja `s
 
 <h2 id="three-runs">Tres variantes, la misma caída</h2>
 
-`startToCloseTimeout` vuelve a 90 s, y probamos la copia de tres formas: sin Heartbeat, con `heartbeat()` y con `heartbeat(block)`. En las tres, el Worker A muere después del bloque 48.
+`startToCloseTimeout` vuelve a 90 s, y la copia se ejecuta de tres formas: sin Heartbeat, con `heartbeat()` y con `heartbeat(block)`. En las tres, el Worker A muere después del bloque 48.
 
 Cuando hay Heartbeat, `heartbeatTimeout` es de 6 s, y el último Heartbeat llega en el segundo 44. Antes del intento 2, el servicio espera 1 s.
 
@@ -167,12 +167,12 @@ Por eso el último Heartbeat que llegó decía 44: los siguientes se perdieron c
 
 <h2 id="from-the-loop">El Heartbeat sale del trabajo que avanza</h2>
 
-Si un `setInterval` aparte envía los Heartbeats, siguen llegando aunque la copia se cuelgue. En una prueba, con la copia colgada en el bloque 30, el servicio no notó nada hasta que venció Start-To-Close, a los 90 s. Llamá a `heartbeat` dentro del bucle (loop) que copia. Con una sola llamada larga, sin bucle, un `setInterval` solo prueba que el Worker vive.
+Si un `setInterval` aparte envía los Heartbeats, siguen llegando aunque la copia se cuelgue. En una prueba, con la copia colgada en el bloque 30, el servicio no notó nada hasta que venció Start-To-Close, a los 90 s. Llamá a `heartbeat` dentro del bucle que copia. Con una sola llamada larga, sin bucle, un `setInterval` solo prueba que el Worker vive.
 
 <h2 id="production">En producción</h2>
 
 - **Elegí un `heartbeatTimeout` varias veces mayor que el tiempo entre dos llamadas a `heartbeat`.** En una prueba, un bloque de 8 s con un plazo de 6 s hizo fallar un intento sano. Cada Heartbeat que llega al servicio es una <Term id="action">Action</Term>, la unidad que cobra Temporal Cloud (<Lesson to="cloud-or-self-hosted" />): con un plazo corto llegan más.
-- **Mantené `startToCloseTimeout`.** Cierra el intento de una copia que envía Heartbeats pero no termina. El código colgado sigue en el Worker y ocupa un slot (un lugar para una tarea en curso), así que la operación que se cuelga necesita su propio plazo.
+- **Mantené `startToCloseTimeout`.** Cierra el intento de una copia que envía Heartbeats pero no termina. El código colgado sigue en el Worker y ocupa un slot, así que la operación que se cuelga necesita su propio plazo.
 - **Guardá una posición, no los datos.** Lo que le pasás a `heartbeat` viaja al servicio en cada envío.
 - **Dejá que la cancelación corte el trabajo.** Llega en la respuesta a un Heartbeat, y tu código la ve en `cancellationSignal()` o en `sleep`, no en `heartbeat` (<Lesson to="cancel-or-terminate" />). Sin Heartbeat, una copia cancelada a los 10 s siguió hasta el bloque 60.
 - **Si las partes son pocas, usá una Activity por parte.** Cada una se reintenta sola. Para miles de bloques, una sola con Heartbeat no llena el historial.

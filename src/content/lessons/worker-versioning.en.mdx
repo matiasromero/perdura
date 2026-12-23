@@ -39,7 +39,7 @@ Version 2.0 adds `inspectSafety` before `repairDevice`, without `patched`. With 
 
 Repair 17 stayed on 1.0, where it started: your change cannot break it. But the workshop's repairs take days, and Pinned would mean keeping the version of every deploy running. That is why the workshop uses Auto-Upgrade, with patches.
 
-**Each Worker states which version of the code it has, and the service decides which one serves each execution. Pinned fits when the Workflow takes less than the time between deploys. If it spans several, Auto-Upgrade and patches.**
+**Each Worker states which version of the code it has, and the service decides which one serves each execution. Pinned fits when the Workflow takes less than the time between deploys. If it spans several, use Auto-Upgrade and patches.**
 
 </Stage>
 
@@ -96,8 +96,6 @@ Repairs 17 and 18 started with 1.0 as the Current Version. Then you deployed 2.0
 >
   Getting no new repairs is not enough to stop 1.0: it still has repairs open.
 </Question>
-
-Answer first. Then open each case and check.
 
 <Options closed ask="How do you deploy 2.0?">
   <Option name="With Pinned">
@@ -202,11 +200,11 @@ The **Current Version** gets new executions and Auto-Upgrade ones. If you did no
     </tr>
     <tr>
       <th scope="row">Draining</th>
-      <td>No longer is; a Pinned execution may still be open</td>
+      <td>No longer Current or Ramping; a Pinned execution may still be open</td>
     </tr>
     <tr>
       <th scope="row">Drained</th>
-      <td>No Pinned ones open. A Query to a closed one still needs its Workers</td>
+      <td>No Pinned ones open. A <Term id="query">Query</Term> to a closed one still needs its Workers</td>
     </tr>
   </tbody>
 </Table>
@@ -311,7 +309,8 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 3. Run `node client.ts 17` and `node client.ts 18`. Approve 18: `temporal workflow signal --workflow-id repair-18 --name approve`.
 4. In a fourth one, run `node worker.ts 2.0`. Make it the Current Version with the same command and `--build-id 2.0`.
 5. Run `node client.ts 19` and approve 17 and 19. Worker 1.0 shows `repairDevice 17`; Worker 2.0, `inspectSafety 19`.
-6. Stop Worker 1.0 with Ctrl+C and pick up 18: the command of step 3 with `--name pickUp`. Nothing happens until you start it again: then it shows `chargeCard 18 120 USD`.
+6. Stop Worker 1.0 with Ctrl+C and pick up 18: the command from step 3 with `--name pickUp`. Nothing happens until you start it again: then it shows `chargeCard 18 120 USD`.
+7. To see the Auto-Upgrade case, stop everything, start the server again and repeat steps 2 to 5 with `node worker.ts 1.0 auto` and `node worker.ts 2.0 auto`. Then pick up 18: Worker 2.0 shows `Nondeterminism error`.
 
 ```bash
 temporal worker deployment \
@@ -323,7 +322,7 @@ temporal worker deployment \
 <h2 id="takeaway">Takeaways</h2>
 
 1. Each Worker states which version it has, and the service decides which one serves each execution.
-2. Pinned, if the Workflow takes less than the time between deploys: your change cannot break it, and its version needs Workers until it finishes.
-3. Auto-Upgrade, if it spans several deploys: it moves to the new version and replays with that code, so it still needs patches.
+2. Use Pinned if the Workflow takes less than the time between deploys: your change cannot break it, and its version needs Workers until it finishes.
+3. Use Auto-Upgrade if it spans several deploys: it moves to the new version and replays with that code, so it still needs patches.
 
 </Stage>

@@ -36,7 +36,7 @@ Los tres están en el catálogo de patrones de Temporal, así que nadie pregunta
 
 <h2 id="defend">Un diseño se defiende diciendo qué falla, cuánto cuesta y quién responde</h2>
 
-**El nombre de un patrón no defiende un diseño. Lo defiende decir, para cada pieza, qué pasa cuando falla, cuánto crece, cuánto cuesta y quién responde por ella.**
+**Un diseño no se defiende con el nombre de un patrón. Se defiende diciendo, para cada pieza, qué pasa cuando falla, cuánto crece, cuánto cuesta y quién responde por ella.**
 
 </Stage>
 
@@ -98,7 +98,7 @@ Tres datos para la revisión:
 >
   La foto va a tu almacenamiento, y el Workflow recibe su dirección (<Lesson to="data-size-and-privacy" />).
 
-  F y G no dan error, pero tampoco están listas para producción. En una prueba con un Payload Codec, los argumentos quedaron codificados y el teléfono de F siguió legible. Y si se apaga la computadora de G, las reparaciones esperan en la cola.
+  F y G no dan error, pero tampoco están listas para producción. En una prueba con un Payload Codec, los argumentos quedaron cifrados y el teléfono de F siguió legible. Y si se apaga la computadora de G, las reparaciones esperan en la cola.
 </Question>
 
 </Stage>
@@ -247,7 +247,7 @@ Ubicá cada pieza de tu sistema: arriba, lo que puede morir; abajo, lo que guard
     <Program name="Client">
       Tu aplicación.
       <Call>“Empezá `repair-17`.”</Call>
-      <Piece name="Payload Codec">Codifica los datos antes de que salgan de tu proceso (<Lesson to="data-size-and-privacy" />).</Piece>
+      <Piece name="Payload Codec">Cifra los datos antes de que salgan de tu proceso (<Lesson to="data-size-and-privacy" />).</Piece>
       <Piece name="Signals, Queries y&nbsp;Updates">Hablan con una ejecución abierta (<Lesson to="signal-query-update" />).</Piece>
     </Program>
     <Program name="Worker">

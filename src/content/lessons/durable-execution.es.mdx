@@ -80,7 +80,7 @@ Por eso, lo que se repite depende de cuándo murió el Worker:
 
 **Se repite lo que no llegó a guardarse; lo guardado se lee.** Los tres historiales tienen los mismos 22 Events. Solo cambia el número de intento de la Activity que se cortó.
 
-<Note>Si otro Worker responde a los pocos segundos de la caída, el historial puede sumar un `WorkflowTaskTimedOut`. Cada <Term id="workflow-task">Workflow Task</Term> es un turno del código, y el servicio le había reservado el próximo al Worker que murió.</Note>
+<Note>Si otro Worker responde a los pocos segundos de la caída, el historial puede sumar un `WorkflowTaskTimedOut`. Cada <Term id="workflow-task">Workflow Task</Term> es un turno de un Worker, y el servicio le había reservado el próximo al que murió.</Note>
 
 Con una Activity, todo depende de si el Worker llegó a informar el resultado:
 

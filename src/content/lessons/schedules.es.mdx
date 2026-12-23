@@ -69,7 +69,7 @@ Como no tiene la línea `overlap`, usa la **Overlap Policy** por defecto, `'SKIP
   ]}
 />
 
-Primero respondé. Después abrí cada caso y comprobá. Son ejecuciones reales, en las que un minuto duró un segundo:
+Son ejecuciones reales, en las que un minuto duró un segundo:
 
 <Options ask="¿Qué Overlap Policy tiene el Schedule?">
   <Option name="`'ALLOW_ALL'`, como cron">
@@ -184,7 +184,7 @@ Primero respondé. Después abrí cada caso y comprobá. Son ejecuciones reales,
   </tbody>
 </Table>
 
-Las dos últimas cierran el Workflow anterior, pero su Activity solo se entera si envía Heartbeats (<Lesson to="heartbeat" />). En otra prueba no los enviaba: la del primer reporte siguió escribiendo hasta el minuto 25, mientras corrían los dos siguientes.
+Las dos últimas cierran el Workflow anterior, pero su Activity solo se entera si envía Heartbeats (<Lesson to="heartbeat" />). En otra prueba, la Activity del primer reporte no los enviaba: siguió escribiendo hasta el minuto 25, mientras corrían los dos siguientes.
 
 <h2 id="catchup">Lo perdido se recupera dentro de la ventana</h2>
 

@@ -91,8 +91,6 @@ Todavía no viste qué hace cada valor: predecilo por el nombre.
   La ejecución nueva empieza con un historial vacío: ejecuta `repairWorkflow` desde la primera línea, `createQuote` incluida.
 </Question>
 
-Primero respondé. Después abrí cada caso y comprobá.
-
 <Options ask="¿Qué Conflict Policy le ponés al segundo inicio?">
   <Option name="`'FAIL'`, por defecto">
 
@@ -179,7 +177,7 @@ Por defecto, `repair-17` puede empezar de nuevo en cuanto termine: el servicio e
 
 <h2 id="retention">El servicio compara con lo que todavía guarda</h2>
 
-Una ejecución cerrada se guarda durante el **Retention Period** de su Namespace, el espacio donde viven tus ejecuciones (<Lesson to="namespaces-and-task-queues" />): 24 horas en el servidor de desarrollo. Después se borra, con una demora de minutos que varía. Desde entonces, `REJECT_DUPLICATE` no tiene con qué comparar. Lo que nunca deba repetirse, anotalo en tu base de datos.
+Una ejecución cerrada se guarda durante el Retention Period de su Namespace, el espacio donde viven tus ejecuciones (<Lesson to="namespaces-and-task-queues" />): 24 horas en el servidor de desarrollo. Después se borra, con una demora de minutos que varía. Desde entonces, `REJECT_DUPLICATE` no tiene con qué comparar. Lo que nunca deba repetirse, anotalo en tu base de datos.
 
 <h2 id="run-id">El Workflow&nbsp;Id nombra el caso; el Run&nbsp;Id, una ejecución</h2>
 

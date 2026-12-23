@@ -9,7 +9,7 @@ A company drops off 12 laptops for diagnosis. The first version of the Workflow 
   <ExampleCode file="child-workflows/workflows.ts" only="allAtOnce" />
 </Compare>
 
-In the loop, each `await` waits for one diagnosis before asking for the next. With `Promise.all`, the Workflow asks for all 12 in one turn, and only then waits for the results. Each diagnosis takes 2 seconds:
+In the loop, each `await` waits for one diagnosis before asking for the next. With `Promise.all`, the Workflow asks for all 12 in one Worker turn (<Lesson to="read-an-event-history" />), and only then waits for the results. Each diagnosis takes 2 seconds:
 
 <Timeline title="Twelve 2-second diagnoses" end={30} ticks={["0 s", "10 s", "20 s", "30 s"]} unit="s">
   <Track name="oneByOne">
@@ -73,8 +73,6 @@ Each way ran twice. The first time, to the end. The second time, the Workflow th
 >
   Their own history does not make them independent of the parent.
 </Question>
-
-Answer first. Then open each case and check.
 
 <Options ask="How do you diagnose the twelve?">
   <Option name="One at a time">

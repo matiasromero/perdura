@@ -58,7 +58,7 @@ Choose what the network loses and follow the charge step by step. Try all three 
 
 <h2 id="same-history">The history was the same all three times</h2>
 
-The three histories have the same 11 Events, and in all of them `chargeCard` finished on attempt 2. Only the result changes: `charge-2` when the answer was lost; `charge-1` when the request was lost, and also with the idempotency key. How many charges there were, only the payment system knows:
+The three histories have the same 11 Events, and in all of them `chargeCard` finished on attempt 2. Only the result changes: `charge-2` when the answer was lost; `charge-1` when the request was lost, and also with the idempotency key. Only the payment system knows how many charges there were:
 
 <Table>
   <caption>What was repeated in each case</caption>
@@ -129,7 +129,7 @@ If the effect lives in another system, asking before acting is not enough. If at
   </Track>
 </Timeline>
 
-Without a key, nothing on your side fully prevents the second charge. Asking first makes it rare, and `maximumAttempts: 1` trades it for a charge that may never happen. Reconciling with the other system finds the duplicates that are left.
+Without a key, nothing on your side fully prevents the second charge. Asking first makes it less likely, and `maximumAttempts: 1` trades it for a charge that may never happen. Reconciling with the other system finds the duplicates that are left.
 
 <h2 id="at-most-once">Without retries, the charge may never happen</h2>
 
