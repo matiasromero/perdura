@@ -1682,11 +1682,9 @@
     order: 2;
   }
 
-  /* The Tab key leaves them over the buttons, also when those are the highest: at
-     the end, with every result. */
-  .fold button,
-  .event summary,
-  .toggle {
+  /* The Tab key leaves what it reaches over the buttons, also when those are the
+     highest: at the end, with every result. */
+  .simulator :is(a, button, input, summary):not(.controls *) {
     scroll-margin-bottom: 22rem;
   }
 

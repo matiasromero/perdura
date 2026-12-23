@@ -525,31 +525,37 @@ test("on a phone, the Tab key stops at nothing that is under the buttons", async
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`/es/learn/${lessons.change.path}/practice/`);
-  const step = page.getByRole("radio", { name: /^Paso \d/, checked: true });
+  const choice = page.locator("label:has(small) > :checked");
   const stops = new Set<string>();
   const covered: string[] = [];
-  // Every step of the three runs, and the end with all their results: the buttons
-  // are the highest there.
-  for (let left = Object.values(lessons.change.runs).flat().length + 2; left > 0; left--) {
+  const { reorder, ...others } = lessons.change.runs;
+  const end = reorder.length + Object.values(others).flat().length + 2;
+  for (let count = 1; count <= end; count++) {
     const pressed = await press(page, 0);
-    // What follows the buttons, up to what the simulator ends with.
-    await step.focus();
-    for (let name = ""; !name.startsWith("Leer las tres"); stops.add(name)) {
-      await page.keyboard.press("Tab");
-      const stop = await page.evaluate(() => {
-        const one = document.activeElement as HTMLElement;
-        const { left, top, width, height } = one.getBoundingClientRect();
-        const front = document.elementFromPoint(left + width / 2, top + height / 2);
-        return { name: one.innerText, seen: one.contains(front) };
-      });
-      name = stop.name;
-      if (!stop.seen) covered.push(`${pressed}: ${name}`);
-    }
+    // Every step of the first run, and the end of the last one, with all the results:
+    // the buttons are the highest there.
+    if (count > reorder.length && count < end) continue;
+    // From the choice to what the simulator ends with, and at the end also back.
+    await choice.focus();
+    for (const key of count < end ? ["Tab"] : ["Tab", "Shift+Tab"])
+      for (let last = false; !last; ) {
+        await page.keyboard.press(key);
+        const stop = await choice.evaluate((choice) => {
+          const active = document.activeElement as HTMLElement;
+          // What is seen of one to choose is its label.
+          const one = active.closest("label") ?? active;
+          const { left, top, width, height } = one.getBoundingClientRect();
+          const front = document.elementFromPoint(left + width / 2, top + height / 2);
+          return { name: one.innerText, seen: one.contains(front), first: active === choice };
+        });
+        last = stop.first || stop.name.startsWith("Leer las tres");
+        stops.add(stop.name);
+        if (!stop.seen) covered.push(`${pressed}, ${key}: ${stop.name}`);
+      }
   }
   expect(covered).toEqual([]);
-  expect([...stops]).toEqual(
-    expect.arrayContaining(["Ya estaban: 1 y 5", "Ver el error grabado", "Mostrar todos"]),
-  );
+  for (const name of ["Elegir otro", "Ya estaban: 1 y 5", "Ver el error grabado", "Mostrar todos"])
+    expect([...stops]).toContain(name);
 });
 
 for (const lang of languages)
