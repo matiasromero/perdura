@@ -57,7 +57,7 @@ FAIL repair-17.json
 
 <h2 id="three-changes">Test three changes before you deploy them</h2>
 
-The `histories/` folder holds two histories, saved with the original code: `repair-17` is still waiting for approval, and `repair-18` has finished. Choose a change, run `npm test` and predict which ones the replay fails with. Then try the other two. What does one test see that the other does not? The numbers next to the code tell you which Event each line was compared with.
+The `histories/` folder holds two histories, saved with the original code: `repair-17` is still waiting for approval, and `repair-18` has finished. Choose a change, run `npm test` and predict which histories the replay fails with. Then try the other two. What does one test see that the other does not? The numbers next to the code tell you which Event each line was compared with.
 
 <ReplayTestSimulator />
 
@@ -254,7 +254,7 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 <h2 id="takeaway">Takeaways</h2>
 
-1. A test starts with an empty history. Open executions already have theirs: test it with the new code before you deploy.
+1. A test starts with an empty history. An open execution already has its own: test it with the new code before you deploy.
 2. `runReplayHistories` does not throw the error: check `error` in each result and, if any failed, exit with code 1.
 3. A history only tests the path it went through. Save one for each wait and one for each ending.
 
