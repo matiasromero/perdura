@@ -42,7 +42,7 @@ All three run this Workflow. Read each history before you answer, starting from 
     "Ordering the part is not the last step: the code still has the wait and `textCustomer` to go.",
   ]}
 >
-  The only thing open, besides the execution, is the wait of Event 17. Until it is over, the history does not change, and that is fine. Then a Worker takes its turn and requests `textCustomer`.
+  The only thing open, besides the execution, is the wait that Event 17 started. Until it is over, the history does not change, and that is fine. Then a Worker takes its turn and requests `textCustomer`.
 </Question>
 
 <EventHistory of="read-an-event-history/repair-tablet" />
@@ -69,7 +69,7 @@ All three run this Workflow. Read each history before you answer, starting from 
   why={[
     "The price was 85, in Event 7, and the code only stops when it goes over 200.",
     "`findPrice` finished without trouble: Event 7 closes it with its result, 85.",
-    "The last Event, 17, repeats the error of Event 13: the execution ended because `orderPart` failed.",
+    "The last Event, 17, repeats the error from Event 13: the execution ended because `orderPart` failed.",
   ]}
 >
   Event 13 closes `orderPart` with its error: `Part discontinued`. The Activity threw it as non-retryable (<Lesson to="retries" />), so there was no second attempt. The Workflow did not catch it, and the execution failed with it.
@@ -168,7 +168,7 @@ Only when the execution stops at one of them:
     "`ActivityTaskCompleted` closes an Activity that worked. If the last attempt had failed, it would say `ActivityTaskFailed`.",
   ]}
 >
-  The history keeps a single `ActivityTaskStarted`, the one of the last attempt. Its number counts the earlier ones.
+  The history keeps a single `ActivityTaskStarted`, the one from the last attempt. Its number counts the earlier ones.
 </Question>
 
 <Question

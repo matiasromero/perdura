@@ -50,7 +50,7 @@ Build it from data that already exists before the first attempt, like the label.
   why={[
     "The first start that the service accepts takes the Id. The other seven find it taken.",
     "That would happen if each program looked for the repair and, not finding it, created it. Here the service decides, and the order only settles which of the eight opens it.",
-    "That execution shows up right away: it is the one of the first start that the service accepts. The other seven already find it open.",
+    "That execution appears at once: the first start the service accepts opens it. The other seven already find it open.",
   ]}
 >
   Even when they arrive together, the service accepts only one start with that Id. On a real server, one worked and seven got the error.
@@ -193,7 +193,7 @@ So save the Workflow Id in your database, not the Run Id. In the Client, `getHan
 
 <h2 id="production">In production</h2>
 
-- **Build the Id from the type of flow and a piece of your business data.** `repair-17`, not `17`: the Namespace accepts no two open executions with the same Id, even of different Workflow types.
+- **Build the Id from the type of flow and a piece of your business data.** `repair-17`, not `17`: the Namespace does not accept two open executions with the same Id, even if their Workflow types differ.
 - **Keep personal data out of the Id.** It shows in the Web UI, the CLI and the history, and the encryption you add with a <Term id="payload-codec">Payload Codec</Term> does not cover it (<Lesson to="data-size-and-privacy" />).
 - **Without data that identifies the case, create the Id where the request is born**, before the first attempt, and send the same one with every retry. If whoever receives the retries creates it, each gets another Id.
 - **Decide what your API answers to a duplicate.** It can be a 409. Or it can be the execution that is already open: `'USE_EXISTING'` returns it, and drops the arguments of the second start. If the first one has closed, the Reuse Policy decides, and its default lets another start. To prevent that, set it to `'REJECT_DUPLICATE'` and, on the error, answer with `getHandle(id)`.
@@ -235,9 +235,9 @@ So save the Workflow Id in your database, not the Run Id. In the Client, `getHan
   options={["The new execution, running.", "Nothing: the service deleted it.", "The old execution, terminated."]}
   right={3}
   why={[
-    "The new one got another Run Id. The one you saved is still that of the first.",
+    "The new one got another Run Id. The one you saved still belongs to the first.",
     "Terminating is not deleting. The service keeps the closed execution for the Retention Period, and only minutes went by.",
-    "The Run Id you saved is that of the first one, the same one that `'TERMINATE_EXISTING'` closed.",
+    "The Run Id you saved belongs to the first one, the one that `'TERMINATE_EXISTING'` closed.",
   ]}
 >
   A Run Id points to a single execution. To reach the latest one, use the Workflow Id alone.
