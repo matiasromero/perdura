@@ -15,15 +15,11 @@ import styles from "./simulator.module.css";
 
 type Texts = Omit<Dictionary["simulator"], keyof Dictionary["change"]> & Dictionary["change"];
 
-function actionFor(t: Texts, frames: ChangeFrame[], step: number) {
+function actionFor({ actions }: Texts, frames: ChangeFrame[], step: number) {
   const { kind, pending } = frames[step];
-  const { actions } = t;
-  if (kind === "running")
-    return { label: fill(actions.finish.label, pending!), hint: actions.finish.hint };
-  if (kind === "replay") {
-    const { label, compare, fresh } = actions.follow;
-    return { label, hint: frames[step + 1].kind === "running" ? fresh : compare };
-  }
+  if (kind === "running") return { label: fill(actions.finish.label, pending!) };
+  // By its number: the code and the history are compared place by place.
+  if (kind === "replay") return { label: fill(actions.follow, { line: frames[step + 1].line! }) };
   return actions[kind as "ready" | "deployed" | "mismatch" | "failed"];
 }
 
@@ -48,18 +44,34 @@ export function ChangeSimulator({
         param: "change",
         histories,
         simulate,
+        turn: "deployed",
+        sign: mark,
+        preview: changedLines,
+        // The first line of the function and its closing brace. The new step goes
+        // where the brace was.
+        quiet: (change) => (change === "new-step" ? [0, 5] : [0, 4, 5]),
         actionFor: (frames, step) => actionFor(t, frames, step),
         file: "workflows.ts",
         // Always as tall: the line below must not move.
         code: (frame) =>
-          Array.from({ length: longest }, (_, index) => (
-            <>
-              {frame.code !== "current" && changedLines[frame.code].includes(index) && (
-                <span className={styles.changed} role="img" aria-label={t.changed} />
-              )}
-              {code[frame.code][index]}
-            </>
-          )),
+          Array.from({ length: longest }, (_, index) => {
+            const changed = frame.code !== "current" && changedLines[frame.code].includes(index);
+            // The one change that takes the place of what was there.
+            const was = changed && frame.code === "longer-wait";
+            return (
+              <>
+                {changed && (
+                  <span
+                    className={styles.changed}
+                    role="img"
+                    aria-label={was ? `${t.changed}, ${t.was}` : t.changed}
+                  />
+                )}
+                {code[frame.code][index]}
+                {was && <span className={styles.was} data-word={t.was} />}
+              </>
+            );
+          }),
         heads: ["", "Event"],
         gutter: (frames, step, line) => {
           const { worker, marks } = frames[step];

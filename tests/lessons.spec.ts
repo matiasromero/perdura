@@ -1896,7 +1896,7 @@ test("a name in code moves to the next line in one piece, and one longer than th
   // Nor in what a simulator says.
   await page.goto("/es/learn/idempotency/practice/");
   await main.locator("details summary").first().click();
-  expect(await linesOf(main.locator("details code", { hasText: /^charge-2$/ }))).toEqual([
+  expect(await linesOf(main.locator("details code", { hasText: /^charge-2$/ }).first())).toEqual([
     "charge-2",
   ]);
 

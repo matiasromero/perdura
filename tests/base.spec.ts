@@ -93,7 +93,7 @@ test("switching language keeps the page, the stage and the simulator step", asyn
   await page.getByRole("link", { name: "EN, English" }).click();
   await expect(page).toHaveURL(/\/en\/learn\/durable-execution\/practice\/\?crash=quote&step=4#simulator$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByText("Step 4 of 9")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Step 4", checked: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "EN, English" })).toHaveAttribute(
     "aria-current",
     "true",

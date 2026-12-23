@@ -17,27 +17,80 @@ export const es = {
     // The crash of lesson 0.2, only during the wait. What is not here, the
     // home page takes from the lesson's simulator.
     simulator: {
-      question: "Si matas el proceso ahora, ¿se vuelve a crear el presupuesto?",
+      predictions: {
+        home: {
+          ask: "Si matás el proceso ahora, ¿se crea otro presupuesto?",
+          answers: [
+            {
+              say: "Sí",
+              verdict: "Predijiste que sí. No se crea otro: ya estaba guardado, fuera del proceso.",
+            },
+            {
+              say: "No",
+              verdict:
+                "Predijiste que no, y así fue: el resultado ya estaba guardado, fuera del proceso.",
+            },
+          ],
+        },
+      },
       actions: {
         kill: { label: "Matar el proceso", hint: "Dejará de ejecutar el código y perderá su memoria." },
-        start: { label: "Levantar otro proceso", hint: "Le pedirá a Temporal el trabajo pendiente." },
+        start: {
+          label: "Iniciar otro proceso, 3\u00a0días después",
+          hint: "Le pedirá a Temporal el trabajo pendiente.",
+        },
         explain: {
           label: "Ver el simulador completo",
-          hint: "Mátalo en otro momento: a veces un paso sí se repite.",
+          hint: "Matalo en otro momento: a veces un paso sí se repite.",
         },
       },
       stories: {
         home: [
-          "Un taller crea un presupuesto, espera 3 días y avisa al cliente. El proceso ya creó el presupuesto y está en la espera.",
-          "Mataste el proceso durante la espera. Su memoria se perdió; el historial no cambió.",
-          "Pasaron los 3 días. Otro proceso, el Worker B, empieza desde la primera línea: no ejecuta createQuote, toma su resultado del Event\u00a07.",
-          "La espera tampoco se repite: el Event\u00a012 dice que ya terminó.",
-          "El Worker B ejecuta remindCustomer por primera vez. Nada se repitió: el presupuesto ya estaba guardado cuando murió el proceso.",
+          {
+            did: "Un taller creó un presupuesto y ahora espera.",
+            changed: [
+              "Código: crea el presupuesto, espera 3 días y avisa al cliente.",
+              "Worker: el proceso A está en la línea 2, la espera.",
+              "Historial: ya tiene el presupuesto, en el Event 7.",
+            ],
+          },
+          {
+            did: "Mataste el proceso.",
+            changed: [
+              "Worker: A murió en la línea 2, la espera.",
+              "Memoria: se perdió quote = 'quote-17'.",
+              "Historial: igual.",
+            ],
+            why: "El historial está en Temporal, no en el proceso.",
+          },
+          {
+            did: "Pasaron 3 días y arrancó otro proceso.",
+            changed: [
+              "Código: el Worker B empieza por la línea 1.",
+              "Historial: nuevo Event 12. Se lee el Event 7.",
+              "Memoria: quote = 'quote-17', otra vez.",
+            ],
+            why: "No se crea otro presupuesto: el resultado ya estaba guardado.",
+          },
+          {
+            did: "El código llegó a la espera.",
+            changed: ["Código: línea 2, leída del historial.", "Historial: se lee el Event 12."],
+            why: "La espera ya terminó: no empieza otra.",
+          },
+          {
+            did: "El código llegó a remindCustomer.",
+            changed: [
+              "Código: el Worker B ejecuta la línea 3.",
+              "Historial: nuevo Event 16, “Se pidió avisar al cliente”.",
+            ],
+            why: "No estaba en el historial: es trabajo nuevo.",
+          },
         ],
       },
       historyTitle: "Historial: los pasos que Temporal guardó",
       // The one place that names the Worker for what it is.
       note: "Temporal guarda este historial fuera de tu proceso, al que llama Worker. Se grabó en un servidor real, con el tiempo comprimido.",
+      transcript: "Leer la simulación como texto, con su final",
     },
     // Lessons 0.1 and 0.4, side by side.
     compare: {
@@ -348,7 +401,9 @@ export const es = {
   simulator: {
     label: "Simulador",
     choose: "¿Cuándo muere el Worker?",
-    chooseHint: "Si lo cambias, empieza otra reparación.",
+    // Over the choices: before the first step, and once one is under way.
+    compare: "Es el mismo código en las tres. Al final se comparan.",
+    chooseHint: "Si lo cambiás, empieza otra reparación.",
     moments: {
       wait: "Durante la espera",
       quote: "Durante createQuote",
@@ -357,9 +412,23 @@ export const es = {
     untried: "Sin probar",
     results: {
       wait: "Nada se repitió",
-      quote: "createQuote: 2 veces",
-      reminder: "remindCustomer: 2 veces",
+      quote: "createQuote: 2\u00a0intentos",
+      reminder: "remindCustomer: 2\u00a0intentos",
     },
+    // On the line of the code where what was chosen will happen.
+    preview: { wait: "Acá muere", quote: "Acá muere", reminder: "Acá muere" },
+    // Over the story: which of the choices is being tried.
+    run: "Caída {number} de {total}:",
+    another: "Elegir otra",
+    // The steps, one by one. The last word names the one where what was chosen happens.
+    steps: "Pasos",
+    at: "Paso",
+    turn: "caída",
+    previous: "Anterior",
+    // At the end, all of them together.
+    resultsTitle: "Resultados",
+    counted: "Resultados: {tried} de {total}.",
+    try: "Probar",
     step: "Paso {step} de {total}",
     status: {
       ready: "Worker {worker}, esperando",
@@ -371,92 +440,383 @@ export const es = {
       idle: "Sin Worker",
       done: "Terminado",
     },
-    // What each press causes. A hint says what the label cannot.
+    // What each press causes. No two in a row say the same, and a hint says what
+    // the label cannot, if anything.
     actions: {
       begin: { label: "Iniciar la reparación", hint: "El servicio le dará el trabajo al Worker A." },
       kill: { label: "Matar el Worker A", hint: "Dejará de ejecutar el código y perderá su memoria." },
-      finish: { label: "Dejar que {activity} termine", hint: "El Worker informará el resultado." },
-      timer: {
-        label: "Dejar pasar los 3\u00a0días",
-        hint: "Los 3 días los cuenta el servicio, no el Worker.",
-      },
+      finish: { label: "Dejar que {activity} termine" },
+      timer: { label: "Dejar pasar los 3\u00a0días" },
       timeout: {
         label: "Dejar pasar los 10\u00a0segundos",
         hint: "{activity} tiene 10 segundos para responder. Ese plazo es su timeout.",
       },
       start: { label: "Iniciar el Worker B", hint: "Le pedirá al servicio el trabajo pendiente." },
+      // Where the code gets to.
       follow: {
-        label: "Dejar que el código siga",
-        saved: "Tomará del historial lo que ya está guardado.",
-        fresh: "El paso siguiente no está en el historial: es trabajo nuevo.",
-        end: "Ya no quedan pasos: la función termina.",
+        resume: "Dejar que el Worker B retome el Workflow",
+        wait: "Dejar que el código llegue a la espera",
+        reminder: "Dejar que el código llegue a remindCustomer",
+        end: "Dejar que el código termine",
       },
       again: {
         wait: "Probar la caída durante la espera",
         quote: "Probar la caída durante createQuote",
         reminder: "Probar la caída durante remindCustomer",
-        hint: "Es el mismo código, pero no siempre se repite lo mismo.",
       },
+      // Once all of them were tried, what the comparison says.
       explain: {
         label: "Leer la explicación",
-        hint: "Compara los tres resultados: es el mismo código y cambia qué se repite.",
+        hint: "Se repite lo que no llegó a guardarse; lo guardado se lee.",
       },
     },
     back: "Ver el paso anterior",
     lost: "se perdió",
     from: "del Event {id}",
     marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "murió" },
-    question: "Cuando arranque el Worker B, ¿{activity} se ejecutará otra vez?",
-    yes: "Sí",
-    no: "No",
-    predicted: { yes: "Tu predicción: sí.", no: "Tu predicción: no." },
-    right: "Acertaste.",
-    wrong: "No fue así.",
+    // The same mark, on its line: short.
+    read: "leído",
+    // The two columns of marks.
+    workers: "A y B: Workers",
+    // Asked before it happens, and what each answer is told when it does.
+    predictions: {
+      wait: {
+        ask: "Cuando arranque el Worker B, ¿qué se va a ejecutar otra vez?",
+        answers: [
+          {
+            say: "Nada",
+            verdict:
+              "Predijiste “nada”, y así fue: createQuote ya tenía su resultado y la espera la cuenta el servicio.",
+          },
+          {
+            say: "createQuote",
+            verdict:
+              "Predijiste createQuote. Su resultado ya estaba en el Event 7: se lee, no se ejecuta.",
+          },
+          {
+            say: "createQuote y la espera",
+            verdict:
+              "Predijiste createQuote y la espera. El código empieza por la línea 1, pero lo guardado se lee: nada se repite.",
+          },
+        ],
+      },
+      quote: {
+        ask: "Cuando arranque el Worker B, ¿qué se va a ejecutar otra vez?",
+        answers: [
+          {
+            say: "Nada: ya estaba pedido",
+            verdict:
+              "Predijiste “nada”. El Event 5 guarda el pedido, no el resultado. Sin resultado, se ejecuta otra vez.",
+          },
+          {
+            say: "createQuote",
+            verdict: "Predijiste createQuote, y así fue: del intento 1 no quedó ningún resultado.",
+          },
+          {
+            say: "Nada: termina con error",
+            verdict:
+              "Predijiste un error. Murió el Worker, no la reparación: el servicio programó otro intento.",
+          },
+        ],
+      },
+      reminder: {
+        ask: "Cuando arranque el Worker B, ¿qué se va a ejecutar otra vez?",
+        answers: [
+          {
+            say: "createQuote y remindCustomer",
+            verdict:
+              "Predijiste las dos. remindCustomer, sí. createQuote, no: su resultado ya estaba en el Event 7.",
+          },
+          {
+            say: "Nada: ya estaba pedido",
+            verdict:
+              "Predijiste “nada”. El Event 16 guarda el pedido, no el resultado. Sin resultado, se ejecuta otra vez.",
+          },
+          {
+            say: "remindCustomer",
+            verdict: "Predijiste remindCustomer, y así fue: era lo único sin resultado guardado.",
+          },
+        ],
+      },
+    },
+    predicted: "Predijiste: “{answer}”.",
     memory: "Memoria:",
-    // One text per step of each recording.
+    // What each step of each recording did, and where: the place comes before
+    // the first colon.
     stories: {
       wait: [
-        "Todavía no se ejecutó nada. El Worker A está encendido y el historial está vacío.",
-        "El Worker A ejecuta createQuote. El resultado todavía no está guardado.",
-        "El presupuesto quedó guardado y empezó la espera de 3 días.",
-        "Mataste el Worker A durante la espera. El historial no cambió.",
-        "Pasaron los 3 días y el Timer venció, sin ningún Worker encendido.",
-        "El Worker B empieza desde la primera línea. No ejecuta createQuote: toma su resultado del Event 7.",
-        "La espera tampoco se repite: el Event 12 dice que ya terminó.",
-        "El Worker B ejecuta remindCustomer por primera vez.",
-        "Terminó y nada se repitió: createQuote ya estaba guardado cuando murió el Worker.",
+        {
+          did: "Todavía no se ejecutó nada.",
+          changed: [
+            "Código: en la línea 2, la espera, vas a matar el Worker A.",
+            "Worker: A, esperando.",
+            "Historial: vacío.",
+          ],
+        },
+        {
+          did: "Iniciaste la reparación.",
+          changed: [
+            "Código: el Worker A ejecuta la línea 1, createQuote.",
+            "Historial: nuevos Events 1 y 5, “Se pidió el presupuesto”.",
+          ],
+          why: "Se guardó el pedido; el resultado, todavía no.",
+        },
+        {
+          did: "createQuote terminó.",
+          changed: [
+            "Historial: nuevo Event 7, 'quote-17'.",
+            "Memoria: quote = 'quote-17'.",
+            "Código: pasó a la línea 2, la espera. Nuevo Event 11.",
+          ],
+          why: "Primero se guarda el resultado; después sigue el código.",
+        },
+        {
+          did: "Mataste el Worker A.",
+          changed: [
+            "Worker: A murió en la línea 2, la espera.",
+            "Memoria: se perdió quote = 'quote-17'.",
+            "Historial: igual.",
+          ],
+          why: "El historial vive en el servicio, no en el Worker.",
+        },
+        {
+          did: "Pasaron 3 días.",
+          changed: [
+            "Reloj: terminó la espera de 3 días.",
+            "Código: nadie lo ejecuta.",
+            "Historial: nuevo Event 12, “Pasaron los 3 días”.",
+          ],
+          why: "La espera la cuenta el servicio, no un Worker.",
+        },
+        {
+          did: "Arrancó el Worker B.",
+          changed: [
+            "Código: B empieza por la línea 1.",
+            "Historial: se lee el Event 7.",
+            "Memoria: quote = 'quote-17', otra vez.",
+          ],
+          why: "createQuote no se ejecuta: su resultado ya estaba guardado.",
+        },
+        {
+          did: "El código llegó a la espera.",
+          changed: ["Código: línea 2, leída del historial.", "Historial: se lee el Event 12."],
+          why: "La espera ya terminó: no empieza otra.",
+        },
+        {
+          did: "El código llegó a remindCustomer.",
+          changed: [
+            "Código: el Worker B ejecuta la línea 3.",
+            "Historial: nuevo Event 16, “Se pidió avisar al cliente”.",
+          ],
+          why: "No estaba en el historial: es trabajo nuevo.",
+        },
+        {
+          did: "remindCustomer terminó.",
+          changed: [
+            "Historial: nuevos Events 18 y 22, “Terminó la reparación”.",
+            "Código: terminó la línea 3, la última.",
+          ],
+          why: "Cada paso se hizo una sola vez.",
+        },
       ],
       quote: [
-        "Todavía no se ejecutó nada. El Worker A está encendido y el historial está vacío.",
-        "El Worker A ejecuta createQuote. El resultado todavía no está guardado.",
-        "Mataste el Worker A mientras ejecutaba createQuote. El servicio solo ve que no responde.",
-        "Pasaron 10 segundos sin respuesta. El servicio programó el intento 2 y espera un Worker.",
-        "El Worker B ejecuta createQuote otra vez, porque el primer resultado nunca se guardó.",
-        "El intento 2 terminó y el servicio guardó el resultado en el Event 7. Ya no puede perderse.",
-        "El código empieza desde la primera línea. Ahora createQuote no se ejecuta: su resultado está en el Event 7.",
-        "Empezó la espera de 3 días.",
-        "Pasaron los 3 días. El Worker B ejecuta remindCustomer.",
-        "Terminó, pero createQuote se ejecutó 2 veces. Por eso una Activity debe poder repetirse.",
+        {
+          did: "Todavía no se ejecutó nada.",
+          changed: [
+            "Código: en la línea 1, createQuote, vas a matar el Worker A.",
+            "Worker: A, esperando.",
+            "Historial: vacío.",
+          ],
+        },
+        {
+          did: "Iniciaste la reparación.",
+          changed: [
+            "Código: el Worker A ejecuta la línea 1, createQuote.",
+            "Historial: nuevos Events 1 y 5, “Se pidió el presupuesto”.",
+          ],
+          why: "Se guardó el pedido; el resultado, todavía no.",
+        },
+        {
+          did: "Mataste el Worker A.",
+          changed: [
+            "Worker: A murió en la línea 1, a mitad de createQuote.",
+            "Historial: igual. El intento 1 quedó sin respuesta.",
+          ],
+          why: "El servicio no sabe si el presupuesto se llegó a crear.",
+        },
+        {
+          did: "Pasaron 10 segundos sin respuesta.",
+          changed: [
+            "Reloj: venció el timeout de 10 segundos.",
+            "Servicio: programó el intento 2.",
+            "Historial: igual.",
+          ],
+          why: "Un intento se anota en el historial cuando termina.",
+        },
+        {
+          did: "Arrancó el Worker B.",
+          changed: [
+            "Worker: B ejecuta createQuote, intento 2.",
+            "Código: corre la Activity sola; el Workflow, todavía no.",
+            "Historial: igual.",
+          ],
+          why: "Del intento 1 no quedó ningún resultado: no hay nada para leer.",
+        },
+        {
+          did: "createQuote terminó.",
+          changed: ["Historial: nuevo Event 7, 'quote-17'.", "Memoria: nada todavía."],
+          why: "El resultado va primero al historial; el Workflow todavía no lo leyó.",
+        },
+        {
+          did: "El Worker B retomó el Workflow.",
+          changed: [
+            "Código: empieza por la línea 1.",
+            "Historial: se lee el Event 7.",
+            "Memoria: quote = 'quote-17'.",
+          ],
+          why: "Hasta ahora B solo había ejecutado la Activity.",
+        },
+        {
+          did: "El código llegó a la espera.",
+          changed: [
+            "Código: el Worker B ejecuta la línea 2.",
+            "Historial: nuevo Event 11, “Empezó la espera de 3 días”.",
+          ],
+          why: "No estaba en el historial: es trabajo nuevo.",
+        },
+        {
+          did: "Pasaron 3 días.",
+          changed: [
+            "Reloj: terminó la espera de 3 días.",
+            "Historial: nuevos Events 12 y 16, “Se pidió avisar al cliente”.",
+            "Código: el Worker B ejecuta la línea 3, remindCustomer.",
+          ],
+        },
+        {
+          did: "remindCustomer terminó.",
+          changed: [
+            "Historial: nuevos Events 18 y 22, “Terminó la reparación”.",
+            "Código: terminó la línea 3, la última.",
+          ],
+          why: "createQuote empezó 2 veces; la espera y el aviso, una.",
+        },
       ],
       reminder: [
-        "Todavía no se ejecutó nada. El Worker A está encendido y el historial está vacío.",
-        "El Worker A ejecuta createQuote. El resultado todavía no está guardado.",
-        "El presupuesto quedó guardado y empezó la espera de 3 días.",
-        "Pasaron los 3 días. El Worker A ejecuta remindCustomer.",
-        "Mataste el Worker A mientras ejecutaba remindCustomer. El servicio solo ve que no responde.",
-        "Pasaron 10 segundos sin respuesta. El servicio programó el intento 2 y espera un Worker.",
-        "El Worker B ejecuta remindCustomer otra vez, porque el primer resultado nunca se guardó.",
-        "El intento 2 terminó y el servicio guardó el resultado en el Event 18. Ya no puede perderse.",
-        "El código empieza desde la primera línea. No ejecuta createQuote: toma su resultado del Event 7.",
-        "La espera tampoco se repite: el Event 12 dice que ya terminó.",
-        "remindCustomer ya tiene resultado, en el Event 18. No queda nada por hacer.",
-        "Terminó, pero remindCustomer se ejecutó 2 veces. Por eso una Activity debe poder repetirse.",
+        {
+          did: "Todavía no se ejecutó nada.",
+          changed: [
+            "Código: en la línea 3, remindCustomer, vas a matar el Worker A.",
+            "Worker: A, esperando.",
+            "Historial: vacío.",
+          ],
+        },
+        {
+          did: "Iniciaste la reparación.",
+          changed: [
+            "Código: el Worker A ejecuta la línea 1, createQuote.",
+            "Historial: nuevos Events 1 y 5, “Se pidió el presupuesto”.",
+          ],
+          why: "Se guardó el pedido; el resultado, todavía no.",
+        },
+        {
+          did: "createQuote terminó.",
+          changed: [
+            "Historial: nuevo Event 7, 'quote-17'.",
+            "Memoria: quote = 'quote-17'.",
+            "Código: pasó a la línea 2, la espera. Nuevo Event 11.",
+          ],
+          why: "Primero se guarda el resultado; después sigue el código.",
+        },
+        {
+          did: "Pasaron 3 días.",
+          changed: [
+            "Reloj: terminó la espera de 3 días.",
+            "Historial: nuevos Events 12 y 16, “Se pidió avisar al cliente”.",
+            "Código: el Worker A ejecuta la línea 3, remindCustomer.",
+          ],
+        },
+        {
+          did: "Mataste el Worker A.",
+          changed: [
+            "Worker: A murió en la línea 3, a mitad de remindCustomer.",
+            "Memoria: se perdió quote = 'quote-17'.",
+            "Historial: igual. El intento 1 quedó sin respuesta.",
+          ],
+          why: "El servicio no sabe si el aviso llegó a salir.",
+        },
+        {
+          did: "Pasaron 10 segundos sin respuesta.",
+          changed: [
+            "Reloj: venció el timeout de 10 segundos.",
+            "Servicio: programó el intento 2.",
+            "Historial: igual.",
+          ],
+          why: "Un intento se anota en el historial cuando termina.",
+        },
+        {
+          did: "Arrancó el Worker B.",
+          changed: [
+            "Worker: B ejecuta remindCustomer, intento 2.",
+            "Código: corre la Activity sola; el Workflow, todavía no.",
+            "Historial: igual.",
+          ],
+          why: "Del intento 1 no quedó ningún resultado: no hay nada para leer.",
+        },
+        {
+          did: "remindCustomer terminó.",
+          changed: [
+            "Historial: nuevo Event 18, “El cliente recibió el aviso”.",
+            "Memoria: nada todavía.",
+          ],
+          why: "Ya está guardado: no se ejecuta otra vez.",
+        },
+        {
+          did: "El Worker B retomó el Workflow.",
+          changed: [
+            "Código: empieza por la línea 1.",
+            "Historial: se lee el Event 7.",
+            "Memoria: quote = 'quote-17', otra vez.",
+          ],
+          why: "Hasta ahora B solo había ejecutado la Activity. createQuote no se repite.",
+        },
+        {
+          did: "El código llegó a la espera.",
+          changed: ["Código: línea 2, leída del historial.", "Historial: se lee el Event 12."],
+          why: "La espera tampoco se repite.",
+        },
+        {
+          did: "El código llegó a remindCustomer.",
+          changed: ["Código: línea 3, leída del historial.", "Historial: se lee el Event 18."],
+          why: "El intento 2 ya la había completado.",
+        },
+        {
+          did: "El código terminó.",
+          changed: ["Historial: nuevo Event 22, “Terminó la reparación”."],
+          why: "remindCustomer empezó 2 veces; createQuote y la espera, una.",
+        },
       ],
     },
     result: "Resultado:",
     retried: "Intento {attempt}.",
     failed: "El anterior falló:",
-    historyTitle: "Historial, guardado por el servicio",
+    // Folded: the message to look for in a log.
+    error: "Ver el error grabado",
+    historyTitle: "Historial guardado por el servicio",
+    historyShort: "Historial guardado",
+    // Beside its title, what the step did to it: one Event, two, or all of a row.
+    news: {
+      saved: [
+        "Nuevo: Event {last}",
+        "Nuevos: Events {first} y {last}",
+        "Nuevos: Events {first} a {last}",
+      ],
+      reading: "Se lee el Event {id}",
+      same: "Coincide el Event {id}",
+      different: "No coincide el Event {id}",
+      none: "Sin Events nuevos",
+    },
+    // In what the step brought, or touched.
+    fresh: { new: "Nuevo", updated: "Cambió" },
     columns: { id: "ID", event: "Qué pasó", state: "Estado" },
     states: {
       Started: "Iniciado",
@@ -489,27 +849,40 @@ export const es = {
     nothing: "nada todavía",
     attempt: "{activity}, intento {attempt}",
     pending: { running: "En curso", lost: "Sin respuesta", waiting: "Espera un Worker", failing: "Volverá a fallar" },
-    emptyHistory: "Vacío. Aquí aparecerá cada paso que el servicio guarde.",
+    emptyHistory: "Vacío. Acá va a aparecer cada paso que el servicio guarde.",
     shown: "Se muestran {shown} de {total} Events.",
+    // The rows the step says nothing about, where they do not all fit.
+    already: ["Ya estaba: {last}", "Ya estaban: {first} y {last}"],
     showAll: "Mostrar todos",
     showMain: "Mostrar los principales",
     note: "Simulación guiada, con el tiempo comprimido. El historial se grabó en un servidor real.",
-    transcript: "Leer la simulación como texto",
+    transcript: "Leer las tres ejecuciones como texto, con su resultado",
+    noScript:
+      "Sin JavaScript no se puede avanzar. Abajo están las tres ejecuciones, contadas paso a paso.",
   },
   // What the second simulator says in its own words: the rest is the same.
   change: {
-    choose: "¿Qué cambio publicas?",
-    chooseHint: "Si lo cambias, empieza otra reparación.",
+    choose: "¿Qué cambio desplegás?",
+    compare: "Los tres parten del mismo historial. Al final se comparan.",
+    chooseHint: "Si lo cambiás, empieza otra reparación.",
     moments: {
       reorder: "Avisar antes de esperar",
       "longer-wait": "Esperar 5 días, no 3",
       "new-step": "Agregar un paso al final",
     },
     results: {
-      reorder: "Quedó atascada",
+      reorder: "Quedó trabada",
       "longer-wait": "Siguió, y esperó 3 días",
       "new-step": "Siguió, con el paso nuevo",
     },
+    preview: {
+      reorder: "Cambia de orden",
+      "longer-wait": "Pasa a 5\u00a0días",
+      "new-step": "Se agrega un paso",
+    },
+    run: "Cambio {number} de {total}:",
+    another: "Elegir otro",
+    turn: "cambio",
     status: {
       ready: "Worker {worker}, esperando",
       deployed: "Worker {worker}, código nuevo",
@@ -521,86 +894,309 @@ export const es = {
     },
     actions: {
       ready: {
-        label: "Publicar el cambio",
+        label: "Desplegar el cambio",
         hint: "El Worker A se detiene y arranca el Worker B, con el código nuevo.",
       },
       deployed: {
         label: "Dejar pasar los 3\u00a0días",
         hint: "El servicio le dará la reparación al Worker B.",
       },
-      follow: {
-        label: "Dejar que el código siga",
-        compare: "Pedirá el paso siguiente, y se comparará con el historial.",
-        fresh: "El paso siguiente no está en el historial: es trabajo nuevo.",
-      },
-      mismatch: {
-        label: "Dejar que el Worker B lo informe",
-        hint: "Un paso que no coincide no se puede saltar.",
-      },
+      follow: "Dejar que el código llegue a la línea {line}",
+      mismatch: { label: "Dejar que el Worker B lo informe" },
       failed: {
         label: "Volver al código anterior",
         hint: "Arranca el Worker C, con el código que esta reparación conoce.",
       },
-      finish: { label: "Dejar que {activity} termine", hint: "El Worker informará el resultado." },
+      finish: { label: "Dejar que {activity} termine" },
       again: {
         reorder: "Probar el cambio de orden",
         "longer-wait": "Probar una espera más larga",
         "new-step": "Probar un paso nuevo al final",
-        hint: "Es la misma reparación abierta, con otro cambio.",
       },
       explain: {
         label: "Leer la explicación",
-        hint: "Compara los tres resultados: solo un cambio dejó atascada la reparación.",
+        hint: "Hasta donde llega el historial, el código tiene que pedir los mismos pasos, en el mismo orden; lo que viene después se puede cambiar.",
       },
     },
     marks: { now: "en curso", ran: "ejecutado", read: "coincide", died: "no coincide" },
+    read: "coincide",
     changed: "línea cambiada",
-    question: "Cuando el Worker B retome esta reparación, ¿podrá seguir?",
+    // Beside the longer wait, what it said.
+    was: "antes: '3 days'",
+    predictions: {
+      reorder: {
+        ask: "Cuando el Worker B retome esta reparación, ¿qué va a pasar?",
+        answers: [
+          {
+            say: "Sigue con el resto",
+            verdict:
+              "Predijiste que sigue. No puede: el código pide remindCustomer y, en ese lugar, el historial tiene una espera.",
+          },
+          {
+            say: "Queda trabada",
+            verdict:
+              "Predijiste que queda trabada, y así fue: sigue abierta, y cada intento va a fallar igual.",
+          },
+          {
+            say: "Falla y se cierra",
+            verdict:
+              "Predijiste que falla y se cierra. Queda abierta: si el código no coincide, el servicio reintenta.",
+          },
+        ],
+      },
+      "longer-wait": {
+        ask: "Cuando el Worker B retome esta reparación, ¿qué va a pasar?",
+        answers: [
+          {
+            say: "Sigue con el resto",
+            verdict:
+              "Predijiste que sigue, y así fue: el historial también tiene una espera. Cuánto dura no se compara.",
+          },
+          {
+            say: "Queda trabada",
+            verdict:
+              "Predijiste que queda trabada. No: el historial también tiene una espera, y cuánto dura no se compara.",
+          },
+          {
+            say: "Falla y se cierra",
+            verdict:
+              "Predijiste que falla y se cierra. No hay error: el historial también tiene una espera, y cuánto dura no se compara.",
+          },
+        ],
+      },
+      "new-step": {
+        ask: "Cuando el Worker B retome esta reparación, ¿qué va a pasar?",
+        answers: [
+          {
+            say: "Sigue con el resto",
+            verdict:
+              "Predijiste que sigue, y así fue: lo guardado coincide y el paso nuevo viene después.",
+          },
+          {
+            say: "Queda trabada",
+            verdict:
+              "Predijiste que queda trabada. No: lo guardado coincide y el paso nuevo viene después.",
+          },
+          {
+            say: "Falla y se cierra",
+            verdict:
+              "Predijiste que falla y se cierra. No hay error: lo guardado coincide y el paso nuevo viene después.",
+          },
+        ],
+      },
+    },
     stories: {
       reorder: [
-        "El presupuesto está guardado y la espera de 3 días está en curso. El Worker A la empezó.",
-        "El Worker B tiene el código nuevo: avisa al cliente antes de esperar. Por ahora no hay ningún error.",
-        "Pasaron los 3 días. El Worker B empieza desde la primera línea: createQuote coincide con el Event 5.",
-        "El código pide remindCustomer, pero en ese lugar el historial tiene una espera: el Event 11.",
-        "La reparación sigue abierta, pero atascada. El servicio lo intenta otra vez, y volverá a fallar.",
-        "El Worker C tiene el código anterior. Empieza desde la primera línea y createQuote coincide.",
-        "Ahora la espera también coincide. El Event 12 dice que ya terminó.",
-        "El Worker C ejecuta remindCustomer por primera vez.",
-        "Terminó, y el cliente recibió un solo aviso. El cambio de orden no sirve para las reparaciones abiertas.",
+        {
+          did: "Hay una reparación abierta, en plena espera.",
+          changed: [
+            "Código: A está en la línea 2, la espera.",
+            "Memoria: quote = 'quote-17'.",
+            "Historial: ya tiene los Events 1, 5, 7 y 11.",
+          ],
+          why: "Vas a cambiar de lugar las líneas 2 y 3.",
+        },
+        {
+          did: "Desplegaste el cambio.",
+          changed: [
+            "Código: las líneas 2 y 3 cambiaron de lugar.",
+            "Worker: se detuvo A y arrancó B, sin memoria.",
+            "Historial: igual.",
+          ],
+          why: "B todavía no retomó esta reparación: por eso no hay ningún error.",
+        },
+        {
+          did: "Pasaron 3 días y B retomó la reparación.",
+          changed: [
+            "Reloj: terminó la espera. Nuevo Event 12.",
+            "Código: línea 1, coincide con el Event 5.",
+            "Memoria: quote = 'quote-17'. Se lee el Event 7.",
+          ],
+          why: "El código pide lo mismo que ya está guardado.",
+        },
+        {
+          did: "El código llegó a la línea 2.",
+          changed: [
+            "Código: la línea 2 pide remindCustomer.",
+            "Historial: ahí tiene una espera. No coincide el Event 11.",
+          ],
+          why: "Un paso que no coincide no se puede saltear.",
+        },
+        {
+          did: "El Worker B informó que no coincide.",
+          changed: [
+            "Historial: nuevo Event 15, “El código no coincidió”.",
+            "Memoria: se perdió quote = 'quote-17'.",
+            "Servicio: programó otro intento, que también va a fallar.",
+          ],
+          why: "La reparación no falla: queda abierta y trabada.",
+        },
+        {
+          did: "Volviste al código anterior.",
+          changed: [
+            "Worker: arrancó C, con el código de antes.",
+            "Código: línea 1, coincide con el Event 5.",
+            "Memoria: quote = 'quote-17'. Se lee el Event 7.",
+          ],
+          why: "El error no rompió lo que ya estaba guardado.",
+        },
+        {
+          did: "El código llegó a la línea 2.",
+          changed: ["Código: línea 2, coincide con el Event 11.", "Historial: se lee el Event 12."],
+          why: "La espera ya terminó: no empieza otra.",
+        },
+        {
+          did: "El código llegó a la línea 3.",
+          changed: [
+            "Código: el Worker C ejecuta la línea 3, remindCustomer.",
+            "Historial: nuevo Event 19, “Se pidió avisar al cliente”.",
+          ],
+          why: "No estaba en el historial: es trabajo nuevo.",
+        },
+        {
+          did: "remindCustomer terminó.",
+          changed: [
+            "Historial: nuevos Events 21 y 25, “Terminó la reparación”.",
+            "Código: terminó la línea 3, la última.",
+          ],
+          why: "Hubo un solo aviso: B nunca llegó a ejecutar remindCustomer.",
+        },
       ],
       "longer-wait": [
-        "El presupuesto está guardado y la espera de 3 días está en curso. El Worker A la empezó.",
-        "El Worker B tiene el código nuevo: espera 5 días en lugar de 3. Por ahora no hay ningún error.",
-        "Pasaron los 3 días. El Worker B empieza desde la primera línea: createQuote coincide con el Event 5.",
-        "El código pide una espera y el historial tiene una espera. Coincide, aunque la duración sea otra.",
-        "El Worker B ejecuta remindCustomer por primera vez.",
-        "Terminó, y esperó 3 días. Los 5 días valen para las reparaciones que empiecen desde ahora.",
+        {
+          did: "Hay una reparación abierta, en plena espera.",
+          changed: [
+            "Código: A está en la línea 2, la espera.",
+            "Memoria: quote = 'quote-17'.",
+            "Historial: ya tiene los Events 1, 5, 7 y 11.",
+          ],
+          why: "Vas a cambiar la línea 2: '3 days' pasa a ser '5 days'.",
+        },
+        {
+          did: "Desplegaste el cambio.",
+          changed: [
+            "Código: la línea 2 ahora dice '5 days'; antes, '3 days'.",
+            "Worker: se detuvo A y arrancó B, sin memoria.",
+            "Historial: igual.",
+          ],
+          why: "B todavía no retomó esta reparación.",
+        },
+        {
+          did: "Pasaron 3 días y B retomó la reparación.",
+          changed: [
+            "Reloj: terminó la espera. Nuevo Event 12.",
+            "Código: línea 1, coincide con el Event 5.",
+            "Memoria: quote = 'quote-17'. Se lee el Event 7.",
+          ],
+          why: "El código pide lo mismo que ya está guardado.",
+        },
+        {
+          did: "El código llegó a la línea 2.",
+          changed: [
+            "Código: la línea 2 pide una espera y coincide con el Event 11.",
+            "Historial: se lee el Event 12.",
+          ],
+          why: "Se compara qué paso es, no cuánto dura.",
+        },
+        {
+          did: "El código llegó a la línea 3.",
+          changed: [
+            "Código: el Worker B ejecuta la línea 3, remindCustomer.",
+            "Historial: nuevo Event 16, “Se pidió avisar al cliente”.",
+          ],
+          why: "No estaba en el historial: es trabajo nuevo.",
+        },
+        {
+          did: "remindCustomer terminó.",
+          changed: [
+            "Historial: nuevos Events 18 y 22, “Terminó la reparación”.",
+            "Código: terminó la línea 3, la última.",
+          ],
+          why: "Esperó 3 días: esa espera ya estaba pedida.",
+        },
       ],
       "new-step": [
-        "El presupuesto está guardado y la espera de 3 días está en curso. El Worker A la empezó.",
-        "El Worker B tiene el código nuevo: al final avisa al taller. Por ahora no hay ningún error.",
-        "Pasaron los 3 días. El Worker B empieza desde la primera línea: createQuote coincide con el Event 5.",
-        "La espera también coincide. El Event 12 dice que ya terminó.",
-        "El Worker B ejecuta remindCustomer por primera vez.",
-        "El Worker B ejecuta notifyShop, el paso nuevo.",
-        "Terminó, con el paso nuevo. El historial todavía no había llegado a ese lugar.",
+        {
+          did: "Hay una reparación abierta, en plena espera.",
+          changed: [
+            "Código: A está en la línea 2, la espera.",
+            "Memoria: quote = 'quote-17'.",
+            "Historial: ya tiene los Events 1, 5, 7 y 11.",
+          ],
+          why: "Vas a agregar un paso después de la línea 3: notifyShop.",
+        },
+        {
+          did: "Desplegaste el cambio.",
+          changed: [
+            "Código: la línea 4 es nueva, notifyShop.",
+            "Worker: se detuvo A y arrancó B, sin memoria.",
+            "Historial: igual.",
+          ],
+          why: "B todavía no retomó esta reparación.",
+        },
+        {
+          did: "Pasaron 3 días y B retomó la reparación.",
+          changed: [
+            "Reloj: terminó la espera. Nuevo Event 12.",
+            "Código: línea 1, coincide con el Event 5.",
+            "Memoria: quote = 'quote-17'. Se lee el Event 7.",
+          ],
+          why: "El código pide lo mismo que ya está guardado.",
+        },
+        {
+          did: "El código llegó a la línea 2.",
+          changed: ["Código: línea 2, coincide con el Event 11.", "Historial: se lee el Event 12."],
+          why: "La espera ya terminó: no empieza otra.",
+        },
+        {
+          did: "El código llegó a la línea 3.",
+          changed: [
+            "Código: el Worker B ejecuta la línea 3, remindCustomer.",
+            "Historial: nuevo Event 16, “Se pidió avisar al cliente”.",
+          ],
+          why: "No estaba en el historial: es trabajo nuevo.",
+        },
+        {
+          did: "remindCustomer terminó.",
+          changed: [
+            "Historial: nuevos Events 18 y 22, “Se pidió avisar al taller”.",
+            "Código: el Worker B ejecuta la línea 4, notifyShop.",
+          ],
+          why: "El historial no había llegado hasta ahí: no hay con qué comparar.",
+        },
+        {
+          did: "notifyShop terminó.",
+          changed: [
+            "Historial: nuevos Events 24 y 28, “Terminó la reparación”.",
+            "Código: terminó la línea 4, la última.",
+          ],
+          why: "Lo nuevo corrió porque estaba después de lo guardado.",
+        },
       ],
     },
   },
   // What the third simulator says in its own words: the rest is the same.
   lostAnswer: {
     choose: "¿Qué se pierde en la red?",
-    chooseHint: "Si lo cambias, empieza otro cobro.",
+    compare: "Es el mismo cobro en las tres. Al final se comparan.",
+    chooseHint: "Si lo cambiás, empieza otro cobro.",
     moments: {
       "lost-answer": "La respuesta del cobro",
       "lost-request": "La solicitud de cobro",
-      "with-key": "La respuesta, con una clave",
+      "with-key": "La respuesta, con clave de idempotencia",
     },
     results: {
-      "lost-answer": "2 cobros",
-      "lost-request": "1 cobro",
-      "with-key": "1 cobro",
+      "lost-answer": "2\u00a0cobros",
+      "lost-request": "1\u00a0cobro",
+      "with-key": "1\u00a0cobro",
     },
+    preview: {
+      "lost-answer": "Sin respuesta",
+      "lost-request": "No llega",
+      "with-key": "Sin respuesta",
+    },
+    run: "Falla {number} de {total}:",
+    turn: "falla",
     status: {
       ready: "Worker {worker}, esperando",
       running: "Worker {worker}, intento 1",
@@ -621,26 +1217,81 @@ export const es = {
         hint: "Esta Retry Policy espera 5 segundos antes del intento 2. El servicio cuenta ese tiempo.",
       },
       retry: { label: "Dejar que chargeCard termine", hint: "Esta vez la conexión no se corta." },
-      answered: {
-        label: "Dejar que el código siga",
-        hint: "El Workflow recibe el resultado de chargeCard y termina.",
-      },
+      answered: { label: "Dejar que el Workflow termine" },
       again: {
         "lost-answer": "Probar perdiendo la respuesta",
         "lost-request": "Probar perdiendo la solicitud",
         "with-key": "Probar con una clave de idempotencia",
-        hint: "El próximo cobro es igual: 85 USD por la reparación\u00a017.",
       },
       explain: {
         label: "Leer la explicación",
-        hint: "Compara los tres resultados: el historial es el mismo, y los cobros no.",
+        hint: "El Worker ve siempre el mismo error, así que la Activity se repite; la clave de idempotencia es lo que evita repetir el cobro.",
       },
     },
     marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "falló" },
     column: "Intento {attempt}",
     attempts: "1 y 2: intentos",
     changed: "línea cambiada",
-    question: "Temporal va a reintentar {activity}. Al terminar, ¿el cliente tendrá un solo cobro?",
+    predictions: {
+      "lost-answer": {
+        ask: "Temporal va a reintentar chargeCard. Al terminar, ¿cuántos cobros va a tener el cliente?",
+        answers: [
+          {
+            say: "Ninguno",
+            verdict:
+              "Predijiste ninguno. Se perdió la respuesta, no el cobro: charge-1 ya estaba hecho y el reintento sumó otro.",
+          },
+          {
+            say: "1 cobro",
+            verdict:
+              "Predijiste 1. El sistema de pagos no tiene cómo saber que las dos solicitudes son el mismo cobro.",
+          },
+          {
+            say: "2 cobros",
+            verdict: "Predijiste 2, y así fue: charge-1 ya estaba hecho y el reintento pidió otro.",
+          },
+        ],
+      },
+      "lost-request": {
+        ask: "Temporal va a reintentar chargeCard. Al terminar, ¿cuántos cobros va a tener el cliente?",
+        answers: [
+          {
+            say: "Ninguno",
+            verdict: "Predijiste ninguno. El reintento sí llegó: este es el primer cobro.",
+          },
+          {
+            say: "1 cobro",
+            verdict:
+              "Predijiste 1, y así fue: el intento 1 nunca llegó, así que este es el primero.",
+          },
+          {
+            say: "2 cobros",
+            verdict:
+              "Predijiste 2. El intento 1 nunca llegó al sistema de pagos: no había ningún cobro antes.",
+          },
+        ],
+      },
+      "with-key": {
+        ask: "Temporal va a reintentar chargeCard. Al terminar, ¿cuántos cobros va a tener el cliente?",
+        answers: [
+          {
+            say: "Ninguno",
+            verdict:
+              "Predijiste ninguno. Se perdió la respuesta, no el cobro: charge-1 ya estaba hecho antes del corte.",
+          },
+          {
+            say: "1 cobro",
+            verdict:
+              "Predijiste 1, y así fue: el sistema de pagos reconoció la clave de idempotencia y devolvió charge-1.",
+          },
+          {
+            say: "2 cobros",
+            verdict:
+              "Predijiste 2. Los dos intentos llevan la misma clave de idempotencia: el sistema de pagos la reconoció y devolvió charge-1.",
+          },
+        ],
+      },
+    },
     memory: "Recibió:",
     pending: { running: "En curso", backoff: "En 5\u00a0segundos" },
     events: {
@@ -658,33 +1309,166 @@ export const es = {
       note: "De otra empresa, por la red. Temporal no lo guarda.",
       charges: "Cobros registrados",
       empty: "Ningún cobro todavía.",
-      key: "clave",
+      key: "clave de idempotencia",
       total: "Cobrado a la tarjeta: {total}\u00a0USD",
     },
     stories: {
       "lost-answer": [
-        "Terminó la reparación 17. El Workflow va a cobrarle 85 USD al cliente con chargeCard.",
-        "El Worker A ejecuta chargeCard: le envía la solicitud al sistema de pagos.",
-        "El sistema de pagos cobró, pero su respuesta no llegó. El Worker solo ve un error: fetch failed.",
-        "Pasaron los 5 segundos. El Worker A ejecuta chargeCard otra vez, con la misma solicitud.",
-        "El sistema de pagos cobró otra vez, y esta respuesta llegó. El historial guarda charge-2.",
-        "Terminó. El historial tiene un solo chargeCard completado, y el cliente tiene 2 cobros.",
+        {
+          did: "Falta cobrar la reparación 17.",
+          changed: [
+            "Código: envía la solicitud; la respuesta se va a perder.",
+            "Sistema de pagos: ningún cobro, 0 USD.",
+            "Historial: vacío.",
+          ],
+          why: "chargeCard va a cobrarle 85 USD al cliente.",
+        },
+        {
+          did: "Iniciaste el cobro.",
+          changed: [
+            "Código: el Worker A envía la solicitud, intento 1.",
+            "Historial: nuevos Events 1 y 5, “Se pidió el cobro”.",
+            "Sistema de pagos: ningún cobro todavía.",
+          ],
+        },
+        {
+          did: "Cortaste la conexión después del cobro.",
+          changed: [
+            "Sistema de pagos: nuevo cobro, charge-1, 85 USD.",
+            "Worker: recibió un error, fetch failed.",
+            "Historial: igual. Intento 2 en 5 segundos.",
+          ],
+          why: "El cobro se hizo, y de tu lado nadie lo sabe.",
+        },
+        {
+          did: "Pasaron 5 segundos.",
+          changed: [
+            "Reloj: terminó la pausa entre intentos.",
+            "Código: A envía la misma solicitud, intento 2.",
+            "Historial: igual.",
+          ],
+        },
+        {
+          did: "chargeCard terminó.",
+          changed: [
+            "Sistema de pagos: nuevo cobro, charge-2. Ahora suman 170 USD.",
+            "Worker: recibió charge-2.",
+            "Historial: nuevos Events 6 y 7, 'charge-2'.",
+          ],
+          why: "Para el sistema de pagos son dos solicitudes distintas.",
+        },
+        {
+          did: "El Workflow terminó.",
+          changed: [
+            "Historial: nuevo Event 11, “Terminó el cobro”.",
+            "Sistema de pagos: igual, 2 cobros.",
+          ],
+          why: "El historial guarda un resultado; no cuenta cobros.",
+        },
       ],
       "lost-request": [
-        "Terminó la reparación 17. El Workflow va a cobrarle 85 USD al cliente con chargeCard.",
-        "El Worker A ejecuta chargeCard: le envía la solicitud al sistema de pagos.",
-        "La conexión se cortó antes de que la solicitud llegara: no hubo cobro. El Worker ve fetch failed.",
-        "Pasaron los 5 segundos. El Worker A ejecuta chargeCard otra vez, con la misma solicitud.",
-        "Esta vez la solicitud llegó. El sistema de pagos cobró y el historial guarda charge-1.",
-        "Terminó con un cobro. Para el Worker, esta falla fue igual a perder la respuesta.",
+        {
+          did: "Falta cobrar la reparación 17.",
+          changed: [
+            "Código: envía la solicitud, que se va a perder en la red.",
+            "Sistema de pagos: ningún cobro, 0 USD.",
+            "Historial: vacío.",
+          ],
+          why: "chargeCard va a cobrarle 85 USD al cliente.",
+        },
+        {
+          did: "Iniciaste el cobro.",
+          changed: [
+            "Código: el Worker A envía la solicitud, intento 1.",
+            "Historial: nuevos Events 1 y 5, “Se pidió el cobro”.",
+            "Sistema de pagos: ningún cobro todavía.",
+          ],
+        },
+        {
+          did: "Cortaste la conexión: la solicitud no llegó.",
+          changed: [
+            "Sistema de pagos: igual, ningún cobro.",
+            "Worker: recibió un error, fetch failed.",
+            "Historial: igual. Intento 2 en 5 segundos.",
+          ],
+          why: "Para el Worker es el mismo error que si se pierde la respuesta.",
+        },
+        {
+          did: "Pasaron 5 segundos.",
+          changed: [
+            "Reloj: terminó la pausa entre intentos.",
+            "Código: A envía la misma solicitud, intento 2.",
+            "Historial: igual.",
+          ],
+        },
+        {
+          did: "chargeCard terminó.",
+          changed: [
+            "Sistema de pagos: nuevo cobro, charge-1, 85 USD.",
+            "Worker: recibió charge-1.",
+            "Historial: nuevos Events 6 y 7, 'charge-1'.",
+          ],
+          why: "Es el primer cobro: el intento 1 nunca llegó.",
+        },
+        {
+          did: "El Workflow terminó.",
+          changed: [
+            "Historial: nuevo Event 11, “Terminó el cobro”.",
+            "Sistema de pagos: igual, 1 cobro.",
+          ],
+        },
       ],
       "with-key": [
-        "Ahora chargeCard envía una clave hecha con la reparación: repair-17-charge. No cambia entre intentos.",
-        "El Worker A ejecuta chargeCard: envía la solicitud con la clave repair-17-charge.",
-        "El sistema de pagos cobró y guardó la clave, pero su respuesta no llegó. El Worker ve fetch failed.",
-        "Pasaron los 5 segundos. El Worker A ejecuta chargeCard otra vez, con la misma clave.",
-        "El sistema de pagos reconoció la clave y respondió con charge-1, el cobro que ya tenía.",
-        "Terminó con un cobro. Por la clave, el segundo intento no volvió a cobrar.",
+        {
+          did: "Falta cobrar la reparación 17.",
+          changed: [
+            "Código: envía una clave de idempotencia; la respuesta se va a perder.",
+            "Sistema de pagos: ningún cobro, 0 USD.",
+            "Historial: vacío.",
+          ],
+          why: "La clave sale de la reparación: es la misma en todos los intentos.",
+        },
+        {
+          did: "Iniciaste el cobro.",
+          changed: [
+            "Código: A envía la clave de idempotencia repair-17-charge con la solicitud.",
+            "Historial: nuevos Events 1 y 5, “Se pidió el cobro”.",
+            "Sistema de pagos: ningún cobro todavía.",
+          ],
+        },
+        {
+          did: "Cortaste la conexión después del cobro.",
+          changed: [
+            "Sistema de pagos: nuevo cobro, charge-1, con su clave de idempotencia.",
+            "Worker: recibió un error, fetch failed.",
+            "Historial: igual. Intento 2 en 5 segundos.",
+          ],
+          why: "El cobro se hizo, y de tu lado nadie lo sabe.",
+        },
+        {
+          did: "Pasaron 5 segundos.",
+          changed: [
+            "Reloj: terminó la pausa entre intentos.",
+            "Código: la misma solicitud, con la misma clave de idempotencia, intento 2.",
+            "Historial: igual.",
+          ],
+        },
+        {
+          did: "chargeCard terminó.",
+          changed: [
+            "Sistema de pagos: igual, 1 cobro.",
+            "Worker: recibió charge-1.",
+            "Historial: nuevos Events 6 y 7, 'charge-1'.",
+          ],
+          why: "El sistema de pagos reconoció la clave de idempotencia y devolvió charge-1.",
+        },
+        {
+          did: "El Workflow terminó.",
+          changed: [
+            "Historial: nuevo Event 11, “Terminó el cobro”.",
+            "Sistema de pagos: igual, 1 cobro, 85 USD.",
+          ],
+        },
       ],
     },
   },

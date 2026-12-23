@@ -70,7 +70,7 @@ export function simulate(crash: Crash): CrashFrame[] {
           ...down,
           kind: "retry",
           asks: false,
-          answer: true,
+          resolves: true,
           worker: "B",
           pending: { activity, attempt: 2, state: "running" },
           quote: null,
@@ -90,7 +90,7 @@ export function simulate(crash: Crash): CrashFrame[] {
       reading: stage.result,
       quote: "known",
       // Nothing to retry: reading the history is the first thing Worker B does.
-      answer: !activity && index === 0 ? false : undefined,
+      resolves: !activity && index === 0,
     }),
   );
 

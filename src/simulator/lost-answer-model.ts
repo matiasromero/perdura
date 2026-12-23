@@ -118,8 +118,8 @@ export function simulate(loss: Loss): LossFrame[] {
     tries: ["died", "ran"],
     got: completed.result!,
     charges: all,
-    answer: all.length === 1,
+    resolves: true,
   };
-  const done: LossFrame = { ...answered, kind: "done", saved: history.length, answer: undefined };
+  const done: LossFrame = { ...answered, kind: "done", saved: history.length, resolves: false };
   return [ready, first, cut, retry, answered, done];
 }
