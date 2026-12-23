@@ -276,6 +276,23 @@ export function Simulator<Choice extends string, F extends Frame>({
     }
   }, [flight]);
 
+  // On a phone, a long code is seen through a window. It goes to the last line with
+  // something new or running, under two more rows, and the keyboard can move it too.
+  const listing = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const view = listing.current!;
+    const watch = new ResizeObserver(() => {
+      const { overflowY, lineHeight } = getComputedStyle(view);
+      if (overflowY !== "auto") return;
+      view.tabIndex = 0;
+      const marks = view.querySelectorAll("[data-active] > svg, [data-fresh], [data-soon]");
+      const line = [...marks].at(-1)!.parentElement!;
+      view.scrollTop = line.offsetTop - 2 * parseFloat(lineHeight);
+    });
+    watch.observe(view);
+    return () => watch.disconnect();
+  }, [choice, step]);
+
   const moments = useRef<HTMLFieldSetElement>(null);
   const main = useRef<HTMLElement>(null);
   const run = useRef<HTMLDivElement>(null);
@@ -537,7 +554,7 @@ export function Simulator<Choice extends string, F extends Frame>({
                 <span key={head}>{head}</span>
               ))}
             </p>
-            <pre aria-label={scenario.file}>
+            <pre aria-label={scenario.file} ref={listing}>
               <code>
                 {scenario.code(frame).map((content, index) => {
                   const soon = step === 0 && scenario.preview?.[choice].includes(index);

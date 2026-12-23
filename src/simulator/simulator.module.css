@@ -1788,6 +1788,33 @@
   }
 }
 
+/* The code of scenario E is long. On a phone it has a window: the list and the
+   line that runs are read together, over the button. Half a row says there is
+   more below. */
+@media screen and (max-width: 44rem) and (min-height: 30rem) and (scripting: enabled) {
+  .simulator[data-scenario="undo"] .panel pre {
+    position: relative;
+    overflow: hidden auto;
+    height: calc(6.5 * 1.5em);
+    padding-block: 0 0.75em;
+  }
+
+  /* Any line may be the first in sight: each number says what it is. */
+  .simulator[data-scenario="undo"] .workers {
+    display: none;
+  }
+
+  .simulator[data-scenario="undo"] .line > span:nth-child(2) {
+    padding-left: 0.25rem;
+    font-family: var(--font-body), sans-serif;
+    white-space: nowrap;
+  }
+
+  .simulator[data-scenario="undo"] .line > span:nth-child(2):not(:empty)::before {
+    content: "Event ";
+  }
+}
+
 /* The same texts take one more line. */
 @media (max-width: 23rem) {
   .memory {
