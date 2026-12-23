@@ -2597,7 +2597,7 @@ test("in code, a number stays with its unit, and other words break at their spac
 
   // Each unit, as the lessons write it.
   await page.goto("/es/learn/durable-timers/practice/");
-  expect(await runsOf(code("1 day"))).toEqual(["1 day"]);
+  expect(await runsOf(main.locator("li code", { hasText: "1 day" }).first())).toEqual(["1 day"]);
   await page.goto("/es/learn/cancel-or-terminate/explanation/");
   expect(await runsOf(code("CancellationScope.withTimeout"))).toEqual([
     "CancellationScope.withTimeout('1 hour',",

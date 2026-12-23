@@ -179,6 +179,48 @@ test("a timeline tells a screen reader what happens in each track, and when", as
   );
 });
 
+test("in 3.1 each answer draws what happened, whatever was chosen, and nothing before it", async ({
+  page,
+}) => {
+  await page.goto("/es/learn/durable-timers/practice/");
+  const wait = "Espera: no se ejecuta nada";
+  for (const [option, title, rows] of [
+    [
+      "Nunca.",
+      "La tarea esperó al Worker B",
+      [
+        "Terminó: remindCustomer 36",
+        `${wait}: 1 day 0–24`,
+        `${wait}: la tarea espera un Worker 24–36`,
+      ],
+    ],
+    [
+      "A las 84 h.",
+      "El segundo Timer cuenta desde las 36 h",
+      [
+        "Terminó: remindCustomer 36",
+        "Terminó: expireQuote 84",
+        `${wait}: 1 day 0–24`,
+        `${wait}: 2 days 36–84`,
+      ],
+    ],
+    [
+      "A las 132 h.",
+      "El despliegue de las 40 h no mueve el Timer",
+      ["Terminó: expireQuote 84", `${wait}: 2 days 36–84`],
+    ],
+  ] as const) {
+    const drawing = page.getByRole("figure", { name: title });
+    // It would give the answer away.
+    await expect(drawing).toBeHidden();
+    const question = page
+      .getByRole("group")
+      .filter({ has: page.locator("figure", { hasText: title }) });
+    await question.getByRole("radio", { name: option, exact: true }).check();
+    await expect(drawing.getByRole("listitem")).toHaveText([...rows]);
+  }
+});
+
 test("a start that never began is drawn as skipped, not as a failure", async ({ page }) => {
   const paths = (icons: Locator) =>
     icons.evaluateAll((elements) =>
