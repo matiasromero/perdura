@@ -716,17 +716,23 @@ const line = "rgb(95, 125, 157)";
 const moments = pages("<Moment");
 const withMoments = (page: Page) =>
   page.locator("main figure:visible").filter({ has: page.locator("p > span[aria-hidden=true]") });
-// Runs a check on a page, and again behind each of its choices.
+// Runs a check on a page, and again behind each of its choices. The first one is
+// the first that shows a drawing: the cases of a page may start closed.
 const everyChoice = async (
   page: Page,
   path: string,
   check: (first: boolean) => Promise<void>,
 ) => {
+  let first = true;
+  const look = async () => {
+    await check(first);
+    if (await withMoments(page).count()) first = false;
+  };
   await page.goto(path);
-  await check(true);
+  await look();
   for (const radio of await options(page).getByRole("radio").all()) {
     await radio.check();
-    await check(false);
+    await look();
   }
 };
 
