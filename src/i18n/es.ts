@@ -266,7 +266,7 @@ export const es = {
       WorkflowExecutionTimedOut: "La ejecución se quedó sin tiempo",
       WorkflowExecutionCancelRequested: "Llegó una solicitud para cancelar la ejecución",
       WorkflowExecutionCanceled: "La ejecución se canceló",
-      WorkflowExecutionTerminated: "La ejecución se terminó a la fuerza, desde afuera",
+      WorkflowExecutionTerminated: "La ejecución se cerró a la fuerza, desde afuera",
       WorkflowExecutionContinuedAsNew: "La ejecución siguió en una nueva[, con {value}]",
       WorkflowExecutionSignaled: "Llegó la Signal {name}[: {value}]",
       WorkflowExecutionUpdateAdmitted: "Quedó anotado un Update[, {name}], antes de aceptarlo",
@@ -301,7 +301,7 @@ export const es = {
       ChildWorkflowExecutionFailed: "El Child Workflow {name} falló[: {failure}]",
       ChildWorkflowExecutionCanceled: "El Child Workflow {name} se canceló",
       ChildWorkflowExecutionTimedOut: "El Child Workflow {name} se quedó sin tiempo",
-      ChildWorkflowExecutionTerminated: "El Child Workflow {name} se terminó a la fuerza",
+      ChildWorkflowExecutionTerminated: "El Child Workflow {name} se cerró a la fuerza",
       SignalExternalWorkflowExecutionInitiated:
         "El Workflow pidió enviar la Signal {name}[: {value}]",
       SignalExternalWorkflowExecutionFailed: "No se pudo enviar la Signal {name}",

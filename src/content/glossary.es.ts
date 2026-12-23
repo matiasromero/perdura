@@ -105,7 +105,7 @@ export const glossaryEs: Record<TermId, { spanish: readonly string[]; definition
   "event-history-limit": {
     spanish: ["límite del historial"],
     definition:
-      "El tamaño máximo de un Event History: 51.200 Events o 50 MB. El servicio escribe un warning en su log desde los 10.240 Events o 10 MB y, pasado el límite, cierra la ejecución a la fuerza. Un Workflow que no termina nunca usa Continue-As-New para pasar a un historial nuevo.",
+      "El tamaño máximo de un Event History: 51.200 Events o 50 MB. El servicio escribe un warning en su log desde los 10.240 Events o 10 MB y, pasado el límite, cierra la ejecución a la fuerza. Un Workflow que nunca termina usa Continue-As-New para pasar a un historial nuevo.",
   },
   "execution-status": {
     spanish: ["estado de la ejecución"],
