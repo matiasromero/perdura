@@ -307,7 +307,7 @@ Going back means choosing another Current Version. How to move Pinned executions
 This is optional, and easier on a computer. The project is <Repository path="examples/worker-versioning">examples/worker-versioning</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
 1. Clone the repository, go to that folder and run `npm install`. Then start the server with `temporal server start-dev`.
-2. In another terminal, run `node worker.ts 1.0`. In a third one, make 1.0 the Current Version with the command below.
+2. In another terminal, run `node worker.ts 1.0`. It starts with Pinned; if you add `auto` at the end, with Auto-Upgrade. In a third terminal, make 1.0 the Current Version with the command below.
 3. Run `node client.ts 17` and `node client.ts 18`. Approve 18: `temporal workflow signal --workflow-id repair-18 --name approve`.
 4. In a fourth one, run `node worker.ts 2.0`. Make it the Current Version with the same command and `--build-id 2.0`.
 5. Run `node client.ts 19` and approve 17 and 19. Worker 1.0 shows `repairDevice 17`; Worker 2.0, `inspectSafety 19`.

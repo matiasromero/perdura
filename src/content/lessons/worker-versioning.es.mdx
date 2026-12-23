@@ -307,7 +307,7 @@ Volver atrás es elegir otra Current Version. Cómo sacar las Pinned de una vers
 Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/worker-versioning">examples/worker-versioning</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
 1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
-2. En otra terminal, ejecutá `node worker.ts 1.0`. En una tercera, hacé que la 1.0 sea la Current Version con el comando de abajo.
+2. En otra terminal, ejecutá `node worker.ts 1.0`. Arranca con Pinned; si agregás `auto` al final, con Auto-Upgrade. En una tercera terminal, hacé que la 1.0 sea la Current Version con el comando de abajo.
 3. Ejecutá `node client.ts 17` y `node client.ts 18`. Aprobá la 18: `temporal workflow signal --workflow-id repair-18 --name approve`.
 4. En una cuarta, ejecutá `node worker.ts 2.0`. Hacela Current Version con el mismo comando y `--build-id 2.0`.
 5. Ejecutá `node client.ts 19` y aprobá la 17 y la 19. El Worker 1.0 muestra `repairDevice 17`; el 2.0, `inspectSafety 19`.
