@@ -1295,12 +1295,12 @@ test.describe(() => {
       await expect(page.getByRole("link", { name: "¿Viste un error?" })).toBeFocused();
     }
 
-    // Choosing moves nothing. A name is wider in bold, and in the second lesson
+    // Choosing moves nothing. A name is wider in bold, and in the first lesson
     // it holds code: each keeps that room chosen or not, so the names stay on one
     // line, and every radio and the panel stay where they were.
     for (const [path, ask] of [
-      ["/es/learn/child-workflows/practice/", "Elige una forma y mira qué pasó"],
       ["/es/learn/schedules/practice/", "¿Qué Overlap Policy tiene el Schedule?"],
+      ["/es/learn/child-workflows/practice/", "¿Cómo diagnosticás las doce?"],
     ] as const) {
       await page.goto(path);
       const group = page.getByRole("group", { name: ask });
@@ -1320,6 +1320,18 @@ test.describe(() => {
         places.push(JSON.stringify([names, top]));
       }
       expect(new Set(places).size, path).toBe(1);
+    }
+
+    // Under the last one, a table puts the three cases side by side: the time
+    // and the Events of each row are those that the output of its case shows.
+    const outputs = await page.locator("[class*='_panel'] > pre").allTextContents();
+    const rows = page.getByRole("main").getByRole("table").locator("tbody tr");
+    await expect(rows).toHaveCount(outputs.length);
+    const numbers = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((found) => found[1]);
+    for (const [index, output] of outputs.entries()) {
+      const [time, events] = await rows.nth(index).locator("td").allTextContents();
+      expect(numbers(time.replace(",", "."), /([\d.]+)/g)).toEqual(numbers(output, /in ([\d.]+) s/g));
+      expect(numbers(events, /(\d+)/g)).toEqual(numbers(output, /COMPLETED, (\d+) Events/g));
     }
   });
 });

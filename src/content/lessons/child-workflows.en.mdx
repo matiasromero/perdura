@@ -1,15 +1,15 @@
 <Stage name="idea">
 
-<h2 id="twelve">Twelve laptops, one after another</h2>
+<h2 id="twelve">Twelve laptops, one at a time</h2>
 
-A company drops off 12 laptops for diagnosis. The first version of the Workflow diagnoses them in a loop. The second asks for all at once:
+A company drops off 12 laptops for diagnosis. The first version of the Workflow diagnoses them in a loop. The second asks for the 12 diagnoses together:
 
 <Compare>
   <ExampleCode file="child-workflows/workflows.ts" only="oneByOne" />
   <ExampleCode file="child-workflows/workflows.ts" only="allAtOnce" />
 </Compare>
 
-In the loop, each `await` waits for one diagnosis before asking for the next. With `Promise.all`, the Workflow asks for all 12 in one turn, then waits for them. Each diagnosis takes 2 seconds:
+In the loop, each `await` waits for one diagnosis before asking for the next. With `Promise.all`, the Workflow asks for all 12 in one turn, and only then waits for the results. Each diagnosis takes 2 seconds:
 
 <Timeline title="Twelve 2-second diagnoses" end={30} ticks={["0 s", "10 s", "20 s", "30 s"]} unit="s">
   <Track name="oneByOne">
@@ -30,9 +30,9 @@ While it waits, the Workflow runs nothing, and its history does not change. The 
 
 <h2 id="rule">Parallel first</h2>
 
-Many would use a **Child Workflow** here (a *child*): a Workflow that another Workflow, its parent, starts, with its own history. It is not needed.
+Many would use a **Child Workflow** here (a *child*): a Workflow with its own history, started by another Workflow, its parent. It is not needed for this.
 
-**To do several things at once, Activities in parallel are enough. A Child Workflow is worth it when a part needs its own history or its own Id, must go on after the parent closes, or is a process another group deploys.**
+**To do several things at once, Activities in parallel are enough. A Child Workflow is worth it if a part needs its own history or its own Id, must go on once the parent has closed, or is a flow that another group deploys.**
 
 </Stage>
 
@@ -40,34 +40,46 @@ Many would use a **Child Workflow** here (a *child*): a Workflow that another Wo
 
 <h2 id="three-ways">Three ways to diagnose the twelve</h2>
 
-The third way starts one child per laptop, and each child calls the same Activity:
+You have seen two: one at a time, and with Activities in parallel. The third starts one child per laptop, and each child calls the same Activity:
 
 <ExampleCode file="child-workflows/workflows.ts" only="oneChildEach" />
 
 <ExampleCode file="child-workflows/workflows.ts" only="diagnosisWorkflow" />
 
-Each way ran twice: once to the end, and once with the parent terminated at second&nbsp;1, as if the company took its laptops back.
+Each way ran twice. The first time, to the end. The second time, the Workflow that asks for the 12 diagnoses, the parent, was terminated at second&nbsp;1, as if the company took its laptops back.
 
 <Question
-  ask="1. Per laptop, how many Events does the parent's history write?"
-  options={["3 with Activities, 3 with children.", "3 with Activities, 11 with children.", "3 with Activities, none with children."]}
-  right={1}
->
-  The parent writes that it asked, that it started and that it finished, for an Activity or a child alike. Each child's 11 Events stay in its own history: the 12 add up to 132.
-</Question>
-
-<Question
-  ask="2. You terminate the parent at second&nbsp;1. What happens to the 12 children?"
-  options={["They go on and finish their diagnosis.", "The service terminates them too.", "They stay open, without a parent."]}
+  ask="1. With Activities, the parent's history writes 3 Events per laptop: requested, started and finished. How many does it write with a child per laptop?"
+  options={["None: it all stays in the child's history.", "3, the same as with an Activity.", "11, all of the child's."]}
   right={2}
+  why={[
+    "The child's steps stay in the child's history. But the parent starts it and waits for its result, and that goes in the parent's.",
+    "The parent writes the same: that it asked, that it started and that it finished. What happens inside the child stays in the child's history.",
+    "11 is what each child writes in its own history. The parent only writes that it asked, that it started and that it finished.",
+  ]}
 >
-  By default, the service terminates the children when the parent closes. Their own history does not make them independent.
+  The 12 children add up to 132 Events, 11 each, in their own histories.
 </Question>
 
-<Options ask="Choose a way and see what happened">
-  <Option name="One after another">
+<Question
+  ask="2. You have not seen this one yet: you terminate the parent at second&nbsp;1. What do you think happens to the 12 children?"
+  options={["They go on and finish their diagnosis.", "They get a cancellation request and can clean up.", "The service terminates them too."]}
+  right={3}
+  why={[
+    "You have to ask for that in each child, with `ABANDON`. Nobody did here, and the service closed them along with the parent.",
+    "You have to ask for that in each child, with `REQUEST_CANCEL`. Nobody did here: they closed without their code finding out.",
+    "That is what the service does by default: unless you ask for something else, it closes the children along with the parent. In the test, all 12 ended as `TERMINATED`.",
+  ]}
+>
+  Their own history does not make them independent of the parent.
+</Question>
 
-    Twelve times longer. When the parent is terminated, the Worker finishes `laptop-1` and the service discards the result. The other 11 never start.
+Answer first. Then open each case and check.
+
+<Options ask="How do you diagnose the twelve?">
+  <Option name="One at a time">
+
+    It takes twelve times as long as in parallel. With the parent terminated, the Worker finishes the diagnosis of `laptop-1`, the service discards the result and the other 11 never start.
 
     ```text
     $ node client.ts oneByOne
@@ -80,7 +92,7 @@ Each way ran twice: once to the end, and once with the parent terminated at seco
   </Option>
   <Option name="Activities in parallel">
 
-    As long as one diagnosis. When the parent is terminated, the Worker finishes all 12 and the service discards the results.
+    It takes as long as a single diagnosis. With the parent terminated, the Worker finishes all 12 and the service discards the results.
 
     ```text
     $ node client.ts allAtOnce
@@ -93,7 +105,7 @@ Each way ran twice: once to the end, and once with the parent terminated at seco
   </Option>
   <Option name="A child per laptop">
 
-    About as long, with four times the Events. When the parent is terminated, the service terminates the 12 children. The Worker finishes their diagnoses and nobody keeps them.
+    It takes about as long as in parallel, with four times the Events. With the parent terminated, the service terminates the 12 children too. The Worker finishes their diagnoses and nobody keeps them.
 
     ```text
     $ node client.ts oneChildEach
@@ -108,24 +120,60 @@ Each way ran twice: once to the end, and once with the parent terminated at seco
   </Option>
 </Options>
 
+Now compare the three:
+
+<Table>
+  <caption>To the end, and with the parent terminated at second&nbsp;1</caption>
+  <thead>
+    <tr>
+      <th scope="col">Way</th>
+      <th scope="col">Time</th>
+      <th scope="col">Events</th>
+      <th scope="col">With the parent terminated</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">One at a time</th>
+      <td>24.2 s</td>
+      <td>77</td>
+      <td>`laptop-1` finishes; the other 11 never start</td>
+    </tr>
+    <tr>
+      <th scope="row">Activities in parallel</th>
+      <td>2.0 s</td>
+      <td>44</td>
+      <td>All 12 finish, and the results are discarded</td>
+    </tr>
+    <tr>
+      <th scope="row">A child per laptop</th>
+      <td>2.2 s</td>
+      <td>59, and 132 in the children</td>
+      <td>The service terminates the 12 children too</td>
+    </tr>
+  </tbody>
+</Table>
+
+The parent writes 3 Events per laptop in all three ways. The 15 between 44 and 59 are five more Worker turns, of 3 Events each (<Lesson to="read-an-event-history" />). With children, the parent has turns when they finish and also when they start.
+
 </Stage>
 
 <Stage name="explanation">
 
 <h2 id="whole-execution">A child is a whole execution</h2>
 
-A child has its own Workflow Id, history and Worker turns. This is one of the twelve:
+A child has its own Workflow Id, its history and its Worker turns. This is one of the twelve:
 
 <EventHistory of="child-workflows/diagnosis-laptop-7" explained caption="The child for laptop-7" />
 
 It is not faster: the diagnosis is the same Activity, on the same Worker. Nor does it lighten the parent here: it writes 3 Events per laptop either way.
 
-<h2 id="reasons">Four reasons for a child</h2>
+<h2 id="reasons">Four reasons to use a Child Workflow</h2>
 
-- **Its own history.** A history holds up to 51,200 Events. If a part leaves hundreds, in a child the parent writes only 3.
-- **Its own Id.** You find `diagnosis-laptop-7` without the parent.
+- **Its own history.** A history holds up to 51,200 Events. If a part leaves hundreds, with a child the parent writes only 3.
+- **Its own Id.** You find `diagnosis-laptop-7` without going through the parent.
 - **Outliving the parent.** The repair closes, and each laptop's warranty runs one more year: a child per warranty, with `ABANDON`.
-- **Another owner.** If the part is a multi-step process another group deploys, a child with `taskQueue` runs it on their Workers, in the same Namespace. For a single call, an Activity with `taskQueue` is enough; across Namespaces, or to avoid depending on the name of their Workflow, Nexus (<Lesson to="nexus" />).
+- **Another owner.** If the part is a multi-step flow that another group deploys, a child with `taskQueue` runs on their Workers, in the same Namespace (<Lesson to="namespaces-and-task-queues" />). For a single call, an Activity with `taskQueue` is enough. Across Namespaces, or to avoid depending on the name of their Workflow, use <Term id="nexus">Nexus</Term> (<Lesson to="nexus" />).
 
 Not reasons: tidying up the code (functions do that), retrying or going faster.
 
@@ -134,16 +182,16 @@ Not reasons: tidying up the code (functions do that), retrying or going faster.
 The **Parent Close Policy** of each child decides what happens to it when the parent closes:
 
 - **`TERMINATE`, the default:** it terminates the child, as in the practice.
-- **`ABANDON`:** it lets the child go on. With the parent terminated, the 12 children completed their diagnosis.
+- **`ABANDON`:** it lets the child go on. In another test, with the parent terminated, the 12 children completed their diagnosis.
 - **`REQUEST_CANCEL`:** it asks the child to cancel, and the child's code can clean up (<Lesson to="cancel-or-terminate" />).
 
-None of them covers a child that has not started. `executeChild`, the one in the example, waits for the result. `startChild` only starts it, and if the parent completes without an `await` on `startChild`, the child never starts, even with `ABANDON`.
+None of them covers a child that has not started. In the example, `executeChild` waits for the result. `startChild` only starts it: if the parent completes without an `await` on `startChild`, the child never starts, even with `ABANDON`.
 
-<Note>Canceling the parent is another matter: the SDK cancels its children even with `ABANDON`, unless you also give them `cancellationType: 'ABANDON'`.</Note>
+<Note>Canceling the parent is another matter: the SDK cancels its children too, even with `ABANDON`. For them to go on, also give them `cancellationType: 'ABANDON'`.</Note>
 
 <h2 id="one-fails">If one of the twelve fails</h2>
 
-`Promise.all` rejects as soon as one fails and does not stop the others: in a run with `laptop-7` failing and no retries, the parent failed at once and the Worker diagnosed the other 11 for nothing. `Promise.allSettled` waits for all and says which one failed.
+`Promise.all` rejects as soon as one fails, and does not stop the others. In a test, `laptop-7` failed with no retries: the parent failed at once, and the Worker diagnosed the other 11 for nothing. `Promise.allSettled` waits for all and says which one failed.
 
 <h2 id="how-many">How many at once</h2>
 
@@ -153,9 +201,9 @@ An execution accepts 2,000 pending Activities and 2,000 pending children. With 2
 
 <h2 id="production">In production</h2>
 
-- **When in doubt, use an Activity.** The documentation advises it. In this run, the same work left a quarter of the Events.
+- **When in doubt, use an Activity.** The documentation advises it. In this test, the same work left a quarter of the Events.
 - **Give the child a business Workflow Id,** such as `diagnosis-laptop-7`. If another parent asks for it while it is still open, that start fails with `Workflow execution already started`.
-- **Count the cost of looking.** With children, an error can be in any of thirteen histories.
+- **Keep in mind the cost of looking.** With children, an error can be in any of thirteen histories.
 
 </Stage>
 
@@ -165,21 +213,29 @@ An execution accepts 2,000 pending Activities and 2,000 pending children. With 2
 
 <Question
   ask="The workshop texts 30 customers at once. What do you use?"
-  options={["A child per message.", "An Activity per message, with `Promise.all`.", "One Activity that sends all 30 in a loop."]}
-  right={2}
->
-  Each message is one action that retries by itself. A child only adds Events, and a single Activity would resend all 30 if one fails.
-</Question>
+  options={["An Activity per message, with `Promise.all`.", "A child per message.", "One Activity that sends all 30 in a loop."]}
+  right={1}
+  why={[
+    "Each message is a single action, and it retries on its own. `Promise.all` asks for them together and the Worker sends them at once.",
+    "It works, but each child adds a whole history for a single action. A message does not need its own Id or to outlive the parent.",
+    "It sends them one at a time. And if number 20 fails, the retry starts from zero: 19 customers get the message twice.",
+  ]}
+/>
 
 <Question
-  ask="The repair started the warranty as a child, with `ABANDON`. Before the repair ends, you cancel it. What happens to the warranty?"
-  options={["It is canceled too.", "It goes on for its year.", "The service terminates it."]}
-  right={1}
+  ask="The repair started the warranty as a child, with `ABANDON`. You cancel the repair before it ends. What happens to the warranty?"
+  options={["It goes on for its year.", "The service terminates it.", "It is canceled too."]}
+  right={3}
+  why={[
+    "`ABANDON` only counts once the repair closes. Before that, the SDK has already asked the warranty to cancel.",
+    "That is what `TERMINATE`, the default policy, does when the parent closes. This warranty has `ABANDON`.",
+    "When you cancel the repair, the SDK asks its children to cancel before the repair closes. `ABANDON` only counts at the close.",
+  ]}
 >
-  When you cancel the repair, the SDK asks its children to cancel before it closes, and `ABANDON` only counts at the close. For the warranty to go on, also give it `cancellationType: 'ABANDON'`.
+  For the warranty to go on, also give it `cancellationType: 'ABANDON'`.
 </Question>
 
-<h2 id="run">Try it on your machine</h2>
+<h2 id="run">Diagnose the twelve in three ways</h2>
 
 This is optional, and easier on a computer. The project is <Repository path="examples/child-workflows">examples/child-workflows</Repository>. You need Node.js 24 and the <a href="https://docs.temporal.io/cli/setup-cli">Temporal CLI</a>.
 
@@ -192,6 +248,6 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 
 1. To do several things at once, ask for several Activities before you wait for them. The parallelism is in the Workers.
 2. A Child Workflow is a whole execution, with its own history and Id. It costs more Events and more to look through.
-3. Use one when a part needs its own history, its own Id, to outlive the parent, or has another owner. By default, it closes with the parent.
+3. Use one if a part needs its own history, its own Id, to outlive the parent, or has another owner. By default, it closes with the parent.
 
 </Stage>

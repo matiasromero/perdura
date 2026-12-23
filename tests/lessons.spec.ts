@@ -1294,7 +1294,7 @@ test("a number and its unit move to the next line in one piece, wherever a lesso
 
   // Emphasis keeps its words.
   await page.goto("/es/learn/child-workflows/");
-  await expect(main.locator("p em")).toHaveText(["child"]);
+  await expect(main.locator("p em")).toHaveText(["hijo"]);
 
   await page.goto("/en/learn/timeouts/");
   expect(await main.locator("li", { hasText: "of 2 min" }).textContent()).toContain(
