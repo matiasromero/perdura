@@ -39,7 +39,7 @@ La 2.0 agrega `inspectSafety` antes de `repairDevice`, sin `patched`. Con Pinned
 
 La 17 siguió en la 1.0, donde empezó: tu cambio no puede romperla. Pero las reparaciones del taller duran días, y con Pinned habría que dejar corriendo la versión de cada despliegue. Por eso el taller usa Auto-Upgrade, con patches.
 
-**Cada Worker dice qué versión del código tiene, y el servicio decide cuál atiende cada ejecución. Pinned conviene si el Workflow termina antes del próximo despliegue. Si cruza varios, Auto-Upgrade y patches.**
+**Cada Worker dice qué versión del código tiene, y el servicio decide cuál atiende cada ejecución. Pinned conviene si el Workflow dura menos que el tiempo entre despliegues. Si cruza varios, Auto-Upgrade y patches.**
 
 </Stage>
 
@@ -323,7 +323,7 @@ temporal worker deployment \
 <h2 id="takeaway">Lo que te llevás</h2>
 
 1. Cada Worker dice qué versión tiene, y el servicio decide cuál atiende cada ejecución.
-2. Pinned, si el Workflow termina antes del próximo despliegue: tu cambio no puede romperlo, y su versión necesita Workers hasta que termine.
+2. Pinned, si el Workflow dura menos que el tiempo entre despliegues: tu cambio no puede romperlo, y su versión necesita Workers hasta que termine.
 3. Auto-Upgrade, si cruza varios despliegues: pasa a la versión nueva y hace replay con ese código, así que sigue necesitando patches.
 
 </Stage>
