@@ -59,6 +59,24 @@ test("a lesson completed without an account is saved in this browser, by its id"
 
 const button = (page: Page) => page.getByRole("button", { name: "Marcar la lección como completada" });
 
+test("a recap has one main button: the one that completes the lesson and, once pressed, the way on", async ({ page }) => {
+  await page.goto(`/es/learn/${first}/recap/`);
+  const forward = page.getByRole("navigation", { name: "Continuar" }).getByRole("link").first();
+  const place = await forward.boundingBox();
+  const clear = "rgba(0, 0, 0, 0)";
+  await expect(button(page)).toHaveCSS("background-color", navy);
+  await expect(forward).toHaveCSS("background-color", clear);
+  await expect(forward).toHaveCSS("color", navy);
+  await button(page).click();
+  await expect(forward).not.toHaveCSS("background-color", clear);
+  await expect(forward).toHaveCSS("color", "rgb(255, 255, 255)");
+  expect((await forward.boundingBox())!.height).toBe(place!.height);
+  // It is still so when the page is opened again.
+  await page.reload();
+  await expect(savedLine(page)).toBeVisible();
+  await expect(forward).not.toHaveCSS("background-color", clear);
+});
+
 test("two tabs complete a lesson each: neither is lost, and a path already open shows both", async ({ page, context }) => {
   const other = await context.newPage();
   // Each tab read the progress before the other one changed it.
@@ -541,6 +559,12 @@ test.describe("without JavaScript", () => {
     await expect(main.getByRole("link", { name: "Ver cómo viene" })).toBeVisible();
     for (const known of [main.getByText("Sin completar"), main.locator("i"), main.getByText(/^Sigue/)])
       await expect(known.filter({ visible: true })).toHaveCount(0);
+  });
+
+  test("the main button of a recap is the way on, as there is no other", async ({ page }) => {
+    await page.goto(`/es/learn/${first}/recap/`);
+    const forward = page.getByRole("navigation", { name: "Continuar" }).getByRole("link").first();
+    await expect(forward).toHaveCSS("color", "rgb(255, 255, 255)");
   });
 
   test("the last lesson of the path says so, with nothing to press or to be left behind", async ({ page }) => {

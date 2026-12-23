@@ -7,8 +7,8 @@ import styles from "./options.module.css";
 // Change one thing and see what happens. Plain radio buttons and CSS: it works
 // without JavaScript. The first option starts chosen, so there is always
 // something to compare with, unless it would answer the question above: then
-// the group starts `closed`. <Answers> remembers the choice by `data-ask` and
-// the value, and marks the cases already seen.
+// the group starts `closed`. <Answers> finds the group by `data-ask`,
+// remembers the choice, and marks the cases already seen.
 export function Options({
   t,
   ask,

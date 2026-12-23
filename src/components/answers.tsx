@@ -4,9 +4,10 @@ import { useLayoutEffect, useRef } from "react";
 
 const key = "perdura.answers";
 
-// By page and by question, the options that were opened, the chosen one last.
-// All of it in the words of the page: a question that changed starts again.
-// Anything else in its place, or no storage at all, is as if nothing was saved.
+// By page, the options that were opened in each question, the chosen one last.
+// Questions and options go by their place in the page and not by their words,
+// so what was answered is answered in the other language too. Anything else in
+// its place, or no storage at all, is as if nothing was saved.
 const read = () => {
   try {
     return { ...JSON.parse(sessionStorage.getItem(key)!) };
@@ -15,16 +16,17 @@ const read = () => {
   }
 };
 
-const openedIn = (page: string, group: HTMLElement): string[] => {
-  const opened = read()[page]?.[group.dataset.ask!];
+const openedIn = (page: string, question: number): number[] => {
+  const opened = read()[page]?.[question];
   return Array.isArray(opened) ? opened : [];
 };
 
-function keep(page: string, group: HTMLElement, input: HTMLInputElement) {
+function keep(page: string, question: number, inputs: HTMLInputElement[], input: HTMLInputElement) {
   input.dataset.seen = "";
+  const option = inputs.indexOf(input);
   const all = read();
-  const before = openedIn(page, group).filter((value) => value !== input.value);
-  const answers = { ...all[page], [group.dataset.ask!]: [...before, input.value] };
+  const before = openedIn(page, question).filter((other) => other !== option);
+  const answers = { ...all[page], [question]: [...before, option] };
   try {
     sessionStorage.setItem(key, JSON.stringify({ ...all, [page]: answers }));
   } catch {
@@ -37,10 +39,10 @@ function keep(page: string, group: HTMLElement, input: HTMLInputElement) {
 // being read. It holds none of the page's words, so none can end the script.
 const restore = (page: string) => `try{
 const saved=JSON.parse(sessionStorage.getItem("${key}"))["${page}"];
-for(const group of document.querySelectorAll("fieldset[data-ask]")){
-const last=saved[group.dataset.ask]?.at(-1);
-for(const input of group.querySelectorAll("input"))if(input.value===last)input.checked=true;
-}}catch{}`;
+document.querySelectorAll("fieldset[data-ask]").forEach((group,at)=>{
+const input=group.querySelectorAll("input")[saved[at]?.at(-1)];
+if(input)input.checked=true;
+})}catch{}`;
 
 const arrows: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 
@@ -53,18 +55,18 @@ export function Answers({ page }: { page: string }) {
   useLayoutEffect(() => {
     // The script ran, unless a link of the site opened the page.
     const restored = !script.current!.type;
-    for (const group of document.querySelectorAll<HTMLElement>("fieldset[data-ask]")) {
-      const opened = openedIn(page, group);
+    for (const [at, group] of document.querySelectorAll("fieldset[data-ask]").entries()) {
+      const opened = openedIn(page, at);
       const inputs = [...group.querySelectorAll("input")];
-      for (const input of inputs)
-        if (input.defaultChecked || opened.includes(input.value)) input.dataset.seen = "";
-      const last = inputs.find(({ value }) => value === opened.at(-1));
+      for (const [index, input] of inputs.entries())
+        if (input.defaultChecked || opened.includes(index)) input.dataset.seen = "";
+      const last: HTMLInputElement | undefined = inputs[opened.at(-1)!];
       // Chosen while the page was loading: it is newer than what was saved. So
       // is the case that starts chosen, once the page had put back another.
       const early = inputs.find(
         (input) => input.checked && (!input.defaultChecked || (restored && last)),
       );
-      if (early) keep(page, group, early);
+      if (early) keep(page, at, inputs, early);
       else if (last) {
         // It is not news: nothing is announced until the page has settled.
         const region = group.querySelector("[aria-live]")!;
@@ -73,7 +75,9 @@ export function Answers({ page }: { page: string }) {
         setTimeout(() => (region.ariaLive = "polite"), 1000);
       }
       // These go away with the group, when the page does.
-      group.addEventListener("change", ({ target }) => keep(page, group, target as HTMLInputElement));
+      group.addEventListener("change", ({ target }) =>
+        keep(page, at, inputs, target as HTMLInputElement),
+      );
       inputs.forEach((input, index) => {
         // To choose a case is to look at it, but to choose an option is to
         // answer: there the arrows only move, and Space or Enter choose.

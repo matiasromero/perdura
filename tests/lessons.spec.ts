@@ -3362,15 +3362,9 @@ test("each word that a lesson marks opens its own definition, out of its paragra
   );
 });
 
-// What the tab remembers, and what the groups of a page have to say of it.
+// What the tab remembers: by question, the options that were opened, all of
+// them by their place in the page.
 const saved = (page: Page) => page.evaluate(() => sessionStorage.getItem("perdura.answers"));
-const groups = (page: Page) =>
-  page.locator("fieldset").evaluateAll((all) =>
-    all.map((group) => ({
-      ask: group.getAttribute("data-ask")!,
-      options: [...group.querySelectorAll("input")].map((input) => input.value),
-    })),
-  );
 const option = (page: Page, group: number, index: number) =>
   page.locator("fieldset").nth(group).getByRole("radio").nth(index);
 // The options that were opened, and the case that starts chosen: each of these
@@ -3409,15 +3403,9 @@ test("what was chosen is there again after another stage and after a reload, and
   // A question, and a group of three cases, which are all opened. The first one
   // starts chosen, which is nothing to remember.
   await answerable(page, "/es/learn/workflow-id/practice/");
-  const [question, , cases] = await groups(page);
   for (const index of [2, 1, 2]) await option(page, 0, index).check();
   for (const index of [2, 0, 1]) await option(page, 2, index).check();
-  const kept = JSON.stringify({
-    "workflow-id/practice": {
-      [question.ask]: [question.options[1], question.options[2]],
-      [cases.ask]: [cases.options[2], cases.options[0], cases.options[1]],
-    },
-  });
+  const kept = JSON.stringify({ "workflow-id/practice": { 0: [1, 2], 2: [2, 0, 1] } });
   expect(await saved(page)).toBe(kept);
   // What is chosen, and the cases that show they were opened.
   const state = () =>
@@ -3454,7 +3442,6 @@ test("what was chosen is there again after another stage and after a reload, and
 
 test("an answer given while the page loads wins over the one of before", async ({ page }) => {
   await answerable(page, "/es/learn/timeouts/practice/");
-  const [question, cases, other] = await groups(page);
   await option(page, 0, 0).check();
   await option(page, 1, 1).check();
   const arrive = await holdScripts(page);
@@ -3469,17 +3456,22 @@ test("an answer given while the page loads wins over the one of before", async (
   arrive();
   await expect
     .poll(() => saved(page))
-    .toBe(
-      JSON.stringify({
-        "timeouts/practice": {
-          [question.ask]: question.options.slice(0, 2),
-          [cases.ask]: [cases.options[1], cases.options[0]],
-          [other.ask]: [other.options[2]],
-        },
-      }),
-    );
+    .toBe(JSON.stringify({ "timeouts/practice": { 0: [0, 1], 1: [1, 0], 2: [2] } }));
   for (const [group, index] of [[0, 1], [1, 0], [2, 2]])
     await expect(option(page, group, index)).toBeChecked();
+});
+
+test("what was answered is answered in the other language too", async ({ page }) => {
+  await answerable(page, "/es/learn/timeouts/practice/");
+  await option(page, 0, 1).check();
+  await option(page, 1, 1).check();
+  await page.getByRole("link", { name: "EN, English" }).click();
+  await expect(page).toHaveURL("/en/learn/timeouts/practice/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  for (const group of [0, 1]) await expect(option(page, group, 1)).toBeChecked();
+  // Both cases of the group, and the one option opened of the question.
+  await expect(marked(page)).toHaveCount(3);
+  await expect(page.locator("fieldset strong:visible")).toHaveText("Not quite.");
 });
 
 test("a page that was answered does not move when it is loaded again", async ({ page }) => {
@@ -3554,30 +3546,23 @@ test("the arrows go through the options of a question, and only Space or Enter a
   await expect(option(page, 1, 1)).toBeChecked();
 });
 
-test("a question that changed starts again, and one works with anything saved, or with nothing", async ({
+test("a question works with anything saved in the place of its answers, or with nothing", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", ({ message }) => errors.push(message));
   await page.goto("/es/learn/who-does-what/practice/");
-  const [first, second, third] = await groups(page);
   const radios = page.locator("fieldset").getByRole("radio");
   const chosen = page.getByRole("radio", { checked: true });
   for (const garbage of [
     // An option and a question that are gone, and what is not a list.
-    JSON.stringify({
-      "who-does-what/practice": {
-        [first.ask]: ["An option of before"],
-        "A question of before": [second.options[0]],
-        [third.ask]: 1,
-      },
-    }),
+    JSON.stringify({ "who-does-what/practice": { 0: [9], 9: [0], 2: 1 } }),
     "{",
   ]) {
     await page.evaluate((garbage) => sessionStorage.setItem("perdura.answers", garbage), garbage);
     await page.reload();
     await radios.last().check();
-    await expect.poll(() => saved(page)).toContain(JSON.stringify([third.options[2]]));
+    await expect.poll(() => saved(page)).toMatch(/"2":\[2\]/);
     await expect(chosen).toHaveCount(1);
   }
   // A browser can refuse to give the storage at all.

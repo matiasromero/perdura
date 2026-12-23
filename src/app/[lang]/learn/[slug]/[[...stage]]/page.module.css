@@ -165,6 +165,19 @@
   gap: 0.75rem 1.75rem;
 }
 
+/* At the end of a recap, the main button is the one that completes the lesson,
+   until it is pressed: going on to the next one completes nothing. */
+@media (scripting: enabled) {
+  .lesson[data-stage="recap"]:not(:has([data-completed])) .forward {
+    background: none;
+    color: var(--navy);
+  }
+
+  .lesson[data-stage="recap"]:not(:has([data-completed])) .forward:hover {
+    color: var(--link);
+  }
+}
+
 /* In a practice with a simulator, the main button is the simulator's. */
 .lesson[data-stage="practice"]:has([data-scenario]) .forward {
   background: none;

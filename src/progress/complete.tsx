@@ -44,7 +44,7 @@ export function Complete({
   const last = all && (here || saved[0].id === id);
   const diploma = `/${lang}/diploma/`;
   return (
-    <div className={styles.complete}>
+    <div className={styles.complete} data-completed={done || undefined}>
       {state &&
         (done ? (
           // Saved, so dark blue: unless nothing could keep it.
