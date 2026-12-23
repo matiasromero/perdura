@@ -13,19 +13,27 @@ import styles from "./progress.module.css";
 type Texts = Dictionary["progress"];
 
 // How far the reader is. It is known only in the browser: until then, as if
-// nothing were done.
+// nothing were done. Nor is it `known` once the account's session expired: only
+// what was completed in this browser is.
 function usePath(levels: Level[]) {
   const state = useProgress();
   const lessons = levels.flatMap((level) => level.lessons);
   const done = state?.progress.done ?? {};
-  return { state, lessons, done, next: nextLesson(lessons, done) };
+  const expired = state?.progress.expired;
+  return { state, expired, known: state && !expired, lessons, done, next: nextLesson(lessons, done) };
 }
 
 // The whole path: its line, how many lessons are done and where that is kept,
 // and what comes next. Until it is known, it holds its place unseen.
 export function PathSummary({ lang, levels, t }: { lang: string; levels: Level[]; t: Texts }) {
-  const { state, lessons, done, next } = usePath(levels);
+  const { state, expired, lessons, done, next } = usePath(levels);
   const total = lessons.length;
+  if (expired)
+    return (
+      <div className={styles.whole}>
+        <p>{fillNodes(t.expired, { signIn: <a href={`/${lang}/account/`}>{t.signIn}</a> })}</p>
+      </div>
+    );
   // Stryker disable next-line StringLiteral: unseen until known, it only holds the line's place.
   const place = t[state ? where(state) : "browser"];
   return (
@@ -65,15 +73,15 @@ export function LevelState({
   children: ReactNode;
   t: Texts;
 }) {
-  const { state, done, next } = usePath(levels);
+  const { known, done, next } = usePath(levels);
   const level = levels[number];
   return (
     <>
-      <div className={styles.level} data-unknown={!state || undefined}>
+      <div className={styles.level} data-unknown={!known || undefined}>
         <ProgressLine levels={[level]} done={done} next={next?.id} />
       </div>
       <p className={className}>
-        {state
+        {known
           ? fill(t.level, {
               number,
               done: completed(level.lessons, done).length,
@@ -96,11 +104,11 @@ export function LessonState({
   levels: Level[];
   t: Texts;
 }) {
-  const { state, lessons, done, next } = usePath(levels);
+  const { state, expired, lessons, done, next } = usePath(levels);
   const lesson = lessons.find((lesson) => lesson.id === id)!;
   const saved = completed(lessons, done).includes(lesson);
   return (
-    <p className={styles.state} data-done={saved || undefined}>
+    <p className={styles.state} data-done={saved || undefined} data-unknown={(expired && !saved) || undefined}>
       <Mark done={saved} />
       {saved ? t.done : state && lesson === next ? t.nextUp : t.notDone}
     </p>

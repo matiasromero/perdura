@@ -48,6 +48,9 @@ export function Sheet({
 
   return (
     <article className={styles.sheet} aria-label={name ? fill(t.sheet, { name }) : t.kind}>
+      {/* The page it is printed on. In a stylesheet it would stay for the pages
+          opened after this one, and WebKit knows none with a name. */}
+      <style>{"@page{size:A4 landscape;margin:0}"}</style>
       <div className={styles.above}>
         <div className={styles.head}>
           <p className={styles.brand}>Perdura</p>

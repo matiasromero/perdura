@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   if (!Array.isArray(sent)) return answer(null, 400);
   const now = Date.now();
   const rows = (sent as { id: unknown; completedAt: unknown }[])
-    .filter(({ id }) => known.has(id))
+    .filter((lesson) => known.has(lesson?.id))
     .map(({ id, completedAt }) => ({
       lessonId: id as string,
       // A date from the future is now, and so is none.

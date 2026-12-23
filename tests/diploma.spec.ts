@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { lessons, path } from "../src/content/path";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
-import { alreadyDone, dated, rows, signIn } from "./people";
+import { alreadyDone, dated, full, rows, signIn } from "./people";
 import { expect, fits, hrefs, painted, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -14,6 +14,7 @@ const signature = (page: Page) => sheet(page).getByRole("img", { name: "Firma de
 const legal =
   "Sin validez legal ni académica: no es un título ni una certificación. Perdura es un proyecto independiente, no está afiliado a Temporal Technologies ni cuenta con su respaldo. Este diploma dice una sola cosa: ";
 const legalWhole = `${legal}que esta persona marcó como completadas las 35 lecciones.`;
+const help = "Hasta 60 caracteres. Queda guardado solo en este navegador.";
 
 // The name for the diploma, as this browser keeps it.
 const kept = (page: Page) => page.evaluate(() => localStorage.getItem("perdura.diploma"));
@@ -89,6 +90,10 @@ const signatures = {
 test("a name always gives the same signature, however it is written", async ({ page }) => {
   await alreadyDone(page, slugs);
   await page.goto("/es/diploma/");
+  // The page says so before there is any.
+  const drawn =
+    "La firma de Worker B se dibuja a partir de tu nombre: el mismo nombre da siempre la misma, y si lo cambiás, cambia.";
+  await expect(page.getByText(drawn, { exact: true })).toBeVisible();
   for (const [name, line] of Object.entries(signatures)) {
     await field(page).fill(name);
     await expect(signature(page), name).toHaveAttribute("d", line);
@@ -213,7 +218,7 @@ test("without a name nobody signs, and the button to print asks for it", async (
   await expect(status).toHaveText("Completaste las 35 lecciones. Worker B ya firmó.");
   await expect(signature(page)).toBeVisible();
   await expect(printButton(page)).toHaveAccessibleDescription(
-    "Va en una hoja A4 horizontal. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
+    "Va en una hoja A4 horizontal; en papel Carta queda una franja blanca abajo. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
   );
   await printButton(page).click();
   await expect(printed).toHaveAttribute("data-printed", "Tu diploma · Perdura");
@@ -272,7 +277,10 @@ test("the diploma has the name of the account until the reader writes another", 
   // Nothing is kept until something is written.
   expect(await kept(page)).toBeNull();
   await field(page).fill("Grace Prueba");
-  await expect(field(page)).toHaveAccessibleDescription("Queda guardado solo en este navegador.");
+  await expect(field(page)).toHaveAccessibleDescription(help);
+  // Taken out, it is not the account's again.
+  await field(page).fill("");
+  await expect(field(page)).toHaveAccessibleDescription(help);
 });
 
 test("a name has 60 letters at most, each of them whole", async ({ page }) => {
@@ -308,10 +316,12 @@ test("anything else in the place of the name counts as none, and a browser that 
   await expect(field(page)).toHaveValue("Ada Prueba");
   await field(page).fill("Grace Prueba");
   await expect(field(page)).toHaveValue("Grace Prueba");
+  await expect(field(page)).toHaveAccessibleDescription("Este navegador no lo pudo guardar: se pierde al cerrar la página.");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Grace Prueba");
   await expect(signature(page)).toBeVisible();
   // One that it does keep takes the place of the one it refused.
   await field(page).fill("Zoë");
+  await expect(field(page)).toHaveAccessibleDescription(help);
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Zoë");
 });
 
@@ -326,6 +336,10 @@ test("a diploma left open follows the name written in another tab, and signing o
   await expect(field(other)).toHaveValue("Grace Prueba");
   await field(other).fill("Zoë");
   await expect(sheet(page)).toHaveAccessibleName("Diploma: Zoë");
+  // Nor does one stay that this browser could not keep.
+  await full(page);
+  await field(page).fill("Ada Prueba");
+  await expect(sheet(page)).toHaveAccessibleName("Diploma: Ada Prueba");
   await other.goto("/es/account/");
   await other.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(other.getByRole("button", { name: "Entrar con Google" })).toBeVisible();
@@ -367,11 +381,12 @@ test("a name written before signing in stays, and nobody finds the one of whoeve
   await expect(field(page)).toHaveValue(next.name);
   expect(await kept(page)).toBeNull();
 
-  // The session ends somewhere else: here, by its cookie going away.
+  // The session ends by itself, as its cookie does when its days are over.
   await field(page).fill("Grace Prueba");
   await page.context().clearCookies();
   await page.reload();
-  await expect(field(page)).toHaveValue("");
+  await expect(page.getByText(/^Tu sesión venció\./)).toBeVisible();
+  await expect(field(page)).toHaveCount(0);
   expect(await kept(page)).toBeNull();
 });
 
@@ -389,9 +404,11 @@ test("the diploma waits for the name of the account, unless the server cannot sa
   await page.goto("/es/diploma/");
   await expect(page.getByRole("status")).toHaveText("Buscando tu progreso…");
   await expect(sheet(page)).toHaveCount(0);
+  // The foot of the page waits out of sight: it does not jump when it comes.
+  await expect(page.getByRole("contentinfo")).not.toBeInViewport();
   answer();
   await expect(sheet(page).getByRole("definition").nth(1)).toHaveText("En curso: 1 de 35 lecciones");
-  await expect(field(page)).toHaveAccessibleDescription("Queda guardado solo en este navegador.");
+  await expect(field(page)).toHaveAccessibleDescription(help);
 });
 
 // The longest a name can be, in words and in one, and other alphabets.
@@ -418,6 +435,14 @@ test("on paper there is only the sheet, whole, from corner to corner and on one 
   for (const other of [page.getByRole("banner"), page.getByRole("contentinfo"), page.getByRole("heading", { level: 1 }), field(page), printButton(page)])
     await expect(other).toBeHidden();
   await expect(sheet(page)).toHaveCSS("print-color-adjust", "exact");
+  // No blue behind the white part: a PDF shows it as a line at the right edge.
+  await expect(sheet(page)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  expect(await painted(sheet(page), [{ x: 1122, y: 4 }, { x: 1122, y: 780 }])).toEqual([
+    "rgb(255, 255, 255)",
+    "rgb(4, 41, 92)",
+  ]);
+  // The hair left under it is blue too.
+  await expect(page.getByRole("main")).toHaveCSS("box-shadow", /^rgb\(4, 41, 92\)/);
   // In its order, and nothing out of the sheet: the end of it is what it is not.
   let from = 0;
   for (const text of [names[0], /^completó la capacitación/, "Lo que quedó guardado", "Completado: 35 de 35 lecciones", legalWhole]) {
@@ -441,6 +466,72 @@ test("on paper there is only the sheet, whole, from corner to corner and on one 
   await expect(sheet(page).getByText("Todavía no", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Lo que te falta" })).toBeHidden();
   expect(await pages({ preferCSSPageSize: true })).toEqual([1, 842, 595]);
+});
+
+test("the page of the sheet has no name, for WebKit knows no page with one, and it goes away with the sheet", async ({ page }) => {
+  await alreadyDone(page, slugs);
+  await page.goto("/es/diploma/");
+  await expect(sheet(page)).toBeVisible();
+  const pages = () =>
+    page.evaluate(() =>
+      [...document.styleSheets].flatMap(({ cssRules }) =>
+        [...cssRules].filter((rule) => rule instanceof CSSPageRule).map(({ cssText }) => cssText),
+      ),
+    );
+  expect(await pages()).toEqual(["@page { size: a4 landscape; margin: 0px; }"]);
+  // By a link, the browser keeps the stylesheets of the page it leaves.
+  await page.getByRole("banner").getByRole("link", { name: "Camino", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/path\/$/);
+  await expect(sheet(page)).toHaveCount(0);
+  expect(await pages()).toEqual([]);
+});
+
+test("the name of every level is on one line under its lessons, on a screen and on paper", async ({ page }) => {
+  for (const [lang, { levels }] of [
+    ["es", pathEs],
+    ["en", pathEn],
+  ] as const) {
+    await page.goto(`/${lang}/diploma/`);
+    for (const [media, width] of [
+      ["screen", 1200],
+      ["screen", 1440],
+      ["print", 1123],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ media });
+      for (const { name } of Object.values(levels)) {
+        const written = sheet(page).getByText(name, { exact: true });
+        await expect(written).toBeVisible();
+        expect(await written.evaluate((element) => element.getClientRects().length), `${name}, ${media} ${width}px`).toBe(1);
+      }
+    }
+  }
+});
+
+test("with more space between its letters and lines, the sheet grows and hides nothing", async ({ page }) => {
+  await alreadyDone(page, slugs);
+  await page.goto("/es/diploma/");
+  await field(page).fill(names[0]);
+  // What WCAG 1.4.12 asks to stand.
+  await page.addStyleTag({
+    content:
+      "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } p { margin-bottom: 2em !important }",
+  });
+  const [what, below] = await Promise.all(
+    [/^completó la capacitación/, "Lo que quedó guardado"].map((text) => sheet(page).getByText(text).boundingBox()),
+  );
+  expect(what!.y + what!.height).toBeLessThan(below!.y);
+});
+
+test("the diploma goes in the same column as the other pages of text", async ({ page }) => {
+  const left = async (to: string) => {
+    await page.goto(to);
+    return (await page.getByRole("heading", { level: 1 }).boundingBox())!.x;
+  };
+  for (const width of [768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await left("/es/diploma/"), `${width}px`).toBe(await left("/es/privacy/"));
+  }
 });
 
 test("a long name fits at any width, in words, in one or in another alphabet", async ({ page }) => {

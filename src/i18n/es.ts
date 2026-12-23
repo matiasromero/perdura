@@ -144,6 +144,7 @@ export const es = {
   pathEnd: {
     title: "Al final, tu diploma",
     text: "Con las {total} lecciones completadas, Worker\u00a0B firma un diploma con tu nombre, para imprimir o guardar como PDF. No tiene validez legal.",
+    link: "Ir al diploma",
   },
   level: "Nivel {number}",
   levelCount: "{total} lecciones",
@@ -2295,6 +2296,12 @@ export const es = {
     waiting: "Guardado en este navegador hasta poder guardarlo en tu cuenta",
     // The browser refused it: its storage is full, or off.
     nowhere: "Este navegador no lo pudo guardar: se pierde al cerrar la página",
+    // Instead of any count, once the account's session expired by itself.
+    // {signIn} is the text below it: a link, where there is no button beside.
+    expired: "Tu sesión venció. Tu progreso sigue guardado en tu cuenta: {signIn} para verlo.",
+    signIn: "entrá con Google",
+    // Meanwhile, the home page's way into the path.
+    enter: "Entrar a tu cuenta",
     summary: "{done} de {total} lecciones completadas",
     continue: "Continuar: {title}",
     // The path: of the whole, of a level and of a lesson.
@@ -2337,6 +2344,8 @@ export const es = {
     signedOut:
       "Sin cuenta, tu progreso se guarda solo en este navegador. Entrá con Google para guardarlo en tu cuenta y seguir en otro dispositivo.",
     google: "Entrar con Google",
+    // Once the session expired, for whoever does not want that account.
+    goOn: "Seguir sin cuenta",
     privacy: "Qué se guarda y cómo borrarlo: {privacy}.",
     privacyLink: "privacidad",
     noScript: "Tu cuenta necesita JavaScript.",
@@ -2346,6 +2355,7 @@ export const es = {
     unreachable: "No se pudo conectar con Google. Probá de nuevo en un momento.",
     unavailable: "No se pudo cargar tu cuenta. Tu progreso sigue guardado en este navegador.",
     retry: "Reintentar",
+    stillUnavailable: "Sigue sin cargar. Probá de nuevo en un momento.",
     // Read by screen readers only: the count below says it to the rest.
     progress: "Tu progreso",
     // {count} is the text of `count`, large.
@@ -2370,11 +2380,16 @@ export const es = {
     signOut: "Cerrar sesión",
     signOutHelp: "Al cerrar sesión se borran de este navegador la copia de tu progreso y el nombre de tu diploma.",
     signOutFailed: "No se pudo cerrar la sesión. Probá de nuevo.",
+    // On top, once signed out. The second one, with lessons that never reached
+    // the account: the page counts them below, and says where they are.
+    out: "Cerraste sesión. Tu progreso sigue guardado en tu cuenta.",
+    outExcept:
+      "Cerraste sesión. Tu progreso sigue guardado en tu cuenta, menos lo que no llegó a guardarse ahí: es lo que ves abajo.",
     delete: "Borrar mi cuenta",
     deleteTitle: "Borrar tu cuenta",
     deleteLead: "Borra tu nombre, tu mail, tus sesiones y tu progreso. No se puede deshacer.",
     deleteWhat:
-      "Se borran tu nombre, tu mail, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso. No se puede deshacer.",
+      "Se borran tu nombre, tu mail, la dirección de tu foto, tu identificador de Google, tus sesiones y tu progreso. Sin tu progreso, tu diploma vuelve a quedar sin firmar. No se puede deshacer.",
     deleteYes: "Sí, borrar mi cuenta",
     deleteNo: "Cancelar",
     deleted: "Tu cuenta se borró, con todos sus datos.",
@@ -2394,11 +2409,13 @@ export const es = {
     leftOne: "Te falta 1 lección. Cuando estén las {total}, Worker\u00a0B firma.",
     name: "Tu nombre, como va en el diploma",
     fromAccount: "Viene de tu cuenta de Google. Si lo cambiás acá, el cambio queda solo en este navegador.",
-    kept: "Queda guardado solo en este navegador.",
+    kept: "Hasta {longest} caracteres. Queda guardado solo en este navegador.",
+    drawn:
+      "La firma de Worker\u00a0B se dibuja a partir de tu nombre: el mismo nombre da siempre la misma, y si lo cambiás, cambia.",
     noName: "Falta tu nombre.",
     print: "Imprimir o guardar como PDF",
     printing:
-      "Va en una hoja A4 horizontal. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
+      "Va en una hoja A4 horizontal; en papel Carta queda una franja blanca abajo. Si sale vertical o sin el azul, elegí “Horizontal” y activá “Gráficos de fondo” en el diálogo de impresión.",
     missing: "Lo que te falta",
     // The sheet: its name for a screen reader, and then what it says, in order.
     sheet: "Diploma: {name}",
@@ -2435,7 +2452,7 @@ export const es = {
   privacyPage: {
     title: "Privacidad",
     description: "Qué guarda Perdura, dónde y para qué, y cómo borrarlo.",
-    lead: "Perdura se lee entero sin cuenta. Si entrás con Google, guarda solo lo necesario para recordar qué lecciones completaste.",
+    lead: "Perdura se lee entero sin cuenta. Si entrás con Google, guarda quién sos y qué lecciones completaste.",
     without: "Sin cuenta",
     withoutText:
       "Las lecciones que marcás como completadas se guardan en este navegador, en su almacenamiento local, y no salen de tu dispositivo. El sitio no te deja cookies.",
@@ -2448,14 +2465,16 @@ export const es = {
       "tu nombre y tu mail, y si Google verificó ese mail",
       "la dirección de tu foto en Google",
       "tu identificador de Google",
-      "tus sesiones: un código para cada una, cuándo empezó y cuándo vence",
+      // The dates of the user and of its link to Google, which every sign-in updates.
+      "cuándo se creó tu cuenta, cuándo cambió y cuándo entraste por última vez",
+      "tus sesiones: un código para cada una, cuándo empezó, cuándo se actualizó por última vez y cuándo vence",
       "las lecciones que completaste, con su fecha",
     ],
     cookies:
       "Una cookie mantiene tu sesión abierta: vence a los 7 días y se renueva mientras usás el sitio. Mientras entrás, otra cookie, cifrada, guarda por 10 minutos lo que hace falta para recibir la respuesta de Google.",
     photo: "La página de tu cuenta muestra tu foto: tu navegador se la pide directamente a Google.",
     purpose:
-      "Todo sirve para que tu progreso te siga a otro dispositivo. Tu nombre, además, aparece ya escrito en tu diploma.",
+      "Todo lo demás sirve para que tu progreso te siga a otro dispositivo. Tu nombre, además, aparece ya escrito en tu diploma.",
     not: "Lo que no se guarda",
     notItems: [
       "tu dirección IP ni tu navegador",
@@ -2463,14 +2482,19 @@ export const es = {
       "nada con fines publicitarios: el sitio no tiene anuncios ni herramientas de analítica",
     ],
     where: "Dónde",
-    whereText: "En una base de datos Postgres de Neon, conectada al sitio desde Vercel, que lo publica.",
+    whereText: "En una base de datos Postgres de Neon. El sitio está alojado en Vercel.",
     delete: "Cómo borrarlo",
     deleteText:
-      "En {account}, “Borrar mi cuenta” borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer. Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma. Sin cuenta, los borrás al borrar los datos del sitio en tu navegador. Las lecciones que tu cuenta todavía no recibió al cerrar sesión quedan en el navegador, para que no las pierdas.",
+      "En {account}, “Borrar mi cuenta” borra al momento tu usuario, tus sesiones, tu vínculo con Google y tu progreso. No se puede deshacer.",
+    // What src/progress/store.ts leaves in the browser.
+    deleteHere:
+      "Al cerrar sesión o borrar la cuenta, este navegador borra también su copia de tu progreso y el nombre de tu diploma. Si tu sesión vence, los borra la próxima vez que abrís una página con tu progreso, y anota que venció para avisarte. Esa nota se va cuando entrás o elegís “Seguir sin cuenta”.",
+    deleteLeft:
+      "Las lecciones que tu cuenta no llegó a recibir quedan en el navegador, para que no las pierdas. Si borrás la cuenta, esas también se borran. Lo que se guardó sin cuenta se va al borrar los datos del sitio en tu navegador.",
     accountLink: "tu cuenta",
     who: "Quién lo hace",
     whoText:
-      "Perdura es un proyecto independiente y de código abierto: no es una empresa y no está afiliado a Temporal Technologies. Para cualquier pregunta sobre tus datos, abrí un issue en {repository}.",
+      "Perdura es un proyecto independiente y open source: no es una empresa y no está afiliado a Temporal Technologies. Para cualquier pregunta sobre tus datos, abrí un issue en {repository}.",
     repository: "su repositorio de GitHub",
     reviewed: "Revisado el {date}.",
   },

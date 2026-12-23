@@ -22,11 +22,13 @@ const subscribe = (listener: () => void) => {
   return () => window.removeEventListener("storage", listener);
 };
 
-export function useName() {
+// `owner` is whose progress is beside it, as in store.ts.
+export function useName(owner?: string | null) {
   const kept = useSyncExternalStore(subscribe, read, () => undefined);
   // This browser may refuse to keep it, as it does when its storage is full:
-  // then it lasts as long as the page.
-  const [refused, setRefused] = useState<{ name?: string }>({});
+  // then it lasts as long as the page, or until someone signs in or out.
+  const [refused, setRefused] = useState<{ name?: string; owner?: string | null }>({});
+  const lost = refused.owner === owner ? refused.name : undefined;
 
   function write(name: string) {
     try {
@@ -34,9 +36,9 @@ export function useName() {
       // A new object each time, so that what was kept is read again.
       setRefused({});
     } catch {
-      setRefused({ name });
+      setRefused({ name, owner });
     }
   }
 
-  return [refused.name ?? kept, write] as const;
+  return [lost ?? kept, write, lost !== undefined] as const;
 }

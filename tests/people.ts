@@ -42,6 +42,20 @@ export async function rows(request: APIRequestContext, id: string) {
 export const stored = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("perdura.progress") ?? "null"));
 
+// What this browser keeps once the account's copy is gone. The other way
+// around, once its session expired by itself: with the mark that says so.
+export const nothing = { owner: null, done: {}, pending: [], signingIn: false, expired: false };
+export const expired = { ...nothing, expired: true };
+
+// This browser starts with this progress. What a test does later stays.
+export const starts = (page: Page, progress: object) =>
+  page.addInitScript(
+    (progress) => {
+      if (!localStorage.getItem("perdura.progress")) localStorage.setItem("perdura.progress", progress);
+    },
+    JSON.stringify(progress),
+  );
+
 // From now on this browser keeps nothing more for this page, as with its
 // storage full, until there is room again. Other tabs are left as they are.
 export const full = (page: Page) =>
@@ -62,16 +76,10 @@ export const dated = (lessons: string[]) =>
     completedAt: new Date(Date.UTC(2026, 2, 4, 16 - lessons.length + index)).toISOString(),
   }));
 
-// This browser already has these lessons done, without an account. What a test
-// does later stays.
+// This browser already has these lessons done, without an account.
 export const alreadyDone = (page: Page, lessons: string[]) =>
-  page.addInitScript(
-    (progress) => {
-      if (!localStorage.getItem("perdura.progress")) localStorage.setItem("perdura.progress", progress);
-    },
-    JSON.stringify({
-      owner: null,
-      done: Object.fromEntries(dated(lessons).map(({ id, completedAt }) => [id, completedAt])),
-      pending: [],
-    }),
-  );
+  starts(page, {
+    owner: null,
+    done: Object.fromEntries(dated(lessons).map(({ id, completedAt }) => [id, completedAt])),
+    pending: [],
+  });

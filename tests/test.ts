@@ -17,6 +17,12 @@ export const test = base.extend({
     context.on("requestfailed", (request) => {
       if (request.failure()?.errorText === "net::ERR_NETWORK_CHANGED") dropped.push(request.url());
     });
+    // In every tab, also those that a test opens.
+    if (mutant) {
+      await context.addInitScript((activeMutant) => {
+        Object.assign(globalThis, { __stryker__: { activeMutant } });
+      }, mutant);
+    }
     await provide(context);
     if (dropped.length && testInfo.status !== "passed" && testInfo.status !== testInfo.expectedStatus)
       throw new Error(
@@ -24,14 +30,6 @@ export const test = base.extend({
           dropped.length > 1 ? `${dropped.length} requests, the first ` : ""
         }${dropped[0]}`,
       );
-  },
-  page: async ({ page }, provide) => {
-    if (mutant) {
-      await page.addInitScript((activeMutant) => {
-        Object.assign(globalThis, { __stryker__: { activeMutant } });
-      }, mutant);
-    }
-    await provide(page);
   },
 });
 

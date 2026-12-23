@@ -29,6 +29,8 @@ export default async function DiplomaPage({ params }: PageProps<"/[lang]/diploma
   const t = dictionaries[lang];
   // The island gets only the texts it shows.
   const { title, description, noScript, ...texts } = t.diploma;
+  const { nowhere, expired, signIn } = t.progress;
+  const { google, unreachable } = t.account;
   return (
     <main id="content" className={styles.page}>
       <h1>{title}</h1>
@@ -39,7 +41,16 @@ export default async function DiplomaPage({ params }: PageProps<"/[lang]/diploma
         lang={lang}
         levels={levelsOf(lang)}
         source={`${new URL(siteUrl).host} · ${version}`}
-        t={{ ...texts, start: t.home.start, continue: t.progress.continue }}
+        t={{
+          ...texts,
+          start: t.home.start,
+          continue: t.progress.continue,
+          nowhere,
+          expired,
+          signIn,
+          google,
+          unreachable,
+        }}
       />
     </main>
   );

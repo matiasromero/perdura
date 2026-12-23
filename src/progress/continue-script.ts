@@ -12,7 +12,12 @@ export function wayIn(lang: Locale) {
     ),
     path: `/${lang}/path/`,
     diploma: `/${lang}/diploma/`,
+    account: `/${lang}/account/`,
+    // What goes before and after its link.
+    notice: t.expired.split("{signIn}"),
     t: {
+      enter: t.enter,
+      signIn: t.signIn,
       continue: t.continue,
       diploma: t.diploma,
       summary: t.summary,
@@ -35,17 +40,22 @@ export function continueScript(way: Way) {
   // Inside a <script>, "<" could end it.
   // Stryker disable next-line StringLiteral: no title or text of the site has a "<".
   const data = JSON.stringify([key, way]).replace(/</g, "\\u003c");
-  return `(function(last,[key,{lessons,path,diploma,t}]){try{
-const {owner,done,pending}=JSON.parse(localStorage.getItem(key));
+  return `(function(last,[key,{lessons,path,diploma,account,notice,t}]){try{
+const {owner,done,pending,expired}=JSON.parse(localStorage.getItem(key));
 const saved=lessons.filter(({id})=>!isNaN(Date.parse(done[id])));
-if(!saved.length)return;
+if(!saved.length&&!expired)return;
 const next=lessons.find((lesson)=>!saved.includes(lesson));
 const link=last.matches("a")?last:last.previousElementSibling;
-link.href=next?next.href:diploma;
-link.textContent=next?t.continue.replace("{title}",next.title):t.diploma;
+link.href=expired?account:next?next.href:diploma;
+link.textContent=expired?t.enter:next?t.continue.replace("{title}",next.title):t.diploma;
 if(link===last)return;
 const [all,far,where]=last.children;
-if(next){
+if(expired){
+all.textContent=notice[0];
+far.href=account;
+far.textContent=t.signIn;
+where.textContent=notice[1];
+}else if(next){
 far.textContent=t.summary.replace("{done}",saved.length).replace("{total}",lessons.length);
 where.textContent=" · "+t[owner?pending.length?"waiting":"account":"browser"];
 }else{

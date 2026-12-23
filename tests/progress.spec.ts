@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { lessons, path } from "../src/content/path";
 import { pathEn } from "../src/content/path.en";
 import { pathEs } from "../src/content/path.es";
-import { alreadyDone, full, room, rows, signIn, stored } from "./people";
+import { alreadyDone, expired, full, room, rows, signIn, starts, stored } from "./people";
 import { expect, fits, hrefs, painted, test } from "./test";
 
 const slugs = lessons.map(({ slug }) => slug);
@@ -367,6 +367,59 @@ test("the home page says where the progress is kept, in the account or still onl
   }
 });
 
+test("once the account's session expired, the home page and the path say so instead of counting", async ({ page }) => {
+  // One lesson was completed here since: how many there are, the account knows.
+  await starts(page, { ...expired, done: { [first]: "2026-01-02T03:04:05.000Z" } });
+  const main = page.getByRole("main");
+  for (const [lang, notice, link, button] of [
+    [
+      "es",
+      "Tu sesión venció. Tu progreso sigue guardado en tu cuenta: entrá con Google para verlo.",
+      "entrá con Google",
+      "Entrar a tu cuenta",
+    ],
+    [
+      "en",
+      "Your session expired. Your progress is still saved in your account: sign in with Google to see it.",
+      "sign in with Google",
+      "Sign in to your account",
+    ],
+  ]) {
+    const account = `/${lang}/account/`;
+    const says = main.getByText(notice, { exact: true });
+    const counts = main
+      .getByText(/(lecciones completadas|lessons completed) ·|\d (lecciones completadas|lessons completed)$|^(Sigue|Next):|^(Sin completar|Not completed)/)
+      .filter({ visible: true });
+    const inHome = async () => {
+      await expect(says).toBeVisible();
+      await expect(says.getByRole("link", { name: link })).toHaveAttribute("href", account);
+      // Neither of the two ways in says to start, as on a first visit.
+      await expect(start(page)).toHaveCount(0);
+      await expect(main.getByRole("link", { name: button })).toHaveCount(2);
+      expect((await hrefs(main)).filter((href) => href === account)).toHaveLength(3);
+      await expect(counts).toHaveCount(0);
+    };
+    // From the first paint, by the page's own script.
+    await withoutScripts(page);
+    await page.goto(`/${lang}/`);
+    await inHome();
+
+    await page.unroute(chunks);
+    await page.goto(`/${lang}/path/`);
+    await expect(says).toBeVisible();
+    await expect(says.getByRole("link", { name: link })).toHaveAttribute("href", account);
+    await expect(main.getByText(/^(Nivel|Level) 0 · 4 (lecciones|lessons)$/)).toBeVisible();
+    await expect(main.locator("i").filter({ visible: true })).toHaveCount(0);
+    await expect(counts).toHaveCount(0);
+    // Only what was completed here is known.
+    await expect(main.getByText(/^(Completada|Completed)$/)).toHaveCount(1);
+
+    // And by React, coming from another page.
+    await page.getByRole("banner").getByRole("link", { name: "Perdura" }).click();
+    await inHome();
+  }
+});
+
 test("with every lesson done, the home page and the path lead to the diploma", async ({ page }) => {
   await alreadyDone(page, slugs);
   // From the first paint, and by React, coming from another page.
@@ -405,13 +458,13 @@ test("the path ends with the diploma, from the first day to the last, and does n
       "es",
       "Al final, tu diploma",
       "Con las 35 lecciones completadas, Worker\u00a0B firma un diploma con tu nombre, para imprimir o guardar como PDF. No tiene validez legal.",
-      "Ver cómo viene",
+      "Ir al diploma",
     ],
     [
       "en",
       "At the end, your diploma",
-      "With all 35 lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal value.",
-      "See how it is coming along",
+      "With all 35 lessons completed, Worker\u00a0B signs a diploma with your name, to print or save as a PDF. It has no legal standing.",
+      "Go to the diploma",
     ],
   ]) {
     // Once it has loaded the last lesson, it has loaded all it was going to.
@@ -556,9 +609,11 @@ test.describe("without JavaScript", () => {
     const main = page.getByRole("main");
     await expect(main.getByText("Nivel 1 · 4 lecciones", { exact: true })).toBeVisible();
     await expect(main.getByRole("listitem")).toHaveCount(35);
-    await expect(main.getByRole("link", { name: "Ver cómo viene" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Ir al diploma" })).toBeVisible();
     for (const known of [main.getByText("Sin completar"), main.locator("i"), main.getByText(/^Sigue/)])
       await expect(known.filter({ visible: true })).toHaveCount(0);
+    // Nor in what the page brings, which is drawn before the progress is known.
+    await expect(main.getByText("es la que sigue")).toHaveCount(0);
   });
 
   test("the main button of a recap is the way on, as there is no other", async ({ page }) => {
@@ -597,6 +652,7 @@ test("after a lesson completed without an account, one invitation to sign in, cl
   await expect(page.getByRole("main").getByRole("link", { name: "privacidad", exact: true })).toHaveAttribute("href", "/es/privacy/");
   await page.getByRole("button", { name: "No, gracias" }).click();
   await expect(invitation).toHaveCount(0);
+  await expect(savedLine(page)).toBeFocused();
   expect((await stored(page)).dismissed).toBe(true);
 
   // Never again, after another lesson either.

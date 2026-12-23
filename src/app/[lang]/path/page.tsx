@@ -71,7 +71,7 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
           <p>{fill(t.pathEnd.text, { total: lessons.length })}</p>
           {/* Few open it from here: its code is not fetched ahead. */}
           <Link href={`/${lang}/diploma/`} prefetch={false}>
-            {t.account.diplomaLink}
+            {t.pathEnd.link}
           </Link>
         </div>
       </section>

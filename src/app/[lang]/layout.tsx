@@ -42,10 +42,12 @@ export default async function RootLayout({
     <html lang={lang} className={fontVariables} suppressHydrationWarning>
       <body>
         {/* Before anything is drawn, whether this browser is signed in: the
-            header's link says so without changing once the page is shown. */}
+            header's link says so without changing once the page is shown. It
+            looks again when another tab signs in or out: on a page without
+            progress, nothing else does. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(JSON.parse(localStorage.getItem(${JSON.stringify(key)})).owner)document.documentElement.dataset.account="in"}catch(e){}`,
+            __html: `(function look(){var data=document.documentElement.dataset;delete data.account;try{if(JSON.parse(localStorage.getItem(${JSON.stringify(key)})).owner)data.account="in"}catch(e){}addEventListener("storage",look)})()`,
           }}
         />
         <Header
