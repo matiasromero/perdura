@@ -1513,11 +1513,11 @@ export const es = {
       finish: { label: "Dejar que {activity} termine" },
       decline: {
         label: "Rechazar la tarjeta",
-        hint: "El sistema de pagos no va a cobrar nada.",
+        hint: "El sistema de pagos no cobra nada.",
       },
       cut: {
         label: "Cortar la conexión",
-        hint: "Se va a cortar después de que el proveedor reserve.",
+        hint: "Se corta después de que el proveedor reserva.",
       },
       retry: {
         label: "Dejar pasar los reintentos",
@@ -1532,7 +1532,7 @@ export const es = {
       },
       explain: {
         label: "Leer la explicación",
-        hint: "Un paso que falló puede haber ocurrido igual. Por eso se anota cómo deshacerlo antes de ejecutarlo, y se deshace del último al primero.",
+        hint: "Un paso que falló puede haber ocurrido igual. Anotá cómo deshacerlo antes de ejecutarlo.",
       },
     },
     marks: { now: "en curso", ran: "ejecutado", read: "leído del historial", died: "falló" },
@@ -1561,12 +1561,12 @@ export const es = {
           {
             say: "`cancelTechnician`",
             verdict:
-              "Predijiste `cancelTechnician`. Antes va `refundCard`: se anotó antes del cobro, y está en la lista aunque el cobro falló.",
+              "Predijiste `cancelTechnician`. Primero va `refundCard`, que se anotó antes del cobro.",
           },
           {
             say: "`releasePart`",
             verdict:
-              "Predijiste `releasePart`. Fue la primera que entró: la lista se recorre desde la última, así que va al final.",
+              "Predijiste `releasePart`. Fue la primera que entró, y se empieza por la última: va al final.",
           },
         ],
       },

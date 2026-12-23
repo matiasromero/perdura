@@ -108,7 +108,7 @@ const steps: Record<Failure, Step[]> = {
       undo: { refundCard: "anotada" },
       outside: { Técnico: "Visita agendada" },
       press: "Rechazar la tarjeta",
-      hint: "El sistema de pagos no va a cobrar nada.",
+      hint: "El sistema de pagos no cobra nada.",
     },
     {
       status: "Worker A, con un error",
@@ -174,7 +174,7 @@ const steps: Record<Failure, Step[]> = {
       pending: ["reservePart, intento 1", "En curso"],
       undo: { releasePart: "anotada" },
       press: "Cortar la conexión",
-      hint: "Se va a cortar después de que el proveedor reserve.",
+      hint: "Se corta después de que el proveedor reserva.",
     },
     {
       status: "Worker A, con un error",
@@ -228,7 +228,7 @@ const steps: Record<Failure, Step[]> = {
       pending: ["reservePart, intento 1", "En curso"],
       undo: {},
       press: "Cortar la conexión",
-      hint: "Se va a cortar después de que el proveedor reserve.",
+      hint: "Se corta después de que el proveedor reserva.",
     },
     {
       status: "Worker A, con un error",
@@ -529,7 +529,7 @@ test("each failure leaves its result, and after the last one comes the explanati
   const explanation = simulator(page).getByRole("link", { name: "Leer la explicación" });
   await expect(explanation).toBeFocused();
   await expect(explanation).toHaveAccessibleDescription(
-    "Un paso que falló puede haber ocurrido igual. Por eso se anota cómo deshacerlo antes de ejecutarlo, y se deshace del último al primero.",
+    "Un paso que falló puede haber ocurrido igual. Anotá cómo deshacerlo antes de ejecutarlo.",
   );
   await explanation.click();
   await expect(page).toHaveURL(/\/es\/learn\/saga\/explanation\/$/);
@@ -539,8 +539,8 @@ test("each failure leaves its result, and after the last one comes the explanati
 const verdicts: Record<Failure, RegExp[]> = {
   "card-declined": [
     /^Predijiste refundCard, y así fue: está en la lista aunque el cobro falló, /,
-    /^Predijiste cancelTechnician\. Antes va refundCard: /,
-    /^Predijiste releasePart\. Fue la primera que entró: /,
+    /^Predijiste cancelTechnician\. Primero va refundCard, .+ antes del cobro\.$/,
+    /^Predijiste releasePart\. Fue la primera que entró, .+ va al final\.$/,
   ],
   "lost-answer-before": [
     /^Predijiste “sin reservar”\. reservePart falló, .+ releasePart tuvo que liberarlo\.$/,
@@ -696,6 +696,15 @@ test("the list and the other systems are seen together with what the step did", 
         expect(listing.y + listing.height).toBeLessThanOrEqual(list.y);
       }
     }
+});
+
+test("the button that starts the repair is in view on a laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const path of [practice, practice.replace("es", "en")]) {
+    await page.goto(path);
+    await expect(shows(page, 0)).toBeVisible();
+    await expect(buttons(page).first()).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("a square is full only while there is something to let go of", async ({ page }) => {

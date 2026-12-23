@@ -1473,7 +1473,7 @@ export const en: Dictionary = {
       },
       explain: {
         label: "Read the explanation",
-        hint: "A step that failed may have happened anyway. So write down how to undo it before you run it, and undo the steps from the last to the first.",
+        hint: "A step that failed may have happened anyway. Write down how to undo it before you run it.",
       },
     },
     marks: { now: "in progress", ran: "ran", read: "read from the history", died: "failed" },
@@ -1499,7 +1499,7 @@ export const en: Dictionary = {
           {
             say: "`cancelTechnician`",
             verdict:
-              "You said `cancelTechnician`. `refundCard` goes first: it was written down before the charge, and it is in the list even though the charge failed.",
+              "You said `cancelTechnician`. `refundCard` goes first: it was written down before the charge.",
           },
           {
             say: "`releasePart`",
