@@ -101,10 +101,12 @@ export const es = {
   goTo: ["Pasar a la práctica", "Leer la explicación", "Ir al repaso"],
   backTo: ["Volver a la idea", "Volver a la práctica", "Volver a la explicación"],
   question: { right: "Así es.", wrong: "No es así.", correct: "La correcta es: {option}" },
-  // The cases of a group: how many, and what stands in their place while none is open.
+  // The cases of a group: how many, what stands in their place while none is
+  // open, and the mark of one that was.
   options: {
     count: "Hay {count} casos. Abrilos todos y compará.",
     closed: "Elegí un caso para ver qué pasó.",
+    seen: "visto",
   },
 
   // What each kind of span means, for the legend and for screen readers.

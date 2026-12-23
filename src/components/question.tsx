@@ -16,7 +16,8 @@ export const withCode = (text: string) =>
     );
 
 // Choosing an option shows the answer. Plain radio buttons and CSS: it works
-// before, or without, JavaScript.
+// before, or without, JavaScript. <Answers> remembers the choice by `data-ask`
+// and the value.
 export function Question({
   t,
   ask,
@@ -40,11 +41,11 @@ export function Question({
   if (why && why.length !== options.length) throw new Error(`Question: ${why.length} texts in why for ${options.length} options, in "${ask}"`);
   const name = useId();
   return (
-    <fieldset className={styles.question}>
+    <fieldset className={styles.question} data-ask={ask}>
       <legend>{withCode(ask)}</legend>
       {options.map((option, index) => (
         <label key={option}>
-          <input type="radio" name={name} data-right={index + 1 === right} />
+          <input type="radio" name={name} value={option} data-right={index + 1 === right} />
           <span>{withCode(option)}</span>
         </label>
       ))}

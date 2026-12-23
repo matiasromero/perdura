@@ -2,6 +2,7 @@ import type { MDXContent } from "mdx/types";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { Answers } from "@/components/answers";
 import { breakable } from "@/components/code";
 import { code } from "@/components/code-block";
 import { EventHistory } from "@/components/event-history";
@@ -214,6 +215,7 @@ export default async function LessonPage({ params }: Props) {
       <Body
         components={lessonComponents(lang, t, stage, `/${lang}/${lessonPath(slug, "explanation")}`)}
       />
+      <Answers page={`${slug}/${stage}`} />
 
       {stage === "recap" && (
         <>

@@ -1301,6 +1301,44 @@ test.describe(() => {
   });
 });
 
+test("a case that was opened shows an eye while another is open, which moves nothing", async ({
+  page,
+}) => {
+  for (const [lang, ask, name, seen] of [
+    ["es", "¿Qué Overlap Policy tiene el Schedule?", "'ALLOW_ALL', como cron", "visto"],
+    ["en", "Which Overlap Policy does the Schedule have?", "'ALLOW_ALL', like cron", "seen"],
+  ]) {
+    await page.goto(`/${lang}/learn/schedules/practice/`);
+    const group = page.getByRole("group", { name: ask });
+    const [first, second, third] = await group.getByRole("radio").all();
+    const labels = () =>
+      group.locator("label").evaluateAll((labels) =>
+        labels.map((label) => {
+          const { x, y, width, height } = label.getBoundingClientRect();
+          const eye = getComputedStyle(label.querySelector("svg")!).visibility;
+          return { eye, x, y: y + scrollY, width, height };
+        }),
+      );
+    const start = await labels();
+    const eyes = async () => {
+      const now = await labels();
+      expect(now.map((label) => ({ ...label, eye: "hidden" }))).toEqual(start);
+      return now.map(({ eye }) => eye);
+    };
+    // The one that starts open counts, once another one is open.
+    expect(await eyes()).toEqual(["hidden", "hidden", "hidden"]);
+    await expect(first).toHaveAccessibleName(name);
+    await third.check();
+    expect(await eyes()).toEqual(["visible", "hidden", "hidden"]);
+    await expect(first).toHaveAccessibleName(`${name} (${seen})`);
+    await second.check();
+    expect(await eyes()).toEqual(["visible", "hidden", "visible"]);
+    await first.check();
+    expect(await eyes()).toEqual(["hidden", "visible", "visible"]);
+    await expect(first).toHaveAccessibleName(name);
+  }
+});
+
 test("on paper every case of a group is there, under its name", async ({ page }) => {
   // As wide as a sheet of A4.
   await page.setViewportSize({ width: 794, height: 1123 });

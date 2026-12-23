@@ -98,6 +98,7 @@ export const en: Dictionary = {
   options: {
     count: "There are {count} cases. Open them all and compare.",
     closed: "Choose a case to see what happened.",
+    seen: "seen",
   },
 
   // What each kind of span means, for the legend and for screen readers.
