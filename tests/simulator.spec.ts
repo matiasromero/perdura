@@ -657,6 +657,8 @@ test("going back only rewinds: it never changes the crash", async ({ page }) => 
   await expect(simulator(page).getByText(A, { exact: true })).toBeVisible();
   await expect(buttons(page)).toHaveText([kill.press, s.previous]);
   await expect(back(page)).toBeVisible();
+  // An answer is not reminded where the question was not asked yet.
+  await expect(button(page, kill.press)).toHaveAccessibleDescription(kill.hint);
 
   // The prediction is still there.
   await button(page, kill.press).click();

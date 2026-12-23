@@ -83,6 +83,7 @@ function Results({
   choices: string[];
   choice?: string;
   tried: string[];
+  // Not in the copies that make room: in them, every choice was tried.
   start?: (choice: string) => void;
 }) {
   return (
@@ -101,7 +102,7 @@ function Results({
                 <button
                   type="button"
                   aria-label={`${t.try}: ${t.moments[other]}`}
-                  onClick={() => start?.(other)}
+                  onClick={() => start!(other)}
                 >
                   {t.try}
                 </button>
@@ -114,9 +115,6 @@ function Results({
   );
 }
 
-const longest = (texts: string[]) =>
-  texts.reduce((one, other) => (other.length > one.length ? other : one));
-
 // What goes over the button. From the question to the step that settles it, the
 // answer stays in sight.
 function hintOf(t: Texts, frames: Frame[], step: number, { hint }: Action, answer?: string) {
@@ -126,45 +124,40 @@ function hintOf(t: Texts, frames: Frame[], step: number, { hint }: Action, answe
   return [answer && open && fill(t.predicted, { answer }), hint].filter(Boolean).join(" ");
 }
 
-// Every step of every run, with all that can be asked, said or offered below it.
-// Nobody sees them. The tallest makes the room for the rest: neither the button
-// nor the line moves, at any width.
+// Every step of every run, with what can be asked or offered below it. Nobody
+// sees them. The tallest makes the room for the rest: neither the button nor the
+// line moves, at any width.
 function roomsOf<Choice extends string, F extends Frame>(
   t: Texts,
   { histories, simulate, actionFor }: Scenario<Choice, F>,
 ) {
   const choices = Object.keys(histories) as Choice[];
-  const { again, explain } = t.actions;
-  // At the end, another choice or, once there is none left, the explanation.
-  const ends: Action[] = [explain];
-  if (choices.length > 1) ends.push({ label: longest(Object.values(again)) });
   return choices.flatMap((choice) => {
     const frames = simulate(choice);
-    const last = frames.length - 1;
     const { ask, answers } = t.predictions[choice];
-    const answer = longest(answers.map(({ say }) => say));
     return t.stories[choice].flatMap((told, step) => {
-      const next = (step < last ? [actionFor(frames, step)] : ends).map((action) => {
-        const hint = hintOf(t, frames, step, action, answer);
-        return (
-          <>
-            {step === last && choices.length > 1 && (
-              <Results t={t} choices={choices} choice={choice} tried={choices} />
-            )}
-            {hint && (
-              <p>
-                <WithCode text={hint} />
-              </p>
-            )}
-            <button type="button">{action.label}</button>
-          </>
-        );
-      });
       const { asks, resolves } = frames[step];
-      if (asks) next.push(<Question ask={ask} answers={answers} />);
+      const last = step === frames.length - 1;
+      // The end takes the most once all were tried, with what they say together.
+      const action = last ? t.actions.explain : actionFor(frames, step);
+      const hint = hintOf(t, frames, step, action, answers[0].say);
+      const offered = (
+        <>
+          {last && choices.length > 1 && (
+            <Results t={t} choices={choices} choice={choice} tried={choices} />
+          )}
+          {hint && (
+            <p>
+              <WithCode text={hint} />
+            </p>
+          )}
+          <button type="button">{action.label}</button>
+        </>
+      );
+      const asked = <Question ask={ask} answers={answers} />;
       const whys = [told.why, ...(resolves ? answers.map(({ verdict }) => verdict) : [])];
       return whys.flatMap((why, which) =>
-        next.map((below, index) => (
+        (asks ? [offered, asked] : [offered]).map((below, index) => (
           <div
             key={`${choice} ${step} ${which} ${index}`}
             className={styles.room}
