@@ -48,7 +48,7 @@ A single Workflow uses two queues: it runs on the Repairs Worker, and `taskQueue
 
 Decide each case with these two rules:
 
-- **The Namespace** separates who sees and touches the executions. Each one has its own queues and its own Workflow Ids, and does not let you start an Id that is already open.
+- **The Namespace** separates who sees and touches the executions. Each one has its own queues and its own Workflow Ids, and does not let you start an Id that is already open. A Child Workflow is created in its parent's Namespace.
 - **The Task Queue** separates which Workers run each task. If none of them polls a queue, its tasks wait.
 
 <Question
@@ -85,7 +85,7 @@ Decide each case with these two rules:
     "It waits on the `billing` queue of `workshop-prd`, which nobody polls anymore. A missing Worker gives no error: the task waits.",
   ]}
 >
-  A Child Workflow is created in its parent's Namespace. In one run of this case, the charge `charge-50` stayed `Running` in `workshop-prd`, with no error.
+  In one run of this case, the charge `charge-50` stayed `Running` in `workshop-prd`, its parent's Namespace, with no error.
 </Question>
 
 </Stage>
@@ -157,7 +157,7 @@ A Task Queue is created by using it. That is why a misspelled name gives no erro
 - **Not to tie up other work's Workers.** In one run, a Worker took at most 2 Activities at a time. Two 10 s `orderPart` calls held up a customer text on the same queue for 10 s.
 - **One specific machine,** because the file is on its disk: a queue per Worker, with a short `scheduleToStartTimeout` (<Lesson to="timeouts" />) and kept out of Worker Versioning (<Lesson to="worker-versioning" />).
 
-With many customers, the guide recommends a single queue with <Term id="fairness">Fairness</Term>, which alternates between them (<Lesson to="volume" />). A Namespace per customer is only for the few who demand their own credentials.
+With many customers, the guide recommends a single queue where <Term id="fairness">Fairness</Term> alternates between them (<Lesson to="volume" />). A Namespace per customer is only for the few who demand their own credentials.
 
 <h2 id="production">In production</h2>
 

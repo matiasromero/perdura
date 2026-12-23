@@ -48,7 +48,7 @@ Un mismo Workflow usa dos colas: se ejecuta en el Worker de Reparaciones, y `tas
 
 Decidí cada caso con estas dos reglas:
 
-- **El Namespace** separa quién ve y toca las ejecuciones. Cada uno tiene sus propias colas y sus propios Workflow Ids, y no deja iniciar un Id que ya está abierto.
+- **El Namespace** separa quién ve y toca las ejecuciones. Cada uno tiene sus propias colas y sus propios Workflow Ids, y no deja iniciar un Id que ya está abierto. Un Child Workflow se crea en el Namespace de su padre.
 - **La Task Queue** separa qué Workers ejecutan cada tarea. Si ninguno pregunta en una cola, sus tareas esperan.
 
 <Question
@@ -85,7 +85,7 @@ Decidí cada caso con estas dos reglas:
     "Espera en la cola `billing` de `workshop-prd`, donde ya nadie pregunta. Que falte un Worker no da error: la tarea espera.",
   ]}
 >
-  Un Child Workflow se crea en el Namespace de su padre. Al ejecutar este caso, el cobro `charge-50` quedó `Running` en `workshop-prd`, sin error.
+  Al ejecutar este caso, el cobro `charge-50` quedó `Running` en `workshop-prd`, el Namespace de su padre, sin error.
 </Question>
 
 </Stage>
@@ -157,7 +157,7 @@ Una Task Queue se crea al usarla. Por eso un nombre mal escrito no da error: la 
 - **No ocupar a los Workers del resto.** En una prueba, un Worker tomaba como máximo 2 Activities a la vez. Dos `orderPart` de 10 s atrasaron 10 s un mensaje al cliente que iba por la misma cola.
 - **Una máquina concreta,** porque el archivo está en su disco: una cola por Worker, con un `scheduleToStartTimeout` corto (<Lesson to="timeouts" />) y fuera de Worker Versioning (<Lesson to="worker-versioning" />).
 
-Con muchos clientes, la guía recomienda una sola cola con <Term id="fairness">Fairness</Term>, que alterna entre ellos (<Lesson to="volume" />). Un Namespace por cliente queda para los pocos que exigen sus propias credenciales.
+Con muchos clientes, la guía recomienda una sola cola donde <Term id="fairness">Fairness</Term> alterna entre ellos (<Lesson to="volume" />). Un Namespace por cliente queda para los pocos que exigen sus propias credenciales.
 
 <h2 id="production">En producción</h2>
 
