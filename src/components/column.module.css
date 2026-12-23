@@ -1,6 +1,7 @@
 /* The column of text of a lesson and of every reference page. Below 70rem one
    42rem column; from 70rem the text lines up with the header, and a 33rem
-   margin column holds notes and the right half of wide tables. */
+   margin column holds notes and the right half of wide tables. Paper has the
+   one column, however wide the window it is printed from. */
 .column {
   display: grid;
   grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, 42rem) minmax(var(--gutter), 1fr);
@@ -33,7 +34,7 @@
   font-family: var(--font-heading), sans-serif;
 }
 
-.column > :is(p, ul, ol, figure, pre, table, dl, [role="note"]) {
+.column > :is(p, ul, ol, figure, table, dl, [role="note"]) {
   margin-top: 1.25rem;
 }
 
@@ -46,9 +47,9 @@
   margin-top: 0.625rem;
 }
 
-/* Code in a sentence. A glossary entry is a section, and a table of the
+/* Code in a sentence: a block in a step is not. A glossary entry is a section, and a table of the
    reference has code in sentences too; a lesson's table has its own rules. */
-.column > :is(p, ul, ol:not([data-wide]), [role="note"]) code,
+.column > :is(p, ul, ol:not([data-wide]), [role="note"]) code:not(pre > code),
 .column > section > :is(p, ul) code,
 .stacked > table :is(th, td, caption) code {
   padding: 0.1em 0.25em;
@@ -132,23 +133,6 @@
   .column tr[id]:target {
     outline: 2px solid Highlight;
     outline-offset: 2px;
-  }
-}
-
-.column > pre {
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
-  background: var(--process);
-  font-size: 0.9375rem;
-  line-height: 1.75;
-}
-
-/* On a phone every character of a line counts. */
-@media (max-width: 52rem) {
-  .column > pre {
-    padding-inline: 0.75rem;
-    font-size: 0.875rem;
   }
 }
 
@@ -448,7 +432,7 @@
   }
 }
 
-@media (min-width: 70rem) {
+@media screen and (min-width: 70rem) {
   /* Room for notes, so the text lines up with the header and the simulator. */
   .column {
     grid-template-columns:
@@ -461,8 +445,17 @@
   }
 
   /* Wide enough for the longest line of code. */
-  .column > :is(figure, pre) {
+  .column > :is(figure, pre, :has(> pre)) {
     margin-right: -5.5rem;
+  }
+
+  /* What a console prints lines up by its spaces: with a row cut in two it is
+     no longer a table. Its box, as wide as any other, grows with its longest
+     line, over the whole margin column if it has to. */
+  .column > pre {
+    width: max-content;
+    min-width: calc(100% + 5.5rem);
+    max-width: min(100% + 33rem, 200%);
   }
 
   /* Notes sit in the margin and take no room in the text column. */

@@ -41,3 +41,45 @@ export async function rows(request: APIRequestContext, id: string) {
 // This browser's progress, as the site keeps it.
 export const stored = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("perdura.progress") ?? "null"));
+
+// What this browser keeps once the account's copy is gone. The other way
+// around, once its session expired by itself: with the mark that says so.
+export const nothing = { owner: null, done: {}, pending: [], signingIn: false, expired: false };
+export const expired = { ...nothing, expired: true };
+
+// This browser starts with this progress. What a test does later stays.
+export const starts = (page: Page, progress: object) =>
+  page.addInitScript(
+    (progress) => {
+      if (!localStorage.getItem("perdura.progress")) localStorage.setItem("perdura.progress", progress);
+    },
+    JSON.stringify(progress),
+  );
+
+// From now on this browser keeps nothing more for this page, as with its
+// storage full, until there is room again. Other tabs are left as they are.
+export const full = (page: Page) =>
+  page.evaluate(() => {
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = () => {
+      throw new DOMException("It is full.", "QuotaExceededError");
+    };
+    addEventListener("room", () => (Storage.prototype.setItem = setItem));
+  });
+export const room = (page: Page) => page.evaluate(() => dispatchEvent(new Event("room")));
+
+// Lessons with the time each one was completed: one an hour, in this order,
+// the last one on March 4, 2026.
+export const dated = (lessons: string[]) =>
+  lessons.map((id, index) => ({
+    id,
+    completedAt: new Date(Date.UTC(2026, 2, 4, 16 - lessons.length + index)).toISOString(),
+  }));
+
+// This browser already has these lessons done, without an account.
+export const alreadyDone = (page: Page, lessons: string[]) =>
+  starts(page, {
+    owner: null,
+    done: Object.fromEntries(dated(lessons).map(({ id, completedAt }) => [id, completedAt])),
+    pending: [],
+  });

@@ -1,0 +1,156 @@
+/* In a narrow window and on paper neither box is there: what they hold is laid
+   out as the rest of the lesson, the code and then the questions. */
+.view,
+.listings {
+  display: contents;
+}
+
+.view > *,
+.listings > * {
+  grid-column: 2;
+}
+
+/* It also reads as the rest of the lesson, with the same room between any two
+   things as if the boxes were not there. */
+.view > :is(p, ul),
+.listings > :is(p, figure, div) {
+  margin-top: 1.25rem;
+}
+
+.view > p + fieldset {
+  margin-top: 0.75rem;
+}
+
+.view > fieldset:has(+ p + fieldset) {
+  margin-bottom: 1rem;
+}
+
+.listings > figure:has(+ p),
+.listings:has(+ :is(p, ul)) > figure:last-child {
+  margin-bottom: 0.75rem;
+}
+
+.listings > [data-wide] {
+  grid-column: 1 / -1;
+  margin-top: 1.75rem;
+}
+
+:is(.view, .listings) > :is(p, ul) code {
+  padding: 0.1em 0.25em;
+  border-radius: 3px;
+  background: var(--process);
+  font-size: 0.9375em;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .listings > [data-wide] {
+    width: auto;
+    margin-inline: calc(-1 * var(--gutter));
+  }
+}
+
+/* The questions on the left, where they are in any lesson. The code gets what
+   is left of them, up to 70 characters a line. */
+@media screen and (min-width: 70rem) {
+  /* The last question has a row at least as tall as the code: they leave the
+     window together, and opening its answer does not move the code. The rows
+     before it take nothing from the height of the code, which spans them all. */
+  main > .view {
+    display: grid;
+    grid-column: 2 / 4;
+    grid-template:
+      repeat(var(--rows), minmax(0, auto)) max-content /
+      minmax(min(26rem, 40%), 1fr) minmax(0, 44.25rem);
+    column-gap: 2rem;
+    margin-top: 0.25rem;
+  }
+
+  .view > * {
+    grid-column: 1;
+  }
+
+  /* It starts beside the code. */
+  .view > :nth-child(2) {
+    margin-top: 1rem;
+  }
+
+  /* The last row starts at the question itself: the room over it goes under
+     what comes before. */
+  .view > :nth-last-child(2) {
+    margin-bottom: 2.25rem;
+  }
+
+  .view > p:nth-last-child(2) {
+    margin-bottom: 0.75rem;
+  }
+
+  .view > :last-child {
+    margin-top: 0;
+  }
+
+  /* With the keyboard the code comes first, and going through it may move the
+     page: the question that follows is seen whole, not only its first answer. */
+  .view input:focus-visible {
+    scroll-margin-top: 11rem;
+  }
+
+  /* As tall as the window at most, and then it scrolls inside. */
+  .view > .listings {
+    display: grid;
+    position: sticky;
+    top: 0;
+    grid-area: 1 / 2 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    align-self: start;
+    overflow-y: auto;
+    max-height: 100svh;
+    padding-block: 1rem;
+    scroll-padding-block: 1rem;
+    /* The colours of the page would hide the bar below. */
+    scrollbar-color: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .listings > * {
+    grid-column: 1;
+  }
+
+  .listings > :first-child {
+    margin-top: 0;
+  }
+
+  .listings > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Two versions, one under the other. */
+  .listings > [data-wide] {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+
+  /* A system that hides its scrollbars until they are used would not say that
+     there is more code: this one is always seen. It goes in the margin of the
+     page, and the code ends where the page does. */
+  @supports selector(::-webkit-scrollbar) {
+    .view > .listings {
+      margin-right: -10px;
+    }
+
+    .listings::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    /* Beside the code, and not beside the room above and under it. */
+    .listings::-webkit-scrollbar-track {
+      margin-block: calc(1rem - 2px);
+    }
+
+    .listings::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 5px;
+      background: var(--control-border) padding-box;
+    }
+  }
+}

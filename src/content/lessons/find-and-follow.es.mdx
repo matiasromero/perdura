@@ -18,7 +18,7 @@ Los logs del Worker no responden ninguna de las dos. Cada línea dice lo que hiz
   <tbody>
     <tr>
       <th scope="row">¿Cuáles?</th>
-      <td>Search Attributes y una consulta</td>
+      <td>Search Attributes y un filtro</td>
       <td>Índice del servicio</td>
     </tr>
     <tr>
@@ -27,18 +27,18 @@ Los logs del Worker no responden ninguna de las dos. Cada línea dice lo que hiz
       <td>Historial: servicio. Logs: tuyos</td>
     </tr>
     <tr>
-      <th scope="row">¿Dónde se fue el tiempo?</th>
+      <th scope="row">¿En qué se fue el tiempo?</th>
       <td>Una traza</td>
       <td>Tu sistema de trazas</td>
     </tr>
   </tbody>
 </Table>
 
-Un **Search Attribute** es un campo con nombre y tipo que el servicio indexa, en una fila por ejecución. El Client le pone `Branch` y `CustomerId` a la reparación al iniciarla, y el Workflow escribe `Stage` y `StageSince` en cada cambio de etapa:
+Un **Search Attribute** es un campo con nombre y tipo que el servicio indexa, en una fila por ejecución. Al iniciar la reparación, el Client le pone `Branch` (la sucursal) y `CustomerId` (el cliente). En cada cambio de etapa, el Workflow escribe `Stage` y `StageSince` (desde cuándo):
 
 <ExampleCode file="find-and-follow/workflows.ts" only="moveTo" />
 
-`stage` y `stageSince` son claves que declara `search-attributes.ts`, con el nombre y el tipo de cada atributo. Con eso, el mostrador encuentra a la clienta:
+`stage` y `stageSince` vienen de `search-attributes.ts`, que declara cada atributo con su nombre y su tipo. Con eso, el mostrador encuentra a la clienta. Lo que va en `--query` es un **filtro** (List Filter, en la documentación):
 
 ```text
 $ temporal workflow list \
@@ -54,39 +54,63 @@ $ temporal workflow list \
 
 <h2 id="desk">Tres casos del mostrador</h2>
 
-El servidor tiene estas doce reparaciones, iniciadas por `client.ts`:
+`client.ts` inició estas doce reparaciones. Cada línea tiene el número, el equipo, la sucursal y el cliente:
+
+<CodeInView>
+<Listings>
 
 <ExampleCode file="find-and-follow/client.ts" only="repairs" />
 
-El proveedor de tablets está caído, y el repuesto de la consola ya no se fabrica:
+El proveedor de tablets está caído, y el repuesto de la consola ya no se fabrica. Con las tablets, el servicio reintenta `orderPart` sin límite. El error de la consola es `nonRetryable`, y no hay reintento:
 
 <ExampleCode file="find-and-follow/activities.ts" only="orderPart" />
 
+`orderPart` devuelve cuántos días tarda el repuesto, y `moveTo` escribe `Stage` y `StageSince`:
+
 <ExampleCode file="find-and-follow/workflows.ts" only="repairWorkflow" />
 
+</Listings>
+
 <Question
-  ask="1. El gerente consulta `Branch = 'centro' AND Stage = 'waiting-part'`. ¿Cuántas reparaciones devuelve?"
+  ask="1. Unos segundos después de iniciar las doce reparaciones, el gerente filtra por `Branch = 'centro' AND Stage = 'waiting-part'`. ¿Cuántas reparaciones encuentra?"
   options={["Dos.", "Tres.", "Cuatro."]}
   right={3}
+  why={[
+    "Esas son las computadoras, 22 y 24. La tablet 23 y la consola 25 también escribieron `waiting-part`, antes de llamar a `orderPart`.",
+    "Falta la consola 25. Falló, pero antes había escrito `waiting-part`, y nadie cambió su `Stage` después.",
+    "Las computadoras 22 y 24, la tablet 23 y también la consola 25, que ya falló: nadie cambió su `Stage` después de la falla.",
+  ]}
 >
-  Las computadoras 22 y 24, la tablet 23 y también la consola 25, que ya falló. Nadie cambió su `Stage` después del fallo, y el índice conserva el último valor escrito.
+  El índice conserva el último valor escrito, aunque la ejecución ya haya fallado.
 </Question>
 
 <Question
-  ask="2. Reinicias el Worker. Una hora después, su log no tiene ninguna línea de `repair-24`. ¿Qué pasa con ella?"
+  ask="2. Ese mismo día reiniciás el Worker. Una hora después, su log no tiene ninguna línea de `repair-24`. ¿Qué pasa con esa reparación?"
   options={["Espera su repuesto.", "Terminó antes del reinicio.", "Se perdió con el reinicio."]}
   right={1}
+  why={[
+    "`repair-24` es una computadora: `orderPart` devolvió 3, y el código está en el `sleep` de 3 días.",
+    "`repair-24` es una computadora: tiene que esperar 3 días antes de pasar a `ready`, y recién pasaron unas horas.",
+    "El reinicio borra la memoria del Worker, no la ejecución: su historial y la espera de 3 días están en el servicio.",
+  ]}
 >
-  Está en el `sleep` de 3 días. Una ejecución que espera no ejecuta código, así que no escribe nada. El índice la sigue mostrando en `waiting-part`.
+  Una ejecución que espera no ejecuta código, así que no escribe nada en el log. El índice la sigue mostrando en `waiting-part`.
 </Question>
 
 <Question
-  ask="3. El proveedor de tablets lleva cuatro días caído. ¿Qué consulta encuentra esas reparaciones?"
-  options={["Las `Failed`, por el estado de la ejecución.", "Las que el servicio marca por código que falla.", "Las `Running` en `waiting-part` hace más de 3 días."]}
+  ask="3. El proveedor de tablets lleva cuatro días caído. ¿Qué ejecuciones buscás para encontrar esas reparaciones?"
+  options={["Las `Failed`, por el estado de la ejecución.", "Las que tienen `TemporalReportedProblems`, la marca que pone el servicio cuando el código del Workflow falla una y otra vez.", "Las `Running` que llevan más de 3 días en `waiting-part`."]}
   right={3}
+  why={[
+    "Así encontrás la consola 25, que falló y se cerró. Con las tablets, `orderPart` se reintenta sin límite, y la ejecución sigue `Running`.",
+    "El código de estos Workflows no falla: espera a `orderPart`. La que falla es la Activity, así que el servicio no les pone la marca.",
+    "`orderPart` se reintenta sin límite: la ejecución sigue `Running` y no llega a `moveTo('ready')`, así que su `Stage` queda en `waiting-part`.",
+  ]}
 >
-  `orderPart` se reintenta sin límite: la ejecución sigue `Running` y el código del Workflow no falla, así que el servicio no la marca. Una computadora espera 3 días en `waiting-part`; más que eso es una reparación atascada.
+  Una computadora pasa 3 días en `waiting-part`; una reparación que lleva más está trabada. Para eso está `StageSince`: dice desde cuándo la reparación está en su etapa.
 </Question>
+
+</CodeInView>
 
 </Stage>
 
@@ -110,19 +134,21 @@ Cada cambio de un Search Attribute es un Event del historial. Lo último que esc
 
 <EventHistory of="find-and-follow/repair-console" explained brief caption="repair-25, la consola" />
 
-El índice no interpreta los valores: guarda los últimos de cada ejecución, también después del cierre. Para «las que esperan ahora», agrega `AND ExecutionStatus = 'Running'`, un atributo que el servicio llena solo.
+El índice no interpreta los valores: guarda los últimos de cada ejecución, también después del cierre. Para encontrar solo las que esperan ahora, agregá `AND ExecutionStatus = 'Running'`, un atributo que el servicio completa por su cuenta.
+
+Para encontrar las que llevan demasiado tiempo, compará también la fecha: `AND StageSince < '2026-12-20T00:00:00Z'`. Desde el servidor 1.33 podés escribir `StageSince < NOW() - '3d'`. Un conteo no es una métrica: para una alerta, algo tiene que ejecutar `temporal workflow count` cada tanto y exponer el número como métrica.
 
 <h2 id="create">Un atributo se crea antes de usarlo</h2>
 
-Cada Search Attribute se crea en el Namespace, con un tipo, como `Keyword` o `Datetime`. Si falta, el Client que lo usa recibe `INVALID_ARGUMENT`, y el Workflow que lo escribe se atasca: su Workflow Task falla con `BadSearchAttributes` y la ejecución sigue `Running`. En una prueba, tras varios intentos el servicio la marcó con `TemporalReportedProblems`, que señala el código de Workflow que falla una y otra vez.
+Cada Search Attribute se crea en el Namespace, con un tipo, como `Keyword` o `Datetime`. Si falta, el Client que lo usa recibe `INVALID_ARGUMENT`, y el Workflow que lo escribe se traba: su Workflow Task falla con `BadSearchAttributes` y la ejecución sigue `Running`. En una prueba, después de varios intentos, el servicio la marcó con `TemporalReportedProblems`, que señala el código de Workflow que falla una y otra vez.
 
-El índice se actualiza aparte del historial. En el servidor de desarrollo, cada valor apareció al instante; en producción puede tardar segundos. **No decidas nada del negocio con una consulta:** el estado de una ejecución se lee con `temporal workflow describe` o con una Query (<Lesson to="signal-query-update" />).
+El índice se actualiza aparte del historial. En el servidor de desarrollo, cada valor apareció al instante; en producción puede tardar segundos. **No decidas nada del negocio con un filtro:** su índice puede estar atrasado. El estado de una ejecución se lee con `temporal workflow describe` o con una Query (<Lesson to="signal-query-update" />).
 
-Los Search Attributes no se cifran: guarda el id del cliente, nunca su nombre ni su teléfono (<Lesson to="data-size-and-privacy" />).
+Los Search Attributes no se cifran: guardá el id del cliente, nunca su nombre ni su teléfono (<Lesson to="data-size-and-privacy" />).
 
 <h2 id="what-happened">El log cuenta cada intento</h2>
 
-El historial guarda el último intento de cada paso (<Lesson to="read-an-event-history" />). El log tiene una línea por intento, y con el `log` del SDK cada una lleva el Workflow Id y el Run Id. La consulta te da el Id; con él buscas en los logs:
+El historial guarda el último intento de cada paso (<Lesson to="read-an-event-history" />). El log tiene una línea por intento, y con el `log` del SDK cada una lleva el Workflow Id y el Run Id. El filtro te da el Workflow Id; con él buscás en los logs:
 
 ```text
 2026-12-18T00:28:37.933Z [WARN] Activity failed {
@@ -139,7 +165,7 @@ El historial guarda el último intento de cada paso (<Lesson to="read-an-event-h
 
 <h2 id="trace">La traza une los procesos</h2>
 
-Una **traza** pone en una línea de tiempo tu API, el Workflow y cada intento de sus Activities, con un mismo id. Esta es de otra prueba: la API inicia un Workflow sin ningún Worker encendido, y `findPrice` falla dos veces.
+Una **traza** pone en una línea de tiempo tu API, el Workflow y cada intento de sus Activities, con un mismo id. Esta es de otra prueba: la API inicia un Workflow sin ningún Worker corriendo, y `findPrice` falla dos veces.
 
 <Timeline title="Una traza, de la API al último intento" end={15} ticks={["0 s", "5 s", "10 s", "15 s"]} unit="s">
   <Track name="API">
@@ -158,40 +184,50 @@ Una **traza** pone en una línea de tiempo tu API, el Workflow y cada intento de
 
 De 12 segundos, `findPrice` trabajó 1,5. La traza no tiene un tramo para la espera en la cola: el dibujo la marca como hueco.
 
-La traza se instala con **interceptors** en el Client y en el Worker, que pasan su id en los encabezados de cada llamada. Con `@temporalio/interceptors-opentelemetry`, cada línea de `log` lleva también `trace_id`. Hay una versión experimental para OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: una ejecución iniciada con el original puede fallar en el replay con ella.
+La traza se instala con **interceptors** en el Client y en el Worker: funciones que envuelven cada llamada y pasan el id de la traza en sus headers. Con `@temporalio/interceptors-opentelemetry`, cada línea de `log` lleva también `trace_id`. Hay una versión experimental para OpenTelemetry JS v2, `@temporalio/interceptors-opentelemetry-v2`: una ejecución iniciada con el original puede fallar en el replay con ella.
 
 <h2 id="production">En producción</h2>
 
-- **Decide los atributos al diseñar el Workflow.** Con una base SQL, un Namespace admite 3 `Datetime` y 10 `Keyword`, y agregar un `upsertSearchAttributes` en un punto que las ejecuciones abiertas ya pasaron rompe el replay (en una prueba, `TMPRL1100`): necesita patching (<Lesson to="patching" />).
-- **Escribe la etapa también cuando la reparación falla o se cancela.** Si no, las cerradas se mezclan con las abiertas.
-- **No busques leyendo historiales uno por uno.** Consulta el índice, pero no cada segundo desde un panel: en Temporal Cloud todo el Namespace comparte 30 consultas por segundo.
-- **Dale a las personas una línea legible.** Pon `staticSummary` al iniciar la reparación y llama a `setCurrentDetails()` cuando el Workflow avanza. La Web UI los muestra, pero no se pueden buscar. Los detalles, solo con un Worker encendido.
+- **Decidí los atributos al diseñar el Workflow.** Con una base de datos SQL, un Namespace admite 3 `Datetime` y 10 `Keyword`. Agregar después un `upsertSearchAttributes`, en un punto que las ejecuciones abiertas ya pasaron, rompe el replay: en una prueba dio `TMPRL1100`, el error de no determinismo. Necesita patching (<Lesson to="patching" />).
+- **Escribí la etapa también cuando la reparación falla o se cancela.** Si no, las cerradas se mezclan con las abiertas.
+- **No busques leyendo historiales uno por uno.** Usá un filtro, pero no cada segundo desde un dashboard: en Temporal Cloud, todo el Namespace comparte 30 búsquedas por segundo.
+- **Dales a las personas una línea legible.** Poné `staticSummary` al iniciar la reparación y llamá a `setCurrentDetails()` cuando el Workflow avanza. La Web UI los muestra, pero no se pueden buscar. Los detalles se ven solo con un Worker corriendo.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Hoy creas el atributo `Priority`, y el Client lo pone al iniciar cada reparación. ¿Qué encuentra `Priority = 'high'`?"
-  options={["También las abiertas desde la semana pasada.", "Solo las iniciadas desde hoy.", "Ninguna hasta que reinicies el Worker."]}
+  ask="Hoy creás el atributo `Priority`, y el Client lo pone al iniciar cada reparación. ¿Qué reparaciones encuentra `Priority = 'high'`?"
+  options={["Las de hoy y las abiertas desde la semana pasada.", "Solo las iniciadas desde hoy.", "Ninguna hasta que reinicies el Worker."]}
   right={2}
+  why={[
+    "Las de la semana pasada empezaron sin el atributo. El Client lo pone al iniciar, y a esas nadie se lo escribió.",
+    "El Client pone el atributo al iniciar cada reparación, y lo hace desde hoy. Las anteriores nunca lo recibieron.",
+    "El Worker no participa: el Client escribe el valor al iniciar la reparación, y el servicio lo indexa.",
+  ]}
 >
-  Un valor existe solo si alguien lo escribió. Las reparaciones anteriores nunca lo recibieron.
+  Un valor existe solo si alguien lo escribió.
 </Question>
 
 <Question
-  ask="Un cliente pidió el presupuesto en la web hace una hora. El historial dice que la ejecución empezó hace 10 minutos y que `createQuote` tardó 2 segundos. ¿Qué te dice dónde estuvo el resto?"
-  options={["Los logs del Worker.", "Una traza de esa solicitud.", "El historial de esa reparación."]}
-  right={2}
+  ask="Un cliente pidió el presupuesto en la web hace una hora. El historial dice que la ejecución empezó hace 10 minutos y que `createQuote` tardó 2 segundos. ¿Dónde ves qué pasó en los 50 minutos anteriores?"
+  options={["En una traza de esa solicitud.", "En los logs del Worker.", "En el historial de esa reparación."]}
+  right={1}
+  why={[
+    "La traza empieza en tu API, con la solicitud del cliente, y la une al Workflow con un mismo id.",
+    "Los logs del Worker empiezan con la ejecución, hace 10 minutos. De lo anterior no tienen ninguna línea.",
+    "El historial empieza con la ejecución, hace 10 minutos. Lo anterior no tiene ningún Event.",
+  ]}
 >
-  Los logs del Worker y el historial empiezan con la ejecución. Los 50 minutos anteriores pasaron en tu API, y solo la traza la une con el Workflow.
+  Esos 50 minutos pasaron en tu API, antes de que el Client iniciara el Workflow.
 </Question>
 
-<h2 id="run">Búscalas en tu máquina</h2>
+<h2 id="run">Buscalas en tu máquina</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/find-and-follow">examples/find-and-follow</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Clona el repositorio, entra en esa carpeta, ejecuta `npm install` e inicia el servidor con los cuatro atributos:
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/find-and-follow">examples/find-and-follow</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>. Cloná el repositorio, entrá en esa carpeta, ejecutá `npm install` e iniciá el servidor con los cuatro atributos:
 
 ```bash
 temporal server start-dev \
@@ -201,28 +237,28 @@ temporal server start-dev \
   --search-attribute StageSince=Datetime
 ```
 
-1. En otra terminal, inicia el Worker con `node worker.ts`.
-2. En una tercera, ejecuta `node client.ts`. El Worker empieza a avisar que `orderPart` falla: una vez por la consola, y una y otra vez por las tablets.
-3. Busca a la clienta. Aparecen `repair-22` en curso y `repair-21` completada.
+1. En otra terminal, iniciá el Worker con `node worker.ts`.
+2. En una tercera, ejecutá `node client.ts`. El log del Worker empieza a mostrar las fallas de `orderPart`: la de la consola, una sola vez; las de las tablets, una y otra vez.
+3. Buscá a la clienta. Aparecen `repair-22`, abierta, y `repair-21`, completada.
 
 ```bash
 temporal workflow list \
   --query "CustomerId = 'c-2291'"
 ```
 
-4. Cuenta las de Centro por estado. Da 3 en curso, 1 completada y 1 fallida.
+4. Contá las de Centro por estado. Da 3 abiertas, 1 completada y 1 fallida.
 
 ```bash
 temporal workflow count \
   --query "Branch = 'centro' GROUP BY ExecutionStatus"
 ```
 
-5. Detén el Worker e inícialo otra vez. Su log solo nombra `repair-23` y `repair-28`, las tablets.
+5. Detené el Worker e inicialo otra vez. Su log solo nombra `repair-23` y `repair-28`, las tablets.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
-1. Para encontrar ejecuciones, consulta el índice. Decide sus atributos al diseñar el Workflow.
-2. El índice guarda el último valor escrito, también al cerrar, y puede llegar tarde: no decidas con él.
+1. Para encontrar ejecuciones, buscá en el índice con un filtro. Decidí sus atributos al diseñar el Workflow.
+2. El índice guarda el último valor escrito, también al cerrar, y puede estar atrasado: no decidas con él.
 3. Para una ejecución, su historial y sus logs. Para el tiempo entre procesos, una traza.
 
 </Stage>

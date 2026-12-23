@@ -17,7 +17,7 @@
 
 /* Code in running words sits on a chip, as in a paragraph of the lesson. The
    box is white in every stage. In a label it is bare. */
-.answer > :is(p, ul, ol) code {
+.answer > :is(p, ul, ol, .why, .correct) code {
   padding: 0.1em 0.25em;
   border-radius: 3px;
   background: var(--tint);
@@ -54,9 +54,37 @@
   background: var(--process);
 }
 
+/* The reason of the chosen option, and no other. */
+.why > p {
+  display: none;
+}
+
+.question:has(label:nth-of-type(1) :checked) .why > :nth-child(1),
+.question:has(label:nth-of-type(2) :checked) .why > :nth-child(2),
+.question:has(label:nth-of-type(3) :checked) .why > :nth-child(3),
+.question:has(label:nth-of-type(4) :checked) .why > :nth-child(4),
+.question:has(label:nth-of-type(5) :checked) .why > :nth-child(5) {
+  display: block;
+}
+
 /* What follows the explanation stands apart from it, as in the lesson. */
-.answer > p + * {
+.answer > :is(p, .why, .correct) + * {
   margin-top: 1.25rem;
+}
+
+/* The lines of one answer go closer together. */
+.answer > .why + .correct,
+.answer > .correct + p {
+  margin-top: 0.5rem;
+}
+
+.correct b {
+  font-weight: 600;
+}
+
+/* With the right line away, the explanation follows the verdict. */
+.question:has([data-right="true"]:checked) strong + .correct + * {
+  margin-top: 0;
 }
 
 .question:has([data-right="false"]:checked) .answer {
@@ -91,6 +119,6 @@
 
 .question:not(:has(:checked)) .answer,
 .question:has([data-right="false"]:checked) .right,
-.question:has([data-right="true"]:checked) .wrong {
+.question:has([data-right="true"]:checked) :is(.wrong, .correct) {
   display: none;
 }

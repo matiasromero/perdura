@@ -2,13 +2,13 @@
 
 <h2 id="two-damages">Un despliegue, dos daños</h2>
 
-Viernes, 17:00. El taller despliega la versión 2.0 de `repairWorkflow`: cobra antes de pedir el repuesto, y `findPrice` consulta un catálogo nuevo. A las 17:40 hay 12 reparaciones atascadas y 40 presupuestos de 8.500 USD por una pantalla de 85.
+Viernes, 17:00. El taller despliega la versión 2.0 de `repairWorkflow`: cobra antes de pedir el repuesto, y `findPrice` consulta un catálogo nuevo, que da los precios en centavos. A las 17:40 hay 12 reparaciones trabadas y 40 presupuestos de 8.500 USD por una pantalla de 85.
 
-La primera idea es terminarlas todas y empezar de nuevo. Eso repite cada paso que salió bien: otro mensaje, otra aprobación, otro repuesto.
+La primera idea es cerrarlas todas a la fuerza (Terminate) y empezar de nuevo. Eso repite cada paso que salió bien: otro mensaje, otra aprobación, otro repuesto.
 
-**Primero, frena el daño.** Vuelve a desplegar la 1.0, o detén los Workers: mientras nadie las atiende, las ejecuciones esperan sin perder nada, aunque sus timeouts siguen corriendo.
+**Primero, frená el daño.** Volvé a desplegar la 1.0, o detené los Workers: mientras nadie las atiende, las ejecuciones esperan sin perder nada, aunque sus timeouts siguen corriendo.
 
-**Después, abre el historial de una reparación dañada** y pregúntate: ¿quedó escrito algo incorrecto?
+**Después, abrí el historial de una reparación dañada** y preguntate: ¿quedó escrito algo incorrecto?
 
 <Table>
   <caption>Dónde está el error de cada daño</caption>
@@ -21,21 +21,21 @@ La primera idea es terminarlas todas y empezar de nuevo. Eso repite cada paso qu
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Atascada</th>
+      <th scope="row">Trabada</th>
       <td>Está bien; el código 2.0 no coincide con él</td>
       <td>Volver a la 1.0: sigue sola</td>
     </tr>
     <tr>
       <th scope="row">8.500 USD</th>
       <td>Tiene el error: `findPrice` devolvió 8500</td>
-      <td>Un Reset a un punto previo a `findPrice`</td>
+      <td>Un Reset a un punto anterior a `findPrice`</td>
     </tr>
   </tbody>
 </Table>
 
-Un **Reset** termina la ejecución, si sigue abierta, y abre otra con el mismo Workflow Id. La nueva copia el historial hasta el punto que eliges, y desde ahí el Worker ejecuta el código otra vez.
+Un **Reset** cierra a la fuerza la ejecución, si sigue abierta, y abre otra con el mismo Workflow Id. La nueva copia el historial hasta el punto que elegís, y desde ahí el Worker ejecuta el código otra vez.
 
-**Si el error está solo en el código, cambia el código y las ejecuciones siguen solas. Si quedó escrito en el historial, el código correcto lo vuelve a leer (<Lesson to="replay-and-determinism" />): hay que rehacer esa parte.**
+**Si el error está solo en el código, cambiá el código y las ejecuciones siguen solas. Si quedó escrito en el historial, el código correcto lo vuelve a leer (<Lesson to="replay-and-determinism" />): hay que rehacer esa parte.**
 
 </Stage>
 
@@ -47,12 +47,14 @@ En la 2.0, `chargeCard` pasa del final a justo después de la aprobación, y `fi
 
 <Compare>
   <ExampleCode file="recover-from-a-bad-deploy/workflows-1.0.ts" only="repairWorkflow" />
-  <ExampleCode file="recover-from-a-bad-deploy/workflows-2.0.ts" only="repairWorkflow" />
+  <ExampleCode file="recover-from-a-bad-deploy/workflows-2.0.ts" only="repairWorkflow" moved="chargeCard(id, price)" />
 </Compare>
 
-La reparación 17 empezó con la 1.0 y esperaba el repuesto. Llegó con la 2.0 desplegada:
+La reparación 17 empezó con la 1.0. El repuesto llegó con la 2.0 ya desplegada:
 
-<EventHistory of="recover-from-a-bad-deploy/stuck" brief caption="La reparación 17, después de llegar el repuesto" />
+<EventHistory of="recover-from-a-bad-deploy/stuck" brief deployedAfter={23} caption="La reparación 17, después de llegar el repuesto" />
+
+El próximo turno del Worker (una Workflow Task) falla con la 2.0, y el servicio lo reintenta:
 
 ```text
 Worker 2.0:
@@ -65,33 +67,50 @@ activity command 'chargeCard'
 ```
 
 <Question
-  ask="1. Vuelves a la 1.0. ¿Qué necesita la 17 para seguir?"
-  options={["Nada: el próximo reintento la retoma, con `partArrived` incluida.", "Que envíes otra vez `partArrived`: la 2.0 no la procesó.", "Un Reset: el error de la 2.0 quedó en su historial."]}
+  ask="1. Volvés a la 1.0. ¿Qué necesita la 17 para seguir?"
+  options={["Nada: el próximo reintento la retoma.", "Que envíes otra vez `partArrived`: la 2.0 no la procesó.", "Un Reset: el error de la 2.0 quedó en su historial."]}
   right={1}
+  why={[
+    "Los pasos guardados están bien y coinciden con la 1.0. `partArrived` ya está en el Event 27: el reintento la encuentra ahí.",
+    "La 2.0 no pudo con su turno, pero la Signal ya está guardada en el Event 27. Enviarla otra vez dejaría dos.",
+    "Quedó anotado que un turno falló (el Event 30, un `WorkflowTaskFailed` que esta tabla omite), no un dato incorrecto. Los pasos guardados siguen iguales, y el servicio reintenta el turno.",
+  ]}
 >
-  `partArrived` ya está en el Event 27; solo falló un turno del Worker. En una prueba, la 1.0 lo retomó y cobró 85 USD.
+  En una prueba, la 1.0 retomó ese turno y cobró 85 USD.
 </Question>
 
-La reparación 18 empezó con la 2.0 y espera la aprobación. Su historial está abajo, en **Antes del Reset**.
+La reparación 18 empezó con la 2.0 y espera la aprobación:
+
+<EventHistory of="recover-from-a-bad-deploy/cents" brief deployedAfter={0} caption="La reparación 18, a la espera de la aprobación" />
 
 <Question
   ask="2. Ya volviste a la 1.0. El cliente aprueba la 18 y llega el repuesto. ¿Cuánto cobra `chargeCard`?"
   options={["85 USD: la 1.0 tiene el `findPrice` correcto.", "8.500 USD: el precio sale del historial.", "Nada: la 1.0 no coincide con su historial."]}
   right={2}
+  why={[
+    "La 1.0 no vuelve a ejecutar `findPrice`: su resultado ya está en el Event 7, y es 8500.",
+    "El Event 7 guardó 8500. En el replay, la 1.0 toma ese resultado sin ejecutar `findPrice`.",
+    "Con la 17 no coincidía la 2.0. En la 18, las dos versiones piden lo mismo hasta la aprobación, y de ahí todavía no pasó.",
+  ]}
 >
-  En el replay, la 1.0 toma el 8500 del Event 7 sin ejecutar `findPrice`. Y no se atasca: el cambio de la 2.0 está después de la aprobación, adonde la 18 no llegó.
+  Volver a la 1.0 no cambia lo que ya está escrito. Y la 18 no se traba: no llegó a la línea que se movió.
 </Question>
 
 <Question
-  ask="3. La reseteas al Event 4, el último turno del Worker antes de `findPrice`. ¿Qué pasa con `textCustomer`, que ya envió 8.500 USD?"
-  options={["Se ejecuta otra vez: el cliente recibe un segundo mensaje.", "No se ejecuta: su resultado se copia a la ejecución nueva.", "No se ejecuta: el Reset anula el primer mensaje."]}
-  right={1}
+  ask="3. Reseteás la 18 al Event 4, el último turno del Worker antes de `findPrice`: la ejecución nueva empieza con una copia del historial hasta ahí. ¿Qué pasa con `textCustomer`, que ya envió el presupuesto de 8.500 USD?"
+  options={["No se ejecuta: su resultado se copia a la ejecución nueva.", "No se ejecuta: el Reset anula el primer mensaje.", "Se ejecuta otra vez: el cliente recibe un segundo mensaje."]}
+  right={3}
+  why={[
+    "Se copia solo lo anterior al punto. `textCustomer` está en los Events 11 a 13, después del 4.",
+    "Un Reset abre otra ejecución, con otro historial; no deshace lo que ya pasó afuera. Y los Events de `textCustomer`, del 11 al 13, vienen después del punto: no se copian.",
+    "Sus Events, del 11 al 13, vienen después del punto y no se copian. La ejecución nueva pide `findPrice` y `textCustomer` otra vez.",
+  ]}
 >
-  La ejecución nueva copia los Events 1 a 3; en el 4 escribe un `WorkflowTaskFailed`, y lo demás se ejecuta otra vez. El primer mensaje ya salió: el Reset no lo deshace.
+  La ejecución nueva copia los Events 1 a 3; en el 4 escribe un `WorkflowTaskFailed`, y lo demás se ejecuta otra vez. El primer mensaje ya salió y el Reset no lo deshace: el cliente queda con dos, uno de 8.500 USD y otro de 85.
 </Question>
 
-<Options ask="¿Qué historial de la 18 quieres ver?">
-  <Option name="Antes del Reset">
+<Options ask="¿Qué hacés con la 18?">
+  <Option name="La dejás como está">
 
     Con la 2.0, el Worker mostró:
 
@@ -100,10 +119,12 @@ La reparación 18 empezó con la 2.0 y espera la aprobación. Su historial está
     textCustomer 18: Your quote: 8500 USD
     ```
 
-    <EventHistory of="recover-from-a-bad-deploy/cents" caption="La reparación 18, empezada con la 2.0" />
+    Este es el historial entero, con los turnos del Worker. El 8500 sigue ahí, en el Event 7; un Reset iría al Event 4:
+
+    <EventHistory of="recover-from-a-bad-deploy/cents" deployedAfter={0} caption="La reparación 18, empezada con la 2.0" />
 
   </Option>
-  <Option name="Después del Reset">
+  <Option name="La reseteás al Event 4">
 
     Con la 1.0, el Worker mostró:
 
@@ -111,6 +132,8 @@ La reparación 18 empezó con la 2.0 y espera la aprobación. Su historial está
     findPrice 18: 85
     textCustomer 18: Your quote: 85 USD
     ```
+
+    Los Events 1 a 3 son los mismos. El 4 ahora dice quién pidió el Reset y por qué, y desde el 5 todo es nuevo:
 
     <EventHistory of="recover-from-a-bad-deploy/reset" caption="La reparación 18, en la ejecución nueva" />
 
@@ -124,12 +147,12 @@ La reparación 18 empezó con la 2.0 y espera la aprobación. Su historial está
 <h2 id="reset">Un Reset rehace todo lo que sigue al punto</h2>
 
 - **El punto es un turno del Worker:** el último `WorkflowTaskCompleted` antes del primer Event incorrecto. `--type FirstWorkflowTask` elige el primero; `--event-id`, cualquier otro.
-- **No deshace nada afuera.** Si el punto queda antes de `chargeCard`, hay un segundo cobro, salvo que la Activity envíe una clave hecha con un dato del negocio (<Lesson to="idempotency" />): el Run Id, o un `uuid4()` creado después del punto, cambia con la ejecución nueva.
-- **Las Signals posteriores se copian,** por defecto justo después del punto. En una prueba, la aprobación de los 8.500 USD quedó antes del presupuesto de 85, y se pidió el repuesto sin una aprobación nueva. `--reapply-exclude Signal` lo evita.
+- **No deshace nada afuera.** Si el punto queda antes de `chargeCard`, hay un segundo cobro. Lo evita una clave de idempotencia hecha con un dato del negocio (<Lesson to="idempotency" />). El Run Id no sirve, ni un `uuid4()` creado después del punto: cambian con la ejecución nueva.
+- **Las <Term id="signal">Signals</Term> posteriores se copian,** por defecto justo después del punto. En una prueba, la aprobación de los 8.500 USD quedó antes del presupuesto de 85, y se pidió el repuesto sin una aprobación nueva. `--reapply-exclude Signal` lo evita.
 
-<h2 id="many">Con 40, cuéntalas primero</h2>
+<h2 id="many">Con 40, contalas primero</h2>
 
-Las de 8.500 USD ejecutaron `findPrice` con la 2.0. La consulta las aproxima por `StartTime`, desde un poco antes del despliegue hasta la vuelta atrás. Las horas y la salida son de una prueba:
+Las de 8.500 USD ejecutaron `findPrice` con la 2.0. El filtro las aproxima por `StartTime`, desde un poco antes del despliegue hasta la vuelta a la 1.0. Las horas y la salida son de una prueba:
 
 ```bash
 q="ExecutionStatus='Running'
@@ -150,11 +173,13 @@ Total: 3
 Started batch for job ID: 49c7d104-…
 ```
 
-Con `--query`, un batch job las resetea todas al mismo punto. Volver a la 1.0 atasca también las que pasaron el cambio con la 2.0: en una prueba, la reparación 20, que ya había cobrado 8.500 USD, falló con `Nondeterminism error` al llegar el repuesto. El Reset la saca; los 8.500 se devuelven aparte, y al aprobarla se pide otro repuesto.
+Con `--query`, un **batch job** las resetea todas al mismo punto: es un trabajo del servicio que recorre muchas ejecuciones.
+
+Volver a la 1.0 también traba las que ya pasaron el cambio con la 2.0. En una prueba, la reparación 20 ya había cobrado 8.500 USD. Cuando llegó el repuesto, el turno del Worker falló con `Nondeterminism error`. El Reset la destraba; los 8.500 se devuelven aparte, y al aprobarla se pide otro repuesto.
 
 <h2 id="pinned">Las Pinned no vuelven solas</h2>
 
-Con Worker Versioning (<Lesson to="worker-versioning" />), hacer Current otra vez la 1.0 mueve las nuevas y las Auto-Upgrade. Una Pinned que empezó en la 2.0 se queda ahí: en una prueba, una que no se movió cobró 8.500 USD al aprobarla. Así se resetea y se mueve a la 1.0 antes de la aprobación:
+Con Worker Versioning (<Lesson to="worker-versioning" />), volver es hacer Current otra vez la 1.0: ahí van las ejecuciones nuevas y las Auto-Upgrade. Una Pinned que empezó en la 2.0 se queda en la 2.0: en una prueba, una que nadie movió cobró 8.500 USD al aprobarla. Así se resetea y se mueve a la 1.0 antes de la aprobación:
 
 ```bash
 temporal workflow reset \
@@ -168,7 +193,7 @@ temporal workflow reset \
   --versioning-override-build-id 1.0
 ```
 
-`temporal workflow update-options` la mueve sin Reset: conserva el 8500, y se atasca si ya pasó el cambio.
+`temporal workflow update-options` la mueve sin Reset: conserva el 8500, y se traba si ya pasó el cambio.
 
 <h2 id="remedies">Cada daño tiene su remedio</h2>
 
@@ -199,54 +224,64 @@ temporal workflow reset \
     </tr>
     <tr>
       <th scope="row">Nada sirve</th>
-      <td>Terminar y empezar de nuevo</td>
+      <td>Cerrar a la fuerza y empezar de nuevo</td>
     </tr>
   </tbody>
 </Table>
 
 <h2 id="production">En producción</h2>
 
-- **Si solo falla una Activity, páusala** con `temporal activity pause` (Public Preview): no se reintenta hasta `unpause`, tras tu corrección.
-- **Guarda el historial de una atascada** para el replay en CI (<Lesson to="replay-in-ci" />).
-- **El Retention Period limita cuánto puedes mirar atrás:** al cumplirse, una ejecución cerrada se borra.
+- **Si solo falla una Activity, pausala** con `temporal activity pause` (<Label id="public-preview" />): no se reintenta hasta el `unpause`, después de tu corrección.
+- **Guardá el historial de una reparación trabada** para el replay en CI (<Lesson to="replay-in-ci" />).
+- **El Retention Period limita cuánto podés mirar atrás:** cuando se cumple, una ejecución cerrada se borra.
 
 </Stage>
 
 <Stage name="recap">
 
-<h2 id="check">Comprueba lo que entendiste</h2>
+<h2 id="check">Comprobá lo que entendiste</h2>
 
 <Question
-  ask="Un despliegue cobró 8.500 USD en 30 reparaciones ya cerradas. Las reseteas al primer turno del Worker. ¿Qué pasa con esos cobros?"
+  ask="Un despliegue cobró 8.500 USD en 30 reparaciones ya cerradas. Las reseteás al primer turno del Worker. ¿Qué pasa con esos cobros?"
   options={["Se devuelven: el historial nuevo ya no los tiene.", "Siguen hechos, y cada ejecución nueva cobra otra vez.", "Nada: una ejecución cerrada no se puede resetear."]}
   right={2}
+  why={[
+    "El historial nuevo no los tiene, pero el sistema de pagos sí. Un Reset no deshace nada afuera: los cobros se devuelven aparte.",
+    "Un Reset no deshace lo que ya pasó en el sistema de pagos. Y `chargeCard` viene después del punto: se ejecuta otra vez.",
+    "Se puede, hasta que se cumple el Retention Period. La cerrada queda como está, y el Reset abre otra con el mismo Workflow Id.",
+  ]}
 >
-  En una prueba sin clave, la cerrada siguió como Completed, y la nueva cobró 85 USD: dos cobros.
+  En una prueba sin clave de idempotencia, la cerrada siguió como Completed, y la nueva cobró 85 USD: dos cobros.
 </Question>
 
 <Question
-  ask="Otro despliegue atasca 12 reparaciones con historiales sanos, y ya no puedes desplegar la versión anterior. ¿Qué haces?"
-  options={["Publicas una corrección que coincide con el historial: siguen solas.", "Un Reset al primer turno: sin él, siguen atascadas.", "Las terminas y empiezas de nuevo: no hay otra salida."]}
+  ask="Otro despliegue traba 12 reparaciones con historiales sanos, y ya no podés desplegar la versión anterior. ¿Qué hacés?"
+  options={["Desplegás una corrección que coincida con el historial.", "Un Reset al primer turno: sin él, siguen trabadas.", "Las cerrás a la fuerza y empezás de nuevo: no hay otra salida."]}
   right={1}
+  why={[
+    "El error está solo en el código. Con uno que coincide con el historial, siguen solas en el próximo reintento, desde donde estaban.",
+    "Lo que las traba es el código, no lo que está escrito: no hay nada que rehacer en el historial.",
+    "Eso repite lo que salió bien: otro mensaje, otra aprobación, otro repuesto. Con historiales sanos, no hace falta perder nada.",
+  ]}
 >
-  El historial está bien: basta con una corrección que coincida con él, como un patch (<Lesson to="patching" />). Un Reset también sirve, pero repite el mensaje y el pedido del repuesto.
+  El historial está bien: alcanza con una corrección que coincida con él, como un patch (<Lesson to="patching" />). Un Reset también sirve, pero repite el mensaje y el pedido del repuesto.
 </Question>
 
-<h2 id="run">Rompe y recupera dos reparaciones</h2>
+<h2 id="run">Rompé y recuperá dos reparaciones</h2>
 
-Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/recover-from-a-bad-deploy">examples/recover-from-a-bad-deploy</Repository>. Necesitas Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
+Es opcional, y más cómodo en una computadora. El proyecto es <Repository path="examples/recover-from-a-bad-deploy">examples/recover-from-a-bad-deploy</Repository>. Necesitás Node.js 24 y el <a href="https://docs.temporal.io/cli/setup-cli">CLI de Temporal</a>.
 
-1. Clona el repositorio, entra en esa carpeta y ejecuta `npm install`. Luego inicia el servidor con `temporal server start-dev`.
-2. En otra terminal, ejecuta `node worker.ts 1.0`. En una tercera, `node client.ts 17` y `temporal workflow signal --workflow-id repair-17 --name approve`. El Worker muestra `orderPart 17`.
-3. Detén el Worker con Ctrl+C, ejecuta `node worker.ts 2.0` y luego `node client.ts 18`. El Worker muestra `findPrice 18: 8500`.
-4. Repite la Signal del paso 2 con `--name partArrived`. El Worker muestra `Nondeterminism error`.
+1. Cloná el repositorio, entrá en esa carpeta y ejecutá `npm install`. Después iniciá el servidor con `temporal server start-dev`.
+2. En otra terminal, ejecutá `node worker.ts 1.0`. En una tercera, `node client.ts 17` y `temporal workflow signal --workflow-id repair-17 --name approve`. El Worker muestra `orderPart 17`.
+3. Detené el Worker con Ctrl+C, ejecutá `node worker.ts 2.0` y después `node client.ts 18`. El Worker muestra `findPrice 18: 8500`.
+4. Repetí la Signal del paso 2 con `--name partArrived`. El Worker muestra `Nondeterminism error`.
 5. Ctrl+C y `node worker.ts 1.0`. En el próximo reintento, que puede tardar unos minutos, muestra `chargeCard 17: 85 USD`.
-6. Ejecuta `temporal workflow reset --workflow-id repair-18 --type FirstWorkflowTask --reason "price in cents"`. El Worker muestra `findPrice 18: 85` y otro `textCustomer`.
+6. Ejecutá `temporal workflow reset --workflow-id repair-18 --type FirstWorkflowTask --reason "price in cents"`. El Worker muestra `findPrice 18: 85` y otro `textCustomer`.
 
-<h2 id="takeaway">Para llevar</h2>
+<h2 id="takeaway">Lo que te llevás</h2>
 
-1. Primero frena el daño: vuelve al código anterior o detén los Workers.
-2. Si el historial está bien, basta con corregir el código. Si el error quedó escrito, haz un Reset a un punto anterior.
+1. Primero frená el daño: volvé al código anterior o detené los Workers.
+2. Si el historial está bien, alcanza con corregir el código. Si el error quedó escrito, hacé un Reset a un punto anterior.
 3. Un Reset repite todo lo que sigue al punto, también los cobros y los mensajes.
 
 </Stage>

@@ -37,7 +37,7 @@ Only the payment system knows whether it already charged. So that it can recogni
 
 <Compare>
   <ExampleCode file="idempotency/activities.ts" only="chargeCard" />
-  <ExampleCode file="idempotency/changes/with-key.ts" only="chargeCard" />
+  <ExampleCode file="idempotency/changes/with-key.ts" only="chargeCard" added={["const key", "headers:"]} />
 </Compare>
 
 The key is built from the repair, which does not change between attempts. If the payment system already has a charge with that key, it answers with that charge and does not charge again.
@@ -48,7 +48,7 @@ The key is built from the repair, which does not change between attempts. If the
 
 <h2 id="simulator">Drop the connection during the charge</h2>
 
-Choose what the network loses and step through the charge. Answer before you see the result, and try all three choices: in each one, compare the history with the charges in the payment system. Columns 1 and 2 beside the code mark what each attempt ran.
+Choose what the network loses and follow the charge step by step. Try all three cases and, in each one, compare what the history keeps with what the payment system charged.
 
 <LostAnswerSimulator />
 
@@ -58,25 +58,55 @@ Choose what the network loses and step through the charge. Answer before you see
 
 <h2 id="same-history">The history was the same all three times</h2>
 
-In all three choices, the history kept one `chargeCard` completed on attempt 2. Only the result changed: `charge-2` without the key, `charge-1` in the other two. How many charges there were, only the payment system knows.
+The three histories have the same 11 Events, and in all of them `chargeCard` finished on attempt 2. Only the result changes: `charge-2` when the answer was lost; `charge-1` when the request was lost, and also with the idempotency key. Only the payment system knows how many charges there were:
 
-If the answer gets lost, or if the Worker dies after charging and before reporting (<Lesson to="workflows-and-activities" />), the service never learns about the charge.
+<Table>
+  <caption>What was repeated in each case</caption>
+  <thead>
+    <tr>
+      <th scope="col">Lost</th>
+      <th scope="col">What was repeated</th>
+      <th scope="col">Why</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">The answer</th>
+      <td>The Activity and the charge. There are two charges, 170 USD in total: `charge-1` and `charge-2`</td>
+      <td>The payment system has no way to know it is the same charge</td>
+    </tr>
+    <tr>
+      <th scope="row">The request</th>
+      <td>Only the Activity. There is one charge of 85 USD: `charge-1`</td>
+      <td>Attempt 1's request never arrived</td>
+    </tr>
+    <tr>
+      <th scope="row">The answer, with an idempotency key</th>
+      <td>Only the Activity. There is one charge of 85 USD: `charge-1`</td>
+      <td>The payment system recognized the key and answered with the charge it already had</td>
+    </tr>
+  </tbody>
+</Table>
+
+The Worker always sees the same error, so the Activity is repeated; **the idempotency key is what keeps the charge from being repeated.**
+
+The same happens if the Worker dies after charging and before reporting (<Lesson to="workflows-and-activities" />): the service never learns about the charge either.
 
 <h2 id="where-key">The key comes from something that does not change between attempts</h2>
 
 - **A piece of business data,** such as `repair-17-charge`: one charge per repair. A legitimate second charge needs another key.
-- **The Run Id plus the Activity Id** from `activityInfo()` (in `@temporalio/activity`): the same in every attempt; the Run Id changes in every execution.
+- **The Run Id plus the Activity Id** (the number of that Activity within the execution). `activityInfo()`, from `@temporalio/activity`, gives you both, and they are the same in every attempt; the Run Id changes in every execution.
 - **A value the Workflow creates with `uuid4()`** from `@temporalio/workflow` and passes to the Activity: the history saves it with the Activity's input, and every attempt receives the same one.
 
-The trap is to generate it at random inside the Activity: with `crypto.randomUUID()` there, each attempt sends a different key, and the payment system charges twice.
+The trap is to create it at random inside the Activity: with `crypto.randomUUID()` there, each attempt sends a different key, and the payment system charges twice.
 
-<Note>A customer who taps "pay" twice is a different problem: <Lesson to="workflow-id" /> and <Lesson to="signal-query-update" /> deal with it.</Note>
+<Note>A customer who presses “pay” twice is a different problem: <Lesson to="workflow-id" /> and <Lesson to="signal-query-update" /> deal with it.</Note>
 
 <h2 id="no-key">When the other system does not take keys</h2>
 
-Setting a value (`status = 'paid'`) or reading already tolerate repetition, and so does deleting by id, if you treat "not found" as success. Adding, sending and charging do not.
+Setting a value (`status = 'paid'`) and reading can be repeated without harm. So can deleting by id, if you treat “not found” as a success. Adding, sending and charging cannot.
 
-If the effect is a row in your own database, store the key under a unique constraint, in the same transaction as the effect. The second attempt hits the constraint and repeats nothing: treat that as a success, or the Activity will fail on every retry.
+If the effect is a row in your own database, store the key in a column with a unique constraint (`UNIQUE`), in the same transaction as the effect. The second attempt hits the constraint and repeats nothing: treat that as a success, or the Activity will fail on every retry.
 
 If the effect lives in another system, asking before acting is not enough. If attempt 1 hangs, attempt 2 starts after Start-To-Close runs out, while 1 is still running (<Lesson to="timeouts" />). Both can ask before either one charges:
 
@@ -99,18 +129,18 @@ If the effect lives in another system, asking before acting is not enough. If at
   </Track>
 </Timeline>
 
-Without a key, nothing on your side fully prevents the second charge: asking first makes it rare, `maximumAttempts: 1` trades it for a charge that may never happen, and reconciling with the other system finds the duplicates that are left.
+Without a key, nothing on your side fully prevents the second charge. Asking first makes it less likely, and `maximumAttempts: 1` trades it for a charge that may never happen. Reconciling with the other system finds the duplicates that are left.
 
 <h2 id="at-most-once">Without retries, the charge may never happen</h2>
 
-With `maximumAttempts: 1` there is no attempt 2. With the answer lost, there is one charge; with the request lost, none. The Workflow gets the same `ActivityFailure` and cannot tell which one happened. This is **at most once**: use it when repeating is worse than not doing it, and someone reviews the failures by hand.
+With `maximumAttempts: 1` there is no attempt 2. With the answer lost, there is one charge; with the request lost, none. The Workflow gets the same `ActivityFailure` and cannot tell which of the two happened. This is **at most once**: use it when repeating is worse than not doing it, and someone reviews the failures by hand.
 
-<Note>A replicated Namespace (High Availability on Temporal Cloud, or the experimental Multi-Cluster Replication when self-hosted) is the exception: after a failover, the replica can run a completed Activity again, even with `maximumAttempts: 1`.</Note>
+<Note>There is one exception: a Namespace with a replica. After a failover (when the replica becomes the active one), a completed Activity can run again, even with `maximumAttempts: 1`. This holds for <Term id="high-availability">High Availability</Term>, on Temporal Cloud, and for Multi-Cluster Replication, which is experimental, on a <Term id="self-hosted">self-hosted</Term> service.</Note>
 
 <h2 id="production">In production</h2>
 
 - **Make retries end before the key is forgotten.** Many systems remember a key only for a while, and the default Retry Policy has no limit: give the Activity a `scheduleToCloseTimeout` shorter than that.
-- **Throw when the answer is an error,** so that the attempt fails and is retried or not (<Lesson to="retries" />). `chargeCard` does not, because this payment system never answers with one.
+- **Throw when the answer is an error,** so that the attempt fails and the Retry Policy decides whether to retry it (<Lesson to="retries" />). `chargeCard` does not, because this payment system never answers with one.
 - **Write a test that runs the Activity twice** with the same input, and check that there is a single charge.
 
 </Stage>
@@ -120,19 +150,29 @@ With `maximumAttempts: 1` there is no attempt 2. With the answer lost, there is 
 <h2 id="check">Check what you understood</h2>
 
 <Question
-  ask="`orderPart` sends a `crypto.randomUUID()` created in the Activity as its key. The supplier registers the order, and the Worker dies before reporting it. What happens?"
-  options={["The service does not retry: the order went out.", "The service retries, and the supplier returns the order it already had.", "The service retries, and the supplier registers another order."]}
-  right={3}
+  ask="`orderPart` sends a `crypto.randomUUID()` created in the Activity as its idempotency key. The supplier takes the order, and the Worker dies before reporting it. What happens?"
+  options={["The service retries, and the supplier takes another order.", "The service retries, and the supplier answers with the order it already had.", "The service does not retry: the order already went out."]}
+  right={1}
+  why={[
+    "Attempt 2 runs the Activity from the start and creates another key. The supplier does not recognize it, and takes a new order.",
+    "That would happen if both attempts sent the same key. Here each one creates its own, so the supplier does not recognize the retry.",
+    "The order went out, but the Worker died before reporting it. All the service sees is that attempt 1 did not answer, so it retries.",
+  ]}
 >
-  The service never learned that the order went out, and retries after Start-To-Close runs out. Attempt 2 creates another key, so the supplier does not recognize the request and registers another order.
+  The service retries after Start-To-Close runs out. With a key that comes from the repair, there would be a single order.
 </Question>
 
 <Question
-  ask="The key of `chargeCard` is the Run Id plus the Activity Id. The Workflow `charge-17` ends with one charge, and someone runs `node client.ts` again. How many charges are there?"
+  ask="The idempotency key of `chargeCard` is the Run Id plus the Activity Id. The Workflow `charge-17` ends with one charge. Someone runs `node client.ts` again, which starts a Workflow with the same Id. How many charges are there?"
   options={["One: the key does not change between attempts.", "Two: the new execution has another Run\u00a0Id.", "One: Temporal does not repeat a Workflow\u00a0Id."]}
   right={2}
+  why={[
+    "It does not change between attempts, but this is not a retry: it is another execution, with another Run Id. Its key is different.",
+    "The Run Id is part of the key. With another Run Id, the payment system gets a key it does not know, and charges again.",
+    "That holds while the first execution is open. This one already ended, and the service lets another one start with the same Workflow Id.",
+  ]}
 >
-  The first execution had finished and, with the default Reuse Policy, the same Workflow Id starts another one, with another Run Id and another key.
+  With the first execution closed, the Reuse Policy decides, and by default it lets another one start (<Lesson to="workflow-id" />). To charge only once per repair, the key has to come from the repair, such as `repair-17-charge`.
 </Question>
 
 <h2 id="run">Charge twice on your machine</h2>
@@ -143,19 +183,19 @@ This is optional, and easier on a computer. The project is <Repository path="exa
 2. In another terminal, start the payment system with `CUT=after node payments.ts`. It listens on `localhost:4242` and drops the first connection after charging.
 3. In a third one, start the Worker with `node worker.ts`.
 4. In a fourth one, run `node client.ts`. About 5 s later it prints `charge-2`. Before that, the Worker prints the warning `Activity failed`, with `fetch failed`.
-5. `curl localhost:4242/charges` shows two charges.
+5. Run `curl localhost:4242/charges`: it shows two charges.
 
 <h2 id="extend">Add the key</h2>
 
 1. Run `cp changes/with-key.ts activities.ts`.
 2. Restart the payment system and the Worker as in steps 2 and 3, and run `node client.ts` again.
 
-It prints `charge-1`, and `curl localhost:4242/charges` has a single charge, with the key `repair-17-charge`.
+The Client prints `charge-1`, and `curl localhost:4242/charges` shows a single charge, with the key `repair-17-charge`.
 
 <h2 id="takeaway">Takeaways</h2>
 
 1. Temporal keeps a single result for each Activity, but its code can run again after the effect happened.
-2. Only whoever receives the request can recognize a retry: send it the same key in every attempt.
+2. Only whoever receives the request can recognize a retry: send it the same idempotency key in every attempt.
 3. The key comes from something that does not change between attempts, such as the repair; a UUID created in the Activity changes in every one.
 
 </Stage>

@@ -69,7 +69,10 @@ test("when the database does not answer, lessons still read and progress waits i
       "No se pudo cargar tu cuenta. Tu progreso sigue guardado en este navegador.",
     );
     await page.getByRole("button", { name: "Reintentar" }).click();
-    await expect(page.getByRole("main").getByRole("alert")).toContainText("No se pudo cargar tu cuenta.");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText([
+      "No se pudo cargar tu cuenta.",
+      "Sigue sin cargar.",
+    ]);
   } finally {
     server.stop();
   }

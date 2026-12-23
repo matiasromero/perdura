@@ -1,5 +1,7 @@
 import { Fragment, type ComponentProps, type ReactNode } from "react";
-import { terms } from "@/content/glossary";
+import { terms, type TermId } from "@/content/glossary";
+import { glossaryEn } from "@/content/glossary.en";
+import { glossaryEs } from "@/content/glossary.es";
 import type { Slug } from "@/content/lessons";
 import { lessons } from "@/content/path";
 import {
@@ -19,7 +21,7 @@ import { dictionaries, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { issueUrl } from "@/site";
 import { code } from "./code-block";
-import { ExampleCode } from "./example-code";
+import { codeComponents } from "./example-code";
 import { withCode } from "./question";
 import { Table } from "./table";
 import { keepUnits, Paragraph } from "./units";
@@ -27,6 +29,12 @@ import column from "./column.module.css";
 import styles from "./reference.module.css";
 
 export const referenceTexts: Record<Locale, ReferenceText> = { es: referenceEs, en: referenceEn };
+
+// Only the Spanish glossary says how each term is said in Spanish.
+export const glossaryTexts: Record<
+  Locale,
+  Record<TermId, { definition: string; spanish?: readonly string[] }>
+> = { es: glossaryEs, en: glossaryEn };
 
 // Each lesson's number, as "2.3", by its slug.
 export const lessonNumber = Object.fromEntries(
@@ -73,7 +81,10 @@ export function Report({ lang, title, path }: { lang: Locale; title: string; pat
   const { report, reportAccount } = dictionaries[lang].lesson;
   return (
     <>
-      <a href={issueUrl(title, path)}>{report}</a> {reportAccount}
+      <a className={styles.report} href={issueUrl(title, path)}>
+        {report}
+      </a>{" "}
+      {reportAccount}
     </>
   );
 }
@@ -135,11 +146,15 @@ export function ReferenceBlock({ lang, slug }: { lang: Locale; slug: Slug }) {
       title: t.lesson.newTerms,
       count: words.length,
       items: list(
-        words.map(({ id, name }) => (
-          <a key={id} href={`/${lang}/reference/glossary/#${id}`}>
-            {name}
-          </a>
-        )),
+        words.map(({ id, name }) => {
+          const word = glossaryTexts[lang][id].spanish?.[0];
+          return (
+            <Fragment key={id}>
+              <a href={`/${lang}/reference/glossary/#${id}`}>{name}</a>
+              {word && ` (${word})`}
+            </Fragment>
+          );
+        }),
       ),
     },
     {
@@ -389,7 +404,7 @@ export const referenceComponents = (lang: Locale, headings: Record<string, strin
         </tbody>
       </Table>
     ),
-    ExampleCode,
+    ...codeComponents(t.code),
     // Words keep each number with its unit. Code keeps its spaces as they are.
     p: Paragraph,
     li: ({ children }: { children?: ReactNode }) => <li>{keepUnits(children)}</li>,

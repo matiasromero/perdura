@@ -8,8 +8,8 @@
     [
       "Temporal Server",
       "{server}, el que trae el CLI {cli}",
-      "{latestServer}; parches {patches}",
-      "{serverDate}; los parches, {patchDate}",
+      "{latestServer}; versiones de parche {patches}",
+      "{serverDate}; las de parche, {patchDate}",
     ],
     ["Web UI", "{ui}, la que trae el CLI {cli}", "{latestUi}", "{uiDate}"],
     ["SDK de TypeScript", "{sdk}", "{latestSdk}", "{sdkDate}"],
@@ -17,16 +17,16 @@
   ]}
 />
 
-<Note>El CLI 1.11.0 trae Server 1.33.0 y Web UI 2.61.0: si lo instalas hoy, `temporal server start-dev` ejecuta esas versiones, no las probadas.</Note>
+<Note>El CLI 1.11.0 trae Server 1.33.0 y Web UI 2.61.0: si lo instalás hoy, `temporal server start-dev` ejecuta esas versiones, no las probadas.</Note>
 
 <Source>Fuentes: la página de cada versión en github.com/temporalio, y `npm view @temporalio/client version time`.</Source>
 
 <SheetHeading id="what-changed" />
 
-- **CLI 1.11.0.** `temporal worker deployment describe-version` sigue funcionando, pero ya no se recomienda: `--help` lo indica y cada ejecución imprime un aviso. El reemplazo es `temporal worker deployment version describe` <Label id="experimental" />. La lección&nbsp;[4.4](/es/learn/worker-versioning/) usa el comando viejo.
-- **Server 1.33.0.** Antes de actualizar, actualiza el esquema de Visibility (v1.15 en MySQL y PostgreSQL). El versionado anterior, con conjuntos de Build ID, sigue disponible con su opción; está previsto quitarlo en 1.34.
+- **CLI 1.11.0.** `temporal worker deployment describe-version` sigue funcionando, pero ya no se recomienda: `--help` lo indica y cada ejecución imprime un warning. El reemplazo es `temporal worker deployment version describe` <Label id="experimental" />. La lección&nbsp;[4.4](/es/learn/worker-versioning/) usa el comando viejo.
+- **Server 1.33.0.** Antes de actualizar, actualizá el esquema de Visibility (v1.15 en MySQL y PostgreSQL). El versionado anterior, con Build ID sets, sigue disponible con su opción; está previsto quitarlo en 1.34.
 - **Server 1.34, anunciado.** El CLI de la imagen `temporalio/admin-tools` vendrá sin el servidor de desarrollo: ahí `temporal server start-dev` dejará de funcionar.
-- **Web UI 2.61.0.** Con `temporal server start-dev`, la UI responde 403 si el encabezado `Host` no es `localhost`, un nombre `*.localhost` o una IP. Para entrar con otro nombre: `TEMPORAL_UI_ALLOWED_HOSTS=host.docker.internal temporal server start-dev`.
+- **Web UI 2.61.0.** Con `temporal server start-dev`, la UI responde 403 si el header `Host` no es `localhost`, un nombre `*.localhost` o una IP. Para entrar con otro nombre: `TEMPORAL_UI_ALLOWED_HOSTS=host.docker.internal temporal server start-dev`.
 
 <Source>Fuentes: [CLI v1.11.0](https://github.com/temporalio/cli/releases/tag/v1.11.0) · [Server v1.33.0](https://github.com/temporalio/temporal/releases/tag/v1.33.0) · [UI v2.61.0](https://github.com/temporalio/ui/releases/tag/v2.61.0).</Source>
 
@@ -35,7 +35,7 @@
 <Table wide>
   <thead>
     <tr>
-      <th scope="col">Qué quieres saber</th>
+      <th scope="col">Qué querés saber</th>
       <th scope="col">Comando o lugar</th>
       <th scope="col">Qué muestra</th>
     </tr>
@@ -52,14 +52,14 @@
       <td>Las mismas tres versiones</td>
     </tr>
     <tr>
-      <th scope="row">Un Server al que te conectas</th>
+      <th scope="row">Un Server al que te conectás</th>
       <td>`temporal operator cluster system`</td>
       <td>La versión del Server (`ServerVersion`)</td>
     </tr>
     <tr>
       <th scope="row">Lo mismo, en la Web UI</th>
       <td>La página de un Namespace</td>
-      <td>«Temporal Server Version» y «Temporal UI Version»</td>
+      <td>“Temporal Server Version” y “Temporal UI Version”</td>
     </tr>
     <tr>
       <th scope="row">El SDK de tu proyecto</th>
@@ -85,7 +85,7 @@
 
 <SheetHeading id="compatibility" />
 
-- «All SDK versions support all server versions», dice la documentación. Una función nueva sí necesita un Server que la tenga.
+- “All SDK versions support all server versions”, dice la documentación. Una función nueva sí necesita un Server que la tenga.
 - Todos los paquetes `@temporalio/*` de un proyecto tienen que tener la misma versión.
 - Temporal mantiene las tres últimas versiones menores del Server: hoy 1.31, 1.32 y 1.33. Se actualiza de una menor a la siguiente, con el esquema primero.
 - El SDK de TypeScript 1.28.0 funciona oficialmente con Node.js 20, 22 y 24. Los ejemplos usan Node.js 24.
@@ -104,7 +104,7 @@
   </thead>
   <tbody>
     <tr>
-      <th scope="row">Versionar con conjuntos de Build ID</th>
+      <th scope="row">Versionar con Build ID sets</th>
       <td>Worker Deployments. El versionado anterior sigue en 1.33 con su opción; está previsto quitarlo en 1.34</td>
       <td>[Server 1.31.0](https://github.com/temporalio/temporal/releases/tag/v1.31.0)</td>
     </tr>
@@ -167,7 +167,7 @@ Temporal define tres etapas: Pre-release, Public Preview y General Availability.
     </Row>
     <Row id="experimental">
       <th scope="row">Experimental</th>
-      <td>No es una etapa: es una marca. En el SDK de TypeScript (`@experimental`) y en el CLI («(Experimental)») dice que su forma puede cambiar en cualquier versión. En tu propio servidor, la documentación llama así a Archival y a Multi-Cluster Replication, fuera de su política de soporte.</td>
+      <td>No es una etapa: es una marca. En el SDK de TypeScript (`@experimental`) y en el CLI (“(Experimental)”) dice que su forma puede cambiar en cualquier versión. En self-hosted, la documentación llama así a Archival y a Multi-Cluster Replication, fuera de su política de soporte.</td>
     </Row>
   </tbody>
 </Table>

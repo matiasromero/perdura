@@ -10,7 +10,7 @@ import { dictionaries, type Locale } from "@/i18n";
 import { fill, fillNodes } from "@/i18n/fill";
 import { alternates } from "@/metadata";
 import { Continue } from "@/progress/continue";
-import { continueScript } from "@/progress/continue-script";
+import { continueScript, wayIn } from "@/progress/continue-script";
 import { HomeSimulator } from "@/simulator/crash";
 import styles from "./page.module.css";
 
@@ -27,21 +27,17 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const texts = pathTexts[lang];
   const first = lessons[0].slug;
   const reference = (page: string) => `/${lang}/reference/${page}/`;
-  const course = lessons.map(({ slug }) => ({
-    id: slug,
-    title: texts.lessons[slug].title,
-    href: `/${lang}/${lessonPath(slug)}`,
-  }));
+  const way = wayIn(lang);
   // The first lesson, or with progress, the next one to do.
-  const start = (className: string) => (
+  const start = (className: string, note?: boolean) => (
     <>
       <Continue
         className={className}
         first={fill(home.start, { title: texts.lessons[first].title })}
-        lessons={course}
-        t={t.progress.continue}
+        note={note}
+        way={way}
       />
-      <script dangerouslySetInnerHTML={{ __html: continueScript(course, t.progress.continue) }} />
+      <script dangerouslySetInnerHTML={{ __html: continueScript(way) }} />
     </>
   );
 
@@ -65,7 +61,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <p>{home.lead}</p>
             <p>{home.site}</p>
             {/* The simulator's button is the one to press first. */}
-            {start(styles.secondary)}
+            {start(styles.secondary, true)}
           </div>
         }
       />
@@ -107,10 +103,16 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className={styles.course} aria-labelledby="course">
         <h2 id="course">{home.course.title}</h2>
         <p>
-          {fill(home.course.facts, {
+          {fillNodes(home.course.facts, {
             ...tested,
             count: lessons.filter((lesson) => lesson.tested).length,
             total: lessons.length,
+            // Few open it from here: its code is not fetched ahead.
+            diploma: (
+              <Link href={`/${lang}/diploma/`} prefetch={false}>
+                {home.course.diploma}
+              </Link>
+            ),
           })}
         </p>
         <div className={styles.levels}>

@@ -1,0 +1,66 @@
+/* A row between two lines, which opens in place. */
+.reveal {
+  margin-top: 1.25rem;
+  border-block: 1px solid var(--control-border);
+}
+
+/* One after another, they share the line between them. */
+.reveal + .reveal {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.reveal summary {
+  padding-block: 0.625rem;
+  color: var(--link);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reveal summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* What it holds reads as the rest of the lesson. */
+details.reveal > * + * {
+  margin-top: 1.25rem;
+}
+
+details.reveal > summary + * {
+  margin-top: 0.375rem;
+}
+
+.reveal[open] {
+  padding-bottom: 1.25rem;
+}
+
+.reveal > :is(p, ul, ol) code {
+  padding: 0.1em 0.25em;
+  border-radius: 3px;
+  background: var(--tint);
+  font-size: 0.9375em;
+  overflow-wrap: anywhere;
+}
+
+:global([data-stage="practice"]) .reveal > :is(p, ul, ol) code {
+  background: var(--process);
+}
+
+/* As wide as a figure of the page, with the words still in the column of text. */
+@media screen and (min-width: 70rem) {
+  main > .reveal {
+    margin-right: -5.5rem;
+  }
+
+  .reveal > :not(figure, pre, :has(> pre)) {
+    max-width: 42rem;
+  }
+}
+
+/* Paper cannot open it. */
+@media print {
+  .reveal::details-content {
+    content-visibility: visible;
+  }
+}

@@ -1,9 +1,12 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
+import type { Dictionary } from "@/i18n";
 import { breakable, fits, part, units } from "./code";
 import styles from "./code-block.module.css";
 
-// What a listing colours: some keywords, and strings in single quotes.
-const colours = /\b(import|type|from|const|export|async|function|await|typeof)\b|'[^']*'/g;
+// What a listing colours: some keywords, and strings in single quotes. Not in a
+// comment, whose words are not code: it is found first, and left as it is.
+const colours =
+  /(?:^|\s)(?:#|\/\/) .*|\b(import|type|from|const|export|async|function|await|typeof)\b|('[^']*')/g;
 
 // A string of at most 20 characters, quotes included, never breaks: '10 seconds'
 // keeps its number with its unit. One in double quotes is a string too, after
@@ -127,7 +130,7 @@ export function CodeLine({
 }) {
   const { indent, pieces, longest } = piecesOf(text, room);
   const marks = [...text.matchAll(colours)]
-    .filter(() => colour)
+    .filter(({ 1: keyword, 2: string }) => colour && (keyword || string))
     .map(({ 0: found, 1: keyword, index }) => ({
       from: index,
       to: index + found.length,
@@ -208,6 +211,35 @@ export const lines = (code: string) =>
         {"\n"}
       </CodeLine>
     ));
+
+// What copies a block: CopyCode, one for the whole page, hears it. It holds the
+// two words, and CSS shows one, so its width never changes. CopyCode says that
+// the code was copied: a panel around the button, which says what changes in
+// it, is not to say it again.
+export const CopyButton = ({ t }: { t: Dictionary["code"] }) => (
+  <button type="button" className={styles.copy} data-copy="" aria-live="off" data-pagefind-ignore="">
+    <span>{t.copy}</span>
+    <span>{t.copied}</span>
+  </button>
+);
+
+// A block written in Markdown. What a program printed, in the language `text`,
+// is there to be read: nobody runs it.
+export const Block = ({
+  t,
+  children,
+}: {
+  t: Dictionary["code"];
+  children: ReactElement<{ className?: string }>;
+}) =>
+  children.props.className === "language-text" ? (
+    <pre className={styles.block}>{children}</pre>
+  ) : (
+    <div className={styles.block}>
+      <CopyButton t={t} />
+      <pre>{children}</pre>
+    </div>
+  );
 
 // Code in the Markdown of a lesson or a reference page. A block has a
 // language, and each of its lines is its own.

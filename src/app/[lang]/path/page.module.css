@@ -10,6 +10,7 @@
   font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.1;
+  overflow-wrap: break-word;
 }
 
 .path > p {
@@ -37,6 +38,7 @@
 }
 
 .about .count {
+  margin-top: 0.375rem;
   color: var(--text-secondary);
   font-size: 1rem;
 }
@@ -54,6 +56,8 @@
   align-items: baseline;
   padding-block: 1rem;
   border-top: 1px solid var(--hairline);
+  /* With very large text, a word can be wider than its column. */
+  overflow-wrap: break-word;
 }
 
 .level li:last-child {
@@ -100,6 +104,23 @@
 .level li a {
   font-weight: 700;
   line-height: 1.4;
+}
+
+/* What the path leads to: a row like a lesson's, with no line or state. */
+.end {
+  padding-block: 1rem;
+  border-block: 1px solid var(--hairline);
+}
+
+.end p {
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+.end a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-weight: 700;
 }
 
 @media (max-width: 52rem) {

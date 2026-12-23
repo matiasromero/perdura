@@ -15,22 +15,27 @@ const notes = (t: Pick<Texts, "marks">, marks: Marks, line: number) =>
     return mark ? { key: mark, mark, label: `Worker ${name}: ${t.marks[mark]}` } : null;
   });
 
-function actionFor(t: Texts, frames: CrashFrame[], step: number) {
+// Named after the line the code gets to: the first one, for a Worker that had
+// only run an Activity, or none, when it ends.
+function follow({ follow }: Texts["actions"], { line }: CrashFrame) {
+  return { label: [follow.end, follow.resume, follow.wait, follow.reminder][line ?? 0] };
+}
+
+function actionFor({ actions }: Texts, frames: CrashFrame[], step: number) {
   const { kind, worker, pending } = frames[step];
-  const { follow, ...actions } = t.actions;
   if (kind === "ready") return actions.begin;
   if (kind === "idle") return actions.start;
-  const next = frames[step + 1].kind;
-  if (kind === "saved" || kind === "replay") {
-    // Replay and new work must not look the same.
-    const hint = next === "replay" ? follow.saved : next === "done" ? follow.end : follow.fresh;
-    return { label: follow.label, hint };
-  }
-  if (worker === "A" && next === "down") return actions.kill;
+  const next = frames[step + 1];
+  if (kind === "saved" || kind === "replay") return follow(actions, next);
+  if (worker === "A" && next.kind === "down") return actions.kill;
   if (pending === null) return actions.timer;
-  const { label, hint } = kind === "down" ? actions.timeout : actions.finish;
-  return { label: fill(label, pending), hint: fill(hint, pending) };
+  if (kind !== "down") return { label: fill(actions.finish.label, pending) };
+  const { label, hint } = actions.timeout;
+  return { label, hint: fill(hint, pending) };
 }
+
+// The first line of the function and its closing brace do nothing here.
+const quiet = () => [0, 4];
 
 // Scenario A: the Worker dies, at the moment the reader chooses.
 export function CrashSimulator({
@@ -51,11 +56,15 @@ export function CrashSimulator({
         param: "crash",
         histories,
         simulate,
+        turn: "down",
+        preview: { wait: [2], quote: [1], reminder: [3] },
+        quiet,
         actionFor: (frames, step) => actionFor(t, frames, step),
         file: "workflows.ts",
         code: () => code,
         heads: ["A", "B"],
         gutter: (frames, step, line) => notes(t, marksAt(frames, step), line),
+        legend: <span>{t.workers}</span>,
       }}
     />
   );
@@ -74,13 +83,14 @@ export function HomeSimulator({
   explanation,
   intro,
 }: {
-  t: Omit<Texts, "stories"> & { stories: { home: string[] } };
+  t: Omit<Texts, "stories" | "predictions"> &
+    Pick<Dictionary["home"]["simulator"], "stories" | "predictions">;
   code: ReactNode[];
   // The whole simulator, in lesson 0.2.
   explanation: string;
   intro: ReactNode;
 }) {
-  const { kill, start, follow } = t.actions;
+  const { kill, start } = t.actions;
   return (
     <Simulator
       t={t}
@@ -89,16 +99,15 @@ export function HomeSimulator({
       scenario={{
         histories: { home: histories.wait },
         simulate: () => steps,
-        actionFor: (frames, step) =>
-          [kill, start][step] ?? {
-            label: follow.label,
-            hint: frames[step + 1].kind === "replay" ? follow.saved : follow.fresh,
-          },
+        turn: "down",
+        quiet,
+        actionFor: (frames, step) => [kill, start][step] ?? follow(t.actions, frames[step + 1]),
         file: "workflows.ts",
         code: () => code,
         heads: ["A", "B"],
         // The marks of the whole run, so that line 1 shows what Worker A did before.
         gutter: (_, step, line) => notes(t, marksAt(during, shown[step]), line),
+        legend: <span>{t.workers}</span>,
       }}
     />
   );
