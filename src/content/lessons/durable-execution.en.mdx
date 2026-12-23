@@ -87,9 +87,7 @@ With an Activity, it all depends on whether the Worker got to report the result:
 - **If the result was saved, the Activity does not run again.**
 - **If the Worker died before reporting it, it runs once more.** The service does not know whether it managed to do anything. It waits for the timeout to run out, 10 seconds in this code, and tries again.
 
-<h2 id="report">Now try it: change when the Worker dies</h2>
-
-In both cases, Worker A creates the quote in the first second. Look at how many times it gets created in total.
+**Now try it:** change when the Worker dies and see how many times the quote gets created. In both cases, Worker A creates it in the first second.
 
 <Options ask="When does Worker A die?">
   <Option name="After reporting the result">

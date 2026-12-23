@@ -415,7 +415,7 @@ const durable = {
     sections: [
       ["El mismo taller, en una función", "Las piezas"],
       ["Matá el Worker"],
-      ["Por qué el trabajo sigue", "Ahora probá: cambiá cuándo muere el Worker", "En producción"],
+      ["Por qué el trabajo sigue", "En producción"],
       [
         "Comprobá lo que entendiste",
         "Detené el Worker en tu máquina",
@@ -436,7 +436,7 @@ const durable = {
     sections: [
       ["The same workshop, in one function", "The pieces"],
       ["Kill the Worker"],
-      ["Why the work goes on", "Now try it: change when the Worker dies", "In production"],
+      ["Why the work goes on", "In production"],
       [
         "Check what you understood",
         "Stop the Worker on your machine",
