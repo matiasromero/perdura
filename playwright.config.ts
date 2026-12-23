@@ -96,6 +96,15 @@ const specs = [
   ["app/[lang]/path", "progress.spec.ts", "share.spec.ts", "lessons.spec.ts"],
   ["app/", "lessons.spec.ts"],
 ];
+// lessons.spec.ts is long, and it gets late to the tests that know these parts:
+// the words in the titles of those to start with.
+const words: Record<string, RegExp> = {
+  "components/answers.tsx": /\banswer|\bchosen\b/,
+  "components/question.tsx": /\banswer|\bquestion/,
+  "components/term.tsx": /\bdefinition/,
+  "components/popover.tsx": /\bdefinition/,
+  "components/event-history.tsx": /\bhistor/,
+};
 // After those specs, the others: the quick ones that look at many pages first,
 // the simulators last. Then any spec this list does not name.
 const rest = [
@@ -134,6 +143,7 @@ const mutated =
 const [, ...first] = (mutated && specs.find(([part]) => mutated.startsWith(part))) || [];
 // A file that the table does not name runs the suite in its usual order.
 const order = first.length ? [...first, ...rest.filter((spec) => !first.includes(spec))] : [];
+const known = words[mutated ?? ""];
 
 // Runs against the production build: `pnpm build` first.
 // Set BASE_URL to test a deployment instead.
@@ -152,11 +162,14 @@ export default defineConfig({
   expect: { timeout: mutation ? 2_000 : undefined },
   projects: mutation
     ? [
+        ...(known
+          ? [{ name: "known", testMatch: order[0], grep: known, grepInvert: perLesson }]
+          : []),
         ...order.map((spec, index) => ({
           name: spec,
           testMatch: spec,
-          grepInvert: perLesson,
-          dependencies: order.slice(index - 1, index),
+          grepInvert: known && !index ? [perLesson, known] : perLesson,
+          dependencies: index ? [order[index - 1]] : known ? ["known"] : [],
         })),
         { name: "rest", testIgnore: order, grepInvert: perLesson, dependencies: order.slice(-1) },
         { name: "each lesson", grep: perLesson, dependencies: ["rest"] },

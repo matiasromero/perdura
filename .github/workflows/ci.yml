@@ -59,9 +59,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository)
     needs: e2e
     runs-on: [self-hosted, Linux, X64, perdura-linux]
-    # The time grows with the mutants of a release, about 3 seconds each on
-    # this PC: 0.10.0 tested 837 in 45 minutes. 0.11.0 brings about 1,900.
-    timeout-minutes: 180
+    # The time grows with the mutants of a release, and with the e2e tests. On
+    # this PC, 0.10.0 tested 837 in 45 minutes, and 0.11.0 tested 1,430 in 64.
+    # 0.12.0 brings 2,902.
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
         with:
