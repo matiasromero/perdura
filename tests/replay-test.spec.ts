@@ -548,6 +548,34 @@ test("on a phone, the wait takes the rows it needs, beside the Events of both hi
     expect(line).toMatchObject({ further: true, marks: true, inside: true, behind: true });
 });
 
+// On a phone, the row of Event 7 was out of sight in the step before.
+test("the value comes up from its Event, and starts once its way is measured", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(at("order-first", 3));
+  const { early, far } = await button(page, "Seguir con repair-18").evaluate(async (next) => {
+    const value = () => document.querySelector("[data-flight] > code");
+    // A motion is drawn with the places it had when it started.
+    let early = 0;
+    const { setProperty } = CSSStyleDeclaration.prototype;
+    CSSStyleDeclaration.prototype.setProperty = function (...place) {
+      early += value()?.getAnimations().length ?? 0;
+      setProperty.apply(this, place);
+    };
+    (next as HTMLElement).click();
+    await new Promise(requestAnimationFrame);
+    const keys = (value()!.getAnimations()[0].effect as KeyframeEffect).getKeyframes();
+    const root = value()!.parentElement!.getBoundingClientRect();
+    const far = (stop: string, { translate }: ComputedKeyframe) => {
+      const { left, top } = document.querySelector(`[data-stop=${stop}]`)!.getBoundingClientRect();
+      const [x, y] = String(translate).split(" ").map(parseFloat);
+      return Math.max(Math.abs(root.left + x - left), Math.abs(root.top + y - top));
+    };
+    return { early, far: [far("stored", keys[0]), far("memory", keys.at(-1)!)] };
+  });
+  expect(early).toBe(0);
+  for (const distance of far) expect(distance).toBeLessThanOrEqual(1);
+});
+
 test("a broken URL starts at step 0", async ({ page }) => {
   for (const search of [
     "?replay=nope&step=2",

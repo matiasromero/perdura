@@ -270,6 +270,7 @@ export function Simulator<Choice extends string, F extends Frame>({
       .filter(Boolean)
       .join(" ");
   const root = useRef<HTMLDivElement>(null);
+  const token = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const box = root.current!.getBoundingClientRect();
     for (const stop of root.current!.querySelectorAll<HTMLElement>("[data-stop]")) {
@@ -279,7 +280,10 @@ export function Simulator<Choice extends string, F extends Frame>({
         `${left - box.left}px ${top - box.top}px`,
       );
     }
-  }, [flight]);
+    // The value waits for its way to be measured: Chrome draws a motion with the
+    // places it had when it started, those of the step before or none.
+    token.current?.style.removeProperty("display");
+  }, [flight, step]);
 
   const moments = useRef<HTMLFieldSetElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -658,7 +662,13 @@ export function Simulator<Choice extends string, F extends Frame>({
       />
 
       {flight && (
-        <code key={step} className={styles.token} aria-hidden="true">
+        <code
+          key={step}
+          ref={token}
+          className={styles.token}
+          style={{ display: "none" }}
+          aria-hidden="true"
+        >
           {value}
         </code>
       )}
