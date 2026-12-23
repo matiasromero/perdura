@@ -677,8 +677,11 @@ export const es = {
         },
         {
           did: "createQuote terminó.",
-          changed: ["Historial: nuevo Event 7, 'quote-17'.", "Memoria: nada todavía."],
-          why: "El resultado va primero al historial; el Workflow todavía no lo leyó.",
+          changed: [
+            "Historial: nuevo Event 7, 'quote-17'.",
+            "Memoria: nada todavía; falta que el Workflow lo lea.",
+          ],
+          why: "Ahora puede haber dos presupuestos, uno por intento: por eso existe la idempotencia (lección 2.4).",
         },
         {
           did: "El Worker B retomó el Workflow.",

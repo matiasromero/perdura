@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { lessons } from "../src/content/path";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
 import quote from "../src/simulator/histories/quote.json";
@@ -983,6 +984,14 @@ test("hides internal Events until asked", async ({ page }) => {
 
   await button(page, s.showMain).click();
   expect(await ids()).toHaveLength(8);
+});
+
+test("the second quote leads to the lesson that says how to avoid it", async ({ page }) => {
+  const { number } = lessons.find(({ slug }) => slug === "idempotency")!;
+  await page.goto(at("quote", 5));
+  await expect(narration(page)).toContainText(`la idempotencia (lección ${number})`);
+  await page.goto(at("quote", 5).replace("/es/", "/en/"));
+  await expect(narration(page)).toContainText(`idempotency exists (lesson ${number})`);
 });
 
 test("starts at step 0 with nothing done, and ignores a broken URL", async ({ page }) => {

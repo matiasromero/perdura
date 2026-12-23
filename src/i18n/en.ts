@@ -640,8 +640,11 @@ export const en: Dictionary = {
         },
         {
           did: "createQuote finished.",
-          changed: ["History: new Event 7, 'quote-17'.", "Memory: nothing yet."],
-          why: "The result goes to the history first; the Workflow has not read it yet.",
+          changed: [
+            "History: new Event 7, 'quote-17'.",
+            "Memory: nothing yet; the Workflow still has to read it.",
+          ],
+          why: "There may now be two quotes, one per attempt: that is why idempotency exists (lesson 2.4).",
         },
         {
           did: "Worker B picked up the Workflow.",
