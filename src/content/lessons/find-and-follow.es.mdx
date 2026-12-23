@@ -182,7 +182,7 @@ La traza se instala con **interceptors** en el Client y en el Worker: funciones 
 - **Decidí los atributos al diseñar el Workflow.** Con una base de datos SQL, un Namespace admite 3 `Datetime` y 10 `Keyword`. Agregar después un `upsertSearchAttributes`, en un punto que las ejecuciones abiertas ya pasaron, rompe el replay: en una prueba dio `TMPRL1100`, el error de no determinismo. Necesita patching (<Lesson to="patching" />).
 - **Escribí la etapa también cuando la reparación falla o se cancela.** Si no, las cerradas se mezclan con las abiertas.
 - **No busques leyendo historiales uno por uno.** Usá un filtro, pero no cada segundo desde un dashboard: en Temporal Cloud, todo el Namespace comparte 30 búsquedas por segundo.
-- **Dale a las personas una línea legible.** Poné `staticSummary` al iniciar la reparación y llamá a `setCurrentDetails()` cuando el Workflow avanza. La Web UI los muestra, pero no se pueden buscar. Los detalles se ven solo con un Worker corriendo.
+- **Dales a las personas una línea legible.** Poné `staticSummary` al iniciar la reparación y llamá a `setCurrentDetails()` cuando el Workflow avanza. La Web UI los muestra, pero no se pueden buscar. Los detalles se ven solo con un Worker corriendo.
 
 </Stage>
 
@@ -205,11 +205,11 @@ La traza se instala con **interceptors** en el Client y en el Worker: funciones 
 
 <Question
   ask="Un cliente pidió el presupuesto en la web hace una hora. El historial dice que la ejecución empezó hace 10 minutos y que `createQuote` tardó 2 segundos. ¿Dónde ves qué pasó en los 50 minutos anteriores?"
-  options={["En los logs del Worker.", "En una traza de esa solicitud.", "En el historial de esa reparación."]}
-  right={2}
+  options={["En una traza de esa solicitud.", "En los logs del Worker.", "En el historial de esa reparación."]}
+  right={1}
   why={[
-    "Los logs del Worker empiezan con la ejecución, hace 10 minutos. De lo anterior no tienen ninguna línea.",
     "La traza empieza en tu API, con la solicitud del cliente, y la une al Workflow con un mismo id.",
+    "Los logs del Worker empiezan con la ejecución, hace 10 minutos. De lo anterior no tienen ninguna línea.",
     "El historial empieza con la ejecución, hace 10 minutos. Lo anterior no tiene ningún Event.",
   ]}
 >

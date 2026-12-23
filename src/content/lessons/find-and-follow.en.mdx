@@ -205,11 +205,11 @@ A trace is installed with **interceptors** in the Client and in the Worker: func
 
 <Question
   ask="A customer asked for a quote on the web an hour ago. The history says the execution started 10 minutes ago and `createQuote` took 2 seconds. Where do you see what happened in the 50 minutes before that?"
-  options={["In the Worker's logs.", "In a trace of that request.", "In the history of that repair."]}
-  right={2}
+  options={["In a trace of that request.", "In the Worker's logs.", "In the history of that repair."]}
+  right={1}
   why={[
-    "The Worker's logs begin with the execution, 10 minutes ago. They have no line about what came before.",
     "The trace begins in your API, with the customer's request, and joins it to the Workflow under one id.",
+    "The Worker's logs begin with the execution, 10 minutes ago. They have no line about what came before.",
     "The history begins with the execution, 10 minutes ago. What came before has no Event.",
   ]}
 >
