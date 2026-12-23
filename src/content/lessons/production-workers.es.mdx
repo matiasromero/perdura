@@ -44,7 +44,7 @@ Acá faltó la segunda.
 
 `orderPart` tarda 20 s, lo que el proveedor demora en confirmar. A los 5 s, un despliegue le envía `SIGTERM` al Worker A; el Worker B sigue corriendo. Si un intento se corta, el servicio programa otro 1 s después.
 
-`shutdownGraceTime` es cuánto deja trabajar el Worker a sus Activities después del `SIGTERM`; por defecto, 0. Acá la Activity espera con el `sleep` del SDK, que se corta si el Worker la cancela.
+`shutdownGraceTime` es el tiempo que el Worker les da a sus Activities para terminar después del `SIGTERM`; por defecto, 0. Acá la Activity espera con el `sleep` del SDK, que se corta si el Worker la cancela.
 
 <Question
   ask="1. Supongamos que el Worker B no existe: el único Worker se detiene a los 5 s y el nuevo arranca a los 45 s. ¿Cuándo termina `orderPart`?"
