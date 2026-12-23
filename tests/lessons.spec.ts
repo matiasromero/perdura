@@ -197,6 +197,7 @@ test("a lesson downloads a simulator only if it shows one, and weighs no more th
     "/es/learn/durable-execution/practice/",
     "/es/learn/replay-and-determinism/practice/",
     "/es/learn/idempotency/practice/",
+    "/es/learn/saga/practice/",
   ];
   // Each has a script that neither a lesson without one nor the others have.
   const [shared, ...own] = await Promise.all([plain, ...simulators].map(scripts));

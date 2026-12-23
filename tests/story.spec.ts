@@ -21,7 +21,10 @@ const charged = (first?: string, second?: string): Fact[] => [
   { saved: [6, 7], charge: second },
   { saved: [11] },
 ];
-const lessons: Record<"crash" | "change" | "cut", { path: string; runs: Record<string, Fact[]> }> = {
+const lessons: Record<
+  "crash" | "change" | "cut" | "undo",
+  { path: string; runs: Record<string, Fact[]> }
+> = {
   crash: {
     path: "durable-execution",
     runs: {
@@ -103,6 +106,33 @@ const lessons: Record<"crash" | "change" | "cut", { path: string; runs: Record<s
       "lost-answer": charged("charge-1", "charge-2"),
       "lost-request": charged(undefined, "charge-1"),
       "with-key": charged("charge-1"),
+    },
+  },
+  undo: {
+    path: "saga",
+    runs: {
+      "card-declined": [
+        {},
+        { saved: [1, 5] },
+        { saved: [7, 11] },
+        { saved: [13, 17] },
+        { saved: [19] },
+        { saved: [23] },
+        { saved: [25, 29] },
+        { saved: [31, 35] },
+        { saved: [37] },
+        { saved: [41] },
+      ],
+      "lost-answer-before": [
+        {},
+        { saved: [1, 5] },
+        {},
+        { saved: [6, 7] },
+        { saved: [11] },
+        { saved: [13] },
+        { saved: [17] },
+      ],
+      "lost-answer-after": [{}, { saved: [1, 5] }, {}, { saved: [6, 7] }, {}, { saved: [11] }],
     },
   },
 };
@@ -239,6 +269,8 @@ function agree(lang: Language, where: string, fact: Fact, seen: Look, before?: L
     before && seen.status !== before.status ? 1 : 0,
   );
 
+  // The Worker of 2.6 has a list: saga.spec.ts compares it, and the other systems.
+  if (seen.memory.includes("undo")) return;
   if (seen.total) {
     // The charges, and what the Worker got back.
     const made = seen.charges.filter((text) => /USD(Nuevo|New)/.test(text));
